@@ -2,8 +2,7 @@
 
 ![War Seasons : quatre saisons, un château à défendre](frontend-web/app/opengraph-image.jpg)
 
-[![Backend CI](https://github.com/hachwilliam89-spec/kcd-formes-v2/actions/workflows/backend-ci.yml/badge.svg?branch=main)](https://github.com/hachwilliam89-spec/kcd-formes-v2/actions/workflows/backend-ci.yml)
-[![Frontend CI](https://github.com/hachwilliam89-spec/kcd-formes-v2/actions/workflows/frontend-ci.yml/badge.svg?branch=main)](https://github.com/hachwilliam89-spec/kcd-formes-v2/actions/workflows/frontend-ci.yml)
+[![Tests et déploiement](https://github.com/hachwilliam89-spec/kcd-formes-v2/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/hachwilliam89-spec/kcd-formes-v2/actions/workflows/deploy.yml)
 
 Tower defense en ligne, médiéval-fantasy : seul face à des vagues sans fin, à deux en coopération, ou l'un contre l'autre en temps réel.
 
@@ -59,7 +58,7 @@ flowchart LR
 
 ## Lancer le projet
 
-Prérequis : Docker et Node.js 20.
+Prérequis : Docker et Node.js 26.
 
 ```bash
 cp .env.example .env

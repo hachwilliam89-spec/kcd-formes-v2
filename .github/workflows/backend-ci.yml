@@ -1,9 +1,8 @@
 name: Backend CI
 
 on:
-  push:
-    branches: [main]
-    paths: [backend/**, .github/workflows/backend-ci.yml]
+  # Appelé par deploy.yml à chaque push sur main : pas de déploiement sans tests verts.
+  workflow_call:
   pull_request:
     branches: [main]
     paths: [backend/**, .github/workflows/backend-ci.yml]
