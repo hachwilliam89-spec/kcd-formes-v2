@@ -38,7 +38,7 @@ Prérequis : la stack `/opt/edge` tourne (elle crée le réseau `edge`). Le site
 
 ## 4. HTTPS
 
-Géré par le proxy mutualisé (Traefik + Let's Encrypt) : rien à configurer dans ce dépôt. Les routes du projet sont les labels `traefik.*` de `docker-compose.prod.yml` : `/api` et `/ws` vers le backend, tout le reste vers le front.
+Géré par le proxy mutualisé (Traefik + Let's Encrypt) : rien à configurer dans ce dépôt. Les routes du projet sont les labels `traefik.*` de `docker-compose.prod.yml` : `/api` et `/ws` vers le backend, tout le reste vers le front. Les adresses `/api/v1/auth` (connexion, inscription) ont en plus une limite d'essais par adresse IP ; elle n'existe donc qu'en production, pas en local.
 
 ## 5. CI/CD (GitHub Actions)
 

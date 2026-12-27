@@ -37,5 +37,7 @@ static func _error_message(p_status: int, p_data: Variant) -> String:
 			return "Accès refusé — vérifie tes identifiants"
 		404:
 			return "Ressource introuvable"
+		429:
+			return "Trop d'essais : attends une minute avant de réessayer"
 		_:
 			return "Erreur serveur (%d)" % p_status
