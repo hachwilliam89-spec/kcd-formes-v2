@@ -9,20 +9,21 @@ type Mode = 'login' | 'register'
 // Durée du déroulé de l'étendard (même valeur que .ws-standard-body dans globals.css).
 const UNFURL_MS = 450
 
-// Extrait un message lisible depuis une erreur axios (le backend renvoie
-// { error: "..." }) et traduit les cas connus en français.
+// Message lisible depuis une erreur axios. Le backend renvoie { error: "..." } :
+// ses refus (compte déjà pris, identifiants…) s'affichent tels quels ; seuls les
+// champs mal remplis, signalés par « champ: motif », sont reformulés ici.
 function readError(err: unknown): string {
     const e = err as { response?: { status?: number; data?: { error?: string } }; message?: string; code?: string }
     if (e?.code === 'ERR_NETWORK') return 'Serveur injoignable : réessaie dans un instant.'
+    // Limite posée par le proxy (docker-compose.prod.yml), qui répond sans JSON.
+    if (e?.response?.status === 429) return 'Trop d’essais : attends une minute avant de réessayer.'
     const raw = e?.response?.data?.error
     if (raw) {
-        if (/already taken/i.test(raw)) return 'Ce nom d’utilisateur est déjà pris — choisis-en un autre.'
-        if (/password/i.test(raw)) return 'Mot de passe invalide (8 caractères minimum).'
-        if (/email/i.test(raw)) return 'Adresse email invalide.'
-        if (/username/i.test(raw)) return 'Nom d’utilisateur invalide (3 caractères minimum).'
+        if (/\bpassword:/.test(raw)) return 'Mot de passe invalide (8 caractères minimum).'
+        if (/\bemail:/.test(raw)) return 'Adresse email invalide.'
+        if (/\busername:/.test(raw)) return 'Nom d’utilisateur invalide (3 caractères minimum).'
         return raw
     }
-    if (e?.response?.status === 401) return 'Identifiants incorrects.'
     return e?.message ?? 'Une erreur est survenue'
 }
 

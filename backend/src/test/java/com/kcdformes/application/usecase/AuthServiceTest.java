@@ -53,7 +53,18 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.register("kimtest", "kim@test.com", "password123"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Username already taken");
+                .hasMessage("Ce nom d'utilisateur est déjà pris.");
+    }
+
+    @Test
+    @DisplayName("Inscription avec un email déjà utilisé : refusée, sans parler d'email invalide")
+    void register_duplicateEmail_throws() {
+        when(accountRepository.existsByEmail("kim@test.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.register("kimtest", "kim@test.com", "password123"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Cette adresse email est déjà utilisée.");
+        verify(accountRepository, never()).create(any(), any(), any());
     }
 
     @Test
@@ -76,6 +87,15 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.login("kimtest", "wrongpass"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Invalid credentials");
+                .hasMessage("Identifiants incorrects.");
+    }
+
+    @Test
+    @DisplayName("Connexion à un compte inconnu : même message que pour un mauvais mot de passe")
+    void login_unknownUser_doesNotRevealIt() {
+        when(accountRepository.findByUsername("inconnu")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.login("inconnu", "password123"))
+                .hasMessage("Identifiants incorrects.");
     }
 }

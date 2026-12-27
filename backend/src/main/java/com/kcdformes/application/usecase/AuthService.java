@@ -35,10 +35,10 @@ public class AuthService {
     @Transactional
     public Session register(String username, String email, String password) {
         if (accountRepository.existsByUsername(username)) {
-            throw new IllegalArgumentException("Username already taken: " + username);
+            throw new IllegalArgumentException("Ce nom d'utilisateur est déjà pris.");
         }
         if (accountRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException("Email already in use: " + email);
+            throw new IllegalArgumentException("Cette adresse email est déjà utilisée.");
         }
         return openSession(accountRepository.create(username, email, passwordEncoder.encode(password)));
     }
@@ -48,9 +48,9 @@ public class AuthService {
     // doit pas retenir une connexion à la base.
     public Session login(String username, String password) {
         Account account = accountRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid credentials"));
+                .orElseThrow(AuthService::invalidCredentials);
         if (!passwordEncoder.matches(password, account.passwordHash())) {
-            throw new IllegalArgumentException("Invalid credentials");
+            throw invalidCredentials();
         }
         return openSession(account);
     }
@@ -59,6 +59,10 @@ public class AuthService {
     public PlayerData getProfile(UUID playerId) {
         return playerRepository.findById(playerId)
                 .orElseThrow(() -> new IllegalArgumentException("Player not found: " + playerId));
+    }
+
+    private static IllegalArgumentException invalidCredentials() {
+        return new IllegalArgumentException("Identifiants incorrects.");
     }
 
     private Session openSession(Account account) {
