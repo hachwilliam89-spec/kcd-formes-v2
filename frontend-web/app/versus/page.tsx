@@ -6,6 +6,7 @@
 //
 // UX : plateau plein écran (flex-1) + barre d'action en bas (Tours + Envois en
 // pastilles color-codées) → tout tient sans scroll, se réagence en fenêtre étroite.
+import AudioControls from '@/components/game/AudioControls'
 import Brand from '@/components/brand/Brand'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
@@ -236,6 +237,7 @@ export default function VersusPage() {
                     )}
                     {!connected && <span className="text-[#e9d9b0] text-xs">Connexion…</span>}
                     <span className="text-[#d8c193] text-sm hidden lg:inline">{player?.username}</span>
+                    <AudioControls />
                     <button onClick={() => { actions.leave(); router.push('/game') }} className="kcd-btn text-xs py-1 px-3">← Solo</button>
                 </div>
             </div>
