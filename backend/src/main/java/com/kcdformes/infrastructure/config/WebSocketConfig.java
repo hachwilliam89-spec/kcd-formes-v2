@@ -54,7 +54,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     /**
      * Limites de transport élargies : les snapshots live (jusqu'à 80 ennemis ×2
-     * boards, ~15 Hz) peuvent momentanément engorger un client lent/throttlé.
+     * boards, ~8 Hz) peuvent momentanément engorger un client lent/throttlé.
      * Aux valeurs par défaut (buffer 512 Ko, envoi 10 s), Spring FERME la session
      * du client trop lent — ce qui figeait un des deux joueurs. On agrandit le
      * tampon et on rallonge le délai d'envoi pour tolérer ces à-coups.

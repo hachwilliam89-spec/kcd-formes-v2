@@ -6,7 +6,7 @@ import com.kcdformes.domain.model.match.MatchGameState;
 import java.util.List;
 
 /**
- * Snapshot de jeu VERSUS diffusé à ~15 Hz sur /topic/match/{id}/state : contient
+ * Snapshot de jeu VERSUS diffusé à ~8 Hz sur /topic/match/{id}/state : contient
  * le board de CHAQUE joueur (keyé par playerId). Le client affiche le sien en
  * grand et l'adversaire en réduit. Diffère du snapshot coop (un seul board) —
  * le client distingue les deux par la présence du champ `boards`.

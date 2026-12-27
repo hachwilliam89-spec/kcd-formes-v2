@@ -1,8 +1,8 @@
-# KCD Formes v2 — Comprendre le backend (guide néophyte)
+# War Seasons — Comprendre le backend (guide néophyte)
 
 > Objectif de ce document : expliquer comment **j'ai construit** le backend, **pourquoi j'ai fait ces choix** de découpage et de patterns, et où ils se traduisent dans le code. Tous les exemples ci-dessous pointent vers de vrais fichiers du dépôt (`backend/src/main/java/com/kcdformes/...`), pas du code théorique.
 
-Dernière mise à jour : 2026-08-09 (architecture inchangée ; ajout du chemin serpentin par waypoints, du multi temps réel à venir — voir `docs/MULTIPLAYER.md`)
+Dernière mise à jour : 2026-12-27 (couche application indépendante de JPA, frontières vérifiées par ArchUnit)
 
 ## 1. Ma décision de départ : ne pas tout mettre dans les Controllers
 
@@ -24,15 +24,21 @@ backend/src/main/java/com/kcdformes/
 │   └── exception/      (CellOccupiedException, InsufficientGoldException...)
 │
 ├── application/        ← l'orchestration : fait le lien entre HTTP, domaine et base de données
-│   └── usecase/        (GameService, AuthService)
+│   └── usecase/        (GameService, MatchService, AuthService, LeaderboardService, catalogues)
 │
 └── infrastructure/     ← le monde extérieur : tout ce qui est technique
     ├── web/             (controllers REST, DTOs)
+    ├── ws/              (STOMP : commandes reçues, diffusion des snapshots)
+    ├── scheduler/       (MatchTicker : fait avancer les matchs en temps réel)
     ├── persistence/     (entités JPA, repositories Spring Data, mappers JSON)
     └── config/          (sécurité, JWT, Swagger, déclaration des beans du domaine)
 ```
 
-La règle que je m'impose est une **dépendance à sens unique** : **`infrastructure` dépend de `application` qui dépend de `domain`, mais jamais l'inverse.** Si on ouvre n'importe quelle classe du package `domain`, elle ne doit importer ni `jakarta.persistence` (JPA), ni `org.springframework.web` (HTTP), ni `org.springframework.stereotype.Service`. C'est vérifiable d'un coup d'œil : par exemple `Tower.java` ou `WaveFactory.java` n'ont aucun import Spring.
+La règle que je m'impose est une **dépendance à sens unique** : **`infrastructure` dépend de `application` qui dépend de `domain`, mais jamais l'inverse.** Si on ouvre n'importe quelle classe du package `domain`, elle ne doit importer ni `jakarta.persistence` (JPA), ni `org.springframework.web` (HTTP), ni `org.springframework.stereotype.Service`. Cette règle est **vérifiée par des tests** (`HexagonalArchitectureTest`, avec ArchUnit), lancés avec les tests unitaires :
+
+- le domaine ne dépend que du JDK et de lui-même ;
+- l'application n'utilise ni l'infrastructure, ni JPA, ni le web ; elle garde deux annotations Spring, `@Service` et `@Transactional` ;
+- les contrôleurs REST et STOMP n'accèdent jamais directement à la persistance.
 
 ## 3. Le domaine : le cœur du jeu
 
@@ -61,21 +67,24 @@ public class DomainConfig {
 
 Un **port** est juste une interface Java définie dans le domaine, qui décrit un contrat sans dire comment il est rempli. Il y en a deux sortes :
 
-**Port "in"** (`domain/port/in`) : ce que le domaine *offre* au monde extérieur. Ce sont les "use cases" — une interface par action possible dans le jeu : `PlaceTowerUseCase`, `StartWaveUseCase`, `UpgradeTowerUseCase`, `GetGameStateUseCase`. Chacune définit aussi ses propres objets de commande/résultat sous forme de `record` imbriqué, par exemple :
+**Port "in"** (`domain/port/in`) : ce que le domaine *offre* au monde extérieur. Ce sont les "use cases" — une interface par action possible dans le jeu : `PlaceTowerUseCase`, `StartWaveUseCase`, `UpgradeTowerUseCase`, `GetGameStateUseCase`… Chacune définit aussi ses propres objets de commande/résultat sous forme de `record` imbriqué, par exemple :
 
 ```java
 public interface PlaceTowerUseCase {
-    record PlaceTowerCommand(UUID gameId, TowerType towerType, int x, int y) {}
+    record PlaceTowerCommand(UUID gameId, UUID playerId, TowerType towerType, int x, int y) {}
     Tower placeTower(PlaceTowerCommand command);
 }
 ```
 
-Ce `PlaceTowerCommand` est une petite application du **pattern Command** : on encapsule "une action à exécuter avec ses paramètres" dans un objet, plutôt que de passer 4 arguments bruts à une méthode. Ça rend les signatures stables même si les paramètres internes évoluent.
+Ce `PlaceTowerCommand` est une petite application du **pattern Command** : on encapsule "une action à exécuter avec ses paramètres" dans un objet, plutôt que de passer cinq arguments bruts à une méthode. Ça rend les signatures stables même si les paramètres internes évoluent.
 
 **Port "out"** (`domain/port/out`) : ce dont le domaine a *besoin* du monde extérieur, typiquement la persistance — mais vue avec le vocabulaire du domaine, pas celui de la base de données. Exemple, `GameRepository` :
 
 ```java
 public interface GameRepository {
+    Game create(NewGame newGame);
+    Optional<Game> findById(UUID gameId);
+    void save(Game game);
     Optional<GameMap> findMapByGameId(UUID gameId);
     void saveMap(UUID gameId, GameMap map);
 }
@@ -92,18 +101,17 @@ Un **Adapter**, au sens du pattern du même nom, est une classe qui implémente 
 ```java
 @Component
 public class GameRepositoryAdapter implements GameRepository {
+    private final GameJpaRepository gameJpaRepository;
     private final CastleJpaRepository castleJpaRepository;
     private final GameMapMapper gameMapMapper;
-
-    public Optional<GameMap> findMapByGameId(UUID gameId) {
-        return castleJpaRepository.findById(gameId)
-                .map(castle -> gameMapMapper.fromJson(castle.getMapState()));
-    }
-    // ...
+    // findById : GameEntity + CastleEntity → Game (domaine)
+    // save     : Game → entités, avec verrou optimiste (@Version)
 }
 ```
 
-Le domaine ne voit jamais `CastleJpaRepository` ni `GameMapMapper` : il appelle juste `gameRepository.findMapByGameId(...)`. Si demain on remplace PostgreSQL par autre chose, seul cet Adapter change — aucune ligne du domaine n'est touchée. `PlayerRepositoryAdapter` suit exactement le même principe pour le port `PlayerRepository`.
+Une partie occupe deux tables (`games` et `castles`) : c'est l'adapter qui le sait, pas le domaine.
+
+Ni le domaine ni la couche application ne voient `CastleJpaRepository` ou `GameMapMapper` : ils appellent juste `gameRepository.findById(...)`. Si demain on remplace PostgreSQL par autre chose, seul cet Adapter change — aucune ligne du domaine n'est touchée. `PlayerRepositoryAdapter` suit le même principe pour les ports `PlayerRepository` et `AccountRepository`, `MapScoreRepositoryAdapter` pour les scores par carte.
 
 ### 4.2 Le pattern Repository — la persistance brute
 
@@ -122,7 +130,7 @@ Cette interface ne fait *pas* partie du domaine — elle vit dans `infrastructur
 **J'ai délibérément séparé deux représentations** pour un même concept — ce n'est pas un doublon oublié, mais un choix :
 
 - `GameEntity`, `CastleEntity`, `PlayerEntity` (dans `infrastructure/persistence/entity`) sont des classes annotées `@Entity` / `@Column`, qui décrivent une **table SQL**. Elles n'ont aucune logique de jeu, ce sont des conteneurs de données pour Hibernate.
-- `Castle`, `Tower`, `Wave` (dans `domain/model`) sont les objets du **domaine**, avec leur logique métier, et n'ont aucune annotation JPA.
+- `Game`, `Castle`, `Tower`, `Wave` (dans `domain/model`) sont les objets du **domaine**, avec leur logique métier, et n'ont aucune annotation JPA.
 
 Pourquoi ne pas fusionner les deux ? Parce que ça lierait le modèle de la base de données (qui doit pouvoir évoluer pour des raisons techniques : index, normalisation...) au modèle métier (qui doit pouvoir évoluer pour des raisons de gameplay) — deux choses qui changent pour des raisons différentes ne doivent pas être la même classe.
 
@@ -151,7 +159,7 @@ public ResponseEntity<TowerResponse> placeTower(
         @Valid @RequestBody PlaceTowerRequest request,
         Authentication auth) {
     Tower tower = gameService.placeTower(
-            new PlaceTowerCommand(gameId, request.towerType(), request.x(), request.y()));
+            new PlaceTowerCommand(gameId, playerId(auth), request.towerType(), request.x(), request.y()));
     return ResponseEntity.status(HttpStatus.CREATED).body(TowerResponse.from(tower));
 }
 ```
@@ -188,16 +196,18 @@ Avantage : le domaine se contente de lever une exception qui porte du sens méti
 
 ## 5. La couche application — l'orchestrateur
 
-`application/usecase` contient `GameService` et `AuthService`, deux classes Spring `@Service`. **J'ai réservé cette couche à l'orchestration** : elle ne contient pas elle-même les règles fines du jeu (ça, c'est le domaine), mais elle sait dans quel ordre appeler les choses, gère les transactions (`@Transactional`), et fait le pont entre plusieurs entités/services à la fois.
+`application/usecase` contient les services applicatifs (`GameService` pour le solo, `MatchService` pour le multijoueur, `AuthService`, `LeaderboardService`…). **J'ai réservé cette couche à l'orchestration** : elle ne contient pas elle-même les règles fines du jeu (ça, c'est le domaine), mais elle sait dans quel ordre appeler les choses, gère les transactions (`@Transactional`), et passe par les ports pour lire et enregistrer.
 
-Exemple révélateur, `GameService.placeTower` : la validation géométrique du placement (case libre, ne bloque pas le chemin) est déléguée au domaine (`PlaceTowerService`, qui implémente le port `PlaceTowerUseCase`), mais la vérification et le débit de l'or — qui nécessite de connaître à la fois le `GameEntity` (solde de la partie) et la règle de déblocage par palier — est faite directement dans `GameService`, parce que ça touche plusieurs aggregats à la fois (le joueur, la partie, la tour). C'est typique du rôle d'un "service applicatif" dans la littérature hexagonale : il coordonne, le domaine décide des règles.
+Exemple révélateur, `GameService.placeTower` : le service charge la partie du joueur, vérifie le déblocage (qui dépend du compte, pas de la partie), puis délègue. La géométrie est jugée par `PlaceTowerService`, l'or et le statut par `Game` (`requireInProgress()`, `spendGold(...)`). L'or n'est débité qu'après la pose : un emplacement refusé ne coûte rien. C'est le rôle d'un « service applicatif » : il coordonne, le domaine décide des règles.
+
+Toute partie est chargée par `loadOwnedGame`, qui répond « introuvable » pour la partie d'un autre joueur : confirmer qu'elle existe aiderait déjà un attaquant.
 
 `GameService.startWave` illustre bien tout l'enchaînement des couches pour une seule action :
 
-1. Charge `GameEntity` et la `GameMap` (via le port `GameRepository`, donc en passant par l'Adapter puis JPA).
+1. Charge `Game` et sa `GameMap` par le port `GameRepository`.
 2. Demande au domaine de générer la vague (`waveFactory.createWave(...)`, avec le seed de la partie).
 3. Demande au domaine de simuler la vague tick par tick (`waveSimulationService.simulate(...)`).
-4. Persiste les conséquences (map mise à jour si une tour a été détruite, PV du château, or gagné, numéro de vague, meilleur score du joueur).
+4. Demande à `Game` d'enregistrer la fin de vague (`completeWave` : or, défaite, palier de bonus), puis sauvegarde la partie, la carte et le meilleur score.
 5. Retourne un `StartWaveResult` (le type de retour défini par le port `StartWaveUseCase`), que le controller transforme ensuite en `WaveResponse`.
 
 C'est l'orchestration complète d'une requête, sans qu'aucune des étapes 2 et 3 (la vraie logique de jeu) ne sache qu'elle est appelée depuis un contexte HTTP transactionnel.
@@ -217,8 +227,8 @@ GameController           → désérialise PlaceTowerRequest (DTO), construit Pl
    │
    ▼
 GameService               (couche application)
-   │  - vérifie l'or et le déblocage de palier (logique applicative)
-   │  - délègue la validation géométrique à PlaceTowerService (domaine)
+   │  - charge la partie du joueur et vérifie le déblocage de la tour
+   │  - délègue l'or à Game et la géométrie à PlaceTowerService (domaine)
    ▼
 PlaceTowerService          (domaine, implémente le port PlaceTowerUseCase)
    │  - crée un Tower, l'ajoute à la GameMap, vérifie le pathfinding
@@ -229,7 +239,7 @@ GameRepository (port out)  → implémenté par GameRepositoryAdapter
 GameMapMapper              → sérialise la GameMap en JSON
    │
    ▼
-CastleJpaRepository (JPA)  → écrit en base PostgreSQL (colonne map_state, jsonb)
+Spring Data JPA            → écrit en base PostgreSQL (or dans games, carte en jsonb dans castles)
    │
    ▼
 GameController              → TowerResponse.from(tower) → JSON renvoyé au frontend
@@ -242,7 +252,7 @@ Chaque flèche traverse une frontière de couche, et à chaque frontière, l'obj
 | Pattern | Où | À quoi il sert ici |
 |---|---|---|
 | **Hexagonal / Ports & Adapters** | Toute l'organisation `domain` / `application` / `infrastructure` | Isoler les règles du jeu de la technique (HTTP, JPA), pour pouvoir les tester et les faire évoluer sans tout casser. |
-| **Adapter** | `GameRepositoryAdapter`, `PlayerRepositoryAdapter` | Faire parler un port du domaine (interface) avec une techno concrète (JPA), sans que le domaine la connaisse. |
+| **Adapter** | `GameRepositoryAdapter`, `PlayerRepositoryAdapter`, `StompMatchBroadcaster` | Faire parler un port du domaine (interface) avec une techno concrète (JPA), sans que le domaine la connaisse. |
 | **Repository** | `GameJpaRepository`, `CastleJpaRepository`, `PlayerJpaRepository` | Accès aux données sans écrire de SQL pour les cas simples (fourni par Spring Data). |
 | **DTO (Data Transfer Object)** | `infrastructure/web/dto/*` | Définir un contrat JSON stable, découplé du modèle domaine et des entités JPA. |
 | **Factory Method** | `TowerResponse.from(...)`, `GameResponse.from(...)`, `WaveFactory.createWave(...)` | Centraliser la construction d'un objet (DTO ou vague de jeu) à un seul endroit. |
@@ -252,7 +262,18 @@ Chaque flèche traverse une frontière de couche, et à chaque frontière, l'obj
 | **Polymorphisme par énumération** | `TowerType`, `EnemyType`, `DamageType` | Donner un comportement différent par "type" sans créer une hiérarchie de sous-classes Java. |
 | **Centralized Exception Handling** (idiome Spring) | `GlobalExceptionHandler` (`@RestControllerAdvice`) | Traduire les exceptions métier du domaine en codes HTTP appropriés, à un seul endroit. |
 
-## 8. En résumé
+## 8. Les tests
+
+| Niveau | Où | Commande |
+|---|---|---|
+| Domaine et use cases, sans Spring ni base (doublures en mémoire dans `testing/`) | `src/test/java`, `*Test` | `./mvnw test` |
+| Frontières d'architecture | `architecture/HexagonalArchitectureTest` | `./mvnw test` |
+| Intégration : vrai PostgreSQL, migrations Flyway, HTTP et STOMP réels | `integration/`, `*IT` | `./mvnw verify -Pintegration` |
+| Équilibrage : parties complètes jouées par un bot | `balance/BalanceHarnessTest` | `./mvnw test -Dtest=BalanceHarnessTest` |
+
+Le profil `integration` vérifie aussi la couverture : le build échoue sous 80 % de lignes. C'est la commande que lance la CI.
+
+## 9. En résumé
 
 L'idée tient en une phrase : **le jeu au centre, la technique autour.**
 

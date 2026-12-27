@@ -12,7 +12,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Snapshot de jeu live diffusé à ~15 Hz sur /topic/match/{id}/state (Jalon 3a).
+ * Snapshot de jeu live diffusé à ~8 Hz sur /topic/match/{id}/state (Jalon 3a).
  * Le client interpole entre deux snapshots pour un rendu fluide.
  */
 public record MatchSnapshotResponse(

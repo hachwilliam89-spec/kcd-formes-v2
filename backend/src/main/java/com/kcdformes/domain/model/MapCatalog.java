@@ -6,9 +6,7 @@ import java.util.Map;
 /**
  * Catalogue des maps jouables (solo + multi). Grille fixe 20×16 : seuls le TRACÉ
  * (waypoints) change d'une map à l'autre. Exposé aux clients par GET /api/v1/maps/{id}
- * (GetMapLayoutUseCase) : c'est la source de vérité. Le frontend web en garde encore
- * une copie (components/game/maps.ts) qui DOIT rester synchronisée tant qu'il n'est
- * pas branché sur l'endpoint — sinon le décor ne collerait plus au déplacement réel.
+ * (GetMapLayoutUseCase) : c'est la seule source de vérité, les clients ne recopient rien.
  */
 public final class MapCatalog {
 

@@ -1,4 +1,4 @@
-# Déploiement — KCD Formes v2 (VPS + Docker)
+# Déploiement — War Seasons (VPS + Docker)
 
 Stack de prod : **Traefik mutualisé du VPS** (entrée 80/443, HTTPS automatique, stack `/opt/edge`) → **frontend** Next.js (standalone) + **backend** Spring Boot → **PostgreSQL**. Ce projet est orchestré par `docker-compose.prod.yml`. Le proxy est partagé avec les autres projets du VPS et vit dans le dépôt `vps-edge` (voir `docs/adr/0002-proxy-mutualise-traefik.md`).
 
@@ -42,10 +42,11 @@ Géré par le proxy mutualisé (Traefik + Let's Encrypt) : rien à configurer da
 
 ## 5. CI/CD (GitHub Actions)
 
-- **`backend-ci.yml`** : tests backend (existant).
-- **`frontend-ci.yml`** : lint + typecheck + build du front (sans assets, ça suffit).
+- **`backend-ci.yml`** : tests unitaires, d'architecture et d'intégration (vrai PostgreSQL), seuil de couverture.
+- **`codeql.yml`** : analyse de sécurité du code, sur chaque PR et chaque lundi.
+- **`frontend-ci.yml`** : lint + typecheck + build du front (sans assets, ça suffit). Le nombre d'avertissements ESLint ne peut que baisser.
 - **`deploy.yml`** : à chaque push sur `main`, se connecte en SSH au VPS et relance la stack. Secrets à définir dans *Settings → Secrets and variables → Actions* :
   - `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (clé privée), `VPS_PORT` (optionnel), `VPS_APP_DIR` (optionnel, défaut `~/kcd-formes-v2`).
   - Prérequis : dépôt déjà cloné sur le VPS et assets déjà déposés (étape 1).
 
-Flux conseillé : on développe sur `develop`, et un merge `develop → main` déclenche le déploiement.
+Flux : une branche par étape, créée depuis `main` ; le merge dans `main` (en terminal, une fois les tests verts) déclenche le déploiement. `deploy.yml` n'attend pas la CI : vérifier qu'elle est verte **avant** de merger.

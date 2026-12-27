@@ -7,11 +7,11 @@ import com.kcdformes.domain.model.match.MatchPlayer;
 import java.util.List;
 
 /**
- * Vue versus ADRESSÉE À UN joueur (envoyée sur /user/queue/game via
- * convertAndSendToUser). Contient SON board complet + un simple résumé de
+ * Vue versus ADRESSÉE À UN joueur (envoyée sur
+ * /topic/match/{id}/player/{playerId}). Contient SON board complet + un simple résumé de
  * l'adversaire (pas ses ennemis/tours) : payload deux fois plus léger que
  * l'ancien snapshot partagé, et la lenteur d'un client n'impacte plus l'autre
- * (livraison isolée par utilisateur au lieu d'un topic commun).
+ * (livraison isolée par joueur au lieu d'un topic commun).
  */
 public record VersusPlayerView(
         String status,
