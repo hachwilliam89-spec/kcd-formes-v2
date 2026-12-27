@@ -1,0 +1,10 @@
+# Profil des tests d'intégration : base dédiée, jamais celle de développement.
+# Les variables SPRING_DATASOURCE_* (CI) restent prioritaires.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/kcdformes_test
+
+logging:
+  level:
+    com.kcdformes: INFO
+    org.hibernate.SQL: INFO
