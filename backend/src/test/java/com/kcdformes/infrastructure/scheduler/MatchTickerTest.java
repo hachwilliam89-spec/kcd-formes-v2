@@ -114,6 +114,8 @@ class MatchTickerTest {
         for (int round = 0; round < 50; round++) {
             Match match = running(MatchMode.COOP);
             match.getGameState().gold = 1_000_000;
+            // Château imprenable : une partie finie ne serait plus diffusée, et fausserait le compte.
+            match.getGameState().castleHp = Integer.MAX_VALUE;
             Thread player = new Thread(() -> placeEverywhere(matchService, match));
             player.start();
             int ticks = 0;
