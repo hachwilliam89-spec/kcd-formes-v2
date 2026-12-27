@@ -74,12 +74,23 @@ class AudioManager {
         this.sfxBus.connect(this.master)
         this.musicBus.connect(this.master)
         SFX_LIST.forEach((n) => this.fetchBuffer(`/sounds/${n}.mp3`, n))
+        document.addEventListener('visibilitychange', () => this.syncWithVisibility())
+        this.syncWithVisibility()
+    }
+
+    /** Suspend tout le son quand la page est cachée (autre onglet, appli réduite) :
+     *  sinon la musique tourne en boucle sans que le joueur voie d'où elle vient.
+     *  Au retour, elle reprend là où elle s'était arrêtée. */
+    private syncWithVisibility() {
+        if (document.hidden) this.ctx?.suspend().catch(() => {})
+        else this.resume()
     }
 
     /** Reprend le contexte s'il est suspendu (après un geste). */
     resume() {
         this.init()
-        if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {})
+        if (!this.ctx || document.hidden) return
+        if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {})
     }
 
     private async fetchBuffer(url: string, key: string): Promise<AudioBuffer | null> {
@@ -101,6 +112,9 @@ class AudioManager {
      *  `rate` = pitch/vitesse (1 = normal). */
     play(name: Sfx, opts: { volume?: number; rate?: number } = {}) {
         if (!this.ctx || !this.sfxBus || this.prefs.muted) return
+        // En multijoueur, le match continue page cachée : lancés sur un contexte
+        // suspendu, ces bruitages partiraient tous d'un coup au retour.
+        if (document.hidden) return
         const buf = this.buffers.get(name)
         if (!buf) return
         const src = this.ctx.createBufferSource()

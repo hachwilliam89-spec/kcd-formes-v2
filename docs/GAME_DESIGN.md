@@ -95,7 +95,7 @@ Ces éléments sont **purement de présentation** : la simulation reste autorita
 - **Tutoriel (bulle BD)** : à la **1ʳᵉ apparition** de chaque ennemi (met la vague en pause) et à la **1ʳᵉ pose** de chaque tour — **par compte** (localStorage par pseudo), avec un bouton « Revoir le tuto ».
 - **Armes rotatives** : Archer, Baliste et Catapulte ont une base + une arme animée qui **vise la cible** ; les projectiles (flèche/carreau, dard de givre) volent vers la cible et l'**impact s'oriente sur la trajectoire**.
 - **Effets distincts** : destruction de tour ≠ explosion de catapulte ≠ chute du château ; démon de givre = dard + impact givré (voir §2.1).
-- **Système de son** : bruitages (certains générés, d'autres assets médiévaux) + musiques de fond (menu / combat), **bus SFX et musique séparés**, réglage **mute + volume** persisté (localStorage), déblocage du contexte audio au 1er geste.
+- **Système de son** : bruitages (certains générés, d'autres assets médiévaux) + musiques de fond (menu / combat), **bus SFX et musique séparés**, réglage **mute + volume** persisté (localStorage), déblocage du contexte audio au 1er geste, pause quand la page est cachée.
 - **Accueil animé** : fond héros (zoom/pan Ken Burns), braises, titre pixel qui « respire », formulaire connexion/inscription (indications de validation, email non vérifié).
 - **Responsive** : `Scale.FIT` + layout adaptatif — jouable sur mobile/tablette (cible tactile préservée dès le solo, cf. §5).
 
