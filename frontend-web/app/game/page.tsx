@@ -17,6 +17,7 @@ import ConfirmDialog from '@/components/game/ConfirmDialog'
 import TutorialBubble from '@/components/game/TutorialBubble'
 import AudioControls from '@/components/game/AudioControls'
 import { UnitChip } from '@/components/game/UnitChip'
+import { BoardNotice } from '@/components/game/BoardNotice'
 import { TowerIcon, EnemyIcon } from '@/components/game/UnitIcon'
 import { audio } from '@/lib/audio'
 import {
@@ -87,6 +88,9 @@ function SelectionCorners() {
         </>
     )
 }
+
+// Le temps de lire le bilan d'une vague, sans masquer longtemps le bas du plateau.
+const MESSAGE_DURATION_MS = 4000
 
 export default function GamePage() {
     const router = useRouter()
@@ -289,6 +293,14 @@ export default function GamePage() {
     useEffect(() => {
         setTutorialOn(isTutorialEnabled(player?.username ?? ''))
     }, [player?.username])
+
+    // Le message posé sur le plateau s'efface seul. Sur l'écran de départ (pas encore
+    // de partie), l'erreur de création reste affichée.
+    useEffect(() => {
+        if (!message || !gameId) return
+        const timer = setTimeout(() => setMessage(null), MESSAGE_DURATION_MS)
+        return () => clearTimeout(timer)
+    }, [message, gameId])
 
     // Aperçu rechargé à chaque nouveau numéro de vague (il passe à N+1 dès que la
     // vague N est lancée : le serveur l'a déjà résolue).
@@ -711,8 +723,8 @@ export default function GamePage() {
                             placementValidator={placementValidator}
                             onTowersLive={(live) => setLiveTowerHp(Object.fromEntries(live.map((t) => [t.id, t.hp ?? null])))}
                         />
+                        {message && <BoardNotice text={message} />}
                     </div>
-
 
                     {/* Barre d'action : tours en tuiles + actions (JUSTE sous la grille en étroit).
                         Sur une seule ligne dès que possible : chaque ligne en plus est prise

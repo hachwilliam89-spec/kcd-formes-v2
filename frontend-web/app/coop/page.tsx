@@ -5,6 +5,7 @@
 // UX : plateau plein écran (flex-1) + barre d'action en bas (Tours color-codées) →
 // tout tient sans scroll. Voir docs/MULTIPLAYER.md.
 import AudioControls from '@/components/game/AudioControls'
+import { BoardNotice } from '@/components/game/BoardNotice'
 import Brand from '@/components/brand/Brand'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
@@ -299,9 +300,7 @@ export default function CoopPage() {
                     <div className={`relative min-h-0 rounded-lg overflow-hidden ${showChat ? 'h-full aspect-[5/4] shrink-0' : 'flex-1'} ${hlTarget === 'board' ? 'ring-4 ring-inset ring-yellow-400' : ''}`} style={{ border: '2px solid #2f1c0d' }}>
                         <CoopCanvas key={match?.mapId ?? 'desert'} mapId={match?.mapId ?? null} ref={canvasRef} onCellClick={place} selectedTower={selectedTower} placementValidator={placementValidator} />
                         {(notice || error) && (
-                            <div className="absolute left-1/2 -translate-x-1/2 bottom-2 z-20 kcd-panel text-xs px-3 py-1 whitespace-nowrap">
-                                {notice ?? `⚠ ${error}`}
-                            </div>
+                            <BoardNotice text={notice ?? `⚠ ${error}`} />
                         )}
                         {hud && hud.pendingBonuses > 0 && (
                             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-2 rounded-lg ring-2 ring-yellow-400" style={{ background: 'rgba(58,44,20,.95)' }}>
