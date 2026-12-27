@@ -6,6 +6,7 @@ import com.kcdformes.domain.port.out.MatchRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,6 +40,11 @@ public class InMemoryMatchRepository implements MatchRepository {
     public Optional<Match> findByCode(String code) {
         UUID id = byCode.get(code);
         return id == null ? Optional.empty() : findById(id);
+    }
+
+    @Override
+    public Collection<Match> findAll() {
+        return List.copyOf(byId.values());
     }
 
     @Override

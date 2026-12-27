@@ -10,6 +10,9 @@ import com.kcdformes.infrastructure.ws.dto.VersusPlayerView;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
+import java.util.UUID;
+
 /**
  * Adaptateur STOMP du port MatchBroadcaster : pousse l'état du match sur son
  * canal `/topic/match/{id}`, auquel les joueurs du match sont abonnés.
@@ -55,5 +58,10 @@ public class StompMatchBroadcaster implements MatchBroadcaster {
         messagingTemplate.convertAndSend(
                 "/topic/match/" + match.getId() + "/chat",
                 new ChatMessageResponse(senderId, username, text, System.currentTimeMillis()));
+    }
+
+    @Override
+    public void sendError(UUID playerId, String message) {
+        messagingTemplate.convertAndSendToUser(playerId.toString(), "/queue/errors", Map.of("error", message));
     }
 }

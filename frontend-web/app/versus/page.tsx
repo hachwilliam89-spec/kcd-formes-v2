@@ -6,6 +6,7 @@
 //
 // UX : plateau plein écran (flex-1) + barre d'action en bas (Tours + Envois en
 // pastilles color-codées) → tout tient sans scroll, se réagence en fenêtre étroite.
+import AudioControls from '@/components/game/AudioControls'
 import Brand from '@/components/brand/Brand'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
@@ -196,7 +197,7 @@ export default function VersusPage() {
             <div className="absolute inset-0 bg-[#160f08]/70" />
 
             {/* ---- HUD : 3 zones (tes ressources · vague · adversaire + menu) ---- */}
-            <div className="relative z-10 kcd-panel-wood ws-game-header flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-2 shrink-0 py-1">
+            <div className="relative z-30 kcd-panel-wood ws-game-header flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-2 shrink-0 py-1">
                 {/* Gauche : titre + tes ressources */}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
                     <h1 className="ws-game-brand"><Brand mode="Versus" /></h1>
@@ -236,6 +237,7 @@ export default function VersusPage() {
                     )}
                     {!connected && <span className="text-[#e9d9b0] text-xs">Connexion…</span>}
                     <span className="text-[#d8c193] text-sm hidden lg:inline">{player?.username}</span>
+                    <AudioControls />
                     <button onClick={() => { actions.leave(); router.push('/game') }} className="kcd-btn text-xs py-1 px-3">← Solo</button>
                 </div>
             </div>
