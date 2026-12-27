@@ -13,9 +13,9 @@ import org.springframework.web.socket.config.annotation.WebSocketTransportRegist
  * Configuration WebSocket + STOMP pour le multijoueur temps réel (voir
  * docs/MULTIPLAYER.md). Broker "simple" en mémoire suffisant pour une instance.
  *
- * - Handshake : endpoint /ws (WebSocket natif ; Caddy proxifie l'upgrade en prod).
- * - Entrant (client → serveur) : préfixe /app (ex. /app/echo → @MessageMapping("/echo")).
- * - Sortant (serveur → clients) : préfixe /topic (ex. /topic/echo).
+ * - Handshake : endpoint /ws (WebSocket natif ; Traefik proxifie l'upgrade en prod).
+ * - Entrant (client → serveur) : préfixe /app (ex. /app/match/create → @MessageMapping("/match/create")).
+ * - Sortant (serveur → clients) : préfixe /topic (ex. /topic/match/{id}).
  * - Authentification JWT branchée sur le canal entrant (voir StompAuthChannelInterceptor).
  */
 @Configuration

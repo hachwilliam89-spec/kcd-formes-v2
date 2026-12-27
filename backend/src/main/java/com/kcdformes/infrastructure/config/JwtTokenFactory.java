@@ -1,5 +1,6 @@
 package com.kcdformes.infrastructure.config;
 
+import com.kcdformes.domain.port.out.AccessTokenIssuer;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -16,7 +17,7 @@ import java.util.UUID;
  * Aucune logique métier ici, uniquement la mécanique des tokens.
  */
 @Component
-public class JwtTokenFactory {
+public class JwtTokenFactory implements AccessTokenIssuer {
 
     private final SecretKey secretKey;
     private final long expirationMs;
@@ -28,6 +29,7 @@ public class JwtTokenFactory {
         this.expirationMs = expirationMs;
     }
 
+    @Override
     public String generateToken(UUID playerId, String username) {
         return Jwts.builder()
                 .subject(playerId.toString())

@@ -13,7 +13,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * Génère les vagues d'ennemis selon le numéro de vague.
  * La difficulté augmente progressivement.
  *
- * Depuis l'introduction du seed de partie (voir GameEntity.seed), la
+ * Depuis l'introduction du seed de partie (voir Game.getSeed), la
  * composition exacte d'une vague n'est plus 100 % déterministe par numéro de
  * vague seul : elle varie d'une partie à l'autre (seed différent), mais reste
  * reproductible au sein d'une même partie (même seed + même numéro de vague

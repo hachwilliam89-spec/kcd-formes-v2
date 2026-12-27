@@ -28,6 +28,8 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<archunit.version>1.5.1</archunit.version>
+		<jacoco.version>0.8.16</jacoco.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -89,6 +91,13 @@
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- Frontières de l'architecture hexagonale (HexagonalArchitectureTest) -->
+		<dependency>
+			<groupId>com.tngtech.archunit</groupId>
+			<artifactId>archunit-junit5</artifactId>
+			<version>${archunit.version}</version>
+			<scope>test</scope>
+		</dependency>
 	        <!-- JWT -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
@@ -140,6 +149,40 @@
 									<goal>integration-test</goal>
 									<goal>verify</goal>
 								</goals>
+							</execution>
+						</executions>
+					</plugin>
+					<!-- Couverture cumulée des tests unitaires et d'intégration, seuils bloquants. -->
+					<plugin>
+						<groupId>org.jacoco</groupId>
+						<artifactId>jacoco-maven-plugin</artifactId>
+						<version>${jacoco.version}</version>
+						<executions>
+							<execution>
+								<goals>
+									<goal>prepare-agent</goal>
+								</goals>
+							</execution>
+							<execution>
+								<id>couverture</id>
+								<phase>verify</phase>
+								<goals>
+									<goal>report</goal>
+									<goal>check</goal>
+								</goals>
+								<configuration>
+									<rules>
+										<rule>
+											<element>BUNDLE</element>
+											<limits>
+												<limit>
+													<counter>LINE</counter>
+													<minimum>0.80</minimum>
+												</limit>
+											</limits>
+										</rule>
+									</rules>
+								</configuration>
 							</execution>
 						</executions>
 					</plugin>

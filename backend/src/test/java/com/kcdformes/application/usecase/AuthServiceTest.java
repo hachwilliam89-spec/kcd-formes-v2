@@ -1,11 +1,9 @@
 package com.kcdformes.application.usecase;
 
-import com.kcdformes.infrastructure.config.JwtTokenFactory;
-import com.kcdformes.infrastructure.persistence.entity.PlayerEntity;
-import com.kcdformes.infrastructure.persistence.repository.PlayerJpaRepository;
-import com.kcdformes.infrastructure.web.dto.LoginRequest;
-import com.kcdformes.infrastructure.web.dto.RegisterRequest;
-import org.junit.jupiter.api.BeforeEach;
+import com.kcdformes.domain.port.out.AccessTokenIssuer;
+import com.kcdformes.domain.port.out.AccountRepository;
+import com.kcdformes.domain.port.out.AccountRepository.Account;
+import com.kcdformes.domain.port.out.PlayerRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,34 +22,25 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
 
-    @Mock PlayerJpaRepository playerRepository;
+    @Mock AccountRepository accountRepository;
+    @Mock PlayerRepository playerRepository;
     @Mock PasswordEncoder passwordEncoder;
-    @Mock JwtTokenFactory jwtTokenFactory;
+    @Mock AccessTokenIssuer tokenIssuer;
 
     @InjectMocks AuthService authService;
 
-    private PlayerEntity mockPlayer;
-
-    @BeforeEach
-    void setUp() {
-        mockPlayer = new PlayerEntity();
-        mockPlayer.setId(UUID.randomUUID());
-        mockPlayer.setUsername("kimtest");
-        mockPlayer.setEmail("kim@test.com");
-        mockPlayer.setPasswordHash("hashed");
-    }
+    private final Account account = new Account(UUID.randomUUID(), "kimtest", "hashed");
 
     @Test
     @DisplayName("Register — new user — returns token")
     void register_newUser_returnsToken() {
-        when(playerRepository.existsByUsername("kimtest")).thenReturn(false);
-        when(playerRepository.existsByEmail("kim@test.com")).thenReturn(false);
+        when(accountRepository.existsByUsername("kimtest")).thenReturn(false);
+        when(accountRepository.existsByEmail("kim@test.com")).thenReturn(false);
         when(passwordEncoder.encode("password123")).thenReturn("hashed");
-        when(playerRepository.save(any())).thenReturn(mockPlayer);
-        when(jwtTokenFactory.generateToken(any(), any())).thenReturn("jwt-token");
+        when(accountRepository.create("kimtest", "kim@test.com", "hashed")).thenReturn(account);
+        when(tokenIssuer.generateToken(any(), any())).thenReturn("jwt-token");
 
-        var request = new RegisterRequest("kimtest", "kim@test.com", "password123");
-        var response = authService.register(request);
+        var response = authService.register("kimtest", "kim@test.com", "password123");
 
         assertThat(response.token()).isEqualTo("jwt-token");
         assertThat(response.username()).isEqualTo("kimtest");
@@ -60,11 +49,9 @@ class AuthServiceTest {
     @Test
     @DisplayName("Register — duplicate username — throws")
     void register_duplicateUsername_throws() {
-        when(playerRepository.existsByUsername("kimtest")).thenReturn(true);
+        when(accountRepository.existsByUsername("kimtest")).thenReturn(true);
 
-        var request = new RegisterRequest("kimtest", "kim@test.com", "password123");
-
-        assertThatThrownBy(() -> authService.register(request))
+        assertThatThrownBy(() -> authService.register("kimtest", "kim@test.com", "password123"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Username already taken");
     }
@@ -72,12 +59,11 @@ class AuthServiceTest {
     @Test
     @DisplayName("Login — valid credentials — returns token")
     void login_validCredentials_returnsToken() {
-        when(playerRepository.findByUsername("kimtest")).thenReturn(Optional.of(mockPlayer));
+        when(accountRepository.findByUsername("kimtest")).thenReturn(Optional.of(account));
         when(passwordEncoder.matches("password123", "hashed")).thenReturn(true);
-        when(jwtTokenFactory.generateToken(any(), any())).thenReturn("jwt-token");
+        when(tokenIssuer.generateToken(any(), any())).thenReturn("jwt-token");
 
-        var request = new LoginRequest("kimtest", "password123");
-        var response = authService.login(request);
+        var response = authService.login("kimtest", "password123");
 
         assertThat(response.token()).isEqualTo("jwt-token");
     }
@@ -85,12 +71,10 @@ class AuthServiceTest {
     @Test
     @DisplayName("Login — wrong password — throws")
     void login_wrongPassword_throws() {
-        when(playerRepository.findByUsername("kimtest")).thenReturn(Optional.of(mockPlayer));
+        when(accountRepository.findByUsername("kimtest")).thenReturn(Optional.of(account));
         when(passwordEncoder.matches("wrongpass", "hashed")).thenReturn(false);
 
-        var request = new LoginRequest("kimtest", "wrongpass");
-
-        assertThatThrownBy(() -> authService.login(request))
+        assertThatThrownBy(() -> authService.login("kimtest", "wrongpass"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Invalid credentials");
     }

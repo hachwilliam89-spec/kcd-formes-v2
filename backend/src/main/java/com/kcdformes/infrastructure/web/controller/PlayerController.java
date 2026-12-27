@@ -23,6 +23,6 @@ public class PlayerController {
     @GetMapping("/me")
     public ResponseEntity<PlayerProfileResponse> me(Authentication auth) {
         UUID playerId = UUID.fromString(auth.getName());
-        return ResponseEntity.ok(authService.getProfile(playerId));
+        return ResponseEntity.ok(PlayerProfileResponse.from(authService.getProfile(playerId)));
     }
 }

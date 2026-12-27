@@ -1,192 +1,222 @@
 package com.kcdformes.application.usecase;
 
 import com.kcdformes.domain.exception.GameAlreadyFinishedException;
+import com.kcdformes.domain.exception.InsufficientGoldException;
+import com.kcdformes.domain.exception.TowerNotUnlockedException;
 import com.kcdformes.domain.model.BonusType;
-import com.kcdformes.domain.model.EnemyType;
-import com.kcdformes.domain.model.WavePreview;
+import com.kcdformes.domain.model.Castle;
+import com.kcdformes.domain.model.Game;
+import com.kcdformes.domain.model.TargetingMode;
+import com.kcdformes.domain.model.Tower;
 import com.kcdformes.domain.model.TowerType;
 import com.kcdformes.domain.port.in.command.ChooseBonusUseCase.ChooseBonusCommand;
 import com.kcdformes.domain.port.in.command.PlaceTowerUseCase.PlaceTowerCommand;
+import com.kcdformes.domain.port.in.command.SetTargetingModeUseCase.SetTargetingModeCommand;
 import com.kcdformes.domain.port.in.command.StartWaveUseCase.StartWaveCommand;
+import com.kcdformes.domain.port.in.command.StartWaveUseCase.StartWaveResult;
 import com.kcdformes.domain.port.in.command.UpgradeTowerUseCase.UpgradeTowerCommand;
+import com.kcdformes.domain.port.in.query.GetGameStateUseCase.GameStateResult;
+import com.kcdformes.domain.port.out.MapScoreRepository.MapScore;
 import com.kcdformes.domain.service.PathfindingService;
 import com.kcdformes.domain.service.WaveFactory;
 import com.kcdformes.domain.service.WaveSimulationService;
-import com.kcdformes.infrastructure.persistence.entity.CastleEntity;
-import com.kcdformes.infrastructure.persistence.entity.GameEntity;
-import com.kcdformes.infrastructure.persistence.entity.PlayerEntity;
-import com.kcdformes.infrastructure.persistence.mapper.GameMapMapper;
-import com.kcdformes.infrastructure.persistence.repository.CastleJpaRepository;
-import com.kcdformes.infrastructure.persistence.repository.GameJpaRepository;
-import com.kcdformes.infrastructure.persistence.repository.GameRepositoryAdapter;
-import com.kcdformes.infrastructure.persistence.repository.PlayerJpaRepository;
-import com.kcdformes.infrastructure.persistence.repository.PlayerRepositoryAdapter;
+import com.kcdformes.testing.InMemoryGameRepository;
+import com.kcdformes.testing.InMemoryPlayers;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.when;
 
-/**
- * Couvre les garde-fous transverses de GameService (et non la logique de jeu,
- * déjà testée au niveau domaine) :
- * - propriété de la partie (anti-IDOR, voir loadOwnedGame) : un joueur ne peut
- *   agir que sur ses propres parties, et une partie d'autrui est indistinguable
- *   d'une partie inexistante ;
- * - statut de la partie (voir requireInProgress) : aucune action de jeu n'est
- *   possible sur une partie terminée (sinon un joueur pouvait continuer à
- *   gonfler son bestWave après une défaite).
- */
-@ExtendWith(MockitoExtension.class)
+/** Use cases du solo avec les vraies règles du domaine et des dépôts en mémoire. */
 class GameServiceTest {
 
-    @Mock GameJpaRepository gameJpaRepository;
-    @Mock CastleJpaRepository castleJpaRepository;
-    @Mock PlayerJpaRepository playerJpaRepository;
-    @Mock com.kcdformes.infrastructure.persistence.repository.PlayerMapScoreJpaRepository playerMapScoreRepository;
-    @Mock GameMapMapper gameMapMapper;
-    @Mock GameRepositoryAdapter gameRepositoryAdapter;
-    @Mock PlayerRepositoryAdapter playerRepositoryAdapter;
-    @Mock PathfindingService pathfindingService;
-    @Mock WaveFactory waveFactory;
-    @Mock WaveSimulationService waveSimulationService;
+    private static final int ARCHER_COST = TowerType.ARCHER.baseCost;
 
-    @InjectMocks GameService gameService;
+    private final InMemoryGameRepository games = new InMemoryGameRepository();
+    private final InMemoryPlayers players = new InMemoryPlayers();
+    private final PathfindingService pathfinding = new PathfindingService();
+    private final GameService gameService = new GameService(games, players, players.mapScores(),
+            pathfinding, new WaveFactory(), new WaveSimulationService(pathfinding));
 
-    private UUID gameId;
     private UUID ownerId;
-    private UUID intruderId;
-    private GameEntity game;
+    private UUID gameId;
 
     @BeforeEach
     void setUp() {
-        gameId = UUID.randomUUID();
-        ownerId = UUID.randomUUID();
-        intruderId = UUID.randomUUID();
-
-        PlayerEntity owner = new PlayerEntity();
-        owner.setId(ownerId);
-
-        CastleEntity castle = new CastleEntity();
-
-        game = new GameEntity();
-        game.setId(gameId);
-        game.setPlayer(owner);
-        game.setCastle(castle);
-        game.setStatus("IN_PROGRESS");
-        game.setGold(500);
+        ownerId = players.add("kim", 0);
+        gameId = gameService.createGame(ownerId, "Test", "desert");
     }
 
-    // --- Propriété de la partie (anti-IDOR) ---
+    private Game game() {
+        return games.findById(gameId).orElseThrow();
+    }
+
+    private Tower placeArcher() {
+        return gameService.placeTower(new PlaceTowerCommand(gameId, ownerId, TowerType.ARCHER, 5, 5));
+    }
+
+    /** Toutes les actions possibles sur la partie, demandées par ce joueur. */
+    private List<ThrowingCallable> actionsBy(UUID playerId) {
+        UUID towerId = UUID.randomUUID();
+        return List.of(
+                () -> gameService.placeTower(new PlaceTowerCommand(gameId, playerId, TowerType.ARCHER, 5, 5)),
+                () -> gameService.upgradeTower(new UpgradeTowerCommand(gameId, playerId, towerId)),
+                () -> gameService.setTargetingMode(
+                        new SetTargetingModeCommand(gameId, playerId, towerId, TargetingMode.FIRST)),
+                () -> gameService.startWave(new StartWaveCommand(gameId, playerId)),
+                () -> gameService.chooseBonus(new ChooseBonusCommand(gameId, playerId, BonusType.GOLD_INJECTION)));
+    }
 
     @Test
-    @DisplayName("Un joueur ne peut pas poser de tour sur la partie d'un autre")
-    void placeTower_notOwner_rejectedAsNotFound() {
-        when(gameJpaRepository.findById(gameId)).thenReturn(Optional.of(game));
+    @DisplayName("La partie d'un autre joueur répond comme une partie inexistante")
+    void otherPlayersGame_isReportedAsNotFound() {
+        UUID intruderId = players.add("intrus", 0);
 
-        assertThatThrownBy(() -> gameService.placeTower(
-                new PlaceTowerCommand(gameId, intruderId, TowerType.ARCHER, 2, 6)))
+        assertThat(actionsBy(intruderId)).allSatisfy(action -> assertThatThrownBy(action)
                 .isInstanceOf(IllegalArgumentException.class)
-                // Même message que pour une partie inexistante : ne pas révéler
-                // à l'intrus que cet UUID correspond à une vraie partie.
-                .hasMessageContaining("Game not found");
-    }
-
-    @Test
-    @DisplayName("Un joueur ne peut pas lancer de vague sur la partie d'un autre")
-    void startWave_notOwner_rejectedAsNotFound() {
-        when(gameJpaRepository.findById(gameId)).thenReturn(Optional.of(game));
-
-        assertThatThrownBy(() -> gameService.startWave(new StartWaveCommand(gameId, intruderId)))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Game not found");
-    }
-
-    @Test
-    @DisplayName("Un joueur ne peut pas lire l'état de la partie d'un autre")
-    void getGameState_notOwner_rejectedAsNotFound() {
-        when(gameJpaRepository.findById(gameId)).thenReturn(Optional.of(game));
-
+                .hasMessage("Game not found: " + gameId));
         assertThatThrownBy(() -> gameService.getGameState(gameId, intruderId))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Game not found");
-    }
-
-    @Test
-    @DisplayName("Un joueur ne peut pas voir l'aperçu de vague de la partie d'un autre")
-    void getNextWavePreview_notOwner_rejectedAsNotFound() {
-        when(gameJpaRepository.findById(gameId)).thenReturn(Optional.of(game));
-
+                .hasMessage("Game not found: " + gameId);
         assertThatThrownBy(() -> gameService.getNextWavePreview(gameId, intruderId))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Game not found");
+                .hasMessage("Game not found: " + gameId);
     }
 
     @Test
-    @DisplayName("L'aperçu décrit la vague SUIVANTE, avec le seed de la partie")
-    void getNextWavePreview_usesNextWaveNumberAndGameSeed() {
-        game.setWaveNumber(4);
-        game.setSeed(99L);
-        WavePreview expected = new WavePreview(5, List.of(EnemyType.GOBLIN, EnemyType.CHARIOT),
-                List.of(EnemyType.CHARIOT), false);
-        when(gameJpaRepository.findById(gameId)).thenReturn(Optional.of(game));
-        when(waveFactory.previewWave(5, 99L)).thenReturn(expected);
+    @DisplayName("Partie perdue : toutes les actions sont refusées")
+    void finishedGame_rejectsEveryAction() {
+        game().getCastle().takeDamage(Castle.MAX_HP);
+        game().completeWave(0, OffsetDateTime.now());
 
-        assertThat(gameService.getNextWavePreview(gameId, ownerId)).isEqualTo(expected);
-    }
-
-    // --- Statut de la partie ---
-
-    @Test
-    @DisplayName("Impossible de lancer une vague sur une partie perdue")
-    void startWave_finishedGame_rejected() {
-        game.setStatus("DEFEAT");
-        when(gameJpaRepository.findById(gameId)).thenReturn(Optional.of(game));
-
-        assertThatThrownBy(() -> gameService.startWave(new StartWaveCommand(gameId, ownerId)))
-                .isInstanceOf(GameAlreadyFinishedException.class);
+        assertThat(actionsBy(ownerId)).allSatisfy(action ->
+                assertThatThrownBy(action).isInstanceOf(GameAlreadyFinishedException.class));
     }
 
     @Test
-    @DisplayName("Impossible de poser une tour sur une partie perdue")
-    void placeTower_finishedGame_rejected() {
-        game.setStatus("DEFEAT");
-        when(gameJpaRepository.findById(gameId)).thenReturn(Optional.of(game));
+    @DisplayName("Compte inconnu : aucune partie créée")
+    void createGame_unknownPlayer_isRejected() {
+        assertThatThrownBy(() -> gameService.createGame(UUID.randomUUID(), "Test", "desert"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 
+    @Test
+    @DisplayName("Pose : la tour est sur la carte et son coût débité")
+    void placeTower_debitsGold() {
+        Tower tower = placeArcher();
+
+        GameStateResult state = gameService.getGameState(gameId, ownerId);
+        assertThat(state.map().getTowers()).containsExactly(tower);
+        assertThat(state.gold()).isEqualTo(Game.STARTING_GOLD - ARCHER_COST);
+    }
+
+    @Test
+    @DisplayName("Pose refusée par le terrain ou faute d'or : rien n'est débité ni posé")
+    void placeTower_refused_costsNothing() {
         assertThatThrownBy(() -> gameService.placeTower(
-                new PlaceTowerCommand(gameId, ownerId, TowerType.ARCHER, 2, 6)))
-                .isInstanceOf(GameAlreadyFinishedException.class);
+                new PlaceTowerCommand(gameId, ownerId, TowerType.ARCHER, 5, 3))).isInstanceOf(RuntimeException.class);
+        assertThat(game().getGold()).isEqualTo(Game.STARTING_GOLD);
+
+        game().spendGold(Game.STARTING_GOLD - 1);
+        assertThatThrownBy(this::placeArcher).isInstanceOf(InsufficientGoldException.class);
+        assertThat(games.findMapByGameId(gameId).orElseThrow().getTowers()).isEmpty();
+        assertThat(game().getGold()).isEqualTo(1);
     }
 
     @Test
-    @DisplayName("Impossible d'améliorer une tour sur une partie perdue")
-    void upgradeTower_finishedGame_rejected() {
-        game.setStatus("DEFEAT");
-        when(gameJpaRepository.findById(gameId)).thenReturn(Optional.of(game));
+    @DisplayName("Tour verrouillée : refusée tant que le compte n'a pas atteint la vague requise")
+    void placeTower_requiresUnlockedType() {
+        var command = new PlaceTowerCommand(gameId, ownerId, TowerType.BALLISTA, 5, 5);
+        assertThatThrownBy(() -> gameService.placeTower(command)).isInstanceOf(TowerNotUnlockedException.class);
 
-        assertThatThrownBy(() -> gameService.upgradeTower(
-                new UpgradeTowerCommand(gameId, ownerId, UUID.randomUUID())))
-                .isInstanceOf(GameAlreadyFinishedException.class);
+        players.updateBestWave(ownerId, TowerType.BALLISTA.unlockWave);
+        assertThat(gameService.placeTower(command).getType()).isEqualTo(TowerType.BALLISTA);
     }
 
     @Test
-    @DisplayName("Impossible de choisir un bonus sur une partie perdue")
-    void chooseBonus_finishedGame_rejected() {
-        game.setStatus("DEFEAT");
-        when(gameJpaRepository.findById(gameId)).thenReturn(Optional.of(game));
+    @DisplayName("Amélioration : prix du niveau courant débité, refusée au niveau maximum")
+    void upgradeTower_debitsCurrentLevelCost() {
+        Tower tower = placeArcher();
+        game().completeWave(1000, OffsetDateTime.now());
+        int goldBefore = game().getGold();
+        int firstUpgradeCost = tower.getUpgradeCost();
+        var command = new UpgradeTowerCommand(gameId, ownerId, tower.getId());
 
-        assertThatThrownBy(() -> gameService.chooseBonus(
-                new ChooseBonusCommand(gameId, ownerId, BonusType.GOLD_INJECTION)))
-                .isInstanceOf(GameAlreadyFinishedException.class);
+        assertThat(gameService.upgradeTower(command).getLevel()).isEqualTo(2);
+        assertThat(game().getGold()).isEqualTo(goldBefore - firstUpgradeCost);
+
+        gameService.upgradeTower(command);
+        int goldAtMaxLevel = game().getGold();
+        assertThatThrownBy(() -> gameService.upgradeTower(command)).hasMessageContaining("max level");
+        assertThat(game().getGold()).isEqualTo(goldAtMaxLevel);
+    }
+
+    @Test
+    @DisplayName("Mode de ciblage : enregistré gratuitement")
+    void setTargetingMode_isFree() {
+        Tower tower = placeArcher();
+        int goldBefore = game().getGold();
+
+        gameService.setTargetingMode(
+                new SetTargetingModeCommand(gameId, ownerId, tower.getId(), TargetingMode.STRONGEST));
+
+        assertThat(games.findMapByGameId(gameId).orElseThrow().getTowerById(tower.getId()).orElseThrow()
+                .getTargetingMode()).isEqualTo(TargetingMode.STRONGEST);
+        assertThat(game().getGold()).isEqualTo(goldBefore);
+    }
+
+    @Test
+    @DisplayName("L'aperçu décrit exactement la vague jouée ensuite")
+    void preview_matchesNextWave() {
+        var preview = gameService.getNextWavePreview(gameId, ownerId);
+
+        StartWaveResult played = gameService.startWave(new StartWaveCommand(gameId, ownerId));
+
+        assertThat(preview.waveNumber()).isEqualTo(played.wave().getNumber()).isEqualTo(1);
+        assertThat(played.wave().getEnemies()).extracting(enemy -> enemy.getType()).containsOnlyElementsOf(preview.enemyTypes());
+    }
+
+    @Test
+    @DisplayName("Vague jouée : or gagné, château et meilleurs scores enregistrés")
+    void startWave_recordsResult() {
+        placeArcher();
+        int goldBefore = game().getGold();
+
+        StartWaveResult result = gameService.startWave(new StartWaveCommand(gameId, ownerId));
+
+        assertThat(game().getGold()).isEqualTo(goldBefore + result.goldEarned());
+        assertThat(game().getCastle().getHp()).isEqualTo(result.castleHp());
+        assertThat(players.findById(ownerId).orElseThrow().bestWave()).isEqualTo(1);
+        assertThat(players.mapScores().find(ownerId, "desert")).map(MapScore::bestWave).contains(1);
+    }
+
+    @Test
+    @DisplayName("Une vague moins lointaine ne fait pas baisser les meilleurs scores")
+    void startWave_neverLowersBestWave() {
+        players.updateBestWave(ownerId, 12);
+        players.mapScores().save(ownerId, "desert", 9);
+
+        gameService.startWave(new StartWaveCommand(gameId, ownerId));
+
+        assertThat(players.findById(ownerId).orElseThrow().bestWave()).isEqualTo(12);
+        assertThat(players.mapScores().find(ownerId, "desert")).map(MapScore::bestWave).contains(9);
+    }
+
+    @Test
+    @DisplayName("Bonus choisi : appliqué, et la partie peut reprendre")
+    void chooseBonus_resumesGame() {
+        for (int wave = 0; wave < 5; wave++) game().completeWave(0, OffsetDateTime.now());
+        assertThat(gameService.getGameState(gameId, ownerId).availableBonuses()).isNotEmpty();
+        game().getCastle().takeDamage(30);
+
+        var result = gameService.chooseBonus(new ChooseBonusCommand(gameId, ownerId, BonusType.CASTLE_REPAIR));
+
+        assertThat(result.castleHp()).isEqualTo(Castle.MAX_HP);
+        assertThat(gameService.getGameState(gameId, ownerId).availableBonuses()).isEmpty();
     }
 }

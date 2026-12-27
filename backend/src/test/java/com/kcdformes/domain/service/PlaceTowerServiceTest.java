@@ -7,14 +7,11 @@ import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.Tower;
 import com.kcdformes.domain.model.TowerType;
 import com.kcdformes.domain.port.in.command.PlaceTowerUseCase.PlaceTowerCommand;
-import com.kcdformes.domain.port.out.GameRepository;
+import com.kcdformes.testing.InMemoryGameRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,32 +24,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class PlaceTowerServiceTest {
 
-    /** Fake in-memory (même approche que dans UpgradeTowerServiceTest). */
-    private static class FakeGameRepository implements GameRepository {
-        private final Map<UUID, GameMap> maps = new HashMap<>();
-
-        @Override
-        public Optional<GameMap> findMapByGameId(UUID gameId) {
-            return Optional.ofNullable(maps.get(gameId));
-        }
-
-        @Override
-        public void saveMap(UUID gameId, GameMap map) {
-            maps.put(gameId, map);
-        }
-    }
-
-    private FakeGameRepository gameRepository;
+    private InMemoryGameRepository gameRepository;
     private PlaceTowerService service;
     private UUID gameId;
     private final UUID playerId = UUID.randomUUID();
 
     @BeforeEach
     void setUp() {
-        gameRepository = new FakeGameRepository();
-        // PlayerRepository : jamais sollicité par la validation géométrique du
-        // placement (l'or est géré en amont par GameService) — null assumé ici.
-        service = new PlaceTowerService(gameRepository, null, new PathfindingService());
+        gameRepository = new InMemoryGameRepository();
+        service = new PlaceTowerService(gameRepository, new PathfindingService());
         gameId = UUID.randomUUID();
 
         // Chemin horizontal (0,7) -> (19,7) : couloir inconstructible = y=6..8.

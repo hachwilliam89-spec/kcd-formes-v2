@@ -10,7 +10,7 @@ public interface GetGameStateUseCase {
 
     // awaitingBonusChoice : permet au frontend de re-proposer le choix de bonus
     // après un rechargement de page survenu pendant qu'un palier était en attente
-    // (voir GameEntity.awaitingBonusChoice / ChooseBonusUseCase).
+    // (voir Game.requireNoPendingBonus / ChooseBonusUseCase).
     // availableBonuses : les options à proposer dans ce cas — sans elles, un
     // rechargement pendant un palier rouvrait une modale de choix VIDE (la liste
     // n'arrivait auparavant que dans la réponse de vague), bloquant la partie.
