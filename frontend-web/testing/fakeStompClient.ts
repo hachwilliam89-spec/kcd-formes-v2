@@ -18,6 +18,7 @@ export class FakeStompClient {
 
     readonly published: { destination: string; body: unknown }[] = []
     readonly subscriptions = new Map<string, Handler>()
+    connected = false
     activations = 0
     deactivations = 0
     forcedDisconnections = 0
@@ -44,22 +45,31 @@ export class FakeStompClient {
             id: destination,
             // Une fois réabonné, l'ancien abonnement ne doit pas couper le nouveau.
             unsubscribe: () => {
+                this.requireConnection()
                 if (this.subscriptions.get(destination) === handler) this.subscriptions.delete(destination)
             },
         }
     }
 
     publish({ destination, body }: { destination: string; body: string }) {
+        this.requireConnection()
         this.published.push({ destination, body: JSON.parse(body) })
+    }
+
+    /** Comme le vrai client : toute commande hors connexion lève une exception. */
+    private requireConnection() {
+        if (!this.connected) throw new TypeError('There is no underlying STOMP connection')
     }
 
     /** Le serveur accepte la connexion. */
     acceptConnection() {
+        this.connected = true
         this.config.onConnect?.({} as never)
     }
 
     /** La connexion tombe : les abonnements meurent avec elle. */
     dropConnection() {
+        this.connected = false
         this.subscriptions.clear()
         this.config.onWebSocketClose?.({})
     }

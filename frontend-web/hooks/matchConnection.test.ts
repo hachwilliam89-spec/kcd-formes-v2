@@ -146,6 +146,31 @@ describe.each(modes)('connexion à un match $mode', ({ mode, useMatch, gameChann
         expect(server.subscriptions.has(gameChannel)).toBe(false)
     })
 
+    it('surveille aussi le match suivant après avoir quitté un salon', () => {
+        const { hook, server } = joinLobby()
+        act(() => hook.result.current.actions.leave())
+        act(() => server.receive('/user/queue/match', lobby))
+        act(() => server.receive(gameChannel, { status: 'RUNNING' }))
+        act(() => vi.advanceTimersByTime(6000))
+        expect(forcedReconnections(server)).toBe(1)
+    })
+
+    it('laisse quitter pendant une coupure et prévient le serveur une fois reconnecté', () => {
+        const { hook, server } = joinLobby()
+        act(() => server.dropConnection())
+        act(() => hook.result.current.actions.leave())
+        expect(hook.result.current.match).toBeNull()
+
+        act(() => server.acceptConnection())
+        expect(server.published).toEqual([{ destination: '/app/match/m1/leave', body: {} }])
+        expect(server.subscriptions.has(gameChannel)).toBe(false)
+
+        // Une coupure suivante ne renvoie pas le départ.
+        act(() => server.dropConnection())
+        act(() => server.acceptConnection())
+        expect(server.published).toHaveLength(1)
+    })
+
     it('coupe la connexion et la surveillance en quittant la page', () => {
         const { hook, server } = joinLobby()
         act(() => server.receive(gameChannel, { status: 'RUNNING' }))

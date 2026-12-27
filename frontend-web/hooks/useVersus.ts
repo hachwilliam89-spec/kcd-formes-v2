@@ -58,6 +58,9 @@ export function useVersus(myPlayerId: string | undefined) {
     const stateSub = useRef<StompSubscription | null>(null)
     const chatSub = useRef<StompSubscription | null>(null)
     const matchIdRef = useRef<string | null>(null)
+    // Match quitté pendant une coupure : le serveur l'apprend à la reconnexion, sinon
+    // le joueur y resterait inscrit aux yeux des autres.
+    const pendingLeaveRef = useRef<string | null>(null)
     const myIdRef = useRef(myPlayerId)
     myIdRef.current = myPlayerId
     // Consommateur du board du joueur (le plateau Phaser) — branché par la page.
@@ -141,6 +144,10 @@ export function useVersus(myPlayerId: string | undefined) {
                 // Reconnexion en cours de partie : ré-abonne aux canaux du match
                 // (lobby + jeu par joueur) — sinon le board reste figé après un throttle.
                 if (matchIdRef.current) subscribeMatch(matchIdRef.current)
+                if (pendingLeaveRef.current) {
+                    client.publish({ destination: `/app/match/${pendingLeaveRef.current}/leave`, body: '{}' })
+                    pendingLeaveRef.current = null
+                }
             },
             onStompError: (f) => setError(f.headers['message'] ?? 'Erreur STOMP'),
             onWebSocketClose: () => setConnected(false),
@@ -179,12 +186,17 @@ export function useVersus(myPlayerId: string | undefined) {
         chooseBonus: (type: string) => { setError(null); if (mid()) send(`/app/match/${mid()}/bonus`, { type }) },
         sendChat: (text: string) => { if (mid()) send(`/app/match/${mid()}/chat`, { text }) },
         leave: () => {
-            if (mid()) send(`/app/match/${mid()}/leave`)
-            topicSub.current?.unsubscribe(); stateSub.current?.unsubscribe(); chatSub.current?.unsubscribe()
+            if (clientRef.current?.connected) {
+                if (mid()) send(`/app/match/${mid()}/leave`)
+                topicSub.current?.unsubscribe(); stateSub.current?.unsubscribe(); chatSub.current?.unsubscribe()
+            } else {
+                // Hors connexion, le client STOMP lève une exception à chaque commande.
+                pendingLeaveRef.current = mid()
+            }
             topicSub.current = stateSub.current = chatSub.current = null
             matchIdRef.current = null
+            // Met le watchdog en veille sans l'arrêter : il doit surveiller le match suivant.
             statusRef.current = ''; lastMsgRef.current = 0
-            if (watchdogRef.current) { clearInterval(watchdogRef.current); watchdogRef.current = null }
             setMatch(null); setMyHud(null); setOppHud(null); setWinnerId(null); setChat([])
         },
         clearError: () => setError(null),
@@ -197,6 +209,7 @@ export function useVersus(myPlayerId: string | undefined) {
             try { clientRef.current?.deactivate() } catch { /* déjà mort */ }
             clientRef.current = null
             topicSub.current = stateSub.current = chatSub.current = null
+            pendingLeaveRef.current = null
             matchIdRef.current = null; statusRef.current = ''; lastMsgRef.current = 0
             setConnected(false); setChat([])
         },

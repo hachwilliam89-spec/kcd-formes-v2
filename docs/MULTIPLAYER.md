@@ -93,6 +93,7 @@ Une partie dont le tick échoue est signalée dans les journaux et n'arrête pas
 
 - Les clients **interpolent** entre deux snapshots : le rendu reste fluide à 8 snapshots par seconde.
 - En cas de coupure, les clients se reconnectent seuls au bout de 3 s et se réabonnent. Un chien de garde rouvre la connexion si les snapshots cessent d'arriver.
+- Un joueur peut quitter un match pendant une coupure : son départ est envoyé au serveur dès la reconnexion. S'il ferme la page avant, le serveur n'en sait rien.
 - Chaque snapshot est complet : un client qui revient n'a rien à rattraper.
 - Un match dont **tous** les joueurs sont déconnectés est effacé au bout de 5 minutes. D'ici là, chacun peut le reprendre avec le code. S'il reste un joueur connecté, la partie est gardée.
 - Pas encore fait côté serveur : signaler aux autres qu'un joueur est déconnecté.
