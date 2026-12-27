@@ -14,6 +14,12 @@ Tower defense en ligne, médiéval-fantasy : seul face à des vagues sans fin, �
 - **Trois modes** : survie solo avec classement, coop sur un château commun, versus où l'on envoie des ennemis chez l'adversaire.
 - **Cinq constructions et sept ennemis**, dont un sapeur qui quitte la route pour détruire les tours et un chevalier que seule la magie blesse.
 
+![Partie solo sur la carte du printemps : des tours tirent sur les ennemis qui encerclent le château](docs/images/partie-solo.webp)
+*Solo, au printemps : la pluie est tombée et les ennemis arrivent des deux côtés.*
+
+![Partie versus sur la carte d'hiver : le plateau du joueur, celui de l'adversaire en miniature et le chat](docs/images/partie-versus.webp)
+*Versus, en hiver : l'adversaire est suivi en direct à gauche, et la barre du bas sert à lui envoyer des ennemis.*
+
 ## Comment ça marche
 
 Le serveur calcule toute la partie. Les clients affichent l'état reçu et envoient des intentions, qu'il valide : aucun client ne peut s'inventer de l'or ou poser une tour au mauvais endroit.
