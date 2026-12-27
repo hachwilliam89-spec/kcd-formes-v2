@@ -431,7 +431,7 @@ export class GameScene extends Phaser.Scene {
     private magicFxTick = new Map<string, number>()
 
     // ── Multijoueur coop ──────────────────────────────────────────────────
-    // La même scène sert au rendu du flux de snapshots serveur (15 Hz) : au lieu
+    // La même scène sert au rendu du flux de snapshots serveur (~8 Hz) : au lieu
     // de rejouer une vague pré-calculée (playWave), on reçoit l'état autoritaire
     // et on l'interpole image par image (update). coopActive bascule ce mode.
     private coopActive = false
@@ -1068,7 +1068,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Teinte appliquée par tour (survol / sélection) : on ne retouche que les
-    // sprites concernés — drawTowers tourne à 15 Hz en coop.
+    // sprites concernés — drawTowers tourne à ~8 Hz en coop.
     private focusTints = new Map<string, number>()
 
     private applyFocusTints() {
@@ -1790,7 +1790,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     /**
-     * Reçoit un snapshot serveur (15 Hz) : réconcilie les tours, déclenche les
+     * Reçoit un snapshot serveur (~8 Hz) : réconcilie les tours, déclenche les
      * effets de tir du tick, et met à jour le buffer d'ennemis interpolé par
      * update(). Les ennemis disparus sont classés mort/arrivée pour rejouer la
      * bonne animation (le snapshot ne porte pas l'info explicitement).

@@ -13,9 +13,9 @@ import org.springframework.web.socket.config.annotation.WebSocketTransportRegist
  * Configuration WebSocket + STOMP pour le multijoueur temps réel (voir
  * docs/MULTIPLAYER.md). Broker "simple" en mémoire suffisant pour une instance.
  *
- * - Handshake : endpoint /ws (WebSocket natif ; Caddy proxifie l'upgrade en prod).
- * - Entrant (client → serveur) : préfixe /app (ex. /app/echo → @MessageMapping("/echo")).
- * - Sortant (serveur → clients) : préfixe /topic (ex. /topic/echo).
+ * - Handshake : endpoint /ws (WebSocket natif ; Traefik proxifie l'upgrade en prod).
+ * - Entrant (client → serveur) : préfixe /app (ex. /app/match/create → @MessageMapping("/match/create")).
+ * - Sortant (serveur → clients) : préfixe /topic (ex. /topic/match/{id}).
  * - Authentification JWT branchée sur le canal entrant (voir StompAuthChannelInterceptor).
  */
 @Configuration
@@ -54,7 +54,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     /**
      * Limites de transport élargies : les snapshots live (jusqu'à 80 ennemis ×2
-     * boards, ~15 Hz) peuvent momentanément engorger un client lent/throttlé.
+     * boards, ~8 Hz) peuvent momentanément engorger un client lent/throttlé.
      * Aux valeurs par défaut (buffer 512 Ko, envoi 10 s), Spring FERME la session
      * du client trop lent — ce qui figeait un des deux joueurs. On agrandit le
      * tampon et on rallonge le délai d'envoi pour tolérer ces à-coups.

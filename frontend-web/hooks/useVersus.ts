@@ -3,7 +3,7 @@
 // Couche client du multi VERSUS (rush). Même lobby STOMP que la coop, mais le
 // flux de jeu porte les DEUX boards (un par joueur) : on isole le sien pour le
 // plateau Phaser et on garde un résumé de l'adversaire. Voir docs/MULTIPLAYER.md
-// et VersusSnapshotResponse côté backend.
+// et VersusPlayerView côté backend.
 import { useCallback, useRef, useState } from 'react'
 import { Client, type StompSubscription } from '@stomp/stompjs'
 import { wsBaseUrl } from '@/lib/ws'

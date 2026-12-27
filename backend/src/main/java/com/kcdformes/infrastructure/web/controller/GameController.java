@@ -10,7 +10,6 @@ import com.kcdformes.domain.port.in.command.StartWaveUseCase.StartWaveCommand;
 import com.kcdformes.domain.port.in.command.StartWaveUseCase.StartWaveResult;
 import com.kcdformes.domain.port.in.command.UpgradeTowerUseCase.UpgradeTowerCommand;
 import com.kcdformes.domain.port.in.query.GetGameStateUseCase.GameStateResult;
-import com.kcdformes.infrastructure.persistence.entity.GameEntity;
 import com.kcdformes.infrastructure.web.dto.*;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -35,10 +34,10 @@ public class GameController {
             @Valid @RequestBody CreateGameRequest request,
             Authentication auth) {
         UUID playerId = extractPlayerId(auth);
-        GameEntity game = gameService.createGame(playerId, request.castleName(), request.mapId());
-        GameStateResult state = gameService.getGameState(game.getId(), playerId);
+        UUID gameId = gameService.createGame(playerId, request.castleName(), request.mapId());
+        GameStateResult state = gameService.getGameState(gameId, playerId);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(GameResponse.from(game, state.map(), state));
+                .body(GameResponse.from(state));
     }
 
     @GetMapping("/{gameId}")

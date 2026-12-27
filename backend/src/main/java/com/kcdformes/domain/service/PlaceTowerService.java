@@ -1,32 +1,27 @@
 package com.kcdformes.domain.service;
 
 import com.kcdformes.domain.exception.CellOnPathException;
-import com.kcdformes.domain.exception.InsufficientGoldException;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.Tower;
 import com.kcdformes.domain.model.TowerType;
 import com.kcdformes.domain.port.in.command.PlaceTowerUseCase;
 import com.kcdformes.domain.port.out.GameRepository;
-import com.kcdformes.domain.port.out.PlayerRepository;
 
 import java.util.UUID;
 
 public class PlaceTowerService implements PlaceTowerUseCase {
 
-    /** Plafond de murs simultanés sur la map (voir le commentaire dans placeTower). Dupliqué côté front (TOWER_INFO). */
+    /** Plafond de murs simultanés sur la map (voir le commentaire dans placeTower). Exposé aux clients par le catalogue des tours. */
     public static final int MAX_WALLS = 6;
 
     private final GameRepository gameRepository;
-    private final PlayerRepository playerRepository;
     private final PathfindingService pathfindingService;
 
     public PlaceTowerService(
             GameRepository gameRepository,
-            PlayerRepository playerRepository,
             PathfindingService pathfindingService) {
         this.gameRepository = gameRepository;
-        this.playerRepository = playerRepository;
         this.pathfindingService = pathfindingService;
     }
 
@@ -42,8 +37,7 @@ public class PlaceTowerService implements PlaceTowerUseCase {
                 .orElseThrow(() -> new IllegalArgumentException("Game not found: " + gameId));
 
         // Note: la vérification/débit de l'or du joueur est gérée en amont par
-        // GameService.placeTower (couche application), qui a accès au PlayerEntity
-        // lié à la partie. Ce service ne s'occupe que de la validation géométrique
+        // GameService.placeTower (couche application). Ce service ne s'occupe que de la validation géométrique
         // du placement (cellule libre, dans les limites, hors du couloir).
 
         // COULOIR STRICT (voir GAME_DESIGN 2.6) : aucune tour sur le couloir des

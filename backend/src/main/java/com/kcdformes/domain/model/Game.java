@@ -1,0 +1,155 @@
+package com.kcdformes.domain.model;
+
+import com.kcdformes.domain.exception.BonusChoicePendingException;
+import com.kcdformes.domain.exception.GameAlreadyFinishedException;
+import com.kcdformes.domain.exception.InsufficientGoldException;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Partie solo : or, vagues, statut et paliers de bonus. La carte (tours posées)
+ * est chargée à part, voir GameRepository.
+ */
+public class Game {
+
+    /**
+     * Or accordé à chaque nouvelle partie. Pas de report d'une partie à l'autre.
+     * Remonté de 100 à 250 (retour d'expérience) : 100 ne permettait de poser
+     * qu'1-2 tours d'entrée de gamme, ce qui rendait les premières vagues trop
+     * punitives avant même d'avoir pu réinvestir de l'or gagné en jeu.
+     */
+    public static final int STARTING_GOLD = 250;
+
+    /** Cadence des paliers de bonus (voir BonusType) : toutes les BONUS_MILESTONE_INTERVAL vagues. */
+    private static final int BONUS_MILESTONE_INTERVAL = 5;
+
+    /**
+     * Montant de base du bonus GOLD_INJECTION, multiplié par la vague atteinte :
+     * une valeur fixe deviendrait négligeable en milieu/fin de partie, alors que
+     * l'or gagné par vague croît avec le nombre d'ennemis (voir WaveFactory) et
+     * leurs goldReward (voir EnemyType).
+     */
+    private static final int GOLD_INJECTION_PER_WAVE = 40;
+
+    /** Valeurs d'une partie relues depuis le stockage. */
+    public record Progress(GameStatus status, int waveNumber, int gold, int goldEarned,
+                           boolean awaitingBonusChoice, OffsetDateTime endedAt) {}
+
+    private final UUID id;
+    private final UUID playerId;
+    private final Castle castle;
+    private final String mapId;
+    /** Fixe la composition des vagues : variée d'une partie à l'autre, reproductible au sein d'une partie. */
+    private final long seed;
+    private GameStatus status;
+    private int waveNumber;
+    private int gold;
+    private int goldEarned;
+    private boolean awaitingBonusChoice;
+    private OffsetDateTime endedAt;
+
+    public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, Progress progress) {
+        this.id = id;
+        this.playerId = playerId;
+        this.castle = castle;
+        this.mapId = mapId;
+        this.seed = seed;
+        this.status = progress.status();
+        this.waveNumber = progress.waveNumber();
+        this.gold = progress.gold();
+        this.goldEarned = progress.goldEarned();
+        this.awaitingBonusChoice = progress.awaitingBonusChoice();
+        this.endedAt = progress.endedAt();
+    }
+
+    public boolean belongsTo(UUID candidateId) {
+        return playerId.equals(candidateId);
+    }
+
+    /**
+     * Rejette toute action de jeu sur une partie terminée. Sans ce garde-fou, un
+     * joueur pouvait relancer des vagues après une défaite et continuer à faire
+     * monter son bestWave (voir GameAlreadyFinishedException).
+     */
+    public void requireInProgress() {
+        if (status != GameStatus.IN_PROGRESS) {
+            throw new GameAlreadyFinishedException(id, status.name());
+        }
+    }
+
+    /**
+     * Un palier de bonus en attente bloque la vague suivante jusqu'au choix du
+     * joueur, plutôt que de laisser le palier passer inaperçu.
+     */
+    public void requireNoPendingBonus() {
+        if (awaitingBonusChoice) {
+            throw new BonusChoicePendingException(id);
+        }
+    }
+
+    public void requireGold(int cost) {
+        if (gold < cost) {
+            throw new InsufficientGoldException(cost, gold);
+        }
+    }
+
+    public void spendGold(int cost) {
+        requireGold(cost);
+        gold -= cost;
+    }
+
+    public int nextWaveNumber() {
+        return waveNumber + 1;
+    }
+
+    /**
+     * Enregistre la fin d'une vague, dont les dégâts sont déjà appliqués au château.
+     * Pas de palier de bonus sur une défaite : la partie est finie.
+     */
+    public void completeWave(int waveGold, OffsetDateTime completedAt) {
+        waveNumber = nextWaveNumber();
+        gold += waveGold;
+        goldEarned += waveGold;
+        if (castle.isDestroyed()) {
+            status = GameStatus.DEFEAT;
+            endedAt = completedAt;
+        } else if (waveNumber % BONUS_MILESTONE_INTERVAL == 0) {
+            awaitingBonusChoice = true;
+        }
+    }
+
+    /** Applique le bonus choisi. La réparation des tours agit sur la carte de la partie. */
+    public void chooseBonus(BonusType bonus, GameMap map) {
+        if (!awaitingBonusChoice) {
+            throw new IllegalStateException("No bonus choice pending for game: " + id);
+        }
+        switch (bonus) {
+            case GOLD_INJECTION -> gold += waveNumber * GOLD_INJECTION_PER_WAVE;
+            case CASTLE_REPAIR -> castle.repair();
+            case TOWER_REPAIR -> map.getTowers().forEach(Tower::repair);
+        }
+        awaitingBonusChoice = false;
+    }
+
+    /**
+     * Options à proposer, vides sans palier en attente. Relues aussi au rechargement
+     * de la page : sans elles, la fenêtre de choix rouvrait vide et bloquait la partie.
+     */
+    public List<BonusType> availableBonuses() {
+        return awaitingBonusChoice ? List.of(BonusType.values()) : List.of();
+    }
+
+    public UUID getId() { return id; }
+    public UUID getPlayerId() { return playerId; }
+    public Castle getCastle() { return castle; }
+    public String getMapId() { return mapId; }
+    public long getSeed() { return seed; }
+    public GameStatus getStatus() { return status; }
+    public int getWaveNumber() { return waveNumber; }
+    public int getGold() { return gold; }
+    public int getGoldEarned() { return goldEarned; }
+    public boolean isAwaitingBonusChoice() { return awaitingBonusChoice; }
+    public OffsetDateTime getEndedAt() { return endedAt; }
+}

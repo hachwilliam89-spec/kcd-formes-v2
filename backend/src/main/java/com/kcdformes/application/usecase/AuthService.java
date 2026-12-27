@@ -1,12 +1,10 @@
 package com.kcdformes.application.usecase;
 
-import com.kcdformes.infrastructure.config.JwtTokenFactory;
-import com.kcdformes.infrastructure.persistence.entity.PlayerEntity;
-import com.kcdformes.infrastructure.persistence.repository.PlayerJpaRepository;
-import com.kcdformes.infrastructure.web.dto.AuthResponse;
-import com.kcdformes.infrastructure.web.dto.LoginRequest;
-import com.kcdformes.infrastructure.web.dto.PlayerProfileResponse;
-import com.kcdformes.infrastructure.web.dto.RegisterRequest;
+import com.kcdformes.domain.port.out.AccessTokenIssuer;
+import com.kcdformes.domain.port.out.AccountRepository;
+import com.kcdformes.domain.port.out.AccountRepository.Account;
+import com.kcdformes.domain.port.out.PlayerRepository;
+import com.kcdformes.domain.port.out.PlayerRepository.PlayerData;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,56 +14,55 @@ import java.util.UUID;
 @Service
 public class AuthService {
 
-    private final PlayerJpaRepository playerRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtTokenFactory jwtTokenFactory;
+    /** Joueur authentifié et son jeton d'accès. */
+    public record Session(String token, UUID playerId, String username) {}
 
-    public AuthService(PlayerJpaRepository playerRepository,
+    private final AccountRepository accountRepository;
+    private final PlayerRepository playerRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AccessTokenIssuer tokenIssuer;
+
+    public AuthService(AccountRepository accountRepository,
+                       PlayerRepository playerRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtTokenFactory jwtTokenFactory) {
+                       AccessTokenIssuer tokenIssuer) {
+        this.accountRepository = accountRepository;
         this.playerRepository = playerRepository;
         this.passwordEncoder = passwordEncoder;
-        this.jwtTokenFactory = jwtTokenFactory;
+        this.tokenIssuer = tokenIssuer;
     }
 
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
-        if (playerRepository.existsByUsername(request.username())) {
-            throw new IllegalArgumentException("Username already taken: " + request.username());
+    public Session register(String username, String email, String password) {
+        if (accountRepository.existsByUsername(username)) {
+            throw new IllegalArgumentException("Username already taken: " + username);
         }
-        if (playerRepository.existsByEmail(request.email())) {
-            throw new IllegalArgumentException("Email already in use: " + request.email());
+        if (accountRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("Email already in use: " + email);
         }
-
-        PlayerEntity player = new PlayerEntity();
-        player.setUsername(request.username());
-        player.setEmail(request.email());
-        player.setPasswordHash(passwordEncoder.encode(request.password()));
-        // L'or n'est plus accordé au compte : chaque partie reçoit son propre solde
-        // de départ à la création (voir GameService.STARTING_GOLD).
-
-        player = playerRepository.save(player);
-
-        String token = jwtTokenFactory.generateToken(player.getId(), player.getUsername());
-        return new AuthResponse(token, player.getId(), player.getUsername());
+        return openSession(accountRepository.create(username, email, passwordEncoder.encode(password)));
     }
 
-    public AuthResponse login(LoginRequest request) {
-        PlayerEntity player = playerRepository.findByUsername(request.username())
+    // Même message que l'utilisateur soit inconnu ou le mot de passe faux : la
+    // réponse ne révèle pas quels comptes existent. Pas de transaction : le hachage est lent, il ne
+    // doit pas retenir une connexion à la base.
+    public Session login(String username, String password) {
+        Account account = accountRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid credentials"));
-
-        if (!passwordEncoder.matches(request.password(), player.getPasswordHash())) {
+        if (!passwordEncoder.matches(password, account.passwordHash())) {
             throw new IllegalArgumentException("Invalid credentials");
         }
-
-        String token = jwtTokenFactory.generateToken(player.getId(), player.getUsername());
-        return new AuthResponse(token, player.getId(), player.getUsername());
+        return openSession(account);
     }
 
     @Transactional(readOnly = true)
-    public PlayerProfileResponse getProfile(UUID playerId) {
-        PlayerEntity player = playerRepository.findById(playerId)
+    public PlayerData getProfile(UUID playerId) {
+        return playerRepository.findById(playerId)
                 .orElseThrow(() -> new IllegalArgumentException("Player not found: " + playerId));
-        return new PlayerProfileResponse(player.getId(), player.getUsername(), player.getElo(), player.getBestWave());
+    }
+
+    private Session openSession(Account account) {
+        String token = tokenIssuer.generateToken(account.id(), account.username());
+        return new Session(token, account.id(), account.username());
     }
 }

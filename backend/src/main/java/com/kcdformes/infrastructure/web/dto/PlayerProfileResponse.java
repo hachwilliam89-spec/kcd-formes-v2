@@ -1,5 +1,7 @@
 package com.kcdformes.infrastructure.web.dto;
 
+import com.kcdformes.domain.port.out.PlayerRepository.PlayerData;
+
 import java.util.UUID;
 
 /**
@@ -11,4 +13,8 @@ public record PlayerProfileResponse(
         String username,
         int elo,
         int bestWave
-) {}
+) {
+    public static PlayerProfileResponse from(PlayerData player) {
+        return new PlayerProfileResponse(player.id(), player.username(), player.elo(), player.bestWave());
+    }
+}

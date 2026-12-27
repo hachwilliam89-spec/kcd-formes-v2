@@ -3,7 +3,7 @@ package com.kcdformes.domain.model;
 /**
  * Paliers de bonus : toutes les 5 vagues (voir GameService.startWave), le joueur
  * doit choisir UN bonus parmi ces options avant de pouvoir relancer une vague
- * (voir GameEntity.awaitingBonusChoice). Objectif : maintenir une difficulté
+ * (voir Game.requireNoPendingBonus). Objectif : maintenir une difficulté
  * stable — dure mais pas impossible — en laissant le joueur compenser le point
  * faible de sa run en cours (or insuffisant, château fragilisé, tours abîmées
  * par un Sapeur) plutôt que de subir un effet automatique qui ne correspond pas

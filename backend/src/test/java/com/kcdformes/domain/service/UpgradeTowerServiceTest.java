@@ -2,36 +2,18 @@ package com.kcdformes.domain.service;
 
 import com.kcdformes.domain.model.*;
 import com.kcdformes.domain.port.in.command.UpgradeTowerUseCase.UpgradeTowerCommand;
-import com.kcdformes.domain.port.out.GameRepository;
+import com.kcdformes.testing.InMemoryGameRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
 
 class UpgradeTowerServiceTest {
 
-    /** Fake en mémoire — aucun adaptateur JPA de GameRepository n'existe en isolation testable ici. */
-    private static class FakeGameRepository implements GameRepository {
-        private final Map<UUID, GameMap> maps = new HashMap<>();
-
-        @Override
-        public Optional<GameMap> findMapByGameId(UUID gameId) {
-            return Optional.ofNullable(maps.get(gameId));
-        }
-
-        @Override
-        public void saveMap(UUID gameId, GameMap map) {
-            maps.put(gameId, map);
-        }
-    }
-
-    private FakeGameRepository gameRepository;
+    private InMemoryGameRepository gameRepository;
     private UpgradeTowerService service;
     private UUID gameId;
     // Identité du joueur : exigée par le contrat des commandes (voir PlaceTowerUseCase),
@@ -41,7 +23,7 @@ class UpgradeTowerServiceTest {
 
     @BeforeEach
     void setUp() {
-        gameRepository = new FakeGameRepository();
+        gameRepository = new InMemoryGameRepository();
         service = new UpgradeTowerService(gameRepository);
         gameId = UUID.randomUUID();
 

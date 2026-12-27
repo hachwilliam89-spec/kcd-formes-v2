@@ -4,6 +4,9 @@ import java.util.UUID;
 
 public class Castle {
 
+    /** PV d'un château intact, identiques pour toutes les parties. */
+    public static final int MAX_HP = 100;
+
     private final UUID id;
     private final UUID playerId;
     private String name;
@@ -15,8 +18,8 @@ public class Castle {
         this.id = UUID.randomUUID();
         this.playerId = playerId;
         this.name = name;
-        this.hp = 100;
-        this.maxHp = 100;
+        this.hp = MAX_HP;
+        this.maxHp = MAX_HP;
         this.level = 1;
     }
 
@@ -31,6 +34,11 @@ public class Castle {
 
     public void takeDamage(int damage) {
         this.hp = Math.max(0, this.hp - damage);
+    }
+
+    /** Répare entièrement le château (bonus CASTLE_REPAIR). */
+    public void repair() {
+        this.hp = maxHp;
     }
 
     public boolean isDestroyed() {

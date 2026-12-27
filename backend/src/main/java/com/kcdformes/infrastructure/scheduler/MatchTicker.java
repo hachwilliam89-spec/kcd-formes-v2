@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Boucle de jeu autoritaire (Jalon 3a) : à ~15 Hz, avance chaque match RUNNING
+ * Boucle de jeu autoritaire (Jalon 3a) : à ~8 Hz, avance chaque match RUNNING
  * d'un tick puis diffuse un snapshot à ses joueurs. Un seul thread parcourt tous
  * les matchs → pas de course concurrente sur un même match (voir docs/MULTIPLAYER.md).
  */

@@ -1,4 +1,4 @@
-# KCD Formes v2 — Document de game design
+# War Seasons — Document de game design
 
 > Document vivant : à mettre à jour à chaque décision de gameplay qui change ou affine ce qui suit. Versionné avec le code (git), pas un artefact figé.
 
@@ -57,9 +57,9 @@ Toute décision de gameplay ci-dessous doit rester cohérente avec ces trois pil
 
 ### 2.4 Palier de bonus (toutes les 5 vagues)
 
-- Tous les 5 paliers de vague (`GameService.BONUS_MILESTONE_INTERVAL`), le lancement de la vague suivante est bloqué jusqu'à ce que le joueur choisisse un bonus parmi plusieurs options (`BonusType`) : injection d'or proportionnelle à la vague atteinte, réparation complète du château, ou réparation de toutes les tours endommagées.
+- Tous les 5 paliers de vague (`Game.BONUS_MILESTONE_INTERVAL`), le lancement de la vague suivante est bloqué jusqu'à ce que le joueur choisisse un bonus parmi plusieurs options (`BonusType`) : injection d'or proportionnelle à la vague atteinte, réparation complète du château, ou réparation de toutes les tours endommagées.
 - Choix unique par palier, sans effet automatique — le joueur garde la main sur la stratégie (or immédiat vs résilience défensive).
-- Implémentation : `ChooseBonusUseCase` / `GameService.chooseBonus`, flag `GameEntity.awaitingBonusChoice` persisté, modale de choix bloquante côté frontend.
+- Implémentation : `ChooseBonusUseCase` / `Game.chooseBonus`, drapeau `awaitingBonusChoice` persisté, modale de choix bloquante côté frontend.
 
 ### 2.5 Outillage d'équilibrage : harnais de simulation
 
@@ -73,7 +73,7 @@ Toute décision de gameplay ci-dessous doit rester cohérente avec ces trois pil
 - **Décision** : le jeu est un tower defense à **couloir strict** en **tracé serpentin** (un « S » sur trois voies horizontales), pas un labyrinthe. Le chemin des ennemis est **fixe** pour toute la partie, défini par une liste de **waypoints** alignés deux à deux (le tracé réel = concaténation des segments droits qui les relient), calculé en ignorant les tours ; le couloir — chemin élargi d'une case de part et d'autre, là où circulent les files d'ennemis (`laneOffset` ±0.8) — est **inconstructible** (`CellOnPathException`). Le serpentin **allonge le temps d'exposition** des ennemis à la défense : un simple couloir horizontal sous-exploitait la carte.
 - **Pourquoi** : l'ancien modèle implicite (A* qui contournait les tours, seul le blocage complet étant interdit) était un labyrinthe qui s'ignorait — on pouvait poser des tours dans le couloir dessiné et dévier les mobs hors de celui-ci, incohérence visuelle et stratégique. Le couloir strict colle au rendu existant, au style Bloons TD visé, et garde l'équilibrage maîtrisable (le harnais 2.5 suppose un chemin stable).
 - **Exception assumée** : le Sapeur reste le seul ennemi autorisé à sortir du couloir (c'est sa mécanique, voir 2.1) — une exception lisible plutôt qu'une règle molle.
-- **Implémentation** : les **waypoints** vivent dans `GameMap` côté backend (arbitre final) et sont **dupliqués à l'identique** côté frontend (`components/game/constants.ts`, `WAYPOINTS`) — sinon le décor ne collerait pas au déplacement réel calculé côté serveur. `PathfindingService.findCorridorPath` relie les waypoints par des segments (A* ignorant les tours) et `corridorCells` = bande chemin ±1 ; rejet dans `PlaceTowerService` ; la simulation suit le chemin de couloir ; le frontend dérive le couloir des waypoints (`isCorridorCell`) et oriente murs / armes rotatives / effets selon le sens du flux (`pathDirectionAt`), et rend une **vraie route** (tuiles + virages arrondis) sur le tracé. `findPath`/`hasPath` (tours = murs) restent conservés comme point de réentrée si un mode labyrinthe voit le jour.
+- **Implémentation** : les **waypoints** vivent dans `MapCatalog` côté backend, seule source de vérité ; les clients les reçoivent par `GET /api/v1/maps/{mapId}` (tracé, couloir, cases constructibles) et ne les recopient pas. `PathfindingService.findCorridorPath` relie les waypoints par des segments (A* ignorant les tours) et `corridorCells` = bande chemin ±1 ; rejet dans `PlaceTowerService` ; la simulation suit le chemin de couloir ; le frontend oriente murs / armes rotatives / effets selon le sens du flux (`pathDirectionAt`), et rend une **vraie route** (tuiles + virages arrondis) sur le tracé. `findPath`/`hasPath` (tours = murs) restent conservés comme point de réentrée si un mode labyrinthe voit le jour.
 
 ### 2.7 Mur-barrage (`WALL`) et identité de la Baliste
 
@@ -82,7 +82,7 @@ Toute décision de gameplay ci-dessous doit rester cohérente avec ces trois pil
 
 ### 2.8 Château et sa défense
 
-- Le château (arrivée du couloir) encaisse `castleDamage` de chaque ennemi parvenu au bout (mécanique existante, PV du château). Il a en plus une **défense intégrée** (archers des remparts, `WaveSimulationService.CASTLE_DEFENSE_*`) : à cadence fixe, il tire sur l'ennemi vivant le plus proche de l'arrivée dans un rayon donné — dernière ligne contre les fuyards, volontairement modeste (aide à finir les stragglers, ne remplace pas la défense du joueur). Signalé au frontend par `castleAttacks` (flèche de feu depuis les remparts).
+- Le château (arrivée du couloir) encaisse `castleDamage` de chaque ennemi parvenu au bout (mécanique existante, PV du château). Il a en plus une **défense intégrée** (archers des remparts, `WaveSimulationService.CASTLE_DEFENSE_*`) : à cadence fixe, il tire sur l'ennemi vivant le plus proche de l'arrivée dans un rayon donné — dernière ligne contre les fuyards, volontairement modeste (aide à finir les stragglers, ne remplace pas la défense du joueur). Un ennemi achevé par le château ne rapporte pas d'or, en solo comme en multijoueur. Signalé au frontend par `castleAttacks` (flèche de feu depuis les remparts).
 - **Visuel** : château du joueur à l'arrivée (à défendre), château ennemi décoratif au spawn (immersion) — sprites CraftPix, le tien retourné pour faire face aux assaillants.
 
 ### 2.9 Présentation / frontend (habillage v2)
@@ -142,5 +142,5 @@ Ces éléments sont **purement de présentation** : la simulation reste autorita
 - **Réseau : nouveau chemin, domaine réutilisé** : le multi temps réel introduit une **boucle de jeu autoritaire live** (nouveau code) qui **réutilise les règles de domaine** ; la simulation par lot du solo reste intacte et continue de servir le solo et l'async (défi seed / ghost). On n'ajoute donc pas de logique de jeu en double — on fait avancer le même domaine tick par tick en direct. Détails : `docs/MULTIPLAYER.md`.
 - **Séparation stricte des économies** : or de compte (meta-progression) et or de partie (run) sont deux concepts distincts dans le modèle de données, pour pouvoir faire évoluer l'un sans migration ni risque de casser l'autre.
 - **Tests** : suivre la convention existante (JUnit 5 + AssertJ, `@DisplayName` en français) pour toute nouvelle logique de simulation ou d'économie — voir `WaveSimulationServiceTest`, `GameMapMapperTest`, `WaveFactoryTest` comme modèles.
-- **Workflow git** : une branche par fonctionnalité, commit à chaque étape logique testable, merge sur `develop` seulement après validation locale par test manuel — convention déjà en place sur ce projet, à conserver pour toute la suite de ce plan.
-- **Déploiement / prod** : le jeu tourne en ligne sur **https://kcd-formes.fr** (VPS OVH). Stack conteneurisée (Docker Compose : PostgreSQL + backend + frontend + reverse-proxy **Caddy** avec HTTPS Let's Encrypt auto-renouvelé), déploiement **automatique via GitHub Actions** à chaque push sur `main`. Détails : `DEPLOY.md`. Les assets sous licence (sprites CraftPix, musiques) restent hors git et sont transférés par `scripts/pack-assets.sh` / `unpack-assets.sh`.
+- **Workflow git** : une branche par fonctionnalité, commit à chaque étape logique testable, merge sur `main` en terminal une fois les tests verts et le jeu essayé (voir `AGENTS.md`).
+- **Déploiement / prod** : le jeu tourne en ligne sur **https://kcd-formes.fr** (VPS OVH). Stack conteneurisée (Docker Compose : PostgreSQL + backend + frontend, derrière le proxy **Traefik** mutualisé du VPS, voir ADR 0002), déploiement **automatique via GitHub Actions** à chaque push sur `main`. Détails : `DEPLOY.md`. Les assets sous licence (sprites CraftPix, musiques) restent hors git et sont transférés par `scripts/pack-assets.sh` / `unpack-assets.sh`.

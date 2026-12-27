@@ -30,7 +30,7 @@ public class SecurityConfig {
                     var config = new org.springframework.web.cors.CorsConfiguration();
                     // localhost = dev ; le domaine de prod doit être autorisé sinon
                     // Spring rejette les POST avec 403 (le navigateur envoie l'en-tête
-                    // Origin même en same-origin derrière le reverse-proxy Caddy).
+                    // Origin même en same-origin derrière le reverse-proxy Traefik).
                     config.setAllowedOrigins(java.util.List.of(
                             "http://localhost:3000",
                             "http://localhost:3100", // front de dev (3000/3001 pris par d'autres projets)

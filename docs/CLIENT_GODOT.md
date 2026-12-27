@@ -125,7 +125,7 @@ client-godot/
 
 - Tests unitaires : gdUnit4 (au minimum `TickPlayer`, `Grid`, désérialisation des DTO, parseur STOMP).
 - CI : GitHub Actions, Godot en mode headless (`godot --headless --export-release <preset> <sortie>`).
-  - Export web → fichiers statiques servis par Caddy sous `/jouer`.
+  - Export web → fichiers statiques servis sous `/jouer`.
   - Export Android → APK signé (keystore en secret CI), servi en téléchargement comme celui d'Equilibre.
   - iOS : Xcode sur le Mac, compte Apple Developer seulement au moment de publier.
 - **Visuels réels** : `./scripts/sync-godot-assets.sh` (prérequis une fois : `cd frontend-web && npm ci`, `cd scripts/visual-export && npm install`, Google Chrome ; à chaque fois : backend lancé, `docker compose up -d`, qui sert la disposition des cartes — autre adresse : `API_URL=…`) puis l'import ci-dessous. Sans ça : formes colorées.

@@ -21,6 +21,7 @@ public class LiveEnemy {
     public int pathIndex = 0;      // segment courant du chemin (vers path[pathIndex+1])
     public int laneIndex = 0;      // voie suivie sur une carte multi-voies (0 = mono-voie)
     public boolean reachedEnd = false;
+    public boolean killedByCastle = false; // achevé par la défense du château : ne rapporte pas d'or
 
     public LiveEnemy(EnemyType type, double x, double y) {
         this(type, x, y, type.baseHp);

@@ -21,7 +21,7 @@ public record WaveResponse(
         String gameStatus,
         List<TickResponse> ticks,
         // Non vide uniquement si cette vague est un palier de bonus (toutes les 5
-        // vagues, voir GameService.BONUS_MILESTONE_INTERVAL) : le frontend doit
+        // vagues, voir Game.completeWave) : le frontend doit
         // alors présenter ce choix avant de permettre le lancement de la vague
         // suivante (voir ChooseBonusUseCase).
         boolean awaitingBonusChoice,
