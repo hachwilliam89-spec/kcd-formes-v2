@@ -28,7 +28,7 @@ Tower defense médiéval-fantasy, quatre cartes saisonnières. Solo en survie in
 ## Principes non négociables
 
 1. **Serveur autoritaire.** Toute la simulation tourne côté backend. Un client affiche l'état reçu et envoie des intentions ; il ne calcule jamais une règle de jeu.
-2. **Architecture hexagonale.** Domaine pur (aucune dépendance Spring, beans déclarés dans `DomainConfig`). Toute règle passe par `domain/`, jamais par un contrôleur, un mapper ou un client. Les adapters vivent dans `infrastructure/`.
+2. **Architecture hexagonale.** Domaine pur (JDK seul, beans déclarés dans `DomainConfig`). Toute règle passe par `domain/`, jamais par un contrôleur, un mapper ou un client. La couche `application/` ne connaît que le domaine et ses ports : ni JPA, ni web. Les adapters vivent dans `infrastructure/`. `HexagonalArchitectureTest` (ArchUnit) vérifie ces frontières : on corrige le code, on n'assouplit pas la règle.
 3. **Aucune règle dupliquée côté client.** Si un client a besoin d'une règle (cases constructibles, verdict de pose, coûts…), le backend l'expose via l'API. Cartes, tours, mécaniques saisonnières et envois du versus viennent de l'API côté web (`frontend-web/store/catalogStore.ts`) ; le client ne garde que la présentation (libellés, visuels). Toute nouvelle règle dont un client a besoin suit le même chemin.
 4. **Un seul client de jeu à terme : Godot.** Pas de second moteur de rendu (ni React Native/Skia, ni réécriture parallèle).
 5. **Réutilisation avant duplication** (voir `docs/GAME_DESIGN.md` §7).
@@ -53,6 +53,32 @@ Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même f
 - La version Phaser reste en ligne jusqu'à ce que Godot couvre solo, coop et versus. Ensuite `/jouer` sert l'export web Godot et le code de jeu de Next est supprimé.
 - Règles du client Godot : voir `docs/CLIENT_GODOT.md` (à respecter dès le premier commit).
 
+## Lisibilité
+
+Le code est écrit pour être relu par quelqu'un qui découvre le module.
+
+- Noms complets et explicites ; une fonction fait une chose et son nom le dit.
+- Retours anticipés plutôt que des `if` imbriqués ; pas de ternaire imbriqué ni d'astuce dense.
+- Les commentaires expliquent le **pourquoi** (règle de jeu, choix d'équilibrage, piège évité), jamais le quoi. Pas de code commenté ni de code mort.
+- Une abstraction, une dépendance ou un outil répond à un besoin déjà rencontré.
+
+## Tests
+
+- **Cycle rouge → vert → nettoyage** pour tout nouveau comportement et tout bug : écrire le test, le voir échouer pour la bonne raison, corriger, relire.
+- Tester des comportements (JUnit 5 + AssertJ, `@DisplayName` en français), pas l'implémentation. Domaine et use cases se testent sans Spring, avec les doublures en mémoire de `src/test/java/com/kcdformes/testing/`.
+- Une règle qui dépend de la base, de HTTP ou de STOMP a aussi un test d'intégration `*IT`, sur un vrai PostgreSQL, sans mock.
+- Tout endpoint qui touche une partie a un test d'accès par un autre joueur.
+- Un changement d'équilibrage se mesure avec `BalanceHarnessTest`, avant et après.
+- Couverture : 80 % des lignes au minimum, vérifiée par le build. Le nombre d'avertissements ESLint accepté par la CI ne peut que baisser.
+- Ne jamais désactiver, sauter ou affaiblir un test, un seuil ou une règle pour faire passer la CI.
+
+## Ne jamais
+
+- Commiter un secret, un `.env` ou un asset sous licence (sprites CraftPix, musiques).
+- Modifier une migration Flyway déjà sur `main` : on en crée une nouvelle.
+- Merger sur `main` avant que la CI de la branche soit verte : `deploy.yml` déploie sans l'attendre.
+- Élargir une tâche sans le signaler.
+
 ## Façon de travailler
 
 - Expliquer le **pourquoi** des choix, pas seulement le comment.
@@ -62,11 +88,17 @@ Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même f
 ## Commandes
 
 ```bash
-# Backend : tests
+# Backend : tests unitaires et d'architecture
 cd backend && ./mvnw test
 
-# Front web : lint + build
-cd frontend-web && npm run lint && npm run build
+# Backend : comme la CI (tests d'intégration et couverture en plus).
+# Une fois : docker compose up -d postgres
+#            docker compose exec postgres createdb -U kcd_user kcdformes_test
+SPRING_DATASOURCE_USERNAME=kcd_user SPRING_DATASOURCE_PASSWORD=changeme \
+  ./mvnw verify -Pintegration
+
+# Front web : comme la CI
+cd frontend-web && npm ci && npm run lint -- --max-warnings 13 && npx tsc --noEmit && npm run build
 
 # Stack locale complète
 docker compose up -d
