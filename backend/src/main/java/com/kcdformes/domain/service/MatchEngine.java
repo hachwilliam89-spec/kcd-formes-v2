@@ -210,17 +210,19 @@ public class MatchEngine {
                 if (distSq <= bestDistSq) { bestDistSq = distSq; target = e; }
             }
             if (target != null) {
-                target.hp -= CASTLE_DEFENSE_DAMAGE; // pas d'or (filet de sécurité)
+                target.hp -= CASTLE_DEFENSE_DAMAGE;
+                target.killedByCastle = target.hp <= 0;
                 s.castleCooldown = CASTLE_DEFENSE_COOLDOWN;
             }
         }
 
-        // 7) Morts : retire les ennemis à 0 PV, crédite l'or PARTAGÉ, incrémente le score.
+        // 7) Morts : retire les ennemis à 0 PV, crédite l'or PARTAGÉ (sauf mort due au
+        // château, filet de sécurité et non source de revenu, comme en solo), incrémente le score.
         Iterator<LiveEnemy> dead = s.enemies.iterator();
         while (dead.hasNext()) {
             LiveEnemy e = dead.next();
             if (e.hp <= 0) {
-                s.gold += s.terrain.goldFor(e.type); // terre fertile au printemps
+                if (!e.killedByCastle) s.gold += s.terrain.goldFor(e.type); // terre fertile au printemps
                 s.enemiesKilled++;
                 // Bonus au nombre de kills (choix non bloquant, voir MatchService).
                 if (++s.killsSinceBonus >= KILLS_PER_BONUS) {

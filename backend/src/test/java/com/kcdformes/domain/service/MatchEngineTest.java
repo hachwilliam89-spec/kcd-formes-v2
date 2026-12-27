@@ -245,6 +245,20 @@ class MatchEngineTest {
         }
 
         @Test
+        @DisplayName("Ennemi achevé par la défense du château : compté comme tué, mais sans or (comme en solo)")
+        void castleKill_givesNoGold() {
+            LiveEnemy goblin = new LiveEnemy(EnemyType.GOBLIN, 17, 13, 1);
+            goblin.pathIndex = state.path.size() - 3;
+            state.enemies.add(goblin);
+
+            step(1);
+
+            assertThat(state.enemies).isEmpty();
+            assertThat(state.enemiesKilled).isEqualTo(1);
+            assertThat(state.gold).isEqualTo(250);
+        }
+
+        @Test
         @DisplayName("Mur : l'ennemi s'arrête devant, le démolit, puis repart")
         void wallBlocksUntilDestroyed() {
             Tower wall = towerAt(TowerType.WALL, 5, LANE_Y);
