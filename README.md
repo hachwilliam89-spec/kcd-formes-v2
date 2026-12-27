@@ -59,6 +59,7 @@ flowchart LR
 
 - **Tests unitaires** du domaine et des cas d'usage, sans Spring ni base.
 - **Tests d'intégration** sur un vrai PostgreSQL : migrations, partie solo par l'API, match coop par de vraies connexions WebSocket.
+- **Tests du front** (Vitest) : session, partie solo, connexion temps réel de la coop et du versus, catalogue et cartes.
 - **Couverture** : le build du backend échoue sous 80 % de lignes.
 - **CI** : tests, lint, vérification des types et build ; analyse de sécurité CodeQL.
 
@@ -80,7 +81,8 @@ La documentation de l'API est alors sur [localhost:8080/swagger-ui.html](http://
 Les sprites du jeu (CraftPix) sont sous licence et ne sont pas dans le dépôt : sur un clone, l'affichage des parties est donc incomplet. La version en ligne, elle, les contient.
 
 ```bash
-cd backend && ./mvnw test   # tests unitaires et d'architecture (Java 21)
+(cd backend && ./mvnw test)              # tests unitaires et d'architecture (Java 21)
+(cd frontend-web && npm ci && npm test)   # tests du front (Node 26)
 ```
 
 Les tests d'intégration demandent une base dédiée : voir les commandes dans [AGENTS.md](AGENTS.md#commandes).

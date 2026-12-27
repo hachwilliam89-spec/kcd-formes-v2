@@ -67,6 +67,7 @@ Le code est écrit pour être relu par quelqu'un qui découvre le module.
 - **Cycle rouge → vert → nettoyage** pour tout nouveau comportement et tout bug : écrire le test, le voir échouer pour la bonne raison, corriger, relire.
 - Tester des comportements (JUnit 5 + AssertJ, `@DisplayName` en français), pas l'implémentation. Domaine et use cases se testent sans Spring, avec les doublures en mémoire de `src/test/java/com/kcdformes/testing/`.
 - Une règle qui dépend de la base, de HTTP ou de STOMP a aussi un test d'intégration `*IT`, sur un vrai PostgreSQL, sans mock.
+- Front web : Vitest et Testing Library, fichier `*.test.ts(x)` à côté du code testé, doublures dans `frontend-web/testing/`. Pas de test du rendu Phaser (`GameScene.ts`), ni de dépendance aux sprites ou aux musiques, absents du dépôt.
 - Tout endpoint qui touche une partie a un test d'accès par un autre joueur.
 - Un changement d'équilibrage se mesure avec `BalanceHarnessTest`, avant et après.
 - Couverture : 80 % des lignes au minimum, vérifiée par le build. Le nombre d'avertissements ESLint accepté par la CI ne peut que baisser.
@@ -98,7 +99,7 @@ SPRING_DATASOURCE_USERNAME=kcd_user SPRING_DATASOURCE_PASSWORD=changeme \
   ./mvnw verify -Pintegration
 
 # Front web : comme la CI
-cd frontend-web && npm ci && npm run lint -- --max-warnings 13 && npx tsc --noEmit && npm run build
+cd frontend-web && npm ci && npm run lint -- --max-warnings 13 && npx tsc --noEmit && npm test && npm run build
 
 # Stack locale complète
 docker compose up -d
