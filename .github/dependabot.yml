@@ -14,7 +14,7 @@ updates:
     groups:
       frontend: { patterns: ["*"], update-types: [minor, patch] }
     ignore:
-      # Doit suivre la version de Node utilisée (20), pas la dernière publiée.
+      # Doit suivre la version de Node utilisée (26), pas la dernière publiée.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions

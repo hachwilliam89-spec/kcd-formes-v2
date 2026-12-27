@@ -1,7 +1,8 @@
 name: Deploy (VPS)
 
-# Déploiement continu : à chaque push sur main (ou déclenchement manuel), on se
-# connecte en SSH au VPS et on rebuild/relance la stack Docker de prod.
+# Déploiement continu : à chaque push sur main (ou déclenchement manuel), on relance
+# les tests puis, s'ils passent, on se connecte en SSH au VPS et on rebuild/relance
+# la stack Docker de prod.
 # Les assets du jeu (gitignorés) restent sur le VPS (déposés une fois via
 # scripts/unpack-assets.sh) — ils ne transitent jamais par GitHub.
 #
@@ -14,7 +15,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Le job ne lit pas le dépôt : aucun droit GitHub nécessaire.
+# Aucun droit par défaut : seuls les tests lisent le dépôt.
 permissions: {}
 
 concurrency:
@@ -22,7 +23,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  backend:
+    uses: ./.github/workflows/backend-ci.yml
+    permissions:
+      contents: read
+
+  frontend:
+    uses: ./.github/workflows/frontend-ci.yml
+    permissions:
+      contents: read
+
   deploy:
+    needs: [backend, frontend]
     runs-on: ubuntu-latest
     steps:
       - name: Déploiement SSH
@@ -36,7 +48,8 @@ jobs:
             set -e
             cd ${{ secrets.VPS_APP_DIR || '~/kcd-formes-v2' }}
             git fetch --all
-            git reset --hard origin/main
+            # Le commit testé, et non le dernier de main, qui a pu avancer entre-temps.
+            git reset --hard ${{ github.sha }}
             # Assets déjà présents sur le VPS (public/sprites/) ; on vérifie.
             test -d frontend-web/public/sprites || { echo "Assets manquants — lance scripts/unpack-assets.sh"; exit 1; }
             # Le HTTPS et le routage sont assurés par le proxy mutualisé (stack /opt/edge).
