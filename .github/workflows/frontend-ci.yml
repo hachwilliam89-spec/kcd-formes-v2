@@ -2,40 +2,48 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main, develop]
-    paths: [frontend-web/**]
+    branches: [main]
+    paths: [frontend-web/**, .github/workflows/frontend-ci.yml]
   pull_request:
     branches: [main]
-    paths: [frontend-web/**]
+    paths: [frontend-web/**, .github/workflows/frontend-ci.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend-web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "20"
           cache: npm
           cache-dependency-path: frontend-web/package-lock.json
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
-      # Lint informatif (non bloquant) : le build de prod ne dépend pas d'ESLint
-      # (voir next.config eslint.ignoreDuringBuilds), le typecheck reste le garde-fou.
+      # 13 avertissements existants (motifs expliqués dans eslint.config.mjs) : le
+      # nombre ne peut que baisser.
       - name: Lint
-        run: npm run lint
-        continue-on-error: true
+        run: npm run lint -- --max-warnings 13
 
       - name: Typecheck
         run: npx tsc --noEmit
 
-      # Le build n'a PAS besoin des assets (public/sprites/) : ils sont
-      # référencés par URL, `next build` réussit sans eux. On valide juste que le
-      # bundle compile.
+      # Le build n'a PAS besoin des assets (public/sprites/) : ils sont référencés
+      # par URL. On valide que le bundle compile.
       - name: Build
         run: npm run build
