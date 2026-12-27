@@ -2,6 +2,8 @@ package com.kcdformes.domain.port.out;
 
 import com.kcdformes.domain.model.match.Match;
 
+import java.util.UUID;
+
 /**
  * Port de diffusion : pousse l'état d'un match à ses abonnés (canal temps réel).
  * Implémenté côté infrastructure par un adaptateur STOMP (StompMatchBroadcaster).
@@ -19,4 +21,7 @@ public interface MatchBroadcaster {
 
     /** Diffuse un message de chat aux joueurs du match sur /topic/match/{id}/chat. */
     void broadcastChat(Match match, String senderId, String username, String text);
+
+    /** Signale à UN joueur le motif du refus de son action, sur /user/queue/errors. */
+    void sendError(UUID playerId, String message);
 }

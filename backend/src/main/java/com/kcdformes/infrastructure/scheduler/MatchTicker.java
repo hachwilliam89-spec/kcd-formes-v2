@@ -1,5 +1,6 @@
 package com.kcdformes.infrastructure.scheduler;
 
+import com.kcdformes.application.usecase.MatchCommandService;
 import com.kcdformes.domain.model.match.Match;
 import com.kcdformes.domain.model.match.MatchGameState;
 import com.kcdformes.domain.model.match.MatchMode;
@@ -8,6 +9,8 @@ import com.kcdformes.domain.model.match.MatchStatus;
 import com.kcdformes.domain.port.out.MatchBroadcaster;
 import com.kcdformes.domain.port.out.MatchRepository;
 import com.kcdformes.domain.service.MatchEngine;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -15,8 +18,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Boucle de jeu autoritaire (Jalon 3a) : à ~8 Hz, avance chaque match RUNNING
- * d'un tick puis diffuse un snapshot à ses joueurs. Un seul thread parcourt tous
+ * Boucle de jeu autoritaire : à ~8 Hz, applique les actions en attente de chaque
+ * match RUNNING, l'avance d'un tick puis diffuse un snapshot à ses joueurs. Un seul thread parcourt tous
  * les matchs → pas de course concurrente sur un même match (voir docs/MULTIPLAYER.md).
  */
 @Component
@@ -27,12 +30,17 @@ public class MatchTicker {
     // l'échelle fractionnaire des dégâts. Le client interpole entre snapshots.
     private static final long TICK_MS = 120;
 
+    private static final Logger log = LoggerFactory.getLogger(MatchTicker.class);
+
     private final MatchRepository matchRepository;
+    private final MatchCommandService commandService;
     private final MatchEngine matchEngine;
     private final MatchBroadcaster broadcaster;
 
-    public MatchTicker(MatchRepository matchRepository, MatchEngine matchEngine, MatchBroadcaster broadcaster) {
+    public MatchTicker(MatchRepository matchRepository, MatchCommandService commandService,
+                       MatchEngine matchEngine, MatchBroadcaster broadcaster) {
         this.matchRepository = matchRepository;
+        this.commandService = commandService;
         this.matchEngine = matchEngine;
         this.broadcaster = broadcaster;
     }
@@ -40,9 +48,19 @@ public class MatchTicker {
     @Scheduled(fixedRate = TICK_MS)
     public void tick() {
         for (Match match : matchRepository.findRunning()) {
-            if (match.getMode() == MatchMode.VERSUS) tickVersus(match);
-            else tickCoop(match);
+            try {
+                tick(match);
+            } catch (RuntimeException failure) {
+                // Une partie en erreur ne doit pas figer celles des autres joueurs.
+                log.error("Tick en échec pour le match {}", match.getId(), failure);
+            }
         }
+    }
+
+    private void tick(Match match) {
+        commandService.applyPending(match);
+        if (match.getMode() == MatchMode.VERSUS) tickVersus(match);
+        else tickCoop(match);
     }
 
     /** Coop : un board partagé ; fin quand le château commun tombe. */

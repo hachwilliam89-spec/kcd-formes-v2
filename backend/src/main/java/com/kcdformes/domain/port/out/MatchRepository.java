@@ -15,6 +15,8 @@ public interface MatchRepository {
     Match save(Match match);
     Optional<Match> findById(UUID id);
     Optional<Match> findByCode(String code);
+    /** Tous les matchs en mémoire, quel que soit leur statut. */
+    Collection<Match> findAll();
     /** Tous les matchs en cours (RUNNING) — parcourus par la boucle de tick. */
     Collection<Match> findRunning();
     void delete(UUID id);

@@ -14,15 +14,19 @@ Le tick du multijoueur dure exactement un tick du solo : les dégâts, vitesses 
 
 ```
 domain/
-  model/match/     Match (lobby, joueurs), MatchGameState (un plateau), LiveEnemy, SendCatalog
+  model/match/     Match (lobby, joueurs, actions en attente), MatchCommand,
+                   MatchGameState (un plateau), LiveEnemy, SendCatalog
   service/         MatchEngine : start(carte), step(état, durée)
-  port/out/        MatchRepository, MatchBroadcaster
+  port/out/        MatchRepository, MatchBroadcaster, PlayerPresence
 application/
-  usecase/         MatchService : lobby, actions des joueurs, chat
+  usecase/         MatchService : lobby, réception des actions, chat
+                   MatchCommandService : valide et applique les actions en attente
+                   AbandonedMatchService : efface les matchs désertés
 infrastructure/
   scheduler/       MatchTicker : avance les matchs en cours, désigne le vainqueur
+                   AbandonedMatchCleaner : passe toutes les 30 s
   ws/              MatchStompController (entrée), StompMatchBroadcaster (sortie),
-                   StompAuthChannelInterceptor (JWT au CONNECT)
+                   StompAuthChannelInterceptor (JWT au CONNECT), StompPlayerPresence
   persistence/     InMemoryMatchRepository
 ```
 
@@ -75,26 +79,32 @@ En versus, chaque joueur a son canal : le message est plus léger, et un client 
 
 ## 5. Boucle de tick
 
-`MatchTicker` parcourt tous les matchs en cours, **dans un seul thread** : `MatchEngine.step`, diffusion, puis test de fin de partie.
+`MatchTicker` parcourt tous les matchs en cours, **dans un seul thread**. Pour chacun :
 
-Limite connue : les actions des joueurs sont appliquées dès leur réception, sur le thread STOMP, sans file d'attente. Elles peuvent donc croiser un tick. Les mettre en file et les appliquer au début du tick supprimerait ce risque.
+1. les actions reçues depuis le tick précédent sont validées et appliquées, dans l'ordre (`MatchCommandService`) ;
+2. `MatchEngine.step` avance la partie ;
+3. le snapshot est diffusé, puis la fin de partie est testée.
+
+Les actions arrivent sur les threads STOMP, qui ne touchent jamais un plateau : ils les mettent en file dans le `Match`. Sans cette file, une tour posée pendant un tick pouvait faire échouer la boucle pour toutes les parties. Un refus (or insuffisant, case occupée…) part donc au tick suivant, 120 ms plus tard au plus, sur `/user/queue/errors`. La file est bornée à 64 actions par match.
+
+Une partie dont le tick échoue est signalée dans les journaux et n'arrête pas les autres.
 
 ## 6. Latence et reconnexion
 
 - Les clients **interpolent** entre deux snapshots : le rendu reste fluide à 8 snapshots par seconde.
 - En cas de coupure, les clients se reconnectent seuls au bout de 3 s et se réabonnent. Un chien de garde rouvre la connexion si les snapshots cessent d'arriver.
 - Chaque snapshot est complet : un client qui revient n'a rien à rattraper.
-- Pas encore fait côté serveur : marquer un joueur déconnecté, ni délai de grâce avant de le considérer parti.
+- Un match dont **tous** les joueurs sont déconnectés est effacé au bout de 5 minutes. D'ici là, chacun peut le reprendre avec le code. S'il reste un joueur connecté, la partie est gardée.
+- Pas encore fait côté serveur : signaler aux autres qu'un joueur est déconnecté.
 
 ## 7. Anti-triche
 
 - Le serveur valide tout : appartenance au match, or, case, plafond de murs, type d'ennemi envoyable.
 - Un joueur ne peut agir que sur un match dont il est membre et, en versus, sur son propre plateau.
-- Les tests `MatchEngineTest`, `MatchServiceTest`, `MatchTickerTest` et `CoopMatchIT` couvrent ces règles, le dernier par de vraies connexions WebSocket.
+- Les tests `MatchEngineTest`, `MatchServiceTest`, `MatchTickerTest`, `AbandonedMatchServiceTest` et `CoopMatchIT` couvrent ces règles, le dernier par de vraies connexions WebSocket.
 
 ## 8. Pistes
 
-- File de commandes appliquée au début de chaque tick (§ 5).
 - Enregistrement des résultats, pour un historique et un classement multijoueur.
 - Amélioration des tours et choix du ciblage en multijoueur (solo uniquement aujourd'hui).
 - **Asymétrique live** : un joueur défend (commandes de tours), l'autre attaque (envoi d'ennemis avec budget et délai). Même moteur, autre jeu de commandes et équilibrage.

@@ -1,8 +1,10 @@
 package com.kcdformes.integration;
 
+import com.kcdformes.domain.port.out.PlayerPresence;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.converter.JacksonJsonMessageConverter;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
@@ -15,6 +17,7 @@ import org.springframework.web.socket.messaging.WebSocketStompClient;
 import java.lang.reflect.Type;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -27,6 +30,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CoopMatchIT extends IntegrationTest {
 
     private static final long TIMEOUT_SECONDS = 10;
+
+    @Autowired
+    private PlayerPresence presence;
 
     private final WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
 
@@ -125,10 +131,35 @@ class CoopMatchIT extends IntegrationTest {
         Map<String, Object> first = await(guestBoard, s -> !((List<?>) s.get("enemies")).isEmpty());
         assertThat(first).containsEntry("status", "RUNNING").containsEntry("gold", 250);
 
+        var hostErrors = subscribe(host, "/user/queue/errors");
+        Map<String, Object> refusal = sendUntil(m -> true, hostErrors,
+                () -> host.send("/app/match/" + matchId + "/tower", Map.of("type", "ARCHER", "x", 5, "y", 3)));
+        assertThat(refusal).containsEntry("error", "Impossible de construire sur le couloir des ennemis");
+
         host.send("/app/match/" + matchId + "/tower", Map.of("type", "ARCHER", "x", 5, "y", 5));
         Map<String, Object> withTower = await(guestBoard, s -> !((List<?>) s.get("towers")).isEmpty());
         assertThat(withTower).containsEntry("gold", 200);
         assertThat(((Number) withTower.get("tick")).longValue())
                 .isGreaterThanOrEqualTo(((Number) first.get("tick")).longValue());
+    }
+
+    @Test
+    @DisplayName("Le serveur sait qu'un joueur est connecté, puis qu'il a coupé sa connexion")
+    void presence_followsTheConnection() throws Exception {
+        Account account = register();
+        UUID playerId = UUID.fromString(account.playerId());
+
+        StompSession session = connect(account.token());
+        awaitPresence(playerId, true);
+        session.disconnect();
+        awaitPresence(playerId, false);
+    }
+
+    private void awaitPresence(UUID playerId, boolean expected) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS);
+        while (presence.isConnected(playerId) != expected && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+        }
+        assertThat(presence.isConnected(playerId)).isEqualTo(expected);
     }
 }

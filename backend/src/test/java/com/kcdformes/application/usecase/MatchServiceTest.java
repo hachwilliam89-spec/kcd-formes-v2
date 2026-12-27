@@ -22,7 +22,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -38,7 +40,8 @@ class MatchServiceTest {
     private final MatchBroadcaster broadcaster = mock(MatchBroadcaster.class);
     private final PathfindingService pathfinding = new PathfindingService();
     private final MatchService matchService =
-            new MatchService(matches, broadcaster, new MatchEngine(pathfinding), pathfinding);
+            new MatchService(matches, broadcaster, new MatchEngine(pathfinding));
+    private final MatchCommandService commandService = new MatchCommandService(broadcaster, pathfinding);
 
     private Match lobby(MatchMode mode) {
         Match match = matchService.createMatch(host, "hôte", mode, "desert");
@@ -50,6 +53,60 @@ class MatchServiceTest {
         matchService.setReady(match.getId(), host, true);
         matchService.setReady(match.getId(), guest, true);
         return matchService.startGame(match.getId(), host);
+    }
+
+    /** Début de tick : applique les actions en attente. */
+    private void nextTick(Match match) {
+        commandService.applyPending(match);
+    }
+
+    /** L'action est refusée au tick suivant, et son auteur en reçoit le motif. */
+    private void assertRefused(Match match, UUID player, String reason, Runnable action) {
+        clearInvocations(broadcaster);
+        action.run();
+        nextTick(match);
+        verify(broadcaster).sendError(eq(player), contains(reason));
+    }
+
+    @Test
+    @DisplayName("Une action attend le tick suivant : le plateau ne change jamais pendant un tick")
+    void commands_waitForNextTick() {
+        Match match = running(MatchMode.COOP);
+
+        matchService.placeTower(match.getId(), host, "ARCHER", 5, 5);
+        assertThat(match.getGameState().map.getTowers()).isEmpty();
+
+        nextTick(match);
+        nextTick(match);
+        assertThat(match.getGameState().map.getTowers()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Une action refusée n'empêche pas les suivantes, appliquées dans l'ordre reçu")
+    void refusedCommand_doesNotBlockTheNext() {
+        Match match = running(MatchMode.COOP);
+        matchService.placeTower(match.getId(), host, "DONJON", 5, 5);
+        matchService.placeTower(match.getId(), guest, "ARCHER", 5, 5);
+        matchService.placeTower(match.getId(), host, "ARCHER", 5, 5);
+
+        nextTick(match);
+
+        assertThat(match.getGameState().map.getTowers()).hasSize(1);
+        verify(broadcaster).sendError(host, "Type de tour inconnu : DONJON");
+        verify(broadcaster).sendError(host, "Case déjà occupée");
+        verify(broadcaster, never()).sendError(eq(guest), any());
+    }
+
+    @Test
+    @DisplayName("File bornée et type manquant : refusés dès la réception")
+    void submit_refusesFloodAndMissingType() {
+        Match match = running(MatchMode.COOP);
+        assertThatThrownBy(() -> matchService.placeTower(match.getId(), host, null, 5, 5))
+                .hasMessage("Type manquant");
+
+        assertThatThrownBy(() -> {
+            for (int i = 0; i < 1000; i++) matchService.placeTower(match.getId(), host, "ARCHER", 5, 5);
+        }).hasMessageContaining("Trop d'actions");
     }
 
     @Test
@@ -85,11 +142,13 @@ class MatchServiceTest {
     void placeTower_targetsTheRightBoard() {
         Match coop = running(MatchMode.COOP);
         matchService.placeTower(coop.getId(), guest, "ARCHER", 5, 5);
+        nextTick(coop);
         assertThat(coop.getGameState().map.getTowers()).hasSize(1);
         assertThat(coop.getGameState().gold).isEqualTo(250 - TowerType.ARCHER.baseCost);
 
         Match versus = running(MatchMode.VERSUS);
         matchService.placeTower(versus.getId(), guest, "ARCHER", 5, 5);
+        nextTick(versus);
         assertThat(versus.getPlayerState(guest).map.getTowers()).hasSize(1);
         assertThat(versus.getPlayerState(host).map.getTowers()).isEmpty();
         assertThat(versus.getPlayerState(host).gold).isEqualTo(250);
@@ -106,8 +165,7 @@ class MatchServiceTest {
     void placeTower_invalid_costsNothing(String type, int x, int y) {
         Match match = running(MatchMode.COOP);
 
-        assertThatThrownBy(() -> matchService.placeTower(match.getId(), host, type, x, y))
-                .isInstanceOf(RuntimeException.class);
+        assertRefused(match, host, "", () -> matchService.placeTower(match.getId(), host, type, x, y));
 
         assertThat(match.getGameState().map.getTowers()).isEmpty();
         assertThat(match.getGameState().gold).isEqualTo(250);
@@ -118,14 +176,14 @@ class MatchServiceTest {
     void placeTower_refusals() {
         Match match = running(MatchMode.COOP);
         matchService.placeTower(match.getId(), host, "ARCHER", 5, 5);
-        assertThatThrownBy(() -> matchService.placeTower(match.getId(), guest, "ARCHER", 5, 5))
-                .hasMessage("Case déjà occupée");
+        assertRefused(match, guest, "Case déjà occupée",
+                () -> matchService.placeTower(match.getId(), guest, "ARCHER", 5, 5));
         assertThatThrownBy(() -> matchService.placeTower(match.getId(), stranger, "ARCHER", 6, 5))
                 .hasMessage("Joueur non membre de ce match");
 
         match.getGameState().gold = 0;
-        assertThatThrownBy(() -> matchService.placeTower(match.getId(), host, "ARCHER", 6, 5))
-                .hasMessage("Or insuffisant");
+        assertRefused(match, host, "Or insuffisant",
+                () -> matchService.placeTower(match.getId(), host, "ARCHER", 6, 5));
 
         Match waiting = lobby(MatchMode.COOP);
         assertThatThrownBy(() -> matchService.placeTower(waiting.getId(), host, "ARCHER", 5, 5))
@@ -139,6 +197,7 @@ class MatchServiceTest {
         MatchGameState mine = match.getPlayerState(host);
 
         matchService.sendCreep(match.getId(), host, "ORC");
+        nextTick(match);
 
         assertThat(mine.gold).isEqualTo(250 - SendCatalog.cost(EnemyType.ORC));
         assertThat(mine.income).isEqualTo(SendCatalog.income(EnemyType.ORC));
@@ -150,15 +209,15 @@ class MatchServiceTest {
     @DisplayName("Envoi refusé : trop cher, inconnu, ou hors versus")
     void sendCreep_refusals() {
         Match versus = running(MatchMode.VERSUS);
-        assertThatThrownBy(() -> matchService.sendCreep(versus.getId(), host, "BOSS_WARLORD"))
-                .hasMessage("Or insuffisant");
-        assertThatThrownBy(() -> matchService.sendCreep(versus.getId(), host, "DRAGON"))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertRefused(versus, host, "Or insuffisant",
+                () -> matchService.sendCreep(versus.getId(), host, "BOSS_WARLORD"));
+        assertRefused(versus, host, "Type d'ennemi inconnu",
+                () -> matchService.sendCreep(versus.getId(), host, "DRAGON"));
         assertThat(versus.getPlayerState(guest).incomingSends).isEmpty();
 
         Match coop = running(MatchMode.COOP);
-        assertThatThrownBy(() -> matchService.sendCreep(coop.getId(), host, "GOBLIN"))
-                .isInstanceOf(IllegalStateException.class);
+        assertRefused(coop, host, "uniquement en versus",
+                () -> matchService.sendCreep(coop.getId(), host, "GOBLIN"));
     }
 
     @Test
@@ -170,10 +229,11 @@ class MatchServiceTest {
         board.pendingBonuses = 1;
 
         matchService.chooseBonus(match.getId(), guest, BonusType.CASTLE_REPAIR.name());
+        nextTick(match);
 
         assertThat(board.castleHp).isEqualTo(board.castleMaxHp);
-        assertThatThrownBy(() -> matchService.chooseBonus(match.getId(), guest, BonusType.CASTLE_REPAIR.name()))
-                .hasMessage("Aucun bonus disponible");
+        assertRefused(match, guest, "Aucun bonus disponible",
+                () -> matchService.chooseBonus(match.getId(), guest, BonusType.CASTLE_REPAIR.name()));
     }
 
     @Test
