@@ -1,18 +1,24 @@
-# Une PR groupée par mois et par écosystème ; les correctifs de sécurité arrivent à part, dès leur publication.
+# Par écosystème et par mois : une PR groupée pour les versions mineures et correctives,
+# une PR à part pour chaque version majeure, qui peut casser le build à elle seule.
+# Les correctifs de sécurité arrivent à part, dès leur publication.
 version: 2
 updates:
   - package-ecosystem: maven
     directory: /backend
     schedule: { interval: monthly }
     groups:
-      backend: { patterns: ["*"] }
+      backend: { patterns: ["*"], update-types: [minor, patch] }
   - package-ecosystem: npm
     directory: /frontend-web
     schedule: { interval: monthly }
     groups:
-      frontend: { patterns: ["*"] }
+      frontend: { patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      # Doit suivre la version de Node utilisée (20), pas la dernière publiée.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
     groups:
-      actions: { patterns: ["*"] }
+      actions: { patterns: ["*"], update-types: [minor, patch] }
