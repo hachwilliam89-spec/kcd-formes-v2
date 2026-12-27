@@ -258,6 +258,10 @@
 .ws-hero-banner { flex-direction: column; align-items: flex-start; padding: 2px 4px 0 30px; border-width: 24px 64px 20px; border-image-width: 24px 64px 20px; text-shadow: none; }
 .ws-hero-title { margin: 0; font-family: var(--font-hero), serif; font-weight: 800; font-size: clamp(32px, 3.5vw, 52px); line-height: .95; color: var(--ws-parch); text-shadow: 0 3px 0 #8e3f38; white-space: nowrap; }
 .ws-hero-slogan { margin: 6px 0 0; font-family: var(--font-prose), serif; font-weight: 500; font-size: clamp(12px, 1.1vw, 15px); line-height: 1.25; color: #ffe6c4; text-shadow: 0 2px 0 #8e3f38; }
+/* Réglage du son : dans un coin libre de la carte ; son menu s'ouvre vers le haut. */
+.ws-home-audio { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2; }
+.ws-home-audio .kcd-btn[aria-label] { min-width: 44px; min-height: 44px; justify-content: center; }
+.ws-home-audio .kcd-panel { top: auto; bottom: calc(100% + 6px); margin-top: 0; }
 .ws-gate { grid-column: 2; align-self: start; width: 100%; margin-top: 30px; }
 
 /* ── Connexion : l'étendard ───────────────────────────────────────────────── */
@@ -327,6 +331,9 @@
   .ws-home { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 16px 14px 28px; }
   /* Le titre occupe le haut de l'écran : le château reste visible juste dessous. */
   .ws-hero { justify-self: center; min-height: 62svh; align-items: flex-start; }
+  /* Le formulaire occupe le bas de l'écran : le réglage passe sous le titre, menu vers le bas. */
+  .ws-home-audio { position: absolute; top: 128px; bottom: auto; }
+  .ws-home-audio .kcd-panel { top: calc(100% + 6px); bottom: auto; }
   .ws-gate { grid-column: 1; justify-self: center; width: 100%; max-width: 440px; margin-top: 0; }
   .ws-standard::before, .ws-standard::after { display: none; }
   .ws-standard-cloth { padding-inline: 8px; }

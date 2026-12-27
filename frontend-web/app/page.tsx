@@ -1,11 +1,15 @@
 import Image from 'next/image'
 import AuthForm from '@/components/auth/AuthForm'
+import AudioControls from '@/components/game/AudioControls'
 import WarMap from '@/components/home/WarMap'
 
 export default function HomePage() {
     return (
         <main className="ws-home font-pixel">
             <WarMap />
+            <div className="ws-home-audio">
+                <AudioControls />
+            </div>
             {/* Le blason est épinglé sur le bout de la bannière du titre. */}
             <header className="ws-hero">
                 <Image src="/brand/logo.webp" width={360} height={397} alt="" unoptimized preload className="ws-hero-crest" />
