@@ -45,7 +45,7 @@ export default function AudioControls() {
             </button>
 
             {open && (
-                <div className="absolute right-0 top-full mt-1 z-50 kcd-panel w-52 flex flex-col gap-2 font-pixel">
+                <div className="absolute right-0 top-full mt-1 z-50 kcd-panel ws-solid w-52 flex flex-col gap-2 font-pixel">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-[#5a3d16]">Son</span>
                         <button
