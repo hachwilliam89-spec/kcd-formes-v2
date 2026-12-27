@@ -48,10 +48,11 @@ export function ChatPanel({
                     <p className="text-[#8a6a2c] text-center italic mt-2">Aucun message pour l&apos;instant.</p>
                 )}
                 {messages.map((m, i) => {
-                    // Messages du « Héraut » (tuto) : présentation distincte, comme un PNJ.
+                    // Messages du « Héraut » (tuto) : présentation distincte, comme un PNJ. Fond
+                    // clair opaque, donc --ws-text plutôt qu'un brun éclairci par globals.css.
                     if (m.senderId === 'guide') {
                         return (
-                            <div key={i} className="rounded px-2 py-1 my-0.5 text-[#5a3d16]" style={{ background: '#e6d6ab', borderLeft: '3px solid #b08a3c' }}>
+                            <div key={i} className="rounded px-2 py-1 my-0.5 text-[var(--ws-text)]" style={{ background: '#e6d6ab', borderLeft: '3px solid #b08a3c' }}>
                                 <span className="font-semibold">📜 {m.username}</span>
                                 <span> : {m.text}</span>
                             </div>

@@ -64,12 +64,14 @@ export function UnitChip({
                     </span>
                 )}
             </span>
+            {/* Fond clair opaque : --ws-text reste brun, alors que les bruns en dur sont
+                éclaircis dans les panneaux sombres (globals.css, « Surfaces »). */}
             <span
                 className="w-full flex items-center justify-center gap-1 py-[3px]"
                 style={{ background: '#e0cf9e', borderTop: '1px solid #6b4a24' }}
             >
                 <img src="/sprites/ui/icon_gold.png" alt="" aria-hidden style={{ height: 13, imageRendering: 'pixelated' }} />
-                <span className={`font-read font-bold text-[13px] leading-none ${affordable ? 'text-[#43310f]' : 'text-red-700'}`}>{cost}</span>
+                <span className={`font-read font-bold text-[13px] leading-none ${affordable ? 'text-[var(--ws-text)]' : 'text-red-800'}`}>{cost}</span>
             </span>
         </button>
     )
