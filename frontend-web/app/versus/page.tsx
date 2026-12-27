@@ -7,6 +7,7 @@
 // UX : plateau plein écran (flex-1) + barre d'action en bas (Tours + Envois en
 // pastilles color-codées) → tout tient sans scroll, se réagence en fenêtre étroite.
 import AudioControls from '@/components/game/AudioControls'
+import { BoardNotice } from '@/components/game/BoardNotice'
 import Brand from '@/components/brand/Brand'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
@@ -382,9 +383,7 @@ export default function VersusPage() {
                         <CoopCanvas key={match?.mapId ?? 'desert'} mapId={match?.mapId ?? null} ref={canvasRef} onCellClick={place} selectedTower={selectedTower} placementValidator={placementValidator} />
                         {/* Toast messages, flottant sur le plateau. */}
                         {(notice || error) && (
-                            <div className="absolute left-1/2 -translate-x-1/2 bottom-2 z-20 kcd-panel text-xs px-3 py-1 whitespace-nowrap">
-                                {notice ?? `⚠ ${error}`}
-                            </div>
+                            <BoardNotice text={notice ?? `⚠ ${error}`} />
                         )}
                         {/* Bonus : bulle flottante en repli quand le panneau latéral n'est pas affiché. */}
                         {!showOpp && myHud && myHud.pendingBonuses > 0 && (

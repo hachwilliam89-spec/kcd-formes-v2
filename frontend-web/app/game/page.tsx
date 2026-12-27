@@ -1,7 +1,7 @@
 'use client'
 
 import Brand from '@/components/brand/Brand'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
@@ -17,6 +17,7 @@ import ConfirmDialog from '@/components/game/ConfirmDialog'
 import TutorialBubble from '@/components/game/TutorialBubble'
 import AudioControls from '@/components/game/AudioControls'
 import { UnitChip } from '@/components/game/UnitChip'
+import { BoardNotice } from '@/components/game/BoardNotice'
 import { TowerIcon, EnemyIcon } from '@/components/game/UnitIcon'
 import { audio } from '@/lib/audio'
 import {
@@ -88,6 +89,9 @@ function SelectionCorners() {
     )
 }
 
+// Le temps de lire le bilan d'une vague, sans masquer longtemps le bas du plateau.
+const MESSAGE_DURATION_MS = 4000
+
 export default function GamePage() {
     const router = useRouter()
     const { player, isAuthenticated, hasHydrated: authHydrated } = useAuthStore()
@@ -128,7 +132,11 @@ export default function GamePage() {
     const [loading, setLoading] = useState(false)
     const [combatRunning, setCombatRunning] = useState(false)
     const [liveCastleHp, setLiveCastleHp] = useState(castleHp)
-    const [message, setMessage] = useState<string | null>(null)
+    // Un objet et non un simple texte : répéter la même erreur crée un nouveau message,
+    // ce qui relance le délai d'effacement.
+    const [message, setMessageState] = useState<{ text: string } | null>(null)
+    const setMessage = useCallback(
+        (text: string | null) => setMessageState(text === null ? null : { text }), [])
     const [bestWave, setBestWave] = useState(0)
     const [isGameOver, setIsGameOver] = useState(false)
     const [bonusChoiceLoading, setBonusChoiceLoading] = useState(false)
@@ -290,6 +298,14 @@ export default function GamePage() {
         setTutorialOn(isTutorialEnabled(player?.username ?? ''))
     }, [player?.username])
 
+    // Le message posé sur le plateau s'efface seul. Sur l'écran de départ (pas encore
+    // de partie), l'erreur de création reste affichée.
+    useEffect(() => {
+        if (!message || !gameId) return
+        const timer = setTimeout(() => setMessage(null), MESSAGE_DURATION_MS)
+        return () => clearTimeout(timer)
+    }, [message, gameId, setMessage])
+
     // Aperçu rechargé à chaque nouveau numéro de vague (il passe à N+1 dès que la
     // vague N est lancée : le serveur l'a déjà résolue).
     useEffect(() => {
@@ -404,7 +420,7 @@ export default function GamePage() {
         try {
             await placeTower(selectedTower, x, y, cost)
             audio.play('tower_place')
-            setMessage(`${towerLabel(selectedTower)} placé(e) en (${x}, ${y})`)
+            setMessage(`${towerLabel(selectedTower)} en place (${x}, ${y})`)
             maybeShowTutorial('tip', 'inspect')
         } catch {
             audio.play('error', { volume: 0.6 })
@@ -442,7 +458,7 @@ export default function GamePage() {
             if (!type) return
             e.preventDefault()
             if (bestWave < unlockWaveOf(type)) {
-                setMessage(`${towerLabel(type)} — débloquée à la vague ${unlockWaveOf(type)}`)
+                setMessage(`${towerLabel(type)} — disponible à partir de la vague ${unlockWaveOf(type)}`)
                 return
             }
             selectTowerType(type)
@@ -460,8 +476,8 @@ export default function GamePage() {
             await upgradeTower(tower.id, cost)
             const next = level + 1
             setMessage(next >= max
-                ? `${towerLabel(tower.type)} portée au niveau MAX — un vrai pilier ! (-${cost} or)`
-                : `${towerLabel(tower.type)} améliorée au niveau ${next} (-${cost} or)`)
+                ? `${towerLabel(tower.type)} : niveau MAX — un vrai pilier ! (-${cost} or)`
+                : `${towerLabel(tower.type)} : niveau ${next} (-${cost} or)`)
         } catch {
             setMessage("Impossible d'améliorer cette tour (or insuffisant ou niveau max)")
         }
@@ -620,7 +636,7 @@ export default function GamePage() {
                     >
                         {loading ? 'Création…' : '⚔ Commencer la partie'}
                     </button>
-                    {message && <p className="text-red-300 text-sm text-center">{message}</p>}
+                    {message && <p className="text-red-300 text-sm text-center">{message.text}</p>}
                 </div>
             </div>
         )
@@ -711,8 +727,8 @@ export default function GamePage() {
                             placementValidator={placementValidator}
                             onTowersLive={(live) => setLiveTowerHp(Object.fromEntries(live.map((t) => [t.id, t.hp ?? null])))}
                         />
+                        {message && <BoardNotice text={message.text} />}
                     </div>
-
 
                     {/* Barre d'action : tours en tuiles + actions (JUSTE sous la grille en étroit).
                         Sur une seule ligne dès que possible : chaque ligne en plus est prise
