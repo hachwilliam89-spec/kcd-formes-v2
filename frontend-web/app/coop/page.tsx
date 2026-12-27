@@ -173,7 +173,7 @@ export default function CoopPage() {
             <div className="absolute inset-0 bg-[#160f08]/70" />
 
             {/* ---- HUD : 3 zones (ressources · vague · équipe + menu) ---- */}
-            <div className="relative z-10 kcd-panel-wood ws-game-header flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-2 shrink-0 py-1">
+            <div className="relative z-30 kcd-panel-wood ws-game-header flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-2 shrink-0 py-1">
                 {/* Gauche : titre + ressources */}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
                     <h1 className="ws-game-brand"><Brand mode="Coop" /></h1>
