@@ -1,0 +1,77 @@
+'use client'
+
+import Link from 'next/link'
+import { useState } from 'react'
+import { ArrowLeft, BookOpen, Castle, LogOut, ShieldHalf, Swords, Trophy } from 'lucide-react'
+import { audio } from '@/lib/audio'
+import KingdomTitle from '../home/KingdomTitle'
+import WarMap from '../home/WarMap'
+import Overlay from './Overlay'
+import AudioControls from './AudioControls'
+import Bestiary from './Bestiary'
+import MapSelector from './MapSelector'
+
+type Props = {
+    player?: string
+    mapId: string
+    onMap: (id: string) => void
+    onStart: () => void
+    loading: boolean
+    error?: string
+    onLogout: () => void
+    onRanking?: () => void
+}
+
+export default function KingdomMenu({ player, mapId, onMap, onStart, loading, error, onLogout, onRanking }: Props) {
+    const [atlas, setAtlas] = useState(false)
+    const [book, setBook] = useState(false)
+    return (
+        <main className="royal-home font-pixel" onPointerDown={() => { audio.resume(); audio.music('menu') }}
+            onKeyDown={e => { if (atlas && !loading && e.key === 'Escape') setAtlas(false) }}>
+            {atlas ? (
+                <div className="royal-atlas">
+                    <div className="royal-land">
+                        <WarMap />
+                        <button className="kcd-btn royal-back" autoFocus disabled={loading} onClick={() => setAtlas(false)}>
+                            <ArrowLeft size={18} /> Menu
+                        </button>
+                        <header><small>Survie solo</small><h1>Choisis ton terrain</h1></header>
+                    </div>
+                    <MapSelector atlas value={mapId} onChange={onMap} disabled={loading}>
+                        {error && <p role="alert">{error}</p>}
+                        <button className="kcd-btn kcd-btn--primary" disabled={loading} onClick={onStart}>
+                            <Castle size={20} /> {loading ? 'Création…' : 'Défendre le château'}
+                        </button>
+                    </MapSelector>
+                </div>
+            ) : (
+                <>
+                    <WarMap />
+                    <KingdomTitle />
+                    <div className="royal-audio"><AudioControls /></div>
+                    <div className="royal-entry">
+                        <nav className="royal-modes" aria-label="Modes de jeu">
+                            <button onClick={() => setAtlas(true)}><Castle /> Survie solo</button>
+                            <Link href="/coop"><ShieldHalf /> Coopération</Link>
+                            <Link href="/versus"><Swords /> Versus</Link>
+                        </nav>
+                        <nav className="royal-links" aria-label="Cour du château">
+                            {onRanking && <button onClick={onRanking}><Trophy /> Classement</button>}
+                            <button onClick={() => setBook(true)}><BookOpen /> Bestiaire</button>
+                            <button onClick={onLogout} aria-label="Déconnexion" title="Déconnexion"><LogOut /><span>{player || 'Déconnexion'}</span></button>
+                        </nav>
+                    </div>
+                    {book && (
+                        <Overlay label="Bestiaire" onDismiss={() => setBook(false)}>
+                            <div className="kcd-panel-titled royal-dialog">
+                                <button className="royal-close" onClick={() => setBook(false)} aria-label="Fermer">×</button>
+                                <h2 className="kcd-title">Bestiaire</h2>
+                                <Bestiary />
+                            </div>
+                        </Overlay>
+                    )}
+                </>
+            )}
+        </main>
+    )
+}

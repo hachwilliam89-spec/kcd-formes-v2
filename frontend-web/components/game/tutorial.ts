@@ -83,7 +83,7 @@ export const FEATURE_TUTORIAL: Record<string, TutorialEntry> = {
   // À l'arrivée sur le plateau.
   build: {
     title: 'Construire',
-    body: "Choisis une tour dans la barre du bas (ou touches 1 à 5), puis survole le terrain : la silhouette montre l'emplacement, le cercle la portée, l'étiquette le coût — ou pourquoi c'est impossible. Échap annule la pose.",
+    body: "Choisis une défense, puis désigne une case sur le terrain. Le cercle indique la portée de la tour. Au clavier, utilise les touches 1 à 5 pour choisir et Échap pour annuler.",
   },
   // Après la 1re tour posée.
   inspect: {

@@ -1,10 +1,10 @@
-// Ce qui bouge sur la carte de guerre de l'accueil (public/home/war-map.webp) :
+// Ce qui bouge sur la carte de guerre de l'accueil (public/home/royaume.png) :
 // ennemis sur les quatre routes, tirs des tours, catapultes, feux, fumées et
-// météo de chaque saison. Tout est en pixels de l'image (1376 × 768) : la scène
+// météo de chaque saison. Tout est en pixels de l'image (1440 × 840) : la scène
 // se dessine dans un tampon de cette taille, agrandi ensuite comme l'image.
 
-export const IW = 1376
-export const IH = 768
+export const IW = 1440
+export const IH = 840
 
 type Pt = readonly [number, number]
 type Ctx = CanvasRenderingContext2D
@@ -18,19 +18,19 @@ const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.le
 // Routes, de l'entrée de chaque saison jusqu'à un pont du château.
 const ROUTES: { pts: Pt[]; mix: [Kind, number][] }[] = [
     { // été : depuis l'oasis, par la piste qui longe le château
-        pts: [[405, 242], [450, 250], [496, 262], [535, 274], [548, 285], [527, 305], [496, 324], [469, 347], [454, 374], [450, 401], [454, 435], [465, 458], [485, 485], [512, 505], [535, 514], [555, 502], [577, 483], [600, 466], [612, 458]],
+        pts: [[290, 336], [318, 374], [446, 372], [510, 400], [562, 402]],
         mix: [['goblin', 5], ['orc', 3], ['troll', 1]],
     },
     { // printemps : depuis le village
-        pts: [[403, 772], [405, 740], [409, 712], [418, 684], [430, 660], [441, 641], [450, 614], [460, 592], [482, 573], [505, 555], [520, 532], [545, 508], [575, 483], [600, 466], [612, 458]],
+        pts: [[280, 840], [284, 704], [422, 682], [514, 618], [640, 618], [722, 596], [720, 513]],
         mix: [['goblin', 4], ['orc', 3], ['knight', 1]],
     },
     { // hiver : descente du col
-        pts: [[975, 198], [962, 222], [940, 242], [912, 262], [896, 284], [905, 303], [921, 322], [933, 345], [937, 368], [941, 391], [940, 415], [933, 440], [925, 462], [910, 489], [887, 512], [856, 501], [818, 478], [785, 462]],
+        pts: [[1270, 340], [1080, 336], [990, 392], [864, 392]],
         mix: [['knight', 3], ['orc', 3], ['troll', 1]],
     },
     { // automne : la route de la forêt
-        pts: [[1028, 772], [1014, 751], [995, 720], [975, 689], [960, 655], [948, 624], [941, 593], [929, 566], [914, 543], [887, 520], [856, 501], [818, 478], [785, 462]],
+        pts: [[1450, 582], [1384, 592], [1310, 542], [1182, 542], [1068, 574], [932, 574], [830, 610], [722, 596], [720, 513]],
         mix: [['orc', 3], ['goblin', 3], ['troll', 1], ['knight', 1]],
     },
 ]
@@ -38,25 +38,13 @@ const ROUTES: { pts: Pt[]; mix: [Kind, number][] }[] = [
 type Shot = 'arrow' | 'magic' | 'frost' | 'fire' | 'cannon'
 // Sommet des tours (là où se tient le tireur).
 const TOWERS: [number, number, Shot][] = [
-    [571, 245, 'arrow'], [485, 282, 'arrow'],                                   // été
-    [495, 478, 'arrow'], [525, 535, 'magic'], [423, 675, 'arrow'],              // printemps
-    [852, 243, 'frost'], [935, 283, 'frost'], [1003, 172, 'arrow'],             // hiver
-    [908, 478, 'fire'], [854, 518, 'arrow'], [981, 598, 'arrow'], [945, 674, 'fire'], // automne
-    [575, 340, 'arrow'], [814, 329, 'arrow'], [712, 262, 'cannon'],             // château
+    [572, 384, 'arrow'], [866, 384, 'frost'],
+    [670, 452, 'magic'], [768, 452, 'fire'], [720, 268, 'cannon'],
 ]
-// Engins de siège des assaillants, et où tombent leurs projectiles.
-const SIEGE: Pt[] = [[546, 339], [538, 481], [848, 329], [868, 405]]
-const CASTLE_HITS: Pt[] = [[640, 330], [700, 322], [742, 362], [622, 392], [690, 402], [760, 410], [660, 432], [722, 440], [600, 360], [790, 380]]
-const CASTLE_BOX = { x0: 565, y0: 238, x1: 832, y1: 492 }
-const inCastle = (x: number, y: number) => x > CASTLE_BOX.x0 && x < CASTLE_BOX.x1 && y > CASTLE_BOX.y0 && y < CASTLE_BOX.y1
-
-// Feux peints sur la carte : on les fait vaciller ; les plus gros fument.
-const FIRES: { x: number; y: number; smoke: boolean }[] = ([
-    [607, 357, 1], [760, 352, 1], [650, 380, 1], [685, 415, 0], [712, 279, 1],
-    [515, 290, 1], [498, 343, 0], [481, 366, 0], [456, 333, 1], [508, 403, 1],
-    [825, 252, 1], [912, 293, 1], [883, 395, 0], [843, 471, 0], [877, 479, 1],
-    [927, 528, 0], [954, 541, 0], [559, 536, 1],
-] as const).map(([x, y, s]) => ({ x, y, smoke: s === 1 }))
+const SIEGE: Pt[] = [[440, 373], [1000, 388], [510, 618], [939, 574]]
+const CASTLE_HITS: Pt[] = [[575, 410], [770, 336], [722, 300], [664, 441], [748, 429], [859, 442]]
+const inCastle = (x: number, y: number) => x > 554 && x < 884 && y > 172 && y < 516
+const FIRES = [{ x: 686, y: 537, smoke: false }, { x: 754, y: 537, smoke: false }]
 
 // ── Ennemis : petits sprites pixel, contour encre ajouté à la construction ──
 
@@ -191,7 +179,8 @@ export function createWarScene(img: HTMLImageElement): WarScene {
         const c = document.createElement('canvas')
         c.width = IW; c.height = IH
         const g = c.getContext('2d', { willReadFrequently: true })!
-        g.drawImage(img, 0, 0)
+        g.imageSmoothingEnabled = false
+        g.drawImage(img, 0, 0, IW, IH)
         const px = g.getImageData(0, 0, IW, IH).data
         const rgb = (x: number, y: number) => { const i = (y * IW + x) * 4; return [px[i], px[i + 1], px[i + 2]] }
         for (let tries = 0; tries < 20000 && glints.length < 80; tries++) {
@@ -395,7 +384,10 @@ export function createWarScene(img: HTMLImageElement): WarScene {
     function draw(g: Ctx) {
         g.globalCompositeOperation = 'source-over'
         g.globalAlpha = 1
-        g.drawImage(img, 0, 0)
+        g.imageSmoothingEnabled = false
+        g.drawImage(img, 0, 0, IW, IH)
+
+        animateKingdom(g, time)
 
         // Reflets sur l'eau.
         g.fillStyle = '#e4f4ff'
@@ -544,4 +536,59 @@ export function createWarScene(img: HTMLImageElement): WarScene {
     }
 
     return { step, draw }
+}
+
+// Ancrages sur les pixels de l'illustration 720 × 420, avant agrandissement.
+const flags: Pt[] = [[315, 120], [407, 120], [361, 77], [290, 142], [432, 142]]
+const chimneys: Pt[] = [
+    [181, 154], [205, 159], [188, 179], [600, 139], [624, 140], [592, 166],
+    [245, 268], [268, 280], [256, 292], [547, 255], [571, 245], [579, 258],
+]
+
+function animateKingdom(g: Ctx, time: number) {
+    g.save()
+    g.scale(2, 2)
+    for (const [x, y] of flags) {
+        for (let i = 0; i < 15; i++) {
+            const row = y + Math.round(1.25 * Math.sin(time * 5 - i * .43))
+            const h = Math.min(7, 17 - i)
+            g.fillStyle = '#691739'
+            g.fillRect(x + i, row, 1, h + 1)
+            g.fillStyle = '#c13440'
+            g.fillRect(x + i, row, 1, h - 1)
+            g.fillStyle = '#ff8156'
+            g.fillRect(x + i, row, 1, 1)
+        }
+    }
+    for (const [x, y] of chimneys) {
+        for (let j = 0; j < 4; j++) {
+            const u = (time * .35 + j * .25) % 1
+            g.globalAlpha = .52 * (1 - u)
+            g.fillStyle = '#ffebe2'
+            g.fillRect(x + Math.round(7 * u + Math.sin(u * 6) * 2), y - Math.round(17 * u), 2 + Math.floor(5 * u), 2 + Math.floor(2 * u))
+        }
+    }
+    g.globalAlpha = 1
+    g.fillStyle = '#2c2137'
+    for (let i = 0; i < 6; i++) {
+        const x = Math.round((time * 10 + i * 12 + 63) % 800) - 20
+        const y = Math.round(83 + Math.sin(i * 12) * 9 + Math.sin(i + time * .8) * 3)
+        for (let j = -4; j <= 4; j++) {
+            g.fillRect(x + j, y - Math.round(Math.abs(j) * .65 * Math.sin(i + time * 6)), 1, 1)
+        }
+    }
+    g.translate(69, 239)
+    g.rotate(time * .66)
+    for (let blade = 0; blade < 4; blade++) {
+        g.rotate(Math.PI / 2)
+        g.fillStyle = '#352138'
+        g.fillRect(0, -1, 25, 2)
+        g.fillStyle = '#ffe1aa'
+        g.fillRect(7, 1, 17, 4)
+        g.fillStyle = '#985039'
+        for (let x = 9; x <= 24; x += 5) g.fillRect(x, 1, 1, 4)
+    }
+    g.fillStyle = '#ffcf70'
+    g.fillRect(-2, -2, 4, 4)
+    g.restore()
 }

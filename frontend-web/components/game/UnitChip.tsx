@@ -28,7 +28,8 @@ export function UnitChip({
             disabled={disabled}
             title={title}
             aria-label={label}
-            className={`relative flex flex-col items-center w-[54px] rounded-md border overflow-hidden transition-transform active:scale-95 hover:brightness-110 ${
+            aria-pressed={selected}
+            className={`royal-chip relative flex flex-col items-center w-[54px] rounded-md border overflow-hidden transition-transform active:scale-95 hover:brightness-110 ${
                 selected ? 'border-yellow-400' : 'border-[#6b4a24]'
             } ${disabled ? 'opacity-45' : ''}`}
             style={{ boxShadow: selected ? '0 0 0 2px #f2c94c, 0 2px 5px rgba(0,0,0,.45)' : '0 2px 3px rgba(0,0,0,.4)' }}

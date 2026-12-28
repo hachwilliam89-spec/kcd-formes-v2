@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88" shape-rendering="crispEdges">
+  <defs>
+    <g id="coin">
+      <path fill="#442831" d="M0 0H42L34 7H12L21 16 16 21 7 12V34L0 42Z"/>
+      <path fill="#b57837" d="M0 0H40L33 5H10L19 14 14 19 5 10V33L0 40Z"/>
+      <path fill="#ffe59e" d="M0 0H36L28 2H7L17 13 13 17 2 7V28L0 36Z"/>
+      <path fill="#142b35" d="M5 10 10 5 15 10 10 15Z"/>
+      <path fill="#60b6af" d="M7 10 10 7 13 10 10 12Z"/>
+    </g>
+  </defs>
+  <use href="#coin"/><use href="#coin" transform="rotate(90 44 44)"/>
+  <use href="#coin" transform="rotate(180 44 44)"/><use href="#coin" transform="rotate(270 44 44)"/>
+</svg>

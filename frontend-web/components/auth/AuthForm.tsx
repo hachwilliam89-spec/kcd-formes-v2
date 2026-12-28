@@ -27,11 +27,7 @@ function readError(err: unknown): string {
     return e?.message ?? 'Une erreur est survenue'
 }
 
-/**
- * Connexion / inscription sur un étendard : roulé, il ne montre que les deux
- * choix ; il se déroule sur le formulaire demandé. Changer de choix l'enroule
- * puis le déroule sur l'autre formulaire ; recliquer sur le choix déroulé valide.
- */
+/** Le formulaire reste déployé quand on change d’onglet. */
 export default function AuthForm() {
     const { handleLogin, handleRegister } = useAuth()
 
@@ -42,7 +38,7 @@ export default function AuthForm() {
     const [password, setPassword] = useState('')
     const [error, setError] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
-    const timer = useRef<number | undefined>(undefined)
+    const opener = useRef<HTMLButtonElement | null>(null)
     const firstField = useRef<HTMLInputElement>(null)
     const form = useRef<HTMLFormElement>(null)
 
@@ -56,8 +52,6 @@ export default function AuthForm() {
         return () => window.removeEventListener('pointerdown', start)
     }, [])
 
-    useEffect(() => () => window.clearTimeout(timer.current), [])
-
     // Une fois déroulé, le curseur va dans le premier champ.
     useEffect(() => {
         if (!open) return
@@ -65,16 +59,20 @@ export default function AuthForm() {
         return () => window.clearTimeout(t)
     }, [open, mode])
 
+    function close() {
+        setOpen(false)
+        setError(null)
+        setPassword('')
+        opener.current?.focus()
+    }
+
     function choose(next: Mode) {
         audio.play('ui_click', { volume: 0.5 })
         // Déjà déroulé sur ce choix : le bouton valide le formulaire.
         if (open && next === mode) { form.current?.requestSubmit(); return }
-        window.clearTimeout(timer.current)
         setError(null)
-        if (!open) { setMode(next); setOpen(true); return }
-        setOpen(false)
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        timer.current = window.setTimeout(() => { setMode(next); setOpen(true) }, reduced ? 0 : UNFURL_MS)
+        setMode(next)
+        setOpen(true)
     }
 
     async function handleSubmit(e: React.FormEvent) {
@@ -98,7 +96,7 @@ export default function AuthForm() {
     const choice = (m: Mode, label: string) => (
         <button
             type="button"
-            onClick={() => choose(m)}
+            onClick={event => { opener.current = event.currentTarget; choose(m) }}
             aria-expanded={open && mode === m}
             aria-controls="auth-form"
             disabled={loading}
@@ -109,7 +107,8 @@ export default function AuthForm() {
     )
 
     return (
-        <div className={`ws-standard font-pixel ${open ? 'is-open' : ''}`}>
+        <div onKeyDown={event => { if (open && !loading && event.key === 'Escape') close() }} className={`ws-standard font-pixel ${open ? 'is-open' : ''}`}>
+            {open && <button type="button" className="royal-close" onClick={close} disabled={loading} aria-label="Replier le formulaire">×</button>}
             <div className="ws-standard-pole" aria-hidden="true" />
             <div className="ws-standard-cloth">
                 <div className="ws-standard-choices">

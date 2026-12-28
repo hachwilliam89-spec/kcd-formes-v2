@@ -1,7 +1,7 @@
 'use client'
 
 // Modale de confirmation au thème du jeu (remplace window.confirm natif).
-// Overlay sombre + panneau bois. Fermeture au clic sur le fond ou « Annuler ».
+import Overlay from './Overlay'
 export default function ConfirmDialog({
     open,
     title,
@@ -23,12 +23,9 @@ export default function ConfirmDialog({
 }) {
     if (!open) return null
     return (
-        <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4 font-pixel"
-            onClick={onCancel}
-        >
+        <Overlay label={title ?? 'Confirmation'} onDismiss={onCancel}>
             <div
-                className="kcd-panel-wood ws-dialog w-full max-w-sm p-5 text-center"
+                className="kcd-panel-titled ws-dialog w-full max-w-sm p-5 text-center"
                 onClick={(e) => e.stopPropagation()}
             >
                 {title && (
@@ -47,6 +44,6 @@ export default function ConfirmDialog({
                     </button>
                 </div>
             </div>
-        </div>
+        </Overlay>
     )
 }

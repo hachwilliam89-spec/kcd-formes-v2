@@ -3,13 +3,14 @@
 // Choix de la carte : aperçu réel du champ de bataille (rendu du jeu, dans
 // public/sprites/thumbs/ avec les autres sprites sous licence), saison, une phrase
 // et la difficulté. Sans l'aperçu, le schéma du tracé le remplace.
-import { useEffect, useState } from 'react'
+import { Eye, EyeOff, Flower2, Leaf, Snowflake, Sun } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { type MapDef, mapIsCorridor } from './maps'
 import { useCatalog, getForecast } from '@/store/catalogStore'
 import { MAP_THEMES, type MapDifficulty } from './seasons'
 
 function PathPreview({ map }: { map: MapDef }) {
-    const theme = MAP_THEMES[map.id]
+    const theme = MAP_THEMES[map.id] ?? MAP_THEMES.desert
     const castle = map.castle
     // Prévision de la vague 1 (serveur) : boue et brume de l'automne, qui bougent ensuite.
     const first = getForecast(map.id, 1)
@@ -87,12 +88,15 @@ function Difficulty({ level }: { level: MapDifficulty }) {
 export default function MapSelector({
     value,
     onChange,
-    disabled = false,
+    disabled = false, atlas = false, children,
 }: {
     value: string
     onChange: (id: string) => void
     disabled?: boolean
+    atlas?: boolean
+    children?: ReactNode
 }) {
+    const [routes, setRoutes] = useState(false)
     // Cartes servies par le backend (voir store/catalogStore.ts).
     const { maps, status, load } = useCatalog()
     useEffect(() => { void load() }, [load])
@@ -105,6 +109,55 @@ export default function MapSelector({
         )
     }
     if (status !== 'ready') return <p className="py-6 text-center text-sm">Chargement des cartes…</p>
+    if (atlas) {
+        const map = maps.find(m => m.id === value)
+        const theme = map && (MAP_THEMES[map.id] ?? MAP_THEMES.desert)
+        const symbols: Record<string, typeof Sun> = { desert: Sun, spring: Flower2, fourche: Snowflake, autumn: Leaf }
+        return (
+            <>
+                <nav aria-label="Terrains" className="royal-pins">
+                    {maps.map(m => {
+                        const Icon = symbols[m.id] ?? Sun
+                        return (
+                            <button key={m.id} data-land={m.id} aria-pressed={value === m.id} disabled={disabled}
+                                onClick={() => onChange(m.id)}>
+                                <Icon />
+                                <span>{MAP_THEMES[m.id]?.season ?? m.name}</span>
+                            </button>
+                        )
+                    })}
+                </nav>
+                <section className="kcd-panel-titled royal-detail">
+                    {map && theme ? (
+                        <>
+                            <div aria-live="polite">
+                                <small style={{ color: theme.accent }}>{theme.season}</small>
+                                <h2>{map.name}</h2>
+                            </div>
+                            <div className="royal-preview">
+                                <MapThumb key={map.id} map={map} />
+                                {routes && (
+                                    <svg aria-hidden viewBox={`0 0 ${map.width} ${map.height}`} preserveAspectRatio="none">
+                                        {map.lanes.map((lane, i) => (
+                                            <polyline key={i} points={lane.map(p => [p.x + .5, p.y + .5].join(',')).join(' ')} />
+                                        ))}
+                                        <circle cx={map.castle.x + .5} cy={map.castle.y + .5} r={.65} fill="#ffdb73" />
+                                    </svg>
+                                )}
+                            </div>
+                            <Difficulty level={theme.difficulty} />
+                            <p>{theme.challenge}</p>
+                            <button className="kcd-btn" onClick={() => setRoutes(!routes)} aria-pressed={routes}>
+                                {routes ? <EyeOff size={20} /> : <Eye size={20} />}
+                                {routes ? 'Masquer les voies' : 'Étudier les voies'}
+                            </button>
+                            {children}
+                        </>
+                    ) : <p>Choisis un terrain sur la carte.</p>}
+                </section>
+            </>
+        )
+    }
     return (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {maps.map((m) => {

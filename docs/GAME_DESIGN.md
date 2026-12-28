@@ -85,18 +85,21 @@ Toute décision de gameplay ci-dessous doit rester cohérente avec ces trois pil
 - Le château (arrivée du couloir) encaisse `castleDamage` de chaque ennemi parvenu au bout (mécanique existante, PV du château). Il a en plus une **défense intégrée** (archers des remparts, `WaveSimulationService.CASTLE_DEFENSE_*`) : à cadence fixe, il tire sur l'ennemi vivant le plus proche de l'arrivée dans un rayon donné — dernière ligne contre les fuyards, volontairement modeste (aide à finir les stragglers, ne remplace pas la défense du joueur). Un ennemi achevé par le château ne rapporte pas d'or, en solo comme en multijoueur. Signalé au frontend par `castleAttacks` (flèche de feu depuis les remparts).
 - **Visuel** : château du joueur à l'arrivée (à défendre), château ennemi décoratif au spawn (immersion) — sprites CraftPix, le tien retourné pour faire face aux assaillants.
 
-### 2.9 Présentation / frontend (habillage v2)
+### 2.9 Interface du jeu web
 
 Ces éléments sont **purement de présentation** : la simulation reste autoritaire côté serveur (le frontend ne fait que rejouer les ticks). Ils ne changent pas les règles, mais font l'essentiel de l'effet « jeu fini » / portfolio.
 
 - **Moteur de rendu** : **Phaser** (canvas/WebGL) monté dans Next.js (import dynamique `ssr:false`), `Scale.FIT` + `pixelArt`.
-- **Habillage pixel-art médiéval** : UI reskinnée avec le pack CraftPix « Basic Pixel Art UI » (panneaux 9-slice `border-image`, boutons, HUD haut, barre de PV pixel), polices `MedievalSharp` / `Pixelify Sans`. Les **chiffres du HUD** (or, PV, coûts) sont en MedievalSharp pour la lisibilité.
+- Les panneaux de bataille, les récompenses et les salons partagent un cadre en bronze, des surfaces ardoise et deux polices, Grenze pour les titres et Geist pour les commandes. Les portraits du bestiaire utilisent les sprites du combat.
 - **Terrain « champ de bataille »** : sol terre foncée + **route serpentine** générée (tuiles + virages arrondis) suivant les waypoints (voir §2.6), props décoratifs.
 - **Tutoriel (bulle BD)** : à la **1ʳᵉ apparition** de chaque ennemi (met la vague en pause) et à la **1ʳᵉ pose** de chaque tour — **par compte** (localStorage par pseudo), avec un bouton « Revoir le tuto ».
 - **Armes rotatives** : Archer, Baliste et Catapulte ont une base + une arme animée qui **vise la cible** ; les projectiles (flèche/carreau, dard de givre) volent vers la cible et l'**impact s'oriente sur la trajectoire**.
 - **Effets distincts** : destruction de tour ≠ explosion de catapulte ≠ chute du château ; démon de givre = dard + impact givré (voir §2.1).
 - **Système de son** : bruitages (certains générés, d'autres assets médiévaux) + musiques de fond (menu / combat), **bus SFX et musique séparés**, réglage **mute + volume** persisté (localStorage), accessible en jeu solo et dès la page de connexion, déblocage du contexte audio au 1er geste, pause quand la page est cachée.
-- **Accueil animé** : fond héros (zoom/pan Ken Burns), braises, titre pixel qui « respire », formulaire connexion/inscription (indications de validation, email non vérifié).
+- Le château réunit les quatre saisons. Les routes, les troupes et les fanions s’animent sur le fond en pixel art. Une version fixe prend le relais quand le joueur limite les animations.
+- Après connexion, le menu propose Survie solo, Coopération et Versus. L’atlas solo affiche les voies du catalogue serveur. La reprise d’une sauvegarde reste prioritaire.
+- En solo, la fiche du terrain et le bestiaire occupent la marge gauche sur écran large. Les défenses sont à droite ou sous le plateau. Le portrait et les conditions restent associés à la vague en cours pendant le rejeu.
+- En multijoueur, les joueurs peuvent copier le code du salon. Le chat se place à côté ou sous le plateau suivant l’espace disponible et reste accessible par un bouton en format compact.
 - **Responsive** : `Scale.FIT` + layout adaptatif — jouable sur mobile/tablette (cible tactile préservée dès le solo, cf. §5).
 
 ## 3. Couche compétitive légère (avant le multi temps réel)
