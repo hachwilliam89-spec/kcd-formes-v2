@@ -6,6 +6,9 @@
 // tout tient sans scroll. Voir docs/MULTIPLAYER.md.
 import AudioControls from '@/components/game/AudioControls'
 import { BoardNotice } from '@/components/game/BoardNotice'
+import { Crown } from 'lucide-react'
+import RoomCode from '@/components/game/RoomCode'
+import RewardIcon from '@/components/game/RewardIcon'
 import Brand from '@/components/brand/Brand'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
@@ -43,9 +46,9 @@ const TOWERS: { type: TowerType; label: string }[] = [
 ]
 
 const BONUSES: { type: string; label: string }[] = [
-    { type: 'GOLD_INJECTION', label: '💰 Or' },
-    { type: 'CASTLE_REPAIR', label: '🏰 Château' },
-    { type: 'TOWER_REPAIR', label: '🔧 Tours' },
+    { type: 'GOLD_INJECTION', label: 'Or' },
+    { type: 'CASTLE_REPAIR', label: 'Château' },
+    { type: 'TOWER_REPAIR', label: 'Tours' },
 ]
 
 // Tuto guidé coop : le Héraut parle dans le chat, chaque phrase surligne sa zone.
@@ -167,9 +170,9 @@ export default function CoopPage() {
 
     return (
         <div
-            className="relative h-screen flex flex-col overflow-hidden text-[#f0e2c4] font-pixel p-2 md:p-3"
+            className="royal-multi relative h-screen flex flex-col overflow-hidden text-[#f0e2c4] font-pixel p-2 md:p-3"
             onPointerDown={() => audio.resume()}
-            style={{ backgroundImage: "url('/home/war-map.webp')", backgroundSize: 'cover', backgroundPosition: 'center' }}
+            style={{ backgroundImage: "url('/home/saisons.png')", backgroundSize: 'cover', backgroundPosition: 'center' }}
         >
             <div className="absolute inset-0 bg-[#160f08]/70" />
 
@@ -196,7 +199,7 @@ export default function CoopPage() {
 
                 {/* Centre : vague */}
                 {running && hud && (
-                    <span className="font-med text-yellow-300 text-2xl">Vague {hud.wave}</span>
+                    <span className="royal-wave">Vague {hud.wave}</span>
                 )}
 
                 {/* Droite : équipe + menu */}
@@ -204,18 +207,18 @@ export default function CoopPage() {
                     {running && match && (
                         <span className="text-[#d8c193] text-xs hidden md:inline">Équipe : {match.players.map((p) => p.username).join(', ')}</span>
                     )}
-                    {!connected && <span className="text-[#e9d9b0] text-xs">Connexion…</span>}
+                    {!connected && <span role="status" className="text-[#e9d9b0] text-xs">Connexion…</span>}
                     <span className="text-[#d8c193] text-sm hidden lg:inline">{player?.username}</span>
                     <AudioControls />
-                    <button onClick={() => { actions.leave(); router.push('/game') }} className="kcd-btn text-xs py-1 px-3">← Solo</button>
+                    <button onClick={() => { actions.leave(); router.push('/game') }} className="kcd-btn text-xs py-1 px-3">← Retour</button>
                 </div>
             </div>
 
             {/* ---- LOBBY ---- */}
             {!running && (
-                <div className="relative z-10 flex-1 min-h-0 flex items-center justify-center overflow-y-auto">
-                    <div className="kcd-panel-titled ws-panel-ornate ws-lobby w-[640px] max-w-[94vw]">
-                        <h2 className="kcd-title font-med text-center text-xl mb-4">Jouer à deux</h2>
+                <div className="relative z-10 flex-1 min-h-0 flex items-start justify-center overflow-y-auto">
+                    <div className="kcd-panel-titled ws-panel-ornate ws-lobby w-[960px] max-w-[94vw]">
+                        <h2 className="kcd-title font-med text-center text-xl mb-4">Défense en coopération</h2>
 
                         {!match && (
                             <div className="flex flex-col gap-3">
@@ -251,18 +254,14 @@ export default function CoopPage() {
 
                         {match && (
                             <div className="flex flex-col gap-4">
-                                <div className="text-center">
-                                    <p className="text-xs text-[#8a6a2c]">Code de la partie</p>
-                                    <p className="font-med text-3xl text-[#43310f] tracking-[0.3em]">{match.code}</p>
-                                    <p className="text-[11px] text-[#8a6a2c]">Partage-le pour qu&apos;un ami rejoigne.</p>
-                                </div>
+                                <RoomCode key={match.code} code={match.code} mapId={match.mapId} />
                                 <div className="flex flex-col gap-2">
                                     {match.players.map((p, i) => (
                                         <div key={p.playerId} className="flex items-center justify-between px-3 py-2 rounded bg-[#cdb987] text-[#4a361a]">
-                                            <span className="font-semibold text-sm">
-                                                {i === 0 ? '👑 ' : ''}{p.username}{p.playerId === player?.playerId ? ' (toi)' : ''}
+                                            <span className="flex items-center gap-2 font-semibold text-sm">
+                                                {i === 0 && <Crown size={18} color="#ffda90" />}{p.username}{p.playerId === player?.playerId ? ' (toi)' : ''}
                                             </span>
-                                            <span className={`text-xs font-med ${p.ready ? 'text-green-800' : 'text-[#8a3d12]'}`}>
+                                            <span className={`text-xs font-med ${p.ready ? 'text-green-300' : 'text-[#8a3d12]'}`}>
                                                 {p.ready ? '✓ Prêt' : 'En attente'}
                                             </span>
                                         </div>
@@ -274,11 +273,11 @@ export default function CoopPage() {
                                     )}
                                 </div>
                                 <div className="flex gap-2">
-                                    <button onClick={() => actions.setReady(!me?.ready)} className={`kcd-btn flex-1 py-2 ${me?.ready ? 'ring-2 ring-green-500' : ''}`}>
+                                    <button aria-pressed={!!me?.ready} disabled={!connected} onClick={() => actions.setReady(!me?.ready)} className={`kcd-btn flex-1 py-2 ${me?.ready ? 'ring-2 ring-green-500' : ''}`}>
                                         {me?.ready ? '✓ Prêt' : 'Je suis prêt'}
                                     </button>
                                     {isHost && (
-                                        <button onClick={actions.start} disabled={!match.canStart} className="kcd-btn flex-1 py-2 font-med disabled:opacity-40">
+                                        <button onClick={actions.start} disabled={!connected || !match.canStart} className="kcd-btn kcd-btn--primary flex-1 py-2 font-med disabled:opacity-40">
                                             Démarrer
                                         </button>
                                     )}
@@ -286,7 +285,7 @@ export default function CoopPage() {
                                 {isHost && !match.canStart && (
                                     <p className="text-[11px] text-[#8a6a2c] text-center">Il faut deux joueurs prêts pour démarrer.</p>
                                 )}
-                                <button onClick={actions.leave} className="kcd-btn text-xs py-1 opacity-90">Quitter le lobby</button>
+                                <button onClick={actions.leave} className="kcd-btn text-xs py-1 opacity-90">Quitter le salon</button>
                             </div>
                         )}
                     </div>
@@ -296,31 +295,29 @@ export default function CoopPage() {
             {/* ---- PARTIE EN COURS : plateau plein écran + barre d'action ---- */}
             {running && (
                 <div className="relative z-10 flex-1 min-h-0 flex flex-col gap-2">
-                    <div ref={boardRef} className="flex-1 min-h-0 flex gap-2 justify-center">
-                    <div className={`relative min-h-0 rounded-lg overflow-hidden ${showChat ? 'h-full aspect-[5/4] shrink-0' : 'flex-1'} ${hlTarget === 'board' ? 'ring-4 ring-inset ring-yellow-400' : ''}`} style={{ border: '2px solid #2f1c0d' }}>
+                    <div ref={boardRef} className="royal-stage flex-1 min-h-0 flex gap-2 justify-center">
+                    <div className={`royal-board relative min-w-0 min-h-0 rounded-lg overflow-hidden ${showChat ? 'h-full aspect-[5/4] shrink-0' : 'flex-1'} ${hlTarget === 'board' ? 'ring-4 ring-inset ring-yellow-400' : ''}`} style={{ border: '2px solid #2f1c0d' }}>
                         <CoopCanvas key={match?.mapId ?? 'desert'} mapId={match?.mapId ?? null} ref={canvasRef} onCellClick={place} selectedTower={selectedTower} placementValidator={placementValidator} />
                         {(notice || error) && (
                             <BoardNotice text={notice ?? `⚠ ${error}`} />
                         )}
                         {hud && hud.pendingBonuses > 0 && (
-                            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-2 rounded-lg ring-2 ring-yellow-400" style={{ background: 'rgba(58,44,20,.95)' }}>
+                            <div className="royal-bonus-strip">
                                 <span className="font-med text-sm text-yellow-300">Bonus{hud.pendingBonuses > 1 ? ` x${hud.pendingBonuses}` : ''} !</span>
                                 {BONUSES.map((b) => (
-                                    <button key={b.type} onClick={() => actions.chooseBonus(b.type)}
-                                            className="px-2 py-1 rounded border text-[#43310f] bg-[#e8d9b0] border-[#8a6a2c] text-xs">
-                                        {b.label}
+                                    <button key={b.type} disabled={!connected} onClick={() => actions.chooseBonus(b.type)}
+                                            className="kcd-btn text-xs">
+                                        <RewardIcon type={b.type} /> {b.label}
                                     </button>
                                 ))}
                             </div>
                         )}
                     </div>
-                    {showChat && (
-                        <ChatPanel messages={[...tutoMsgs, ...chat]} myId={player?.playerId} onSend={actions.sendChat}
+                        <ChatPanel connected={connected} messages={[...tutoMsgs, ...chat]} myId={player?.playerId} onSend={actions.sendChat}
                                    onSkipTuto={tutoStep >= 0 ? skipTuto : undefined}
                                    onNextTuto={tutoStep >= 0 ? nextTuto : undefined}
                                    tutoLast={tutoStep === TUTO_STEPS.length - 1}
                                    className={`w-[320px] shrink-0 min-h-0 ${hlTarget === 'chat' ? 'ring-4 ring-yellow-400 rounded-lg' : ''}`} />
-                    )}
                     </div>
 
                     <div className={`kcd-panel-wood shrink-0 flex items-center gap-3 flex-wrap py-1.5 ${hlTarget === 'towers' ? 'ring-2 ring-inset ring-yellow-400' : ''}`}>
@@ -329,7 +326,7 @@ export default function CoopPage() {
                             {TOWERS.map((t) => (
                                 <UnitChip
                                     key={t.type}
-                                    icon={<TowerIcon type={t.type} size={32} />}
+                                    icon={<TowerIcon type={t.type} biome={match?.mapId ? getMapDef(match.mapId).biome : undefined} size={32} />}
                                     label={t.label}
                                     cost={costOf(t.type)}
                                     selected={selectedTower === t.type}

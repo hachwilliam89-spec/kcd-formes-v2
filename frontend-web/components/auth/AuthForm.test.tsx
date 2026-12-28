@@ -41,6 +41,17 @@ describe('AuthForm', () => {
         expect(handleRegister).toHaveBeenCalledExactlyOnceWith('kim', 'kim@exemple.fr', 'motdepasse')
     })
 
+    it('change d’onglet sans replier le formulaire ni perdre le pseudo', async () => {
+        const user = userEvent.setup()
+        render(<AuthForm />)
+        await user.click(screen.getByRole('button', { name: 'Se connecter' }))
+        const field = screen.getByLabelText<HTMLInputElement>("Nom d'utilisateur")
+        await user.type(field, 'Kim')
+        await user.click(screen.getByRole('button', { name: 'S’inscrire' }))
+        expect(screen.getByLabelText('Email')).toBeTruthy()
+        expect(field.value).toBe('Kim')
+    })
+
     const refused = (status: number, error?: string) => ({ response: { status, data: { error } } })
 
     it.each([
@@ -55,4 +66,17 @@ describe('AuthForm', () => {
         // Le formulaire reste utilisable pour réessayer.
         expect(screen.getByRole('button', { name: 'Entrer dans le royaume' })).toHaveProperty('disabled', false)
     })
+})
+
+it('permet de replier le formulaire et de le retrouver sans perdre le pseudo', async () => {
+    const user = userEvent.setup()
+    render(<AuthForm />)
+    const login = screen.getByRole('button', { name: 'Se connecter' })
+    await user.click(login)
+    await user.type(screen.getByLabelText("Nom d'utilisateur"), 'Alix')
+    await user.keyboard('{Escape}')
+    expect(login.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(login)
+    await user.click(login)
+    expect(screen.getByLabelText("Nom d'utilisateur")).toHaveProperty('value', 'Alix')
 })

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Grenze } from "next/font/google";
 import "./globals.css";
+import "./kingdom.css";
+import "./fortifications.css";
 
 // Deux familles : identité fantasy pour les titres, lecture nette pour l'interface.
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });

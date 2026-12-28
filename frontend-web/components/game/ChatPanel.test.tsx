@@ -9,6 +9,19 @@ describe('ChatPanel', () => {
         Element.prototype.scrollTo = vi.fn() as typeof Element.prototype.scrollTo
     })
 
+    it('conserve le brouillon pendant une déconnexion', async () => {
+        const user = userEvent.setup()
+        const onSend = vi.fn()
+        const { rerender } = render(<ChatPanel messages={[]} onSend={onSend} connected={false} />)
+        const input = screen.getByRole<HTMLInputElement>('textbox')
+        await user.type(input, 'Au pont !{Enter}')
+        expect(onSend).not.toHaveBeenCalled()
+        expect(input.value).toBe('Au pont !')
+        rerender(<ChatPanel messages={[]} onSend={onSend} connected />)
+        await user.click(screen.getByRole('button', { name: 'Envoyer' }))
+        expect(onSend).toHaveBeenCalledExactlyOnceWith('Au pont !')
+    })
+
     it('envoie le message sans espaces autour avec Entrée, puis vide la saisie', async () => {
         const user = userEvent.setup()
         const onSend = vi.fn()

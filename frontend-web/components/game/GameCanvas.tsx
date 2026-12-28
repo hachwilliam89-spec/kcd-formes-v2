@@ -15,6 +15,7 @@ interface GameCanvasProps {
     // Tour posée sélectionnée (id) : coins dorés + portée réelle sur le plateau,
     // même sélection que la carte de tour du panneau. null = aucune.
     selectedTowerId?: string | null
+    previewUpgrade?: boolean
     // Inspection des tours posées au survol (éclaircie + cadre + portée). La page
     // la coupe quand un clic sur une tour ne ferait rien (combat, fin de partie).
     inspectEnabled?: boolean
@@ -40,7 +41,7 @@ export interface GameCanvasHandle {
 
 const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(function GameCanvas(
     {
-        towers, onCellClick, selectedTower = null, selectedTowerId = null, inspectEnabled = false,
+        towers, onCellClick, selectedTower = null, selectedTowerId = null, previewUpgrade = false, inspectEnabled = false,
         placementValidator, onTowersLive, mapId = null, terrainForecast,
     },
     ref
@@ -110,8 +111,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(function GameCa
     }, [inspectEnabled])
 
     useEffect(() => {
-        sceneRef.current?.setSelectedTower(selectedTowerId)
-    }, [selectedTowerId])
+        sceneRef.current?.setSelectedTower(selectedTowerId, previewUpgrade)
+    }, [selectedTowerId, previewUpgrade])
 
     // Ré-attachés à chaque changement (même raison que onCellClick) : le
     // validateur capture l'or et les tours du dernier rendu.

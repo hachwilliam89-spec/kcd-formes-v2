@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 
-// Le plateau est en 4:3 : sur un conteneur plus large que 4:3, il reste une marge
+// Le plateau est en 5:4 : sur un conteneur plus large que 5:4, il reste une marge
 // horizontale à côté. Ce hook mesure cette marge (en px) pour qu'on puisse y loger
 // des panneaux (chat, adversaire…) SANS jamais rogner le plateau — la grille reste
 // prioritaire, on ne remplit que l'espace réellement disponible.

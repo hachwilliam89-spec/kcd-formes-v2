@@ -1,5 +1,10 @@
-import { paintSeasonalTerrain, roadTreeSpots, castleTreeSpots, recolorFoliage, TREES, FOLIAGE_TINTS } from './seasonalTerrain'
-import { paintCastle, FORT_WIDTH, FORT_HEIGHT, PORTAL_FRAMES } from './castles'
+import { type Scenery, SCENERY_FRAMES } from './scenery'
+import { paintScenery } from './sceneryArt'
+import { attackTargets } from './attackTargets'
+import { BattleFx } from './BattleFx'
+import { frames, height, towerPose, towerTexture, weaponOffset, width } from './towerArt'
+import { paintCanopy, paintLandscape } from './landscape'
+import { paintCastle, flagMasts, paintPennant, FORT_WIDTH, FORT_HEIGHT, PORTAL_FRAMES } from './castles'
 import type { TerrainSnapshot, TerrainForecast } from './seasons'
 import Phaser from 'phaser'
 import type { Cell } from './constants'
@@ -129,16 +134,6 @@ const TOWER_COLORS: Record<string, number> = {
     WALL: 0x78716c,     // pierre — structure passive, volontairement terne
 }
 
-// Largeur affichée des tours, en cases (la hauteur suit les proportions du
-// sprite). < 1 : la silhouette tient dans SA case avec ~2 px de marge de chaque
-// côté → deux tours voisines ne se chevauchent plus et on voit d'un coup d'œil
-// quelle case appartient à quelle tour. Elles ne débordent que vers le haut, où
-// le tri par profondeur (unitDepth) fait passer le premier plan devant.
-// Réglable par modèle (avant : 1.25 pour toutes → débord sur les voisines).
-const TOWER_WIDTH: Record<string, number> = {
-    ARCHER: 0.9, MAGE: 0.9, CATAPULT: 0.9, BALLISTA: 0.9,
-}
-const DEFAULT_TOWER_WIDTH = 0.9
 // Mur : barricade centrée et orientée sur le couloir (pas une tour) — inchangé.
 const WALL_WIDTH = 1.3
 
@@ -152,7 +147,7 @@ const DEPTH_FOCUS = 4.5  // cadre de survol / coins de sélection, au-dessus des
 const DEPTH_BARS = 5     // barres de vie (tours + ennemis), toujours lisibles
 const DEPTH_LABEL = 7     // étiquette de l'aperçu de pose (coût / raison du refus)
 const DEPTH_WATER = 0.35 // eau de crue (printemps), sous les tours qui y ont les pieds
-const DEPTH_FOG = 3      // brume (automne), au-dessus des tours qu'elle pénalise
+const DEPTH_FOG = 0.4    // entre le terrain et les portées
 const DEPTH_RAIN = 58    // pluie (printemps), sous la neige (60)
 const DEPTH_PUDDLES = -1.5 // flaques de pluie : sur le sol et la route, sous les parcelles (-1)
 const RAIN_ANGLE = 12    // inclinaison des gouttes (vent), en degrés
@@ -202,16 +197,6 @@ const ENEMY_SCALE: Record<string, number> = {
 // de tir des tours pour ne jamais être confondue avec une attaque de tour.
 const SIEGE_LINE_COLOR = 0xdc2626
 
-// Rayon continu du Boss (profil "tour Mage" inversé, voir EnemyType.rayDamage) :
-// violet pour évoquer la magie du Mage tout en restant distinct du rouge Sapeur.
-const BOSS_RAY_COLOR = 0x8b5cf6
-
-// Couleurs des pulsations de Boss (voir drawBossAbilityEvents) : vert pour le
-// soin de zone, orange pour l'attaque de zone — pour rester cohérent avec les
-// codes couleur déjà utilisés ailleurs (vert = positif, orange/rouge = dégâts).
-const BOSS_HEAL_PULSE_COLOR = 0x22c55e
-const BOSS_AOE_PULSE_COLOR = 0xf97316
-
 // Atlas d'ennemis (voir preload / manifest.json) : frames 96x96, 12 frames de
 // marche (index 0-11) puis 10 de mort (12-21). SPRITE_ENEMY_TYPES : types dont
 // l'atlas est branché — les autres restent en formes géométriques le temps de
@@ -223,62 +208,6 @@ const SPRITE_ATTACK = { start: 22, end: 31 }
 const SPRITE_ENEMY_TYPES = [
     'GOBLIN', 'ORC', 'TROLL', 'SAPEUR', 'CHARIOT', 'DARK_KNIGHT', 'BOSS_WARLORD',
 ]
-
-// Effets d'impact animés (public/sprites/effects/) : jouent une fois à la
-// position de l'ennemi touché, puis s'auto-détruisent. Mappés par type de tour.
-const EFFECT_CELL = 64
-const EFFECT_KEYS = ['heavy', 'explosion', 'fireball', 'firearrow', 'destroy', 'frost', 'bigboom']
-const TOWER_IMPACT: Record<string, string> = {
-    ARCHER: 'firearrow',   // flèche de feu à l'impact
-    BALLISTA: 'heavy',     // gros impact perçant (perce-blindage)
-    CATAPULT: 'explosion', // nuage de poussière (impact de rocher)
-    // MAGE : boule de feu cadencée sur son rayon continu (voir drawEffects).
-}
-// Période (en frames) entre deux éclats de magie du Mage — l'anim dure ~8
-// frames/20fps ≈ 400ms, une période de 3 ticks donne un scintillement quasi
-// continu sans chevauchement excessif.
-const MAGIC_FX_PERIOD = 3
-
-// Projectiles volants (public/sprites/projectiles/) : petits sprites animés
-// (3 frames) tirés de la tour vers la cible, l'impact éclate à l'arrivée. Le
-// sprite d'origine pointe vers le HAUT, on le fait pivoter dans la direction
-// du tir. frameW = largeur planche / 3.
-const PROJECTILES: Record<string, { key: string; frameW: number; frameH: number }> = {
-    ARCHER: { key: 'bolt', frameW: 6, frameH: 26 },
-    BALLISTA: { key: 'arrow', frameW: 8, frameH: 40 },
-}
-const PROJECTILE_KEYS = ['arrow', 'bolt', 'icebolt']
-// Dard de glace du Démon de givre (10 frames 32×48), tiré vers la tour visée.
-const ICEBOLT = { frameW: 32, frameH: 48 }
-
-// Tours à arme animée : planche pré-composée (base + arme à chaque pose), jouée
-// au tir. loop=true pour le rayon continu du Mage (canalise tant qu'il vise),
-// false pour un tir ponctuel (Archer, Baliste, Catapulte) qui rejoue puis revient
-// au repos (frame 0). Dimensions issues de la génération des planches.
-const TOWER_ANIM: Record<string, { frameW: number; frameH: number; fps: number; loop: boolean }> = {
-    MAGE:     { frameW: 64, frameH: 104, fps: 16, loop: true },
-}
-
-// Tours à ARME ROTATIVE (Archer, Baliste) : base statique + sprite d'arme
-// superposé qui PIVOTE vers la cible au tir (les autres tours restent des
-// composites figés vers le haut). base = ${type}_base.png (64 de large),
-// weapon = ${type}_weapon.png (spritesheet frameW×frameH×frames). pivotY = ancre
-// verticale de rotation dans la frame d'arme (~grip). mountFrac = position du
-// pivot sur la base, en fraction de hauteur depuis le HAUT de la base.
-const ROT_WEAPON: Record<string, {
-    frameW: number; frameH: number; frames: number; fps: number; pivotX: number; pivotY: number; mountFrac: number
-}> = {
-    ARCHER:   { frameW: 28, frameH: 45, frames: 6, fps: 18, pivotX: 0.5, pivotY: 0.82, mountFrac: 0.30 },
-    BALLISTA: { frameW: 40, frameH: 67, frames: 6, fps: 16, pivotX: 0.5, pivotY: 0.82, mountFrac: 0.28 },
-    // Marteau à long manche : tourne sur lui-même autour du MILIEU de la tige
-    // (pivotX sur l'axe du manche, pivotY au centre), monté sur la couronne.
-    CATAPULT: { frameW: 20, frameH: 104, frames: 17, fps: 32, pivotX: 0.5, pivotY: 0.5, mountFrac: 0.35 },
-}
-
-// Tours à sprite (bâtiments statiques, public/sprites/towers/). Les 5 types y
-// figurent : le rendu géométrique (carrés) n'est plus qu'un repli si l'image
-// manque.
-const TOWER_SPRITE_TYPES = ['ARCHER', 'MAGE', 'CATAPULT', 'BALLISTA', 'WALL']
 
 export class GameScene extends Phaser.Scene {
     private towersGraphics!: Phaser.GameObjects.Graphics
@@ -371,7 +300,6 @@ export class GameScene extends Phaser.Scene {
     private activeMapId = getMaps()[0]?.id ?? ''
     setActiveMap(id: string) { this.activeMapId = id }
     private get mapDef() { return getMapDef(this.activeMapId) }
-    private get pathStart(): Cell { return this.mapDef.waypoints[0] }
     private get pathEnd(): Cell { return this.mapDef.waypoints[this.mapDef.waypoints.length - 1] }
     private onCellClick?: (x: number, y: number) => void
     // Effet d'ambiance neige (biome snow) : flocons mis à jour chaque frame.
@@ -382,8 +310,11 @@ export class GameScene extends Phaser.Scene {
     // Mirage / ondes de chaleur (biome desert) : lignes ondulantes animées.
     // Lignes du mirage : une bande d'onde tuilée par ligne, défilée et pulsée.
     private heatLines: Phaser.GameObjects.TileSprite[] = []
-    // Ombres portées du décor, regroupées puis figées en une texture (voir bakeDecorShadows).
-    private decorShadows?: Phaser.GameObjects.Graphics
+    // Les coordonnées de jeu et la caméra ne bougent jamais.
+    private animatedScenery: { image: Phaser.GameObjects.Image; phase: number }[] = []
+    private pennants: Phaser.GameObjects.Sprite[] = []
+    private layers: { image: Phaser.GameObjects.Image; x: number; y: number; drift: number }[] = []
+    private wind = { x: 0, y: 0, tx: 0, ty: 0 }
     private heatPhase = 0
     private waveTimer?: Phaser.Time.TimerEvent
     // Fonction de rendu du tick courant, conservée pour reprendre après une pause
@@ -421,13 +352,15 @@ export class GameScene extends Phaser.Scene {
     private enemySprites = new Map<string, Phaser.GameObjects.Sprite>()
     // Images statiques des tours (bâtiments), indexées par id — réutilisées et
     // réconciliées à chaque drawTowers (créées à la pose, retirées à la
-    // destruction). Le tir est porté par les effets d'impact, pas par une anim
-    // de la tour (voir drawEffects).
+    // destruction). Chaque bâtiment conserve sa phase pendant les resynchronisations.
     private towerSprites = new Map<string, Phaser.GameObjects.Image | Phaser.GameObjects.Sprite>()
     // Sprite d'arme rotative superposé (Archer, Baliste) — clé = id de la tour.
     private towerWeapons = new Map<string, Phaser.GameObjects.Sprite>()
-    // Dernier tick où chaque Mage a émis son éclat de magie (cadencé pour un
-    // scintillement continu sans spawn à chaque tick — voir drawEffects).
+    private battle!: BattleFx
+    private poses = new Map<string, { row: number; level: number; phase: number; fired: number; duration: number }>()
+    private previewUpgrade = false
+    private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    private lastPose = -Infinity
     private magicFxTick = new Map<string, number>()
 
     // ── Multijoueur coop ──────────────────────────────────────────────────
@@ -462,77 +395,10 @@ export class GameScene extends Phaser.Scene {
                 frameHeight: SPRITE_CELL,
             })
         })
-        // Effets d'impact (slash, gros impact, explosion, magie).
-        EFFECT_KEYS.forEach((key) => {
-            this.load.spritesheet(`fx-${key}`, `/sprites/effects/${key}.png`, {
-                frameWidth: EFFECT_CELL,
-                frameHeight: EFFECT_CELL,
-            })
+        this.load.image('tower-WALL', '/fortifications/wall.png')
+        this.load.spritesheet('fortifications', towerTexture(this.mapDef.biome), {
+            frameWidth: width, frameHeight: height,
         })
-        // Sprites de tours (bâtiments statiques, une image par type).
-        TOWER_SPRITE_TYPES.forEach((type) => {
-            this.load.image(`tower-${type}`, `/sprites/towers/${type}.png`)
-        })
-        // Projectiles animés (flèche, carreau) : spritesheets 3 frames.
-        Object.values(PROJECTILES).forEach(({ key, frameW, frameH }) => {
-            this.load.spritesheet(`proj-${key}`, `/sprites/projectiles/${key}.png`, {
-                frameWidth: frameW,
-                frameHeight: frameH,
-            })
-        })
-        this.load.spritesheet('proj-icebolt', '/sprites/projectiles/icebolt.png', {
-            frameWidth: ICEBOLT.frameW,
-            frameHeight: ICEBOLT.frameH,
-        })
-        // Tours à arme animée : planches pré-composées (base + arme). Chaque tour
-        // concernée devient un Sprite animé (voir TOWER_ANIM / drawTowers).
-        Object.entries(TOWER_ANIM).forEach(([type, a]) => {
-            this.load.spritesheet(`tower-${type}-anim`, `/sprites/towers/${type}_sheet.png`, {
-                frameWidth: a.frameW,
-                frameHeight: a.frameH,
-            })
-        })
-        // Tours à arme rotative : base statique + planche d'arme (voir ROT_WEAPON).
-        Object.entries(ROT_WEAPON).forEach(([type, w]) => {
-            this.load.image(`tower-${type}-base`, `/sprites/towers/${type}_base.png`)
-            this.load.spritesheet(`tower-${type}-weapon`, `/sprites/towers/${type}_weapon.png`, {
-                frameWidth: w.frameW,
-                frameHeight: w.frameH,
-            })
-        })
-        // Terrain "champ de bataille" (tileset TD pro) : sol terre foncée tuilable
-        // + route en terre claire (texture tuilable) masquée en forme de serpentin
-        // arrondi (voir drawTerrain) → virages parfaitement nets.
-        this.load.image('terrain-ground', '/sprites/terrain/ground.png')
-        this.load.image('road_fill', '/sprites/terrain/road_fill.png')
-        // Map "terres désolées" pré-composée (terre terne + piste sableuse aux bords
-        // naturels) : image unique, rendu garanti (voir buildBakedTerrain).
-        for (const m of getMaps()) if (m.image) this.load.image(`map-${m.id}`, m.image)
-        // Thème terres désolées / ruines : PAS d'arbres/herbe verts. Ruines "tall"
-        // (colonne, tombes, croix, bannières, palissade, feu) calées en HAUTEUR ;
-        // "flat" (ossements, tronc, rocher, souche) en LARGEUR ; rochers + petits cailloux.
-        for (let i = 1; i <= 8; i++) this.load.image(`decor-ruinT-${i}`, `/sprites/decor/ruinT_${i}.png`)
-        for (let i = 1; i <= 4; i++) this.load.image(`decor-ruinF-${i}`, `/sprites/decor/ruinF_${i}.png`)
-        for (let i = 1; i <= 4; i++) this.load.image(`decor-rock-${i}`, `/sprites/decor/rock_${i}.png`)
-        for (let i = 1; i <= 3; i++) this.load.image(`decor-small-${i}`, `/sprites/decor/small_${i}.png`)   // cailloux / tas de terre
-        // Props décoratifs (rochers) pour habiller le champ.
-        for (let i = 1; i <= 5; i++) this.load.image(`prop-stone-${i}`, `/sprites/props/stone_${i}.png`)
-        // Thème NEIGE / toundra (carte Fourche) : sapins enneigés, arbre nu givré,
-        // rochers sous la neige, monticules, + colonne/statue/lanterne/butte/cailloux.
-        for (let i = 1; i <= 3; i++) this.load.image(`snow-fir-${i}`, `/sprites/decor/snow/fir_${i}.png`)
-        this.load.image('snow-bare', '/sprites/decor/snow/bare_tree.png')
-        for (let i = 1; i <= 4; i++) this.load.image(`snow-rock-${i}`, `/sprites/decor/snow/rock_${i}.png`)
-        for (let i = 1; i <= 2; i++) this.load.image(`snow-mound-${i}`, `/sprites/decor/snow/mound_${i}.png`)
-        this.load.image('snow-column', '/sprites/decor/snow/column.png')
-        this.load.image('snow-statue', '/sprites/decor/snow/statue.png')
-        this.load.image('snow-lantern', '/sprites/decor/snow/lantern.png')
-        this.load.image('snow-dirt', '/sprites/decor/snow/dirt.png')
-        this.load.image('snow-pebbles', '/sprites/decor/snow/pebbles.png')
-        // Packs fournis localement : ignorés par git, inclus dans le bundle privé d’assets.
-        this.load.image('season-plants', '/sprites/seasonal/plants.png')
-        this.load.image('season-road', '/sprites/seasonal/garden-road.png')
-        // Châteaux : le tien (arrivée, à défendre) + celui de l'ennemi (spawn, décoratif).
-        // Fortifications dessinées par biome dans drawPath, sans sprite externe.
     }
 
     create() {
@@ -578,70 +444,7 @@ export class GameScene extends Phaser.Scene {
             }
         })
 
-        // Effets d'impact : one-shot (repeat 0), le sprite s'auto-détruit à la fin.
-        EFFECT_KEYS.forEach((key) => {
-            if (!this.anims.exists(`fx-${key}`)) {
-                this.anims.create({
-                    key: `fx-${key}`,
-                    frames: this.anims.generateFrameNumbers(`fx-${key}`, {}),
-                    frameRate: 20,
-                    repeat: 0,
-                })
-            }
-        })
-
-        // Projectiles : anim en boucle (3 frames) jouée pendant le vol.
-        PROJECTILE_KEYS.forEach((key) => {
-            if (!this.anims.exists(`proj-${key}`)) {
-                this.anims.create({
-                    key: `proj-${key}`,
-                    frames: this.anims.generateFrameNumbers(`proj-${key}`, {}),
-                    frameRate: 16,
-                    repeat: -1,
-                })
-            }
-        })
-
-        // Tours animées : une anim de tir par type. loop=-1 pour le Mage (rayon
-        // continu), 0 pour un tir ponctuel qui revient au repos.
-        Object.entries(TOWER_ANIM).forEach(([type, a]) => {
-            if (!this.anims.exists(`tower-${type}-fire`)) {
-                this.anims.create({
-                    key: `tower-${type}-fire`,
-                    frames: this.anims.generateFrameNumbers(`tower-${type}-anim`, {}),
-                    frameRate: a.fps,
-                    repeat: a.loop ? -1 : 0,
-                })
-            }
-        })
-        // Anim de tir de l'arme rotative (jouée sur le sprite d'arme, pas la base).
-        Object.entries(ROT_WEAPON).forEach(([type, w]) => {
-            if (!this.anims.exists(`weapon-${type}-fire`)) {
-                this.anims.create({
-                    key: `weapon-${type}-fire`,
-                    frames: this.anims.generateFrameNumbers(`tower-${type}-weapon`, {}),
-                    frameRate: w.fps,
-                    repeat: 0,
-                })
-            }
-        })
-
-        // Préchauffage : Phaser n'envoie une texture au GPU qu'à son premier
-        // AFFICHAGE (rendu). On joue donc chaque effet une fois DANS le canvas
-        // (hors écran il serait "cull" et jamais uploadé), minuscule et quasi
-        // transparent — invisible à l'œil mais rendu, ce qui force l'upload.
-        // Sans ça, le premier tir montre le trait mais pas encore le sprite.
-        EFFECT_KEYS.forEach((key) => {
-            const warm = this.add.sprite(2, 2, `fx-${key}`).setScale(0.02).setAlpha(0.02).setDepth(-1)
-            warm.play(`fx-${key}`)
-            warm.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => warm.destroy())
-        })
-        PROJECTILE_KEYS.forEach((key) => {
-            const warm = this.add.sprite(2, 2, `proj-${key}`).setScale(0.02).setAlpha(0.02).setDepth(-1)
-            warm.play(`proj-${key}`)
-            this.time.delayedCall(60, () => warm.destroy())
-        })
-
+        this.battle = new BattleFx(this)
         this.drawGrid()
         this.drawPath()
         this.renderTerrainState()
@@ -674,6 +477,10 @@ export class GameScene extends Phaser.Scene {
         // Survol : suit la case sous le curseur → inspection des tours posées
         // (refreshFocus) et aperçu de pose. Ne redessine qu'au changement de case.
         this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+            if (!pointer.wasTouch) {
+                this.wind.tx = 2 * pointer.x / (GRID_WIDTH * CELL_SIZE) - 1
+                this.wind.ty = 2 * pointer.y / (GRID_HEIGHT * CELL_SIZE) - 1
+            }
             const x = Math.floor(pointer.x / CELL_SIZE)
             const y = Math.floor(pointer.y / CELL_SIZE)
             if (this.hoverCell && this.hoverCell.x === x && this.hoverCell.y === y) return
@@ -685,6 +492,7 @@ export class GameScene extends Phaser.Scene {
         // concerne que les GameObjects interactifs (il n'y en a aucun ici), si bien
         // que l'aperçu restait affiché après avoir quitté le plateau.
         this.input.on(Phaser.Input.Events.GAME_OUT, () => {
+            this.wind.tx = this.wind.ty = 0
             this.hoverCell = null
             this.previewGraphics?.clear()
             this.hideGhost()
@@ -758,6 +566,8 @@ export class GameScene extends Phaser.Scene {
 
     update(_time: number, delta: number) {
         // Effet d'ambiance (neige qui tombe) — avant tout return, sinon coupé en solo.
+        this.battle.update(delta)
+        this.animateDefenses(this.time.now)
         this.updateWeather(delta)
         this.updateRain(delta)
         this.updateHail(delta)
@@ -806,6 +616,12 @@ export class GameScene extends Phaser.Scene {
         this.clearEnemySprites()
         for (const sprite of this.towerSprites.values()) sprite.destroy()
         this.towerSprites.clear()
+        for (const weapon of this.towerWeapons.values()) weapon.destroy()
+        this.towerWeapons.clear()
+        this.poses.clear()
+        this.animatedScenery = []
+        this.pennants = []
+        this.layers = []
         for (const pips of this.towerPips.values()) pips.destroy()
         this.towerPips.clear()
     }
@@ -860,7 +676,8 @@ export class GameScene extends Phaser.Scene {
      * du panneau : coins dorés sur sa case, éclaircie dorée et portée réelle
      * (niveau compris) tant qu'elle reste sélectionnée.
      */
-    setSelectedTower(id: string | null) {
+    setSelectedTower(id: string | null, preview = false) {
+        this.previewUpgrade = preview
         this.selectedTowerId = id
         this.refreshFocus()
     }
@@ -1014,6 +831,12 @@ export class GameScene extends Phaser.Scene {
         this.applyFocusTints()
         this.rangeGraphics.clear()
         this.focusGraphics.clear()
+        if (this.currentFog.size > 0) {
+            for (const tower of this.towersById.values()) {
+                if (tower.type === 'WALL' || this.fogPenaltyAt(tower.x, tower.y) <= 0) continue
+                this.drawFogMark(tower.x * CELL_SIZE + 26, tower.y * CELL_SIZE + 26)
+            }
+        }
 
         const selected = this.selectedTowerId ? this.towersById.get(this.selectedTowerId) : undefined
         const hovered = this.hoveredTowerId && this.hoveredTowerId !== this.selectedTowerId
@@ -1033,6 +856,19 @@ export class GameScene extends Phaser.Scene {
         }
     }
 
+    /** Trois filets cyan dans une broche sombre, y compris sur une parcelle blanche. */
+    private drawFogMark(x: number, y: number) {
+        const g = this.focusGraphics
+        g.fillStyle(0x101729)
+        g.fillRect(x+2, y, 9, 12)
+        g.fillRect(x, y+2, 13, 8)
+        g.fillStyle(0x477091).fillRect(x+1, y+2, 11, 8)
+        g.fillStyle(0xd0ffff)
+        g.fillRect(x+4, y+2, 7, 2)
+        g.fillRect(x+2, y+5, 7, 2)
+        g.fillRect(x+4, y+8, 7, 2)
+    }
+
     /** Cercle de portée RÉELLE d'une tour (niveau compris, miroir du backend). */
     private drawTowerRange(tower: TowerData, color: number, fillAlpha: number, strokeAlpha: number) {
         const base = towerRangeAt(tower.type, tower.level ?? 1)
@@ -1044,6 +880,18 @@ export class GameScene extends Phaser.Scene {
         this.rangeGraphics.fillCircle(cx, cy, radius)
         this.rangeGraphics.lineStyle(2, color, strokeAlpha)
         this.rangeGraphics.strokeCircle(cx, cy, radius)
+        if (!this.previewUpgrade || tower.id !== this.selectedTowerId) return
+        const after = towerRangeAt(tower.type, (tower.level ?? 1) + 1)
+        if (after <= base) return
+        const expanded = (after - this.fogPenaltyAt(tower.x, tower.y)) * CELL_SIZE
+        const dash = 10 / expanded
+        const g = this.rangeGraphics
+        for (let a = 0; a < Math.PI * 2; a += dash) {
+            const x = cx + expanded * Math.cos(a), y = cy + expanded * Math.sin(a)
+            const u = cx + expanded * Math.cos(a + dash*.55), v = cy + expanded * Math.sin(a + dash*.55)
+            g.lineStyle(3, 0x152536, .65).lineBetween(x, y, u, v)
+            g.lineStyle(1.7, 0x7ef8da, 1).lineBetween(x, y, u, v)
+        }
     }
 
     /** Coins dorés aux 4 angles de la case, liserés de sombre (lisibles sur sable comme sur neige). */
@@ -1294,8 +1142,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     /**
-     * Brume : voile blanc sur les cases qu'elle couvre, au-dessus des tours qu'elle
-     * pénalise ; le chemin n'en garde qu'un léger voile pour rester lisible. Dessinée
+     * Brume au sol, sous les unités et les cercles de portée. Les tours
+     * touchées portent le pictogramme de brume sur leur socle. Nappe dessinée
      * en basse résolution puis agrandie avec lissage (bords naturellement flous), en
      * deux couches qui dérivent en sens contraires. Quand les bancs se déplacent,
      * l'ancienne nappe s'efface pendant que la nouvelle apparaît.
@@ -1835,30 +1683,10 @@ export class GameScene extends Phaser.Scene {
         towerByCell: Map<string, { id: string; type: string }>,
     ) {
         const tower = towerByCell.get(`${sh.fromX},${sh.fromY}`)
-        const type = tower?.type
-        const fromPx = sh.fromX * CELL_SIZE + CELL_SIZE / 2
-        const fromPy = sh.fromY * CELL_SIZE + CELL_SIZE / 2
-        const toPx = sh.toX * CELL_SIZE + CELL_SIZE / 2
-        const toPy = sh.toY * CELL_SIZE + CELL_SIZE / 2
-        const angle = Phaser.Math.RadToDeg(Math.atan2(toPy - fromPy, toPx - fromPx)) + 180
-
-        if (tower && type && ROT_WEAPON[type] && PROJECTILES[type]) {
-            // Archer / Baliste : arme qui pivote + projectile volant + impact.
-            this.aimAndFireWeapon(tower.id, type, toPx, toPy)
-            this.playSfx(type === 'BALLISTA' ? 'shoot_bolt' : 'shoot_arrow', 40, 0.7)
-            this.spawnProjectile(PROJECTILES[type].key, fromPx, fromPy, toPx, toPy,
-                () => this.spawnImpact(TOWER_IMPACT[type], sh.toX, sh.toY, 0.9, angle))
-        } else if (type === 'MAGE' && tower) {
-            this.playTowerFire(tower.id, 'MAGE')
-            this.playSfx('shoot_mage', 60, 0.6)
-            this.spawnImpact('fireball', sh.toX, sh.toY, 0.9)
-        } else if (type === 'CATAPULT') {
-            this.playSfx('shoot_catapult', 80, 0.7)
-            this.spawnImpact('explosion', sh.toX, sh.toY, 1.5)
-        } else {
-            // Type inconnu : impact léger orienté (fallback).
-            this.spawnImpact('firearrow', sh.toX, sh.toY, 0.7, angle)
-        }
+        const source = tower && this.towersById.get(tower.id)
+        const tx = (sh.toX + .5) * CELL_SIZE, ty = (sh.toY + .5) * CELL_SIZE
+        if (source) this.shoot(source, tx, ty, Math.floor(this.time.now / TICK_DELAY_MS))
+        else this.launch('castle', 1, (sh.fromX + .5) * CELL_SIZE, (sh.fromY + .5) * CELL_SIZE, tx, ty)
     }
 
     drawTowers(towers: TowerData[]) {
@@ -1889,24 +1717,34 @@ export class GameScene extends Phaser.Scene {
                 this.towerSprites.delete(id)
                 this.towerWeapons.get(id)?.destroy()
                 this.towerWeapons.delete(id)
+                this.poses.delete(id)
+                this.magicFxTick.delete(id)
             }
         }
 
         this.towersById.forEach((tower) => {
             const px = tower.x * CELL_SIZE
             const py = tower.y * CELL_SIZE
-            const hasSprite = TOWER_SPRITE_TYPES.includes(tower.type)
-
-            if (hasSprite) {
-                // Base dans towerSprites ; arme rotative éventuelle dans towerWeapons.
+            const level = tower.level ?? 1
+            const pose = towerPose(tower.type, level)
+            if (pose || tower.type === 'WALL') {
+                const previous = this.poses.get(tower.id)
                 let base = this.towerSprites.get(tower.id)
                 if (!base) {
-                    const parts = this.createTowerParts(tower.type)
+                    const parts = this.createTowerParts(tower.type, level)
                     base = parts.base
                     this.towerSprites.set(tower.id, base)
                     if (parts.weapon) this.towerWeapons.set(tower.id, parts.weapon)
                 }
-                const topY = this.placeTowerParts(tower.type, tower.x, tower.y, base, this.towerWeapons.get(tower.id))
+                const weapon = this.towerWeapons.get(tower.id)
+                if (pose && previous?.level !== level) {
+                    base.setFrame(pose.row * frames)
+                    weapon?.setFrame((pose.row + weaponOffset) * frames)
+                    this.poses.set(tower.id, { row: pose.row, level, phase: tower.x*7 + tower.y*3, fired: -Infinity, duration: 1 })
+                    // Aucun feu d'artifice sur une reprise de partie ou un snapshot identique.
+                    if (previous && level > previous.level) this.battle.promotion(px+20, py+38, tower.type, level)
+                }
+                const topY = this.placeTowerParts(tower.type, tower.x, tower.y, base, weapon, level)
                 this.drawTowerMarkers(tower, px, topY)
                 return
             }
@@ -1930,39 +1768,41 @@ export class GameScene extends Phaser.Scene {
         if (this.buildPreviewType) this.drawBuildPreview()
     }
 
-    /**
-     * Crée les GameObjects d'une tour, échelle et origine comprises (partagé par
-     * les tours posées et la silhouette de l'aperçu) :
-     * - arme rotative (Archer, Baliste, Catapulte) : base statique + arme
-     *   superposée qui pivote vers la cible (voir aimAndFireWeapon) ;
-     * - arme animée (Mage) : Sprite au repos sur la frame 0 ;
-     * - Mur : Image statique centrée.
-     */
-    private createTowerParts(type: string): {
+    /** Le fantôme de pose et les tours utilisent exactement le même atlas. */
+    private createTowerParts(type: string, level = 1): {
         base: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite
         weapon?: Phaser.GameObjects.Sprite
     } {
-        const width = CELL_SIZE * (TOWER_WIDTH[type] ?? DEFAULT_TOWER_WIDTH)
-        const rot = ROT_WEAPON[type]
-        if (rot) {
-            const base = this.add.image(0, 0, `tower-${type}-base`).setOrigin(0.5, 1)
-            base.setScale(width / base.width)
-            const weapon = this.add.sprite(0, 0, `tower-${type}-weapon`, 0).setOrigin(rot.pivotX, rot.pivotY)
-            weapon.setScale(width / base.width) // même échelle que sa base
-            return { base, weapon }
-        }
-        if (type === 'WALL') {
-            const base = this.add.image(0, 0, 'tower-WALL').setOrigin(0.5, 0.5)
-            base.setScale((CELL_SIZE * WALL_WIDTH) / base.width)
+        const pose = towerPose(type, level)
+        if (!pose) {
+            const base = this.add.image(0, 0, 'tower-WALL').setOrigin(.5)
+            base.setScale(CELL_SIZE * WALL_WIDTH / base.width)
             return { base }
         }
-        const base = TOWER_ANIM[type]
-            ? this.add.sprite(0, 0, `tower-${type}-anim`, 0)
-            : this.add.image(0, 0, `tower-${type}`)
-        // Ancrée en bas-centre : la structure déborde vers le haut (comme les ennemis).
-        base.setOrigin(0.5, 1)
-        base.setScale(width / base.width)
-        return { base }
+        const base = this.add.image(0, 0, 'fortifications', pose.row * frames).setOrigin(.5, 1)
+        const weapon = pose.rotates
+            ? this.add.sprite(0, 0, 'fortifications', (pose.row + weaponOffset) * frames).setOrigin(.5)
+            : undefined
+        return { base, weapon }
+    }
+
+    private animateDefenses(now: number) {
+        if (now - this.lastPose < 30) return
+        this.lastPose = now
+        const still = this.reducedMotion.matches
+        for (const [id, pose] of this.poses) {
+            const weapon = this.towerWeapons.get(id)
+            const base = this.towerSprites.get(id)
+            const elapsed = now - pose.fired
+            const shooting = !still && elapsed < pose.duration
+            const idle = still ? 0 : (Math.floor(now / 125) + pose.phase) % frames
+            const index = (pose.row + (!weapon && shooting ? weaponOffset : 0)) * frames + idle
+            if (base && Number(base.frame.name) !== index) base.setFrame(index)
+            if (!weapon) continue
+            const shot = shooting ? Math.floor(frames * elapsed / pose.duration) : 0
+            const step = (pose.row + weaponOffset) * frames + shot
+            if (Number(weapon.frame.name) !== step) weapon.setFrame(step)
+        }
     }
 
     /**
@@ -1973,7 +1813,7 @@ export class GameScene extends Phaser.Scene {
     private placeTowerParts(
         type: string, cellX: number, cellY: number,
         base: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite,
-        weapon?: Phaser.GameObjects.Sprite,
+        weapon?: Phaser.GameObjects.Sprite, level = 1,
     ): number {
         const px = cellX * CELL_SIZE, py = cellY * CELL_SIZE
         if (type === 'WALL') {
@@ -1989,20 +1829,14 @@ export class GameScene extends Phaser.Scene {
             base.setPosition(px + CELL_SIZE / 2, py + CELL_SIZE / 2).setDepth(unitDepth(cellY + 0.5))
             return py
         }
-        // Tour : pieds au bas de SA case (1 px au-dessus du bord) et largeur < 1
-        // case (TOWER_WIDTH) → elle ne mord plus sur ses voisines ; seule la
-        // structure déborde vers le haut, triée en profondeur (unitDepth).
         const footY = py + CELL_SIZE - 1
         const depth = unitDepth(cellY + 1)
         base.setPosition(px + CELL_SIZE / 2, footY).setDepth(depth)
-        const rot = ROT_WEAPON[type]
-        if (weapon && rot) {
-            weapon.setPosition(px + CELL_SIZE / 2, footY - base.displayHeight * (1 - rot.mountFrac))
-            // Juste au-dessus de SA base, mais sous les tours de la rangée suivante
-            // (deux rangées sont espacées de 0.01 en profondeur).
-            weapon.setDepth(depth + 0.001)
+        const pose = towerPose(type, level)
+        if (weapon && pose) {
+            weapon.setPosition(base.x, footY - height + pose.pivot).setDepth(depth + .001)
         }
-        return footY - base.displayHeight
+        return footY - base.displayHeight + (pose ? Math.max(0, pose.pivot - 20) : 0)
     }
 
     /**
@@ -2044,10 +1878,13 @@ export class GameScene extends Phaser.Scene {
         const barWidth = CELL_SIZE * 0.8
         const barX = px + CELL_SIZE / 2 - barWidth / 2
 
-        this.towersGraphics.fillStyle(0x000000, 0.5)
-        this.towersGraphics.fillRect(barX, barY, barWidth, 4)
-        this.towersGraphics.fillStyle(hpRatio > 0.3 ? 0x22c55e : 0xef4444, 1)
-        this.towersGraphics.fillRect(barX, barY, barWidth * hpRatio, 4)
+        this.towersGraphics.fillStyle(0x0d1021, .95)
+        this.towersGraphics.fillRect(barX - 1, barY - 1, barWidth + 2, 6)
+        const remaining = Math.min(barWidth, Math.max(0, Math.round(barWidth * hpRatio)))
+        this.towersGraphics.fillStyle(hpRatio > .3 ? 0x1ba975 : 0xe43442)
+        this.towersGraphics.fillRect(barX, barY, remaining, 4)
+        this.towersGraphics.fillStyle(hpRatio > .3 ? 0x8dffc7 : 0xffb079)
+        this.towersGraphics.fillRect(barX, barY, remaining, 1)
         return true
     }
 
@@ -2188,8 +2025,11 @@ export class GameScene extends Phaser.Scene {
                 deaths: tick.deaths, attacking: attackingIds, reached: reachedIds,
             }
             this.soloSettled = false
-            this.drawEffects(tick.damageEvents, tick.towerDamageEvents, tick.enemies, index)
-            this.drawCastleAttacks(tick.castleAttacks ?? [], tick.enemies)
+            if (tick.damageEvents.length || tick.towerDamageEvents.length || tick.castleAttacks?.length) {
+                const targets = attackTargets(tick.enemies, this.soloPrev?.enemies ?? [], tick.deaths)
+                this.drawEffects(tick.damageEvents, tick.towerDamageEvents, targets, index)
+                this.drawCastleAttacks(tick.castleAttacks ?? [], targets)
+            }
             this.drawBossAbilityEvents(tick.bossAbilityEvents)
             this.drawStunnedTowers(tick.stunnedTowers ?? [])
 
@@ -2341,9 +2181,8 @@ export class GameScene extends Phaser.Scene {
      * Tir défensif du château (voir castleAttacks) : une flèche de feu part de
      * l'arrivée vers chaque ennemi touché ce tick — les archers des remparts.
      */
-    private drawCastleAttacks(castleAttacks: string[], enemies: EnemySnapshot[]) {
+    private drawCastleAttacks(castleAttacks: string[], enemyById: ReadonlyMap<string, EnemySnapshot>) {
         if (castleAttacks.length === 0) return
-        const enemyById = new Map(enemies.map((e) => [e.id, e]))
         const castleX = this.pathEnd.x * CELL_SIZE + CELL_SIZE / 2
         const castleY = this.pathEnd.y * CELL_SIZE + CELL_SIZE / 2
 
@@ -2357,10 +2196,7 @@ export class GameScene extends Phaser.Scene {
             if (!enemy) return
             const ex = enemy.x * CELL_SIZE + CELL_SIZE / 2
             const ey = enemy.y * CELL_SIZE + CELL_SIZE / 2
-            const arrowAngle = Phaser.Math.RadToDeg(Math.atan2(ey - fromY, ex - castleX)) + 180
-            this.spawnProjectile('arrow', castleX, fromY, ex, ey, () => {
-                this.spawnImpact('firearrow', enemy.x, enemy.y, 0.9, arrowAngle)
-            })
+            this.launch('castle', 1, castleX, fromY, ex, ey)
         })
     }
 
@@ -2370,11 +2206,6 @@ export class GameScene extends Phaser.Scene {
         this.enemySprites.clear()
     }
 
-    /**
-     * Joue un effet d'impact one-shot à une position (case), puis s'auto-détruit.
-     * scale : diamètre affiché en cases (l'explosion de Catapulte est agrandie
-     * au rayon d'éclat pour signaler sa zone).
-     */
     // Anti-flood : ne rejoue un même bruitage que si `gap` ms se sont écoulés.
     private sfxLast = new Map<string, number>()
     private playSfx(name: Sfx, gap = 0, vol = 1, rate = 1) {
@@ -2384,107 +2215,48 @@ export class GameScene extends Phaser.Scene {
         audio.play(name, { volume: vol, rate })
     }
 
+    /** Position et diamètre en cases, orientation en degrés. */
     private spawnImpact(key: string, cellX: number, cellY: number, scale = 1, angleDeg = 0) {
         const s = IMPACT_SFX[key]
         if (s) this.playSfx(s.sfx, s.gap, s.vol ?? 1)
-        const fx = this.add.sprite(
-            cellX * CELL_SIZE + CELL_SIZE / 2,
-            cellY * CELL_SIZE + CELL_SIZE / 2,
-            `fx-${key}`,
-        )
-        fx.setDisplaySize(CELL_SIZE * scale, CELL_SIZE * scale)
-        fx.setDepth(10) // au-dessus des ennemis et du décor
-        if (angleDeg) fx.setAngle(angleDeg) // impact orienté (ex. suit la trajectoire d'une flèche)
-        fx.play(`fx-${key}`)
-        fx.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => fx.destroy())
+        this.battle.impact(key, (cellX + .5) * CELL_SIZE, (cellY + .5) * CELL_SIZE, CELL_SIZE * scale, angleDeg)
     }
 
-    /**
-     * Projectile volant (flèche/carreau) de la tour vers la cible. Le sprite
-     * d'origine pointe vers le HAUT : on le pivote dans la direction du tir, on
-     * l'anime en boucle, puis un tween l'amène à la cible en ~un tick — à
-     * l'arrivée l'impact éclate et le projectile disparaît. onArrive porte
-     * l'effet d'impact (pour ne le déclencher qu'au contact, pas au départ).
-     */
-    private spawnProjectile(
-        projKey: string,
-        fromPx: number,
-        fromPy: number,
-        toPx: number,
-        toPy: number,
-        onArrive: () => void,
-    ) {
-        const p = this.add.sprite(fromPx, fromPy, `proj-${projKey}`)
-        // Sprite dessiné pointe vers le haut (−90°) : rotation = angle du vecteur + 90°.
-        p.setRotation(Math.atan2(toPy - fromPy, toPx - fromPx) + Math.PI / 2)
-        p.setDisplaySize(CELL_SIZE * 0.18, CELL_SIZE * 0.5)
-        p.setDepth(9)
-        p.play(`proj-${projKey}`)
-        this.tweens.add({
-            targets: p,
-            x: toPx,
-            y: toPy,
-            duration: TICK_DELAY_MS * 0.7,
-            onComplete: () => {
-                onArrive()
-                p.destroy()
-            },
+    private launch(kind: string, level: number, x: number, y: number, tx: number, ty: number, radius = 0) {
+        const duration = kind === 'CATAPULT' ? 210 : kind === 'BALLISTA' ? 110 : 90
+        const key = kind === 'CATAPULT' ? 'explosion' : kind === 'BALLISTA' ? 'heavy' :
+            kind === 'icebolt' ? 'frost' : 'firearrow'
+        const angle = Phaser.Math.RadToDeg(Math.atan2(ty-y, tx-x))
+        this.battle.shot(kind, level, x, y, tx, ty, duration)
+        this.time.delayedCall(duration, () => {
+            this.spawnImpact(key, tx/CELL_SIZE-.5, ty/CELL_SIZE-.5, radius || .87 + level*.08, angle)
         })
     }
 
-    /**
-     * Joue l'animation de tir d'une tour (arme qui s'active). Pour un tir
-     * ponctuel (Archer/Baliste/Catapulte) : rejoue depuis le début à chaque
-     * salve puis revient au repos (frame 0). Pour le rayon continu (Mage,
-     * loop) : lance la boucle si elle ne tourne pas déjà — resetIdleTowers la
-     * coupe quand la tour ne vise plus. Renvoie true si la tour est animée.
-     */
-    private playTowerFire(towerId: string, type: string): boolean {
-        const spec = TOWER_ANIM[type]
-        if (!spec) return false
-        const s = this.towerSprites.get(towerId)
-        if (!(s instanceof Phaser.GameObjects.Sprite)) return false
-        const key = `tower-${type}-fire`
-        if (spec.loop) {
-            if (s.anims.currentAnim?.key !== key || !s.anims.isPlaying) s.play(key)
-        } else {
-            // Tir ponctuel : on REJOUE depuis le début à chaque salve (play sans
-            // ignoreIfPlaying = redémarrage), même si l'anim précédente tourne
-            // encore. L'ancien garde !isPlaying sautait les tirs rapproches ->
-            // animation intermittente/saccadée (surtout Baliste/Archer). Retour au
-            // repos (frame 0) quand l'anim va jusqu'au bout sans être relancée.
-            s.play(key, false)
-            s.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => s.setFrame(0))
-        }
-        return true
-    }
-
-    /**
-     * Tour à arme rotative (Archer, Baliste) : pivote l'arme vers la cible et
-     * rejoue son animation de tir. Le sprite d'arme pointe vers le HAUT au repos,
-     * d'où le +90° sur l'angle du vecteur tour→cible.
-     */
-    private aimAndFireWeapon(towerId: string, type: string, targetPx: number, targetPy: number) {
-        if (!ROT_WEAPON[type]) return
-        const weapon = this.towerWeapons.get(towerId)
-        if (!weapon) return
-        weapon.setRotation(Math.atan2(targetPy - weapon.y, targetPx - weapon.x) + Math.PI / 2)
-        weapon.play(`weapon-${type}-fire`)
-    }
-
-    /**
-     * Coupe l'anim en boucle (Mage) des tours qui n'ont PAS tiré ce tick et les
-     * remet au repos — sinon l'orbe continuerait de pulser sans cible.
-     */
-    private resetIdleLoopTowers(firedThisTick: Set<string>) {
-        this.towersById.forEach((tower) => {
-            if (!TOWER_ANIM[tower.type]?.loop || firedThisTick.has(tower.id)) return
-            const s = this.towerSprites.get(tower.id)
-            if (s instanceof Phaser.GameObjects.Sprite && s.anims.isPlaying) {
-                s.anims.stop()
-                s.setFrame(0)
+    /** Même grammaire de tir en solo et en multi. Seuls les événements du serveur déclenchent un tir. */
+    private shoot(tower: TowerData, tx: number, ty: number, tick: number) {
+        const { type, id, level = 1 } = tower
+        const pose = this.poses.get(id)
+        if (!pose) return
+        const x = (tower.x+.5)*CELL_SIZE
+        const y = (tower.y+1)*CELL_SIZE - 1 - height + (towerPose(type,level)?.pivot ?? 32)
+        pose.fired = this.time.now
+        pose.duration = type === 'CATAPULT' ? 480 : type === 'BALLISTA' ? 340 : 195
+        this.towerWeapons.get(id)?.setRotation(Math.atan2(ty-y,tx-x) + Math.PI/2)
+        if (type === 'MAGE') {
+            this.battle.beam(x, y-2, tx, ty, level)
+            const last = this.magicFxTick.get(id) ?? -99
+            if (tick - last >= 3) {
+                this.playSfx('shoot_mage', 300, .32)
+                this.spawnImpact('fireball', tx/CELL_SIZE-.5, ty/CELL_SIZE-.5, .85 + level*.1)
+                this.magicFxTick.set(id, tick)
             }
-        })
+        } else {
+            const sound = type === 'CATAPULT' ? 'shoot_catapult' : type === 'BALLISTA' ? 'shoot_bolt' : 'shoot_arrow'
+            this.playSfx(sound, 50, .8)
+            const diameter = type === 'CATAPULT' ? Math.max(1.2, (tower.splashRadius ?? getTowerSpec(type)?.splashRadius ?? .5) * 2) : 0
+            this.launch(type, level, x, y, tx, ty, diameter)
+        }
     }
 
     /**
@@ -2519,39 +2291,17 @@ export class GameScene extends Phaser.Scene {
             const px = event.x * CELL_SIZE + CELL_SIZE / 2
             const py = event.y * CELL_SIZE + CELL_SIZE / 2
 
-            if (event.alliesHealed > 0) {
-                this.effectsGraphics.lineStyle(3, BOSS_HEAL_PULSE_COLOR, 0.8)
-                this.effectsGraphics.strokeCircle(px, py, CELL_SIZE * 1.5)
-            }
-            if (event.towersHit > 0) {
-                this.effectsGraphics.lineStyle(3, BOSS_AOE_PULSE_COLOR, 0.8)
-                this.effectsGraphics.strokeCircle(px, py, CELL_SIZE * 1.1)
-            }
+            if (event.alliesHealed > 0) this.battle.pulse(px, py, CELL_SIZE * 1.5, true)
+            if (event.towersHit > 0) this.battle.pulse(px, py, CELL_SIZE * 1.1, false)
         })
     }
 
-    /**
-     * Matérialise visuellement chaque attaque du tick : un trait pour le
-     * mono-cible, un cercle sur la cible pour la zone (rayon = splashRadius),
-     * un trait épais et persistant pour le continu (redessiné chaque tick
-     * tant que la tour reste en train de toucher sa cible — c'est ce qui lui
-     * donne son aspect "rayon" plutôt qu'un tir isolé). Sans ça, la zone et
-     * le continu sont indistinguables du mono-cible à l'écran : seule la
-     * barre de vie de l'ennemi bouge, sans indice sur la cause.
-     */
     private drawEffects(
         damageEvents: DamageEvent[],
         towerDamageEvents: TowerDamageEvent[],
-        enemies: EnemySnapshot[],
-        tickIndex = 0
+        enemyById: ReadonlyMap<string, EnemySnapshot>,
+        tickIndex: number,
     ) {
-        // Note : effectsGraphics est déjà vidé une fois par tick par l'appelant
-        // (renderTick, voir playWave), pour pouvoir accueillir ensuite les
-        // anneaux de drawBossAbilityEvents sans que celui-ci ne les efface.
-        if (damageEvents.length === 0 && towerDamageEvents.length === 0) return
-
-        const enemyById = new Map(enemies.map((e) => [e.id, e]))
-
         // Ligne de siège : un ennemi qui attaque une tour — sens inverse des
         // DamageEvent habituels (ennemi → tour, pas tour → ennemi), donc tracée
         // à part. Deux menaces distinctes, deux couleurs : rouge = Sapeur au
@@ -2577,99 +2327,24 @@ export class GameScene extends Phaser.Scene {
             if (enemy.type === 'CHARIOT') {
                 if (tickIndex % 3 === 0) {
                     this.playSfx('shoot_frost', 300, 0.55)
-                    this.spawnProjectile('icebolt', enemyPx, enemyPy, towerPx, towerPy, () => {
-                        this.spawnImpact('frost', tower.x, tower.y, 1.2)
-                    })
+                    this.launch('icebolt', 1, enemyPx, enemyPy, towerPx, towerPy)
                 }
                 return
             }
-
-            // Autres assaillants : trait coloré (rouge = Sapeur au corps à corps,
-            // violet = rayon du Boss, sinon la couleur du type) — on identifie
-            // l'agresseur d'une tour d'un coup d'œil.
-            const rayColor = enemy.type === 'SAPEUR' ? SIEGE_LINE_COLOR
-                : enemy.type === 'BOSS_WARLORD' ? BOSS_RAY_COLOR
-                : (ENEMY_COLORS[enemy.type] ?? SIEGE_LINE_COLOR)
-            this.effectsGraphics.lineStyle(3, rayColor, 0.9)
-            this.effectsGraphics.lineBetween(enemyPx, enemyPy, towerPx, towerPy)
+            if (enemy.type === 'BOSS_WARLORD') this.battle.beam(enemyPx, enemyPy, towerPx, towerPy, 3, true)
+            else this.battle.strike(enemyPx, enemyPy, towerPx, towerPy,
+                enemy.type === 'SAPEUR' ? SIEGE_LINE_COLOR : ENEMY_COLORS[enemy.type] ?? SIEGE_LINE_COLOR)
         })
 
-        // Une tour AOE (Catapulte) génère un damageEvent par ennemi touché : on
-        // ne veut qu'UN effet d'impact par tour et par tick, pas un par éclat.
-        const impactSpawned = new Set<string>()
-        // Tours ayant tiré ce tick : sert à couper l'anim en boucle du Mage
-        // quand il n'a plus de cible (voir resetIdleLoopTowers en fin de méthode).
-        const firedThisTick = new Set<string>()
-
-        damageEvents.forEach((event) => {
+        // Le serveur renvoie un dégât par victime. Un seul rocher par tir de zone.
+        const fired = new Set<string>()
+        for (const event of damageEvents) {
             const tower = this.towersById.get(event.towerId)
             const enemy = enemyById.get(event.enemyId)
-            if (!tower || !enemy) return
-
-            const damageType = tower.damageType ?? 'SINGLE_TARGET'
-            const towerPx = tower.x * CELL_SIZE + CELL_SIZE / 2
-            const towerPy = tower.y * CELL_SIZE + CELL_SIZE / 2
-            const targetPx = enemy.x * CELL_SIZE + CELL_SIZE / 2
-            const targetPy = enemy.y * CELL_SIZE + CELL_SIZE / 2
-
-            if (damageType === 'CONTINUOUS') {
-                // Rayon continu (Mage) : plus de trait — l'orbe animé canalise
-                // (anim en boucle) et un éclat de magie cadencé frappe la cible
-                // (toutes les MAGIC_FX_PERIOD frames, sinon l'écran saturerait).
-                this.playTowerFire(tower.id, tower.type)
-                firedThisTick.add(tower.id)
-                const last = this.magicFxTick.get(tower.id) ?? -99
-                if (tickIndex - last >= MAGIC_FX_PERIOD) {
-                    this.playSfx('shoot_mage', 300, 0.32)
-                    this.spawnImpact('fireball', enemy.x, enemy.y, 1.1)
-                    this.magicFxTick.set(tower.id, tickIndex)
-                }
-            } else if (damageType === 'AOE') {
-                // Catapulte : plus de trait — le marteau s'abat (anim de tir) et
-                // l'explosion éclate sur la zone touchée. Un seul tir par tour/tick.
-                if (!impactSpawned.has(tower.id)) {
-                    this.playSfx('shoot_catapult', 50, 0.9)
-                    const diameter = Math.max((tower.splashRadius ?? 0.5) * 2, 1.2)
-                    this.spawnImpact('explosion', enemy.x, enemy.y, diameter)
-                    impactSpawned.add(tower.id)
-                    // Marteau qui vise la zone et s'abat (arme rotative).
-                    this.aimAndFireWeapon(tower.id, tower.type, targetPx, targetPy)
-                    firedThisTick.add(tower.id)
-                }
-            } else {
-                const proj = PROJECTILES[tower.type]
-                const impact = TOWER_IMPACT[tower.type]
-                const isBallista = tower.type === 'BALLISTA'
-                if (proj) {
-                    // Tour à projectile (Archer, Baliste) : plus de trait — l'arme
-                    // s'anime, une flèche/carreau vole vers la cible et l'impact
-                    // éclate à l'arrivée. Un seul tir par tour et par tick.
-                    if (!impactSpawned.has(tower.id)) {
-                        this.playSfx(tower.type === 'BALLISTA' ? 'shoot_bolt' : 'shoot_arrow', 45, 0.8)
-                        this.playTowerFire(tower.id, tower.type)
-                        this.aimAndFireWeapon(tower.id, tower.type, targetPx, targetPy)
-                        firedThisTick.add(tower.id)
-                        const originY = towerPy - CELL_SIZE * 0.45 // part de l'arme, en haut
-                        // Angle de vol de la flèche → l'impact s'oriente dessus (+180 :
-                        // le sprite d'impact pointe dans le sens inverse par défaut).
-                        const arrowAngle = Phaser.Math.RadToDeg(Math.atan2(targetPy - originY, targetPx - towerPx)) + 180
-                        this.spawnProjectile(proj.key, towerPx, originY, targetPx, targetPy, () => {
-                            if (impact) this.spawnImpact(impact, enemy.x, enemy.y, isBallista ? 1.4 : 1.0, arrowAngle)
-                        })
-                        impactSpawned.add(tower.id)
-                    }
-                } else {
-                    // Repli (tour sans projectile ni anim) : impact instantané.
-                    if (impact && !impactSpawned.has(tower.id)) {
-                        this.spawnImpact(impact, enemy.x, enemy.y, isBallista ? 1.4 : 1.0)
-                        impactSpawned.add(tower.id)
-                    }
-                }
-            }
-        })
-
-        // Mage sans cible ce tick : on coupe sa boucle et on repose l'orbe.
-        this.resetIdleLoopTowers(firedThisTick)
+            if (!tower || !enemy || fired.has(tower.id)) continue
+            fired.add(tower.id)
+            this.shoot(tower, (enemy.x+.5)*CELL_SIZE, (enemy.y+.5)*CELL_SIZE, tickIndex)
+        }
     }
 
     // ── Terrain (sol + route serpentine + props) ─────────────────────────
@@ -2677,7 +2352,11 @@ export class GameScene extends Phaser.Scene {
     /** Effet d'ambiance selon le biome : neige qui tombe (snow) ou soleil tapant (desert). */
     private initWeather() {
         const w = GRID_WIDTH * CELL_SIZE, h = GRID_HEIGHT * CELL_SIZE
-        if (this.mapDef.biome === 'snow') {
+        if (this.mapDef.biome === 'spring' || this.mapDef.biome === 'autumn') {
+            const color = this.mapDef.biome === 'spring' ? 0xffc7cf : 0xff9d40
+            for (let i=0; i<36; i++) this.addWeatherGrain(54, w, h, 9 + Math.random()*17,
+                8 + Math.random()*11, 1 + Math.random(), .65, color)
+        } else if (this.mapDef.biome === 'snow') {
             // Flocons : une couche au-dessus du jeu, animée chaque frame (updateWeather).
             this.snowflakes = []
             for (let i = 0; i < 90; i++) {
@@ -2768,9 +2447,30 @@ export class GameScene extends Phaser.Scene {
         this.snowflakes.push({ img, x, y, vy, vx })
     }
 
-    /** Anime les flocons (biome snow) — appelé chaque frame par update(). */
+    /** Décor seul en parallaxe. Les repères des cases et les portées restent fixes. */
     private updateWeather(delta: number) {
-        if (this.snowflakes.length === 0) return
+        const reduced = this.reducedMotion.matches
+        const lag = 1 - Math.exp(-Math.min(delta, 80)/190)
+        const wind = this.wind
+        wind.x = reduced ? 0 : wind.x+(wind.tx-wind.x)*lag
+        wind.y = reduced ? 0 : wind.y+(wind.ty-wind.y)*lag
+        const clock = this.time.now*.0015
+        for (const {image,phase} of this.animatedScenery) {
+            const frame = reduced ? 0 : (Math.floor(this.time.now/130)+phase) % SCENERY_FRAMES
+            if (Number(image.frame.name) !== frame) image.setFrame(frame)
+        }
+        for (const flag of this.pennants) {
+            flag.scaleX = flag.scaleY * (1 + wind.x * .16)
+            flag.angle = wind.y * 6
+            if (reduced && flag.anims.isPlaying) flag.anims.pause()
+            if (!reduced && flag.anims.isPaused) flag.anims.resume()
+        }
+        for (const layer of this.layers) {
+            const breeze = reduced ? 0 : Math.sin(clock+layer.x*.03+layer.y*.015)
+            const dx = (wind.x + breeze*.42)*layer.drift
+            layer.image.setPosition(layer.x+Math.round(dx), layer.y+Math.round(wind.y*layer.drift*.56))
+        }
+        if (reduced) return
         const w = GRID_WIDTH * CELL_SIZE, h = GRID_HEIGHT * CELL_SIZE
         const dt = Math.min(delta, 50) / 1000 // borné (onglet en arrière-plan)
         for (const f of this.snowflakes) {
@@ -2779,7 +2479,7 @@ export class GameScene extends Phaser.Scene {
             if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w }
             if (f.x < -6) f.x = w + 6
             else if (f.x > w + 6) f.x = -6
-            f.img.setPosition(f.x, f.y)
+            f.img.setPosition(f.x + wind.x*9, f.y + wind.y*6)
         }
 
         // Mirage / ondes de chaleur (desert) : chaque ligne fait défiler son onde
@@ -2794,287 +2494,47 @@ export class GameScene extends Phaser.Scene {
         }
     }
 
+    /** Une planche par motif animé, réutilisée par les lanternes et les maisons. */
+    private addScenery(prop: Scenery) {
+        const {x,y,kind} = prop
+        const w = prop.w*2, h = prop.h*2
+        const key = 'scenery-' + kind
+        if (!this.textures.exists(key)) {
+            const tex = this.textures.createCanvas(key, w * SCENERY_FRAMES, h)
+            if (!tex) return
+            const ctx = tex.getContext()
+            for (let frame = 0; frame < SCENERY_FRAMES; frame++) {
+                ctx.save()
+                ctx.translate(frame*w,0)
+                paintScenery(ctx,prop,frame)
+                ctx.restore()
+                tex.add(frame,0,frame*w,0,w,h)
+            }
+            tex.refresh()
+        }
+        const image = this.add.image(x*2,y*2,key,0).setOrigin(0).setDepth(-13)
+        image.setFlipX(prop.flip)
+        this.animatedScenery.push({ image, phase: (x*7+y*3)%SCENERY_FRAMES })
+    }
+
     private drawTerrain() {
-        // 1+2) Terrain composé UNE fois sur un canvas (herbe partout + chemin de terre
-        // incrusté) : plus fiable qu'un masque géométrique Phaser (qui laissait la terre
-        // recouvrir toute l'herbe), et plus léger (une seule image au lieu de tileSprite+mask).
-        this.buildBakedTerrain()
-
-        // 3) Décor déterministe, façon TD (Kingdom Rush & co.) : GROS décor thème
-        //    guerre/ruines regroupé sur le CADRE (bords + rangée du haut sacrifiée),
-        //    loin des châteaux ; PETIT décor (ossements, cailloux, herbe) semé partout
-        //    — y compris sur le chemin — car il passe SOUS les unités (depth), donc
-        //    ne gêne pas la lecture.
-        let seed = 1337
-        const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff)
-        const nearCastle = (x: number, y: number) =>
-            Math.max(Math.abs(x - this.pathStart.x), Math.abs(y - this.pathStart.y)) <= 1 ||
-            Math.max(Math.abs(x - this.pathEnd.x), Math.abs(y - this.pathEnd.y)) <= 1
-
-        // Thème neige (Fourche) : décor dédié semé dans les ZONES MORTES. Sort tôt —
-        // le décor terres désolées ci-dessous ne s'applique qu'aux autres cartes.
-        if (['spring', 'autumn'].includes(this.activeMapId)) {
-            this.addVignette()
-            return
-        }
-        if (this.mapDef.biome === 'snow') {
-            this.drawSnowDecor(rnd, nearCastle)
-            this.bakeDecorShadows()
-            this.addVignette()
-            return
-        }
-
-        const frame: { x: number; y: number }[] = []   // cadre → gros décor
-        const small: { x: number; y: number }[] = []   // partout → petit décor
-        for (let x = 0; x < GRID_WIDTH; x++)
-            for (let y = 0; y < GRID_HEIGHT; y++) {
-                const edge = x === 0 || x === GRID_WIDTH - 1 || y === 0 || y === GRID_HEIGHT - 1
-                if (edge && !mapIsCorridor(this.mapDef, x, y) && !nearCastle(x, y)) frame.push({ x, y })
-                else if (!nearCastle(x, y)) small.push({ x, y })
+        const key = 'landscape-' + this.activeMapId
+        const tex = this.textures.createCanvas(key, GRID_WIDTH*40, GRID_HEIGHT*40)
+        if (!tex) return
+        paintLandscape(tex.getContext(), this.mapDef, (x, y, kind, seed) => {
+            const name = key + '-crown-' + seed%12
+            if (!this.textures.exists(name)) {
+                const tree = this.textures.createCanvas(name, 32, 36)
+                if (!tree) return
+                paintCanopy(tree.getContext(), kind, seed)
+                tree.refresh()
             }
-
-        // Sprite ancré en bas de case (déborde vers le haut) + ombre portée douce.
-        // byHeight : cale la hauteur (éléments verticaux) ; sinon la largeur (éléments plats).
-        const placeDecor = (key: string, cx: number, cy: number, span: number, shadowW: number, byHeight = false) => {
-            this.decorShadow(cx, cy, shadowW, 0x000000, 0.22)
-            const img = this.add.image(cx, cy, key).setOrigin(0.5, 0.92).setDepth(-15)
-            img.setScale((CELL_SIZE * span) / (byHeight ? img.height : img.width))
-        }
-
-        // 3a) GROS décor SOBRE (pas de surcharge) : ruines + rochers sur ~40 % du cadre.
-        const shuffle = (arr: { x: number; y: number }[]) => arr.sort(() => rnd() - 0.5)
-        shuffle(frame)
-        const nFrame = Math.floor(frame.length * 0.40)
-        for (let n = 0; n < nFrame; n++) {
-            const c = frame[n]
-            const cx = c.x * CELL_SIZE + CELL_SIZE / 2 + (rnd() - 0.5) * 6
-            const cy = c.y * CELL_SIZE + CELL_SIZE + 2
-            // ruinT gardés : 1=colonne, 5/6=bannières (sans tombes, feux, ni barrière).
-            const ruinTok = [1, 5, 6]
-            const r = rnd()
-            if (r < 0.4) placeDecor(`decor-ruinT-${ruinTok[Math.floor(rnd() * ruinTok.length)]}`, cx, cy, 1.15 + rnd() * 0.25, CELL_SIZE * 0.4, true) // colonne/bannière/palissade
-            else if (r < 0.72) placeDecor(`decor-ruinF-${1 + Math.floor(rnd() * 4)}`, cx, cy, 0.95 + rnd() * 0.2, CELL_SIZE * 0.5)   // ossements/rocher/tronc/souche
-            else placeDecor(`decor-rock-${1 + Math.floor(rnd() * 4)}`, cx, cy, 0.7 + rnd() * 0.3, CELL_SIZE * 0.45)                   // rochers
-        }
-
-        // 3b) PETIT décor minéral (cailloux, tas de terre) semé sobrement, cases + chemin.
-        shuffle(small)
-        for (let n = 0; n < 16 && n < small.length; n++) {
-            const c = small[n]
-            const cx = c.x * CELL_SIZE + CELL_SIZE / 2 + (rnd() - 0.5) * 12
-            const cy = c.y * CELL_SIZE + CELL_SIZE * 0.85 + (rnd() - 0.5) * 8
-            placeDecor(`decor-small-${1 + Math.floor(rnd() * 3)}`, cx, cy, 0.34 + rnd() * 0.18, CELL_SIZE * 0.24)
-        }
-
-        // 3c) ZONES MORTES intérieures (ni chemin ni constructible) : un peu de gros
-        // décor (rochers + ruines) pour ne pas laisser de grands vides au milieu.
-        // Sobre (max ~14) et sous les unités (depth) → n'entrave pas le jeu.
-        const dead: { x: number; y: number }[] = []
-        for (let x = 1; x < GRID_WIDTH - 1; x++)
-            for (let y = 1; y < GRID_HEIGHT - 1; y++)
-                if (!mapIsCorridor(this.mapDef, x, y) && !mapIsBuildable(this.mapDef, x, y) && !nearCastle(x, y))
-                    dead.push({ x, y })
-        shuffle(dead)
-        const nDead = Math.min(14, Math.floor(dead.length * 0.5))
-        for (let n = 0; n < nDead; n++) {
-            const c = dead[n]
-            const cx = c.x * CELL_SIZE + CELL_SIZE / 2 + (rnd() - 0.5) * 8
-            const cy = c.y * CELL_SIZE + CELL_SIZE + 2
-            if (rnd() < 0.5) placeDecor(`decor-rock-${1 + Math.floor(rnd() * 4)}`, cx, cy, 0.7 + rnd() * 0.35, CELL_SIZE * 0.45)
-            else placeDecor(`decor-ruinF-${1 + Math.floor(rnd() * 4)}`, cx, cy, 0.85 + rnd() * 0.25, CELL_SIZE * 0.5)
-        }
-
-        this.bakeDecorShadows()
-        // 4) Vignette d'ambiance : bords assombris (au-dessus du terrain, sous le jeu).
+            const image = this.add.image(x*2, y*2-68, name).setScale(2).setOrigin(.5,0).setDepth(-14)
+            this.layers.push({ image, x: image.x, y: image.y, drift: 1.5 + y/210 })
+        }, prop => this.addScenery(prop))
+        tex.refresh()
+        this.add.image(0,0,key).setOrigin(0).setDepth(-20)
         this.addVignette()
-    }
-
-    /**
-     * Décor du thème NEIGE (Fourche) : REMPLIT toutes les cases des zones mortes
-     * (ni route, ni case constructible). Chaque case reçoit un SAPIN quand il a la
-     * place de déborder vers le haut sans recouvrir route/tour VISIBLE (un débordement
-     * hors écran — au-dessus du plateau — est permis, d'où des sapins sur les bords
-     * dont on ne voit pas la cime), sinon un BUISSON bas (monticule/rocher/caillou).
-     */
-    private drawSnowDecor(rnd: () => number, nearCastle: (x: number, y: number) => boolean) {
-        const inGrid = (x: number, y: number) => x >= 0 && x < GRID_WIDTH && y >= 0 && y < GRID_HEIGHT
-        const isDead = (x: number, y: number) =>
-            y >= TOP_RESERVED_ROWS && inGrid(x, y) &&
-            !mapIsCorridor(this.mapDef, x, y) && !mapIsBuildable(this.mapDef, x, y)
-        // Une case "bloque" un sapin seulement si c'est la ROUTE (couloir) et qu'elle
-        // est visible : le décor est rendu DERRIÈRE les tours, donc déborder sur une case
-        // constructible ne gêne rien — seul recouvrir le chemin des unités est interdit.
-        // Hors grille (au-dessus du plateau) = hors écran = OK.
-        const blocks = (x: number, y: number) =>
-            inGrid(x, y) && y >= TOP_RESERVED_ROWS && mapIsCorridor(this.mapDef, x, y)
-        // Sapin permis si son débordement ne couvre pas la ROUTE. Le sprite ne monte
-        // que d'~1 case au-dessus de son ancrage → il suffit que la case juste au-dessus
-        // (et les côtés) ne soient pas la route ; atteindre une case constructible est
-        // sans effet (le décor passe derrière les tours). D'où des sapins jusque dans la
-        // première ligne des zones mortes.
-        const firSafe = (x: number, y: number) =>
-            !blocks(x, y - 1) && !blocks(x - 1, y) && !blocks(x + 1, y)
-
-        const place = (key: string, cx: number, cy: number, span: number, shadowW: number, byHeight = false) => {
-            this.decorShadow(cx, cy, shadowW, 0x14202a, 0.20)
-            const img = this.add.image(cx, cy, key).setOrigin(0.5, 0.94).setDepth(-15)
-            img.setScale((CELL_SIZE * span) / (byHeight ? img.height : img.width))
-        }
-
-        const firKeys = ['snow-fir-1', 'snow-fir-2', 'snow-fir-3']
-        const bushKeys = ['snow-mound-1', 'snow-mound-2', 'snow-rock-1', 'snow-pebbles']
-        // Quelques accents (lanterne, statue) disséminés parmi les sapins.
-        const specials = [{ k: 'snow-lantern', n: 2 }, { k: 'snow-statue', n: 2 }]
-
-        for (let x = 0; x < GRID_WIDTH; x++)
-            for (let y = TOP_RESERVED_ROWS; y < GRID_HEIGHT; y++) {
-                if (!isDead(x, y) || nearCastle(x, y)) continue
-                const cx = x * CELL_SIZE + CELL_SIZE / 2
-                const cyBase = y * CELL_SIZE + CELL_SIZE + 2
-                if (firSafe(x, y)) {
-                    // Sapin par défaut ; parfois un accent (lanterne/statue) tant qu'il reste du budget.
-                    const sp = specials.find((s) => s.n > 0 && rnd() < 0.05)
-                    if (sp) {
-                        sp.n--
-                        place(sp.k, cx + (rnd() - 0.5) * 4, cyBase, 1.15 + rnd() * 0.2, CELL_SIZE * 0.45, true)
-                    } else {
-                        place(firKeys[Math.floor(rnd() * firKeys.length)], cx + (rnd() - 0.5) * 6, cyBase, 1.5 + rnd() * 0.55, CELL_SIZE * 0.45, true)
-                    }
-                } else {
-                    // Un sapin déborderait sur route/tour ici → buisson bas à la place.
-                    place(bushKeys[Math.floor(rnd() * bushKeys.length)], cx + (rnd() - 0.5) * 8, y * CELL_SIZE + CELL_SIZE * 0.92, 0.5 + rnd() * 0.28, CELL_SIZE * 0.32)
-                }
-            }
-
-        // Lanterne repère près du château ennemi (à l'entrée, à gauche).
-        const es = this.mapDef.waypoints[0]
-        place('snow-lantern', (es.x + 2.5) * CELL_SIZE, (es.y + 3) * CELL_SIZE, 1.25, CELL_SIZE * 0.45, true)
-
-        // LIGNE LIBRE DU HAUT (rangée tampon, y=0) : lisière de sapins dont la cime
-        // sort de l'écran (base ancrée au bas de la rangée tampon → seul le pied est
-        // visible en haut). Remplit la bande vide tout en haut du plateau.
-        for (let x = 0; x < GRID_WIDTH; x++) {
-            const cx = x * CELL_SIZE + CELL_SIZE / 2 + (rnd() - 0.5) * 6
-            place(firKeys[Math.floor(rnd() * firKeys.length)], cx, TOP_RESERVED_ROWS * CELL_SIZE, 1.6 + rnd() * 0.5, CELL_SIZE * 0.4, true)
-        }
-    }
-
-    /** Terrain "cuit" sur un canvas : herbe tuilée partout + chemin de terre serpentin
-     *  incrusté (bordure sombre + terre tuilée clippée à la forme). Une seule image
-     *  (depth -20), pas de masque Phaser. */
-    private buildBakedTerrain() {
-        // Map pré-composée (terre désolée + piste sableuse naturelle) : une seule image
-        // mise à l'échelle du plateau. Rendu identique garanti, aucun masque runtime.
-        const w = GRID_WIDTH * CELL_SIZE, h = GRID_HEIGHT * CELL_SIZE
-        if (['spring', 'autumn'].includes(this.activeMapId)) {
-            const key = `season-ground-${this.activeMapId}`
-            {
-                const tex = this.textures.get(key) instanceof Phaser.Textures.CanvasTexture
-                    ? this.textures.get(key) as Phaser.Textures.CanvasTexture
-                    : this.textures.createCanvas(key, w, h)
-                const ctx = tex?.getContext()
-                if (ctx && tex) {
-                    const plants = this.textures.exists('season-plants') ? this.textures.get('season-plants').getSourceImage() as HTMLImageElement : undefined
-                    const road = this.textures.exists('season-road') ? this.textures.get('season-road').getSourceImage() as HTMLImageElement : undefined
-                    let plantIndex = 0
-                    ctx.clearRect(0, 0, w, h)
-                    paintSeasonalTerrain(ctx, this.mapDef, plants, road, (atlas, sprite, x, y, pw, ph) => {
-                        const plantKey = `${key}-plant-${plantIndex++}`
-                        if (!this.textures.exists(plantKey)) {
-                            const plant = this.textures.createCanvas(plantKey, pw, ph)
-                            if (plant) {
-                                const pc = plant.getContext()
-                                pc.imageSmoothingEnabled = false
-                                pc.drawImage(atlas, sprite.sx, sprite.sy, sprite.w, sprite.h, 0, 0, pw, ph)
-                                plant.refresh()
-                            }
-                        }
-                        this.add.image(x, y, plantKey).setOrigin(0.5, 1).setDepth(unitDepth(y / CELL_SIZE))
-                    }); tex.refresh()
-                }
-            }
-            this.add.image(0, 0, key).setOrigin(0, 0).setDepth(-20)
-            this.addRoadTrees()
-            return
-        }
-        this.add.image(0, 0, `map-${this.mapDef.id}`).setOrigin(0, 0).setDepth(-20).setDisplaySize(w, h)
-        // Cartes multi-voies : le sol est uni (pas de route peinte) → on trace la
-        // route au runtime, exactement sur les cases des voies (union du couloir),
-        // pour qu'elle colle au déplacement réel des ennemis (calculé serveur).
-        if (this.mapDef.proceduralRoad) this.drawProceduralRoad()
-    }
-
-    /**
-     * Arbres debout, en sprites triés en profondeur comme les unités (un ennemi passe
-     * devant ou derrière le tronc) : bords de route en automne, coins de l'île du
-     * château au printemps. Feuillage recoloré une fois, une texture par teinte.
-     */
-    private addRoadTrees() {
-        const spots = [...roadTreeSpots(this.mapDef), ...castleTreeSpots(this.mapDef)]
-        if (spots.length === 0 || !this.textures.exists('season-plants')) return
-        const plants = this.textures.get('season-plants').getSourceImage() as HTMLImageElement
-        const withFrames = (key: string) => {
-            const tex = this.textures.get(key)
-            TREES.forEach((t, i) => { if (!tex.has(`tree${i}`)) tex.add(`tree${i}`, 0, t.sx, t.sy, t.w, t.h) })
-            return key
-        }
-        const keys = (FOLIAGE_TINTS[this.activeMapId] ?? []).map((tint, i) => {
-            const key = `season-foliage-${this.activeMapId}-${i}`
-            if (!this.textures.exists(key)) {
-                // Atlas illisible (autre origine) : arbres d'origine plutôt que rien.
-                try { this.textures.addCanvas(key, recolorFoliage(plants, tint)) } catch { return withFrames('season-plants') }
-            }
-            return withFrames(key)
-        })
-        const shadows = this.make.graphics({}, false)
-        for (const s of spots) {
-            const t = TREES[s.tree]
-            shadows.fillStyle(0x1c140c, 0.3)
-            shadows.fillEllipse(s.x, s.y - 2, t.w * s.scale * 0.8, t.w * s.scale * 0.3)
-            this.add.image(s.x, s.y, keys[s.hue], `tree${s.tree}`).setOrigin(0.5, 1).setFlipX(s.flip)
-                .setScale(s.scale).setDepth(unitDepth(s.y / CELL_SIZE))
-        }
-        this.bakeStatic(shadows, 'road-tree-shadows', -16)
-    }
-
-    private drawProceduralRoad() {
-        const cc = CELL_SIZE
-        const g = this.add.graphics().setDepth(-18)
-        let seed = 4242
-        const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff)
-        const ctr = (p: { x: number; y: number }) => ({ x: (p.x + 0.5) * cc, y: (p.y + 0.5) * cc })
-
-        // Vraie route : chaque TRONÇON droit = un rectangle épais (bords droits sur les
-        // lignes), et un DISQUE à chaque virage = coin arrondi (aucun angle droit). Les
-        // tronçons partagés entre voies se recouvrent (même couleur) sans jointure visible.
-        const band = (color: number, width: number) => {
-            g.fillStyle(color, 1)
-            for (const lane of this.mapDef.lanes) {
-                for (let i = 0; i < lane.length - 1; i++) {
-                    const a = ctr(lane[i]), b = ctr(lane[i + 1])
-                    const x0 = Math.min(a.x, b.x) - width / 2, x1 = Math.max(a.x, b.x) + width / 2
-                    const y0 = Math.min(a.y, b.y) - width / 2, y1 = Math.max(a.y, b.y) + width / 2
-                    g.fillRect(x0, y0, x1 - x0, y1 - y0)
-                }
-                for (const w of lane) { const c = ctr(w); g.fillCircle(c.x, c.y, width / 2) }
-            }
-            // Aires de croisement : un disque qui élargit la route à ces endroits.
-            for (const wc of this.mapDef.wideSpots) { const c = ctr(wc); g.fillCircle(c.x, c.y, width * 0.62) }
-        }
-        band(0x7a5c39, cc * 1.08)   // épaule (terre tassée)
-        band(0x93744c, cc * 0.72)   // voie de circulation, plus claire
-
-        // Cailloux / petits éléments semés SUR la route (réalisme, pas lisse) — sous
-        // les unités (depth -17). Déterministe.
-        const pebbles = ['decor-small-1', 'decor-small-2', 'decor-small-3', 'snow-pebbles']
-        for (const c of this.mapDef.path.corridorCells) {
-            if (rnd() > 0.2) continue
-            const key = pebbles[Math.floor(rnd() * pebbles.length)]
-            const px = (c.x + 0.5) * cc + (rnd() - 0.5) * cc * 0.5
-            const py = (c.y + 0.55) * cc + (rnd() - 0.5) * cc * 0.4
-            this.add.image(px, py, key).setOrigin(0.5, 0.85).setDepth(-17)
-                .setDisplaySize(cc * (0.22 + rnd() * 0.12), cc * (0.17 + rnd() * 0.1))
-        }
     }
 
     /** Vignette : assombrit les bords du champ pour l'ambiance (texture canvas radiale,
@@ -3112,20 +2572,6 @@ export class GameScene extends Phaser.Scene {
         return this.add.image(0, 0, key).setOrigin(0, 0).setDepth(depth)
     }
 
-    /** Ombre portée d'un élément de décor, sur le calque commun (figé ensuite). */
-    private decorShadow(cx: number, cy: number, width: number, color: number, alpha: number) {
-        this.decorShadows ??= this.make.graphics({}, false)
-        this.decorShadows.fillStyle(color, alpha)
-        this.decorShadows.fillEllipse(cx, cy, width, width * 0.4)
-    }
-
-    /** Fige les ombres du décor (sous les éléments de décor, depth -15). */
-    private bakeDecorShadows() {
-        if (!this.decorShadows) return
-        this.bakeStatic(this.decorShadows, 'decor-shadows', -16)
-        this.decorShadows = undefined
-    }
-
     private drawGrid() {
         // On ne quadrille PLUS tout : on marque seulement les cases
         // CONSTRUCTIBLES (hors couloir) d'un liseré clair façon "parcelle" — ça
@@ -3140,12 +2586,16 @@ export class GameScene extends Phaser.Scene {
                 if (!mapIsBuildable(this.mapDef, x, y) || y < TOP_RESERVED_ROWS) continue
                 const px = x * CELL_SIZE
                 const py = y * CELL_SIZE
-                plots.fillStyle(0xffffff, 0.06)
-                plots.fillRoundedRect(px + 3, py + 3, CELL_SIZE - 6, CELL_SIZE - 6, 4)
-                plots.lineStyle(1, 0xf0e2c4, 0.20)
-                // +0.5 : le trait de 1 px tombe pile sur la grille de pixels du canvas
-                // 2D (sinon il s'étale sur 2 pixels à demi-opacité et pâlit).
-                plots.strokeRoundedRect(px + 3.5, py + 3.5, CELL_SIZE - 7, CELL_SIZE - 7, 4)
+                const winter = this.mapDef.biome === 'snow'
+                plots.fillStyle(winter ? 0x263e60 : 0x1d1923, winter ? .21 : .12)
+                plots.fillRect(px+3, py+3, 34, 34)
+                plots.lineStyle(1, 0xffedb5, .28).strokeRect(px+3.5, py+3.5, 33, 33)
+                for (const a of [-1,1]) for (const b of [-1,1]) {
+                    const x0=px+20+a*16, y0=py+20+b*16
+                    plots.fillStyle(0xffedbd, .54)
+                    plots.fillRect(x0-(a>0?4:1),y0-1,5,2)
+                    plots.fillRect(x0-1,y0-(b>0?4:1),2,5)
+                }
             }
         }
         // Juste sous les calques de jeu (depth 0), au-dessus du terrain et de la vignette.
@@ -3157,8 +2607,8 @@ export class GameScene extends Phaser.Scene {
         const keyFor = (enemy: boolean) => {
             const key = `fort-${this.activeMapId}-${enemy ? 'enemy' : 'player'}`
             if (!this.textures.exists(key)) {
-                const frames = enemy ? PORTAL_FRAMES : 1
-                const columns = enemy ? 8 : 1
+                const frames = enemy ? PORTAL_FRAMES : 12
+                const columns = enemy ? 8 : 4
                 const tex = this.textures.createCanvas(key, FORT_WIDTH * columns, FORT_HEIGHT * Math.ceil(frames / columns))
                 if (tex) {
                     const ctx = tex.getContext()
@@ -3167,13 +2617,13 @@ export class GameScene extends Phaser.Scene {
                         ctx.save(); ctx.translate(fx, fy)
                         paintCastle(ctx, this.activeMapId, enemy, frame / frames)
                         ctx.restore()
-                        if (enemy) tex.add(frame, 0, fx, fy, FORT_WIDTH, FORT_HEIGHT)
+                        tex.add(frame, 0, fx, fy, FORT_WIDTH, FORT_HEIGHT)
                     }
                     tex.refresh()
                 }
             }
-            if (enemy && !this.anims.exists(key)) {
-                this.anims.create({ key, frames: this.anims.generateFrameNumbers(key, { start: 0, end: PORTAL_FRAMES - 1 }), frameRate: 16, repeat: -1 })
+            if (!this.anims.exists(key)) {
+                this.anims.create({ key, frames: this.anims.generateFrameNumbers(key, { start: 0, end: enemy ? PORTAL_FRAMES - 1 : 11 }), frameRate: enemy ? 16 : 8, repeat: -1 })
             }
             return key
         }
@@ -3192,8 +2642,31 @@ export class GameScene extends Phaser.Scene {
         // Automne : château descendu d'une case, il masquait des emplacements de tours
         // au-dessus de la fin de la route (purement visuel, la route ne change pas).
         const drop = this.activeMapId === 'autumn' ? 1 : 0
-        this.add.image(Phaser.Math.Clamp(end.x * CELL_SIZE + 20, halfCastle, GRID_WIDTH * CELL_SIZE - halfCastle), (end.y + drop) * CELL_SIZE + 37, keyFor(false))
+        const castle = this.add.sprite(Phaser.Math.Clamp(end.x * CELL_SIZE + 20, halfCastle, GRID_WIDTH * CELL_SIZE - halfCastle), (end.y + drop) * CELL_SIZE + 37, keyFor(false), 0).play(keyFor(false))
             .setOrigin(0.5, 1).setDisplaySize(castleWidth, castleHeight).setDepth(unitDepth(end.y + drop + 0.9))
+        const key = 'castle-pennant'
+        if (!this.textures.exists(key)) {
+            const texture = this.textures.createCanvas(key, 21 * 12, 20)
+            if (texture) {
+                const ctx = texture.getContext()
+                for (let frame = 0; frame < 12; frame++) {
+                    ctx.save()
+                    ctx.translate(frame * 21, 0)
+                    paintPennant(ctx, frame / 12)
+                    ctx.restore()
+                    texture.add(frame, 0, frame * 21, 0, 21, 20)
+                }
+                texture.refresh()
+                this.anims.create({ key, frames: this.anims.generateFrameNumbers(key, { start: 0, end: 11 }), frameRate: 8, repeat: -1 })
+            }
+        }
+        for (const [x, y] of flagMasts(this.activeMapId)) {
+            const flag = this.add.sprite(castle.x + (x + 1 - FORT_WIDTH / 2) * castle.scaleX,
+                castle.y + (y - 30 - FORT_HEIGHT) * castle.scaleY, key, 0)
+            flag.setOrigin(0).setScale(castle.scaleY).setDepth(castle.depth + .001)
+            flag.play({ key, startFrame: x % 12 })
+            this.pennants.push(flag)
+        }
         if (this.activeMapId === 'autumn') {
             // Brume d'ambiance seulement : discrète, sans effet de portée.
             const mistKey = 'castle-autumn-mist'
@@ -3213,8 +2686,7 @@ export class GameScene extends Phaser.Scene {
             for (let i = 0; i < 3; i++) {
                 const mist = this.add.image(709 + i * 24, (end.y + drop) * CELL_SIZE + 23 + i * 9, mistKey)
                     .setScale(0.65 + i * 0.12).setAlpha(0.6).setDepth(unitDepth(end.y + drop + 1.1))
-                this.tweens.add({ targets: mist, x: mist.x - 10, alpha: 0.95, duration: 4200 + i * 1300,
-                    delay: i * 600, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 })
+                this.layers.push({ image: mist, x: mist.x, y: mist.y, drift: 6 + i*3 })
             }
         }
     }

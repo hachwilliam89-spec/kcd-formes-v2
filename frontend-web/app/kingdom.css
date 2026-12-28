@@ -1,0 +1,701 @@
+/* War Seasons · bronze patiné, ardoise et velours */
+:root {
+  --gold: #ffda90;
+  --ivory: #fff1d2;
+  --royal: var(--font-hero), Georgia, serif;
+  --ui: var(--font-geist-sans), sans-serif;
+  --steel: linear-gradient(115deg,#27393c,#15272c 31%,#101e24 75%,#1b2c31);
+  --tile: linear-gradient(#314b54,#243b47 49%,#1e303b 50%,#182433);
+  --red: linear-gradient(#b34b42,#963135 48%,#892530 51%,#641b29);
+  --gilt: linear-gradient(#fff0ac,#bd7733 47%,#805233 50%,#f4cb7c 88%,#924a22);
+  --rim: 0 0 0 2px #12121f, 0 4px #542e22, 0 6px #10101e, 0 9px 16px #04071194;
+}
+:where(button,a,input):focus-visible { outline: 3px solid #fff3a2; outline-offset: 3px; }
+button:not(:disabled) { cursor: pointer; }
+.kcd-panel, .kcd-panel-titled, .kcd-panel-wood {
+  border: 2px solid #c79953;
+  border-image: var(--gilt) 1;
+  background: var(--steel);
+  color: var(--ivory);
+  box-shadow: 0 3px 8px #0007, inset 0 0 0 2px #11181a, inset 0 0 0 3px #96744780, inset 0 0 30px #0e141b;
+  padding: 14px;
+}
+.kcd-panel-titled, .ws-game-header {
+  background: var(--steel);
+  border-image: url('/home/filigrane.svg') 43 / 22px / 1px;
+  outline: 1px solid #be904f;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 2px #10141a,inset 0 0 0 3px #dca45373,0 4px 10px #0008;
+}
+.kcd-title {
+  color: var(--gold);
+  border: 0;
+  border-image: none;
+  padding: 4px 0;
+  font: 800 24px/1.05 var(--royal);
+  text-shadow: 0 2px 0 #120e1d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.kcd-title::before, .kcd-title::after, .royal-title::before, .royal-title::after {
+  content: '';
+  width: 1.65em;
+  height: .32em;
+  background: linear-gradient(90deg,transparent,#f3b758 72%,#fff3b1);
+  clip-path: polygon(0 42%,76% 34%,82% 4%,88% 40%,94% 0,100% 50%,94% 100%,88% 60%,82% 96%,76% 66%,0 58%);
+}
+.kcd-title::after, .royal-title::after { transform: scaleX(-1); }
+.kcd-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  color: var(--ivory);
+  border: 1px solid #b8945e;
+  border-image: none;
+  padding: 7px 12px;
+  min-height: 34px;
+  background: var(--tile);
+  box-shadow: inset 0 0 0 2px #142126, inset 0 3px #ffffff42, 0 2px #070d18;
+  font-family: var(--ui);
+  text-shadow: 0 2px #10121e;
+}
+.kcd-btn--danger { background: var(--red); }
+.kcd-btn--primary {
+  background: linear-gradient(#ffda79,#f1b34d 49%,#e09a39 50%,#bc6922);
+  box-shadow: inset 0 0 0 2px #a56427,inset 0 0 0 3px #ffeab0a6,0 3px #0a1018;
+  color: #381e15;
+  border-color: #ffe7a8;
+  text-shadow: 0 1px #ffecb4;
+}
+.kcd-btn:hover:enabled { border-color: #ffdb88; filter: brightness(1.16); }
+.kcd-btn:disabled { filter: grayscale(.65) brightness(.77); }
+
+/* Le château reste dans l'axe du titre, quelle que soit la largeur. */
+.royal-home {
+  position: relative;
+  min-height: max(360px,100dvh);
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ivory);
+  background: #101021;
+  font-family: var(--ui);
+}
+.royal-home::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 2px solid #c18b49;
+  border-image: url('/home/filigrane.svg') 43 / clamp(22px,3.8vw,56px);
+  outline: 1px solid #c79551;
+  outline-offset: -1px;
+  box-shadow: 0 0 0 6px #191725, inset 0 0 70px #17112680;
+  pointer-events: none;
+  z-index: 3;
+}
+.royal-map, .royal-home::before, .royal-land::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.royal-map {
+  z-index: -2;
+  object-fit: cover;
+  object-position: center 27%;
+  background: url('/home/saisons.png') center 27% / cover;
+  image-rendering: pixelated;
+}
+.royal-home::before, .royal-land::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(#0f102355,transparent 21% 60%,#130e2333 73%,#0d0e21fa);
+}
+.royal-title {
+  margin: 0;
+  position: absolute;
+  inset: 2.4% 0 auto;
+  font: 800 min(9vw,13.4dvh)/1 var(--royal);
+  letter-spacing: -.012em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .16em;
+  -webkit-text-stroke: .045em #261931;
+  paint-order: stroke fill;
+  color: #fff4cd;
+  text-shadow: 0 .025em #ffd385,0 .054em #b15f33,0 .085em #2c1729,.03em .062em #231729,-.03em .062em #27192d;
+  filter: drop-shadow(0 6px 1px #17162666);
+}
+.royal-title img { height: .85em; width: auto; margin-top: .11em; image-rendering: pixelated; filter: drop-shadow(0 3px 0 #3f242a); }
+.royal-title::before,.royal-title::after { width: .84em; height: .14em; margin-top: .11em; }
+.royal-audio { position: absolute; top: 5%; right: 4%; z-index: 4; }
+.royal-entry { position: absolute; bottom: 3.5%; width: 100%; text-align: center; }
+.royal-entry > p {
+  margin: 0 auto 2dvh;
+  font: 800 clamp(20px,3.5dvh,38px)/1.1 var(--royal);
+  color: #fff2d6;
+  text-shadow: 0 2px 0 #21102a,0 0 10px #0e101c,0 0 18px #120e1d;
+}
+.royal-home:has(.ws-standard)::before {
+  background: linear-gradient(#15132c55,transparent 25% 63%,#120c2380 79%,#0e1020fa);
+}
+.royal-entry:has(.ws-standard) { bottom: 8%; }
+.ws-standard:not(.is-open) { max-width: 630px; margin: auto; padding: 0 24px; }
+.ws-standard:not(.is-open) :is(.ws-standard-pole,.ws-standard-tail,.ws-standard-body),
+.ws-standard:not(.is-open)::before,.ws-standard:not(.is-open)::after,
+.ws-standard:not(.is-open) .ws-standard-cloth::before { display: none; }
+.ws-standard:not(.is-open) .ws-standard-cloth { background: none; border: 0; padding: 0; box-shadow: none; margin: 0; }
+.royal-modes, .ws-standard:not(.is-open) .ws-standard-choices {
+  display: flex;
+  justify-content: center;
+  gap: clamp(14px,1.6vw,24px);
+}
+.royal-modes > *, .ws-standard:not(.is-open) .ws-standard-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .42em;
+  width: clamp(180px,23vw,300px);
+  height: clamp(52px,9.5dvh,84px);
+  color: var(--ivory);
+  background: linear-gradient(#131621,#131621) padding-box,var(--gilt) border-box;
+  border: 3px solid transparent;
+  box-shadow: var(--rim);
+  isolation: isolate;
+  font: 800 clamp(23px,min(2.4vw,4.2dvh),36px)/1 var(--royal);
+  text-shadow: 0 2px #16121f;
+  transition: filter .16s,translate .16s;
+}
+.ws-standard:not(.is-open) .ws-standard-choice { flex: 1; }
+.royal-modes > *::before,.ws-standard:not(.is-open) .ws-standard-choice::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: var(--tile);
+  box-shadow: inset 0 0 0 2px #ddb87255, inset 0 0 18px #131925;
+  z-index: -1;
+}
+.royal-modes > :first-child::before,.ws-standard:not(.is-open) .ws-standard-choice:first-child::before {
+  background: var(--red);
+  box-shadow: inset 0 0 0 2px #ffae6266,inset 0 0 16px #500f19;
+}
+.royal-modes > *::after {
+  content: '';
+  position: absolute;
+  inset: 0 3%;
+  background: radial-gradient(closest-side,#ffdb8d 60%,#25161a 72%,transparent 100%) left center/12px 12px no-repeat,
+              radial-gradient(closest-side,#ffdb8d 60%,#25161a 72%,transparent 100%) right center/12px 12px no-repeat;
+}
+.royal-modes svg { width: 1em; height: 1em; color: var(--gold); }
+.royal-modes > *:hover, .ws-standard:not(.is-open) .ws-standard-choice:hover { filter: brightness(1.2); translate: 0 -3px; }
+.royal-modes > *:active { translate: 0 3px; }
+.royal-links, .royal-links button { display: flex; align-items: center; justify-content: center; }
+.royal-links { gap: 3vw; margin-top: 3dvh; }
+.royal-links button { min-height: 36px; gap: 10px; font-size: clamp(14px,1.1vw,18px); font-weight: 650; text-shadow: 0 2px 4px #000; }
+.royal-links button:hover,.royal-links svg { color: var(--gold); }
+.royal-links span { max-width: 20vw; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.royal-entry:has(.is-open) { position: absolute; inset: 0; display: flex; align-items: flex-start; overflow-y: auto; padding: 64px 4vw 28px; }
+.royal-entry:has(.is-open) > p { display: none; }
+.ws-standard.is-open { max-width: 414px; margin: auto 0 auto auto; text-align: left; }
+.royal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: var(--tile);
+  width: 34px;
+  height: 34px;
+  border: 2px solid #ddaf62;
+  color: var(--gold);
+  font: bold 22px/1 var(--ui);
+  box-shadow: 0 2px 4px #100d18;
+  z-index: 2;
+}
+.ws-standard .royal-close { top: -10px; right: 0; }
+.royal-close:hover { background: var(--red); }
+
+/* Atlas. Les sceaux restent au-dessus de leur biome. */
+.royal-atlas {
+  --side: clamp(320px,28vw,440px);
+  display: grid;
+  grid-template-columns: minmax(0,1fr) var(--side);
+  min-height: max(540px,100dvh);
+  background: #101121;
+}
+.royal-land, .royal-pins { grid-area: 1 / 1; position: relative; }
+.royal-land { isolation: isolate; overflow: hidden; margin-right: calc(-1 * var(--side)); }
+.royal-land .royal-map { object-position: 50% 35%; left: calc(-.37 * var(--side)); }
+.royal-land::before {
+  background: linear-gradient(90deg,transparent 58%,#0d1020 87%),
+              linear-gradient(#0e0e22dc,transparent 32% 67%,#0d1021f2);
+}
+.royal-land header {
+  position: absolute;
+  inset: 4% var(--side) auto 0;
+  text-align: center;
+  text-shadow: 0 3px 0 #311b2b,0 3px 8px #170e1b;
+  pointer-events: none;
+}
+.royal-back { position: absolute; top: 4%; left: 3%; }
+.royal-home small, .royal-wave small, .royal-intel small {
+  display: block;
+  font: 800 13px/1.35 var(--ui);
+  letter-spacing: .2em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+.royal-land h1 { font: 800 min(5vw,7.3dvh)/1.08 var(--royal); color: var(--ivory); }
+.royal-pins { pointer-events: none; display: grid; grid-template-columns: repeat(2,1fr); align-items: center; padding: 8% 0 2%; }
+.royal-pins button {
+  justify-self: center;
+  pointer-events: auto;
+  display: grid;
+  justify-items: center;
+  filter: drop-shadow(0 5px 3px #100f21af);
+  transition: filter .2s,translate .2s;
+}
+.royal-pins [data-land=desert] { --blazon: #b25420; grid-area: 1/1; }
+.royal-pins [data-land=fourche] { --blazon: #28578b; grid-area: 1/2; }
+.royal-pins [data-land=spring] { --blazon: #922e5b; grid-area: 2/1; }
+.royal-pins [data-land=autumn] { --blazon: #943d1e; grid-area: 2/2; }
+.royal-pins svg {
+  background: linear-gradient(140deg,#ffffff33,#1f15275c),var(--blazon,#135157);
+  color: #fff4cd;
+  border: 3px solid #ffd280;
+  width: clamp(48px,5vw,82px);
+  height: auto;
+  padding: .7vw .7vw 1vw;
+  clip-path: polygon(0 0,50% 5%,100% 0,94% 72%,50% 100%,6% 72%);
+  stroke-width: 1.6;
+  margin-bottom: 4px;
+}
+.royal-pins span {
+  font: 800 clamp(20px,2vw,29px)/1 var(--royal);
+  padding: .28em .8em;
+  background: var(--tile);
+  border: 2px solid #c79953;
+  box-shadow: var(--rim);
+}
+.royal-pins button:hover, .royal-pins [aria-pressed=true] { translate: 0 -4px; filter: drop-shadow(0 0 12px #fff3a4); }
+.royal-pins [aria-pressed=true] span { color: #391e13; background: linear-gradient(#fff0a1,#df9242); border-color: #ffeeba; }
+.royal-detail, .royal-atlas > :last-child:not(.royal-pins) {
+  grid-area: 1 / 2;
+  position: relative;
+  margin: clamp(28px,6dvh,88px) 2.8vw clamp(28px,6dvh,88px) 0;
+  padding: clamp(16px,1.8vw,32px);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(9px,1.5dvh,18px);
+  justify-content: center;
+}
+.royal-detail h2 { font: 800 clamp(26px,2.4vw,38px)/1 var(--royal); margin-top: 8px; }
+.royal-detail p { font: 500 clamp(14px,1.1vw,18px)/1.5 var(--ui); }
+.royal-preview { position: relative; align-self: center; width: min(100%,40dvh); border: 2px solid #b68b49; }
+.royal-preview img { width: 100%; }
+.royal-preview svg:not(:first-child) { position: absolute; inset: 0; width: 100%; height: 100%; background: #08082154; }
+.royal-preview polyline { fill: none; stroke: #ffeda1; stroke-width: .12; stroke-dasharray: .3 .22; animation: march 1s linear infinite; }
+@keyframes march { to { stroke-dashoffset: -1.04; } }
+.royal-detail .war-map-diff { border: none; justify-content: center; padding: 0; }
+.royal-detail .kcd-btn, .ws-lobby .kcd-btn--primary { padding: .5em; font: 800 clamp(20px,1.8vw,28px)/1.05 var(--royal); }
+.royal-detail .kcd-btn:first-of-type { margin-top: auto; }
+
+/* Bestiaire et coffre de palier */
+.royal-dialog, .royal-rank, .royal-rewards {
+  margin: auto;
+  width: min(94vw,480px);
+  max-height: 92dvh;
+  overflow-y: auto;
+  padding: 26px;
+  text-align: center;
+}
+.royal-dialog .kcd-title, .royal-rewards .kcd-title { font-size: 32px; }
+.royal-book { display: grid; gap: 12px; text-align: center; }
+.royal-portrait {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle,#343c52 3%,#202037 35%,#68506a 36%,#2d2943 40%,transparent 42%),
+              radial-gradient(ellipse,#616b896e,transparent 70%);
+  min-height: 136px;
+}
+.royal-portrait > span { animation: march-foe 1.15s steps(12) infinite; filter: drop-shadow(0 6px 3px #090a0d); }
+@keyframes march-foe { to { background-position: -1464px 0; } }
+.royal-book h3, .royal-intel header h2 { font: 800 26px/1.08 var(--royal); text-shadow: 0 2px #10121e; }
+.royal-book p, .royal-intel p, .royal-defenses p { font: 500 14px/1.45 var(--ui); margin-top: 7px; color: #e8dfcd; }
+.royal-roster { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; border-top: 1px solid #99754c77; padding-top: 14px; }
+.royal-roster button, .royal-defenses button, .royal-rewards button {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(105deg,#283f45,#162933);
+  border: 1px solid #8e7349;
+  box-shadow: inset 0 0 0 2px #11191d,0 3px #0e161c;
+  border-radius: 3px;
+  transition: background .16s, border-color .16s;
+}
+:is(.royal-roster,.royal-defenses,.royal-rewards) button:is([aria-pressed=true],:enabled:hover) {
+  background: linear-gradient(110deg,#856330,#403420);
+  border-color: #ffdf97;
+  box-shadow: inset 0 0 0 2px #482f18,0 0 12px #ffd4713d;
+}
+.royal-rewards button { display: block; padding: 12px; }
+.royal-relic { float: left; margin-right: 14px; image-rendering: pixelated; }
+
+/* Panneaux de bataille */
+.royal-play, .royal-multi { height: 100dvh; }
+:is(.royal-play,.royal-multi) > .absolute.inset-0 { background: #0c0d1ee6; }
+.royal-multi:has(.ws-lobby) > .absolute.inset-0 { background: #0d102256; }
+.ws-game-header { padding: 6px 16px; }
+.ws-brand .ws-wordmark { border: 0; border-image: none; padding: 0; color: var(--ivory); font-size: 29px; text-shadow: 0 2px #0d151c; }
+.ws-brand { display: inline-grid; grid-template-columns: 56px auto; gap: 0 6px; }
+.ws-brand-mark { display: contents; }
+.ws-crest { grid-row: span 2; margin: 0; width: 50px; }
+.ws-brand-mode {
+  grid-column: 2;
+  padding: 0;
+  color: var(--gold);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-transform: uppercase;
+  letter-spacing: .23em;
+  font: 800 11px/1 var(--ui);
+}
+.royal-wave { color: var(--gold); font: 800 30px/1 var(--royal); text-align: center; }
+.royal-wave small { font-size: 10px; color: var(--ivory); }
+.royal-board { border: 2px solid #c79651; border-radius: 0; background: #0d111b; }
+.royal-intel { display: none; }
+.royal-intel, .royal-armory { scrollbar-width: thin; scrollbar-color: #ac854b #101d24; }
+.royal-intel header {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: center;
+  margin: -8px -8px 12px;
+  padding: 14px 5px;
+  height: clamp(95px,17vh,180px);
+  background-size: 300% auto;
+  border-bottom: 1px solid #75593a;
+  text-shadow: 0 1px 5px black;
+}
+.royal-intel .kcd-panel-titled:last-child { flex: 1; }
+.royal-intel .royal-roster button { width: 36px; overflow: hidden; justify-content: center; }
+.royal-bar { padding: 8px 12px; }
+.royal-actions { flex-wrap: wrap; justify-content: center; }
+.royal-actions .kcd-btn--primary { font: 800 22px/1.08 var(--royal); }
+.royal-chip { border-radius: 2px; border-color: #af8d55; }
+.royal-chip > span:first-child { background: radial-gradient(#42616a,#14222c) !important; }
+.royal-chip[aria-pressed=true] > span:first-child { background: radial-gradient(#95692d,#503522) !important; }
+.royal-defenses { display: grid; gap: 9px; order: -1; }
+.royal-defenses button { position: relative; padding: 6px; gap: 10px; text-align: left; font: 800 23px/1 var(--royal); color: var(--ivory); }
+.royal-defenses button:disabled { filter: grayscale(.85); opacity: .63; cursor: default; }
+.royal-defenses button[aria-pressed=true]::before { content: ''; position: absolute; left: -6px; width: 10px; height: 10px; rotate: 45deg; background: #ffe490; box-shadow: 0 0 10px #ffc967; }
+.royal-defenses strong { color: var(--gold); display: flex; gap: 6px; margin-top: 4px; font: 750 13px/1 var(--ui); }
+.royal-defenses strong[data-poor=true] { color: #ffb5a0; }
+.royal-defenses kbd { align-self: flex-start; margin-left: auto; color: #ebdcba; background: #141d22; border: 1px solid #b98f54a6; font: 650 11px var(--ui); padding: 0 4px; }
+@media (min-width: 1024px) {
+  .royal-bar > :not(.royal-actions) { display: none; }
+  .royal-actions { flex: 1; justify-content: flex-start; }
+  .royal-actions .kcd-btn--primary { margin-left: auto; }
+}
+@media (min-width: 1230px) and (min-aspect-ratio: 7/5) {
+  .royal-intel { display: flex; flex-direction: column; gap: 12px; flex: 0 0 min(18vw,315px); overflow-y: auto; }
+  .royal-armory { width: min(18vw,315px); }
+  .royal-scout { display: none; }
+}
+@media (max-height: 800px) {
+  .royal-defenses { gap: 6px; }
+  .royal-defenses button { padding: 3px 6px; }
+  .royal-intel .royal-portrait { min-height: 108px; height: 108px; }
+  .royal-portrait > span { transform: scale(.85); }
+}
+
+/* Salons et équipement partagé */
+.ws-lobby { margin: auto; padding: 22px; }
+.ws-lobby .kcd-title { font-size: 34px; margin-bottom: 8px; }
+.ws-lobby p { font-family: var(--ui); }
+.ws-lobby p.text-xs { color: #efdebc; font-size: 14px; }
+.ws-lobby .war-map-card {
+  background: linear-gradient(120deg,#22363b,#102028);
+  border: 2px solid #80613d;
+  box-shadow: inset 0 0 0 2px #0e141d,0 3px #10141c;
+}
+.ws-lobby .war-map-card.is-selected {
+  background: linear-gradient(115deg,#61422c,#3a271b);
+  border-color: #ffda84;
+  box-shadow: 0 0 0 2px #221621,0 0 14px #f4c55270;
+}
+.ws-lobby .war-map-body { padding: 12px; }
+.ws-lobby .war-map-desc,.ws-lobby .war-map-diff { font: 500 13px/1.45 var(--ui); }
+.ws-lobby .war-map-diff { border-color: #a7855e55; }
+.ws-lobby .war-input { background: #101923; color: var(--ivory); border-color: #ad8957; }
+.royal-multi .kcd-panel-wood:not(.ws-game-header) { padding: 8px 12px; }
+.royal-multi .royal-relic { width: 28px; margin-right: 5px; }
+.royal-multi .royal-board { border: 2px solid #c79953; }
+
+/* Tablettes, écrans hauts et petits écrans paysage */
+@media (max-aspect-ratio: 6/5) {
+  .royal-home > .royal-map { height: 85%; }
+  .royal-home::before,.royal-home:has(.ws-standard)::before {
+    background: linear-gradient(#14122855,transparent 30% 54%,#10102175 70%,#101021 85%);
+  }
+  .royal-title { top: 6%; font-size: 10vw; }
+  .royal-audio { top: 22px; right: 24px; }
+  .ws-standard.is-open { margin-inline: auto; }
+}
+@media (max-width: 1000px) {
+  .royal-atlas { --side: 284px; }
+  .royal-pins { margin-inline: -8%; }
+  .royal-back { top: 3%; }
+  .royal-land header { top: 12%; }
+  .ws-lobby { max-width: 640px; }
+  .ws-lobby .war-map-preview { aspect-ratio: 2.45; }
+  .ws-brand .ws-wordmark { font-size: 23px; }
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .royal-title { top: 9%; font-size: min(13.5vw,14vh); }
+  .royal-title::before,.royal-title::after { display: none; }
+  .royal-modes { flex-direction: column; align-items: center; gap: 14px; }
+  .royal-modes > * { width: min(80%,320px); height: clamp(42px,6.6dvh,60px); font-size: 24px; }
+  .royal-links { gap: 4vw; margin-top: 2.4dvh; }
+  .royal-links button { gap: 4px; font-size: 12px; }
+  .royal-links svg { width: 17px; }
+  .royal-entry > p { padding: 0 8%; line-height: 1.15; font-size: 22px; }
+  .ws-standard:not(.is-open) .ws-standard-choice { font-size: clamp(18px,5.6vw,23px); min-width: 0; padding: 0; }
+  .royal-atlas { display: flex; flex-direction: column; min-height: 100dvh; position: relative; }
+  .royal-land,.royal-pins { height: clamp(290px,44dvh,500px); margin: 0; }
+  .royal-pins { position: absolute; inset: 0; padding: 77px 0 16px; }
+  .royal-pins svg { width: 40px; padding: 4px 5px 8px; }
+  .royal-pins span { font-size: 17px; }
+  .royal-land header { inset: 24px 2% auto 20%; }
+  .royal-land h1 { font-size: clamp(24px,6.8vw,40px); }
+  .royal-land .royal-map { left: 0; }
+  .royal-land::before { background: linear-gradient(#101222df,transparent 33% 65%,#101121); }
+  .royal-back { top: 28px; left: 5%; font-size: 12px; padding: 5px; }
+  .royal-atlas > :last-child:not(.royal-pins) { margin: 0 18px 22px; padding: 15px; flex: 1; align-items: center; gap: 9px; }
+  .royal-detail .kcd-btn { width: min(100%,380px); }
+  .royal-detail h2 { margin-top: 3px; }
+  .royal-preview { width: min(65%,22dvh); }
+  .royal-detail p { max-width: 32ch; }
+  .ws-game-header { padding: 5px 8px; gap: 4px; }
+  .ws-game-header .kcd-btn, .royal-actions .kcd-btn { padding: 6px; font-size: 12px; }
+  .royal-play .ws-game-brand, .royal-play .ws-game-header .w-28 { display: none; }
+  .royal-bar { padding: 7px; justify-content: center; gap: 6px; }
+  .royal-actions { margin: 0; gap: 5px; }
+  .royal-actions .kcd-btn--primary { font-size: 18px; }
+  .royal-wave { font-size: 22px; }
+  .royal-wave small { font-size: 9px; }
+  .ws-lobby { padding: 12px; }
+  .ws-lobby .war-map-body { padding: 8px; gap: 4px; }
+  .ws-lobby .war-map-name { font-size: 18px; }
+  .ws-lobby .war-map-desc, .ws-lobby .war-map-diff { font-size: 11px; }
+  .ws-lobby .war-map-preview { aspect-ratio: 1.6; }
+  .war-map-season { font-size: 11px; left: 2px; top: 2px; }
+  .war-map-check { right: 3px; top: 3px; }
+}
+@media (max-width: 520px) {
+  .royal-home > .royal-map { height: 75%; }
+  .royal-home::before, .royal-home:has(.ws-standard)::before {
+    background: linear-gradient(#19132c77,transparent 26% 50%,#101021 75%);
+  }
+  .royal-entry:has(.ws-standard) { bottom: 11%; }
+  .royal-title { top: 10%; }
+  .royal-play .ws-game-header > :last-child { width: 100%; justify-content: center; }
+  .royal-multi .ws-brand .ws-wordmark { font-size: 20px; }
+  .royal-multi .ws-brand { grid-template-columns: 35px auto; }
+  .royal-multi .ws-crest { width: 34px; }
+  .royal-multi .ws-game-header > :last-child { gap: 5px; }
+  .royal-multi .ws-game-header > :last-child > span:first-child:not([role]) { display: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .royal-title { top: 3%; }
+  .royal-modes { flex-direction: row; }
+  .royal-modes > * { width: 28%; height: 42px; font-size: 19px; }
+  .royal-entry { bottom: 3%; }
+  .royal-links { margin-top: 12px; }
+  .royal-atlas { min-height: 100dvh; display: grid; --side: 38%; }
+  .royal-land { height: auto; margin: 0; }
+  .royal-pins { position: relative; height: auto; padding: 105px 0 0; }
+  .royal-land header { inset: 60px 0 auto; }
+  .royal-land h1 { font-size: 28px; }
+  .royal-atlas > :last-child:not(.royal-pins) { margin: 16px 18px 16px 0; padding: 10px; gap: 5px; }
+  .royal-detail h2 { font-size: 22px; }
+  .royal-detail p { font-size: 12px; }
+  .royal-preview { width: 29dvh; }
+  .royal-detail .kcd-btn { font-size: 18px; padding: 5px; }
+  .royal-play .ws-game-brand,.royal-play .ws-game-header .w-28 { display: none; }
+  .royal-actions .kcd-btn { padding: 3px 6px; }
+  .royal-bar { padding: 4px; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .royal-preview polyline,.royal-portrait > span { animation: none; }
+  .royal-home * { transition: none !important; }
+}
+
+/* Le plateau Phaser est en 5:4. Les marges disponibles dépendent du conteneur,
+   en particulier quand la fiche de tour ou le clavier virtuel est ouvert. */
+.royal-field {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  container: solo / size;
+}
+.royal-context { display: none; }
+@container solo (max-aspect-ratio: 9/10) and (min-height: 424px) {
+  .royal-context {
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    justify-content: center;
+    height: calc((100cqh - 80cqw - 4px) / 2);
+    background: var(--steel);
+    border-inline: 1px solid #aa814b;
+    padding-inline: 8px;
+  }
+  .royal-context h2 { font: 800 24px/1.1 var(--royal); color: var(--gold); }
+  .royal-context p { font: 500 13px/1.4 var(--ui); margin-top: 4px; }
+}
+.royal-board [role=status] { padding: 8px 12px; }
+.royal-board canvas { image-rendering: pixelated; }
+.royal-stage { position: relative; container: multi / size; }
+.royal-stage .royal-board { aspect-ratio: 5/4; width: min(100cqw,125cqh); height: min(100cqh,80cqw); align-self: center; flex: none; }
+.royal-chat { width: 320px; }
+.royal-chat .kcd-title { font-size: 22px; }
+.royal-chat .kcd-title::before,.royal-chat .kcd-title::after { width: 18px; }
+.royal-chat .kcd-title:has(+button) { margin-left: 0; }
+.royal-chat input::placeholder { color: #dec99e; }
+.royal-chat-toggle { display: none; }
+.royal-stage .royal-board.flex-1 ~ .royal-chat-toggle {
+  position: absolute;
+  display: inline-flex;
+  right: 4px;
+  top: 4px;
+  z-index: 8;
+  padding: 3px 7px;
+  min-height: 28px;
+  font-size: 12px;
+}
+.royal-stage .royal-board.flex-1 ~ .royal-chat {
+  display: none;
+  position: absolute;
+  inset: 36px 0 0 auto;
+  width: min(100%,360px);
+  z-index: 7;
+}
+.royal-stage .royal-chat-toggle[aria-expanded=true] + .royal-chat { display: flex; }
+@container multi (max-aspect-ratio: 4/5) and (min-height: 475px) {
+  .royal-stage .royal-board.flex-1 { align-self: flex-start; }
+  .royal-stage .royal-board.flex-1 ~ .royal-chat-toggle { display: none; }
+  .royal-stage .royal-board.flex-1 ~ .royal-chat {
+    display: flex;
+    position: absolute;
+    inset: calc(80cqw + 6px) 0 0;
+    width: 100%;
+    padding: 7px 12px;
+  }
+  .royal-chat .kcd-title { font-size: 18px; padding: 0; }
+  .royal-chat .kcd-btn { min-height: 30px; padding: 4px 8px; }
+}
+.ws-lobby:has(.room-code) { max-width: 580px; }
+.room-code { display: flex; align-items: center; justify-content: space-evenly; gap: 12px; text-align: center; }
+.room-code > div { flex: 1; }
+.room-terrain {
+  display: grid;
+  align-content: end;
+  min-height: 130px;
+  background-size: cover;
+  background-position: center;
+  font: 800 24px/1.1 var(--royal);
+  text-shadow: 0 2px 3px #11111b;
+  border: 1px solid #c79953;
+  padding: 10px;
+}
+.room-terrain small,.room-code p { font: 650 12px var(--ui); color: var(--gold); }
+.room-code code { display: block; font: 800 34px var(--ui); letter-spacing: .22em; padding-left: .22em; user-select: all; }
+.room-code .kcd-btn { font-size: 13px; }
+.ws-lobby:has(.room-code) .kcd-btn--primary { padding: 8px; font-size: 21px; }
+.ws-lobby:has(.room-code) .kcd-btn[aria-pressed=true] { border-color: #84d69e; background: linear-gradient(#356440,#183930); }
+.royal-multi .kcd-panel-wood:has(.royal-chip) { align-items: center; justify-content: center; }
+.royal-multi .kcd-panel-wood:has(.royal-chip) > div:has(.royal-chip) { justify-content: center; }
+.royal-multi .kcd-panel-wood.flex-col:has(.royal-chip) { align-items: flex-start; padding-left: max(12px,calc(50% - 270px)); }
+@media (max-width: 640px) {
+  .ws-lobby .kcd-title { font-size: 26px; }
+  .ws-lobby:not(:has(.room-code)) .war-map-desc { display: none; }
+  .ws-lobby:not(:has(.room-code)) .war-map-body { flex: 1; }
+  .ws-lobby .war-map-diff { margin-top: auto; }
+  .ws-lobby p.text-xs { font-size: 12px; }
+  .royal-multi:has(.royal-stage) .ws-game-brand,
+  .royal-multi:has(.royal-stage) .ws-game-header .w-20,
+  .royal-multi:has(.royal-stage) .ws-game-header .w-24,
+  .royal-multi:has(.royal-stage) .ws-game-header .w-28 { display: none; }
+  .royal-multi .ws-game-header > :last-child { flex-wrap: wrap; }
+  .royal-multi .ws-game-header .kcd-btn { white-space: nowrap; }
+  .royal-multi .kcd-panel-wood:has(.royal-chip) { padding: 6px; }
+  .royal-multi .kcd-panel-wood:has(.royal-chip) .w-20 { width: auto; font-size: 12px; }
+  .royal-multi .kcd-panel-wood.flex-col:has(.royal-chip) { align-items: center; }
+  .royal-multi .kcd-panel-wood.flex-col .flex-wrap:has(.royal-chip) { gap: 4px; }
+  .royal-multi .royal-chip { width: min(12vw,50px); }
+  .royal-multi .royal-chip > span:first-child { height: 36px; }
+  .royal-multi .royal-chip > span:last-child { padding: 2px 0; gap: 2px; }
+  .royal-multi .royal-chip > span:last-child span { font-size: 12px; }
+  .royal-multi .royal-chip > span:last-child img { height: 10px !important; }
+  .royal-actions .kcd-btn--primary { width: 100%; padding: 8px; }
+}
+@media (min-width: 1130px) {
+  .royal-multi .kcd-panel-wood.flex-col:has(.royal-chip) { flex-direction: row; align-items: center; gap: 3vw; padding: 8px; }
+  .royal-multi .kcd-panel-wood.flex-col .w-20 { width: auto; font-size: 22px; font-family: var(--royal); }
+}
+
+/* Dialogues, classement et fin de partie */
+.royal-overlay {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 5px;
+  max-width: 100vw;
+  max-height: 100dvh;
+  background: transparent;
+  color: var(--ivory);
+}
+.royal-overlay::backdrop { background: #070817bf; backdrop-filter: blur(2px); }
+.royal-dialog { position: relative; }
+.royal-end { max-height: 94dvh; overflow-y: auto; padding: 26px; }
+.royal-end h2, .royal-rank h2 { font: 800 32px/1 var(--royal); }
+.royal-end .kcd-btn--primary { font: 800 24px/1 var(--royal); padding: 12px; }
+.royal-rank { width: min(94vw,540px); }
+.royal-tabs { display: grid; grid-template-columns: repeat(2,1fr); gap: 5px; margin-bottom: 14px; }
+.royal-tabs button { font: 650 13px/1.2 var(--ui); padding: 9px 5px; border: 1px solid #e8ba7636; }
+.royal-tabs button:first-child { grid-column: span 2; }
+.royal-tabs [aria-pressed=true] { border-color: #efc573; color: var(--ivory); background: var(--red); }
+.royal-rank p { padding: 7px; border-bottom: 1px solid #c7995338; font: 550 14px var(--ui); }
+.royal-rank p span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.royal-rank p span:last-child { flex: none; }
+.royal-rank b { color: #efc573; margin-right: 10px; }
+.royal-rank p:first-child b { color: #ffdf71; }
+.royal-bonus-strip {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 5;
+  background: var(--steel);
+  border: 2px solid #edc372;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px;
+  width: max-content;
+  max-width: 98%;
+}
+.royal-bonus-strip .kcd-btn { flex-direction: column; min-width: 0; gap: 2px; padding: 4px 8px; }
+.royal-bonus-strip .royal-relic { margin: 0; }
+@media (max-width: 520px) {
+  .royal-rank,.royal-dialog,.royal-rewards,.royal-end { padding: 18px; }
+  .royal-rank .kcd-title::before,.royal-rank .kcd-title::after { display: none; }
+  .royal-rank h2 { font-size: 26px; }
+}
