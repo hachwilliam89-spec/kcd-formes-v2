@@ -1,3 +1,4 @@
+import { bossVariant } from './boss'
 import TowerPortrait from './TowerPortrait'
 
 import { actors, enemyTexture, enemyFrames } from './siege'
@@ -14,7 +15,7 @@ export function TowerIcon({ type, size = 24, biome }: { type: string; size?: num
     )
 }
 
-export function EnemyIcon({ type, size = 24 }: { type: string; size?: number }) {
+export function EnemyIcon({ type, size = 24, mapId }: { type: string; size?: number; mapId?: string }) {
     const actor = actors[type]
     if (!actor) return null
     return (
@@ -26,7 +27,7 @@ export function EnemyIcon({ type, size = 24 }: { type: string; size?: number }) 
                 height: size,
                 display: 'inline-block',
                 flex: 'none',
-                backgroundImage: `url(${enemyTexture(type)})`,
+                backgroundImage: `url(${enemyTexture(type, type === 'BOSS_WARLORD' ? bossVariant(mapId) : 0)})`,
                 backgroundSize: `${actor.columns * size}px ${Math.ceil(enemyFrames(type) / actor.columns) * size}px`, // toute la planche mise à l'échelle → 1 frame = size
                 backgroundPosition: '0 0',                              // frame 0 (pose de marche)
                 backgroundRepeat: 'no-repeat',

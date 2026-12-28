@@ -27,7 +27,7 @@ import { BoardNotice } from '@/components/game/BoardNotice'
 import { TowerIcon, EnemyIcon } from '@/components/game/UnitIcon'
 import { audio } from '@/lib/audio'
 import {
-    ENEMY_TUTORIAL, TOWER_TUTORIAL, FEATURE_TUTORIAL, getSeenTutorials, markTutorialSeen,
+    ENEMY_TUTORIAL, enemyEntry, TOWER_TUTORIAL, FEATURE_TUTORIAL, getSeenTutorials, markTutorialSeen,
     isTutorialEnabled, setTutorialEnabled,
     type TutorialEntry, type TutorialKind,
 } from '@/components/game/tutorial'
@@ -226,7 +226,7 @@ export default function GamePage() {
         if (!isTutorialEnabled(username)) return false
         const key = `${kind}:${type}`
         if (getSeenTutorials(username).has(key)) return false
-        const entry = kind === 'enemy' ? ENEMY_TUTORIAL[type]
+        const entry = kind === 'enemy' ? enemyEntry(type,mapId)
             : kind === 'tower' ? TOWER_TUTORIAL[type]
             : FEATURE_TUTORIAL[type]
         if (!entry) return false
@@ -760,7 +760,7 @@ export default function GamePage() {
                     {briefing && (
                         <section className="kcd-panel-titled">
                             <h2 className="kcd-title">{briefing.bossWave ? (combatRunning ? 'Boss' : 'Boss en approche') : 'Bestiaire'}</h2>
-                            <Bestiary key={briefing.waveNumber} enemies={briefing.enemyTypes} discoveries={displayWave > 1 ? briefing.newEnemyTypes : []} />
+                            <Bestiary mapId={mapId} key={briefing.waveNumber} enemies={briefing.enemyTypes} discoveries={displayWave > 1 ? briefing.newEnemyTypes : []} />
                         </section>
                     )}
                 </aside>
@@ -794,7 +794,7 @@ export default function GamePage() {
                                 <><h2>{towerLabel(selectedTower)} · {specOf(selectedTower)?.cost} or</h2><p>{TOWER_ROLE[selectedTower]}</p></>
                             ) : (
                                 <><h2>{combatRunning ? 'À l’assaut' : 'Prochaine vague'}</h2>
-                                    <p>{briefing?.enemyTypes.map(t => ENEMY_TUTORIAL[t]?.title ?? t).join(' · ')}</p></>
+                                    <p>{briefing?.enemyTypes.map(t => enemyEntry(t,mapId)?.title ?? t).join(' · ')}</p></>
                             )}
                         </div>
                     </div>
@@ -859,12 +859,12 @@ export default function GamePage() {
                                 <div
                                     className="royal-scout flex items-center gap-1 px-1.5 py-0.5 rounded"
                                     style={{ background: 'rgba(0,0,0,.35)', border: '1px solid #6b4a24' }}
-                                    aria-label={`Vague ${briefing.waveNumber} : ${briefing.enemyTypes.map((t) => ENEMY_TUTORIAL[t]?.title ?? t).join(', ')}`}
+                                    aria-label={`Vague ${briefing.waveNumber} : ${briefing.enemyTypes.map((t) => enemyEntry(t,mapId)?.title ?? t).join(', ')}`}
                                 >
                                     {briefing.enemyTypes.map((type) => {
                                         // Vague 1 : tout est « nouveau », le signaler n'apprend rien.
                                         const isNew = briefing.waveNumber > 1 && briefing.newEnemyTypes.includes(type)
-                                        const name = ENEMY_TUTORIAL[type]?.title ?? type
+                                        const name = enemyEntry(type,mapId)?.title ?? type
                                         return (
                                             <span
                                                 key={type}
@@ -872,7 +872,7 @@ export default function GamePage() {
                                                 className="rounded-full p-px"
                                                 style={{ boxShadow: isNew ? '0 0 0 2px #f2c94c' : undefined }}
                                             >
-                                                <EnemyIcon type={type} size={type === 'BOSS_WARLORD' ? 32 : 26} />
+                                                <EnemyIcon mapId={mapId} type={type} size={type === 'BOSS_WARLORD' ? 32 : 26} />
                                             </span>
                                         )
                                     })}
@@ -882,7 +882,7 @@ export default function GamePage() {
                                         </span>
                                     ) : briefing.newEnemyTypes.length > 0 && briefing.waveNumber > 1 && (
                                         <span className="hidden 2xl:inline font-read text-[11px] font-bold px-1.5 py-0.5 rounded-sm text-[#3a2a10]" style={{ background: '#f2c94c' }}>
-                                            Nouveau : {briefing.newEnemyTypes.map((t) => ENEMY_TUTORIAL[t]?.title ?? t).join(', ')}
+                                            Nouveau : {briefing.newEnemyTypes.map((t) => enemyEntry(t,mapId)?.title ?? t).join(', ')}
                                         </span>
                                     )}
                                 </div>

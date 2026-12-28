@@ -12,6 +12,7 @@ export type TutorialEntry = {
   icon?: string // chemin d'icône pixel optionnel (public/sprites/ui)
 }
 
+import { bossVariant } from './boss'
 import { getSeasonalRules, percentOff, floodWavesLabel } from '@/store/catalogStore'
 
 // Effets chiffrés des saisons : lus au moment d'afficher la bulle (catalogue serveur chargé).
@@ -49,9 +50,21 @@ export const ENEMY_TUTORIAL: Record<string, TutorialEntry> = {
     body: "Quelle que soit son arme, repère le cercle violet sous ses pieds. Les tirs physiques ricochent sur son armure. Place un Mage près du chemin, lui seul peut le blesser.",
   },
   BOSS_WARLORD: {
-    title: 'Seigneur de guerre',
-    body: 'Son rayon pourpre ronge une tour à la fois. Quand le cercle de braises s’ouvre, les tours touchées se taisent. Les lueurs vertes soignent son escorte.',
+    title: 'Seigneur écarlate',
+    body: 'Sa hache projette une lame de feuilles sur la tour la plus proche.',
   },
+}
+
+const guardians = [
+    {title:'Titan des Racines',body:'Quand son poing frappe le sol, les racines remontent jusqu’à la tour la plus proche.'},
+    {title:'Dragon solaire',body:'Il renverse la tête avant de concentrer son souffle sur la tour la plus proche.'},
+    ENEMY_TUTORIAL.BOSS_WARLORD,
+    {title:'Veilleuse des glaces',body:'Ses lanternes marquent la tour la plus proche. Une lance de glace s’abat sur le flocon.'},
+]
+export function enemyEntry(type:string, mapId?:string): TutorialEntry {
+    if(type !== 'BOSS_WARLORD')return ENEMY_TUTORIAL[type]
+    const entry=guardians[bossVariant(mapId)]
+    return {...entry,body:entry.body+' Son onde étourdit les tours proches. L’aura verte soigne son escorte.'}
 }
 
 // clé = type de tour (voir TowerType backend).

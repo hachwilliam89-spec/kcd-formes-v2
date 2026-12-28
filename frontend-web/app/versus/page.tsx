@@ -19,6 +19,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useVersus } from '@/hooks/useVersus'
 import type { CoopCanvasHandle } from '@/components/coop/CoopCanvas'
 import { TowerIcon, EnemyIcon } from '@/components/game/UnitIcon'
+import { enemyEntry } from '@/components/game/tutorial'
 import { UnitChip } from '@/components/game/UnitChip'
 import { ChatPanel, type ChatMessage } from '@/components/game/ChatPanel'
 import { MiniBoard, TOWER_COLOR, TOWER_LABEL } from '@/components/game/MiniBoard'
@@ -74,7 +75,7 @@ const SEND_LABEL: Record<string, string> = {
     SAPEUR: 'Sapeur',
     DARK_KNIGHT: 'Chevalier noir',
     CHARIOT: 'Troll des glaces',
-    BOSS_WARLORD: 'Seigneur de guerre',
+    BOSS_WARLORD: 'Seigneur écarlate',
 }
 
 export default function VersusPage() {
@@ -430,11 +431,12 @@ export default function VersusPage() {
                             <span className="font-med text-sm text-[#e9d9b0] w-20 shrink-0">Envoyer</span>
                             <div className="flex flex-wrap gap-1.5">
                                 {sends.map((s) => {
-                                    const label = SEND_LABEL[s.type] ?? s.type
+                                    const mapId = match?.mapId ?? pendingMapId
+                                    const label = s.type === 'BOSS_WARLORD' ? enemyEntry(s.type, mapId).title : (SEND_LABEL[s.type] ?? s.type)
                                     return (
                                         <UnitChip
                                             key={s.type}
-                                            icon={<EnemyIcon type={s.type} size={32} />}
+                                            icon={<EnemyIcon type={s.type} size={32} mapId={mapId} />}
                                             label={label}
                                             cost={s.cost}
                                             income={s.income}
