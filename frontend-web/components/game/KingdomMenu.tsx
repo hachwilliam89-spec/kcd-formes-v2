@@ -2,12 +2,13 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { ArrowLeft, BookOpen, Castle, LogOut, ShieldHalf, Swords, Trophy } from 'lucide-react'
+import { ArrowLeft, BookOpen, Hammer, Castle, LogOut, ShieldHalf, Swords, Trophy } from 'lucide-react'
 import { audio } from '@/lib/audio'
 import KingdomTitle from '../home/KingdomTitle'
 import WarMap from '../home/WarMap'
 import Overlay from './Overlay'
 import AudioControls from './AudioControls'
+import Arsenal from './Arsenal'
 import Bestiary from './Bestiary'
 import MapSelector from './MapSelector'
 
@@ -24,7 +25,7 @@ type Props = {
 
 export default function KingdomMenu({ player, mapId, onMap, onStart, loading, error, onLogout, onRanking }: Props) {
     const [atlas, setAtlas] = useState(false)
-    const [book, setBook] = useState(false)
+    const [book, setBook] = useState<'Arsenal' | 'Bestiaire' | null>(null)
     return (
         <main className="royal-home font-pixel" onPointerDown={() => { audio.resume(); audio.music('menu') }}
             onKeyDown={e => { if (atlas && !loading && e.key === 'Escape') setAtlas(false) }}>
@@ -57,16 +58,17 @@ export default function KingdomMenu({ player, mapId, onMap, onStart, loading, er
                         </nav>
                         <nav className="royal-links" aria-label="Cour du château">
                             {onRanking && <button onClick={onRanking}><Trophy /> Classement</button>}
-                            <button onClick={() => setBook(true)}><BookOpen /> Bestiaire</button>
+                            <button onClick={() => setBook('Bestiaire')}><BookOpen /> Bestiaire</button>
+                            <button onClick={() => setBook('Arsenal')}><Hammer /> Arsenal</button>
                             <button onClick={onLogout} aria-label="Déconnexion" title="Déconnexion"><LogOut /><span>{player || 'Déconnexion'}</span></button>
                         </nav>
                     </div>
                     {book && (
-                        <Overlay label="Bestiaire" onDismiss={() => setBook(false)}>
-                            <div className="kcd-panel-titled royal-dialog">
-                                <button className="royal-close" onClick={() => setBook(false)} aria-label="Fermer">×</button>
-                                <h2 className="kcd-title">Bestiaire</h2>
-                                <Bestiary />
+                        <Overlay label={book} onDismiss={() => setBook(null)}>
+                            <div className="kcd-panel-titled royal-dialog" data-book={book}>
+                                <button className="royal-close" onClick={() => setBook(null)} aria-label="Fermer">×</button>
+                                <h2 className="kcd-title">{book}</h2>
+                                {book === 'Arsenal' ? <Arsenal /> : <Bestiary />}
                             </div>
                         </Overlay>
                     )}

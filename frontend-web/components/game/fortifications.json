@@ -1,0 +1,39 @@
+{
+  "width": 40,
+  "height": 64,
+  "frames": 12,
+  "mounts": {
+    "ARCHER": [
+      29,
+      24,
+      21
+    ],
+    "MAGE": [
+      22,
+      18,
+      15
+    ],
+    "CATAPULT": [
+      35,
+      32,
+      29
+    ],
+    "BALLISTA": [
+      30,
+      26,
+      22
+    ]
+  },
+  "types": [
+    "ARCHER",
+    "MAGE",
+    "CATAPULT",
+    "BALLISTA"
+  ],
+  "seasons": [
+    "desert",
+    "spring",
+    "autumn",
+    "snow"
+  ]
+}

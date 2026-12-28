@@ -413,7 +413,7 @@ export default function VersusPage() {
                                 {TOWERS.map((t) => (
                                     <UnitChip
                                         key={t.type}
-                                        icon={<TowerIcon type={t.type} size={32} />}
+                                        icon={<TowerIcon type={t.type} biome={match?.mapId ? getMapDef(match.mapId).biome : undefined} size={32} />}
                                         label={t.label}
                                         cost={costOf(t.type)}
                                         selected={selectedTower === t.type}

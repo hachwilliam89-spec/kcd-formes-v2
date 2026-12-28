@@ -1,10 +1,9 @@
 'use client'
 
-// Choix de la carte : aperçu réel du champ de bataille (rendu du jeu, dans
-// public/sprites/thumbs/ avec les autres sprites sous licence), saison, une phrase
-// et la difficulté. Sans l'aperçu, le schéma du tracé le remplace.
+// L'aperçu et le plateau partagent le même peintre et le tracé du serveur.
 import { Eye, EyeOff, Flower2, Leaf, Snowflake, Sun } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { paintLandscape } from './landscape'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { type MapDef, mapIsCorridor } from './maps'
 import { useCatalog, getForecast } from '@/store/catalogStore'
 import { MAP_THEMES, type MapDifficulty } from './seasons'
@@ -52,10 +51,16 @@ function PathPreview({ map }: { map: MapDef }) {
     )
 }
 
-function MapThumb({ map }: { map: MapDef }) {
+export function MapThumb({ map }: { map: MapDef }) {
+    const ref = useRef<HTMLCanvasElement>(null)
     const [missing, setMissing] = useState(false)
+    useEffect(() => {
+        const ctx = ref.current?.getContext('2d')
+        if (ctx) paintLandscape(ctx, map)
+        else setMissing(true)
+    }, [map])
     if (missing) return <PathPreview map={map} />
-    return <img src={`/sprites/thumbs/${map.id}.webp`} alt="" loading="lazy" onError={() => setMissing(true)} />
+    return <canvas aria-hidden ref={ref} width={map.width*20} height={map.height*20} />
 }
 
 // Crâne pixel 7 × 7, contour encre ajouté autour : plein = niveau atteint.

@@ -10,9 +10,10 @@ import { useAuth } from '@/hooks/useAuth'
 import type { TowerData, PlacementVerdict } from '@/components/game/GameScene'
 import { TOP_RESERVED_ROWS } from '@/components/game/constants'
 import { mapIsCorridor, mapIsBuildable } from '@/components/game/maps'
-import { useCatalog, getMapDef, towerLevel, towerRangeAt, type TowerSpec, type TowerType } from '@/store/catalogStore'
+import { useCatalog, getMapDef, getSeasonalRules, towerLevel, towerRangeAt, type TowerSpec, type TowerType } from '@/store/catalogStore'
 import type { GameCanvasHandle } from '@/components/game/GameCanvas'
 import Overlay from '@/components/game/Overlay'
+import TowerWorkshop from '@/components/game/TowerWorkshop'
 import KingdomMenu from '@/components/game/KingdomMenu'
 import Bestiary from '@/components/game/Bestiary'
 import RewardIcon from '@/components/game/RewardIcon'
@@ -30,6 +31,7 @@ import {
     isTutorialEnabled, setTutorialEnabled,
     type TutorialEntry, type TutorialKind,
 } from '@/components/game/tutorial'
+import { towerLabel, TOWER_ROLE } from '@/components/game/towerNames'
 import api from '@/lib/api'
 
 const GameCanvas = dynamic(() => import('@/components/game/GameCanvas'), {
@@ -41,29 +43,6 @@ const GameCanvas = dynamic(() => import('@/components/game/GameCanvas'), {
     ),
 })
 
-// Pastilles de niveau (repère de palier) : ✦ pleins = niveau atteint sur le max.
-const levelStars = (level: number, max: number) => '✦'.repeat(level) + '·'.repeat(Math.max(0, max - level))
-
-// Présentation propre au web. Coûts, déblocages, stats par niveau, règle de pose
-// et limite de murs viennent du catalogue du serveur (store/catalogStore.ts).
-const TOWER_LABEL: Record<TowerType, string> = {
-    ARCHER: 'Archer',
-    MAGE: 'Mage',
-    CATAPULT: 'Catapulte',
-    BALLISTA: 'Baliste',
-    WALL: 'Mur',
-}
-const towerLabel = (type: TowerType) => TOWER_LABEL[type] ?? type
-
-// Rôle de chaque tour (panneau d'évolution) : phrase courte de présentation.
-const TOWER_ROLE: Record<TowerType, string> = {
-    ARCHER: 'Tir rapide monocible, polyvalent.',
-    MAGE: 'Dégâts magiques, ignore l’armure.',
-    CATAPULT: 'Dégâts de zone sur les groupes.',
-    BALLISTA: 'Longue portée, priorise les grosses cibles.',
-    WALL: 'Barrage sur le couloir : bloque les ennemis.',
-}
-
 // Descripteurs affichés (texte de présentation) : profil de tir et rythme.
 const TOWER_TRAITS: Record<TowerType, { kind: string; cadence: string }> = {
     ARCHER:   { kind: 'Monocible',             cadence: 'Rapide' },
@@ -71,27 +50,6 @@ const TOWER_TRAITS: Record<TowerType, { kind: string; cadence: string }> = {
     CATAPULT: { kind: 'Zone (AoE)',            cadence: 'Lente' },
     BALLISTA: { kind: 'Monocible · anti-gros', cadence: 'Lente' },
     WALL:     { kind: 'Barrage',               cadence: '—' },
-}
-
-// Modes de ciblage (voir backend TargetingMode) : libellés courts + explication.
-const TARGETING_MODES: { mode: 'CLOSEST' | 'FIRST' | 'STRONGEST'; label: string; hint: string }[] = [
-    { mode: 'CLOSEST', label: 'Le plus proche', hint: "Vise l'ennemi le plus près de la tour (défaut)" },
-    { mode: 'FIRST', label: 'Le plus avancé', hint: "Vise celui le plus près du château — stoppe les fuyards" },
-    { mode: 'STRONGEST', label: 'Le plus solide', hint: "Vise le plus de PV — concentre le feu sur les élites" },
-]
-
-// Repère de sélection : les mêmes coins dorés que sur le plateau (voir
-// GameScene.drawSelectionCorners) → la carte se relie à SA tour d'un coup d'œil.
-function SelectionCorners() {
-    const corner = 'pointer-events-none absolute w-2 h-2 border-[#c9971c]'
-    return (
-        <>
-            <span className={`${corner} top-0 left-0 border-t-2 border-l-2`} />
-            <span className={`${corner} top-0 right-0 border-t-2 border-r-2`} />
-            <span className={`${corner} bottom-0 left-0 border-b-2 border-l-2`} />
-            <span className={`${corner} bottom-0 right-0 border-b-2 border-r-2`} />
-        </>
-    )
 }
 
 // Le temps de lire le bilan d'une vague, sans masquer longtemps le bas du plateau.
@@ -134,6 +92,7 @@ export default function GamePage() {
     const [pendingMapId, setPendingMapId] = useState<string>('desert')
     // Modale de confirmation « nouvelle partie » (remplace window.confirm).
     const [confirmNewGame, setConfirmNewGame] = useState(false)
+    const [upgrading, setUpgrading] = useState(false)
     const [loading, setLoading] = useState(false)
     const [combatRunning, setCombatRunning] = useState(false)
     const [liveCastleHp, setLiveCastleHp] = useState(castleHp)
@@ -412,7 +371,7 @@ export default function GamePage() {
         const inspectable = existingTower && existingTower.type !== 'WALL' ? existingTower : null
         // Pendant la vague : consultation seulement. Cliquer une tour l'inspecte
         // (carte en lecture seule), cliquer ailleurs referme l'inspection.
-        if (combatRunning || existingTower) {
+        if (combatRunning || existingTower || selectedTowerId) {
             setSelectedTowerId(inspectable?.id ?? null)
             if (inspectable && !combatRunning) maybeShowTutorial('tip', 'upgrade')
             return
@@ -477,18 +436,24 @@ export default function GamePage() {
     })
 
     async function handleUpgradeSelected(tower: TowerData) {
+        if (upgrading || combatRunning || loading) return
         const level = tower.level ?? 1
         const max = maxLevelOf(tower.type)
         if (level >= max) { setMessage(`Cette tour est déjà au niveau maximum (${max}).`); return }
         const cost = upgradeCost(tower.type, level)
+        if (gold < cost) return
+        setUpgrading(true)
         try {
-            await upgradeTower(tower.id, cost)
-            const next = level + 1
+            const updated = await upgradeTower(tower.id, cost)
+            audio.play('tower_place', { volume: .7 })
+            const next = updated.level ?? level + 1
             setMessage(next >= max
                 ? `${towerLabel(tower.type)} : niveau MAX — un vrai pilier ! (-${cost} or)`
                 : `${towerLabel(tower.type)} : niveau ${next} (-${cost} or)`)
         } catch {
             setMessage("Impossible d'améliorer cette tour (or insuffisant ou niveau max)")
+        } finally {
+            setUpgrading(false)
         }
     }
 
@@ -697,7 +662,10 @@ export default function GamePage() {
     const land = catalogMaps.find(m => m.id === mapId)
     const season = MAP_THEMES[mapId]
     const briefing = combatRunning ? replayPreview : wavePreview
+    const inspectedSpec = selectedTowerObj && specOf(selectedTowerObj.type)
     const terrain = briefing?.terrain
+    const fogPenalty = selectedTowerObj && terrain?.fogCells.some(c => c.x === selectedTowerObj.x && c.y === selectedTowerObj.y)
+        ? getSeasonalRules().fogRangePenalty : 0
     const displayWave = briefing?.waveNumber ?? (combatRunning ? waveNumber : waveNumber + 1)
     const conditions = terrain?.flooded ? 'Crue • Les tours des berges inondées sont hors service.' :
         terrain?.fogCells.length ? 'La brume protège tes tours, mais réduit leur portée. La boue ralentit les petites unités.' :
@@ -808,9 +776,10 @@ export default function GamePage() {
                             <GameCanvas
                                 key={mapId} mapId={mapId} ref={canvasRef} towers={towers} onCellClick={handleCellClick}
                                 terrainForecast={briefing?.terrain}
-                                selectedTower={canAct ? selectedTower : null}
+                                selectedTower={canAct && !selectedTowerObj ? selectedTower : null}
                                 // Même visibilité que la carte de tour (lecture seule en combat).
                                 selectedTowerId={canInspect ? selectedTowerId : null}
+                                previewUpgrade={canAct}
                                 inspectEnabled={canInspect}
                                 placementValidator={placementValidator}
                                 onTowersLive={(live) => setLiveTowerHp(Object.fromEntries(live.map((t) => [t.id, t.hp ?? null])))}
@@ -842,7 +811,7 @@ export default function GamePage() {
                                     <UnitChip
                                         key={type}
                                         hotkey={String(i + 1)}
-                                        icon={<TowerIcon type={type} size={32} />}
+                                        icon={<TowerIcon type={type} biome={land?.biome} size={32} />}
                                         label={label}
                                         cost={spec.cost}
                                         badge={locked ? `🔒V${spec.unlockWave}` : undefined}
@@ -875,7 +844,7 @@ export default function GamePage() {
                             {!isGameOver && (
                                 <button
                                     onClick={() => setConfirmNewGame(true)}
-                                    disabled={combatRunning || loading}
+                                    disabled={combatRunning || loading || upgrading}
                                     className="kcd-btn kcd-btn--danger text-xs py-1 px-2 disabled:opacity-50"
                                 >
                                     <RotateCcw size={16} /> Nouvelle partie
@@ -918,7 +887,7 @@ export default function GamePage() {
                             )}
                             <button
                                 onClick={handleStartWave}
-                                disabled={loading || isGameOver || combatRunning || awaitingBonusChoice}
+                                disabled={loading || upgrading || isGameOver || combatRunning || awaitingBonusChoice}
                                 className="kcd-btn kcd-btn--primary font-med text-base py-2 px-3 disabled:opacity-50 whitespace-nowrap"
                             >
                                 <Swords size={19} />
@@ -932,104 +901,13 @@ export default function GamePage() {
                         garderait sinon une taille minuscule). La carte d'amélioration, elle,
                         reste visible même en petit car on en a besoin pour améliorer une tour. */}
                     <aside className={`royal-armory w-full lg:w-56 xl:w-64 shrink-0 min-h-0 overflow-y-auto max-h-[38vh] lg:max-h-none flex-col gap-3 ${selectedTowerObj && canInspect ? 'flex' : 'hidden lg:flex'}`}>
-                        {selectedTowerObj && canInspect && (
-                            /* Carte d'évolution de la tour cliquée : niveau, amélioration,
-                               aperçu du prochain niveau, priorité de tir. Pendant une vague :
-                               consultable (PV en direct), actions désactivées. */
-                            <div className="kcd-panel flex flex-col gap-3">
-                                <div className="flex justify-between items-center">
-                                    <span className="flex items-center gap-2 font-med text-base text-[#43310f]">
-                                        <span className="relative inline-flex p-1">
-                                            <TowerIcon type={selectedTowerObj.type} size={22} />
-                                            <SelectionCorners />
-                                        </span>
-                                        {towerLabel(selectedTowerObj.type)}
-                                    </span>
-                                    <button onClick={() => setSelectedTowerId(null)} aria-label="Fermer">
-                                        <img src="/sprites/ui/icon_close.png" alt="Fermer" className="kcd-icon" style={{ height: 16 }} />
-                                    </button>
-                                </div>
-
-                                <div className="flex items-center gap-2 -mt-1">
-                                    <span className="text-yellow-600 tracking-widest text-sm" title={`Niveau ${selectedTowerObj.level ?? 1} / ${maxLevelOf(selectedTowerObj.type)}`}>{levelStars(selectedTowerObj.level ?? 1, maxLevelOf(selectedTowerObj.type))}</span>
-                                    <span className="font-read text-xs text-[#8a6a2c]">niv. {selectedTowerObj.level ?? 1}/{maxLevelOf(selectedTowerObj.type)}</span>
-                                </div>
-
-                                {combatRunning && (
-                                    <p className="font-read text-xs text-[#5a3d16] rounded px-2 py-1" style={{ background: 'rgba(255, 236, 200, .08)', borderLeft: '3px solid #8a6a2c' }}>
-                                        Vague en cours : consultation seulement. Amélioration et ciblage reviennent après le combat.
-                                    </p>
-                                )}
-
-                                <p className="font-read text-xs text-[#8a6a2c]">{TOWER_ROLE[selectedTowerObj.type]}</p>
-
-                                {/* Stats : valeur au niveau courant → au niveau suivant (si pas au max). */}
-                                <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs font-read">
-                                    <span className="text-[#8a6a2c]">Dégâts</span>
-                                    <span className="text-right font-semibold text-[#43310f]">
-                                        {towerDamage(selectedTowerObj.type, selectedTowerObj.level ?? 1)}
-                                        {(selectedTowerObj.level ?? 1) < maxLevelOf(selectedTowerObj.type) && <span className="text-[#3a7a12]"> → {towerDamage(selectedTowerObj.type, (selectedTowerObj.level ?? 1) + 1)}</span>}
-                                    </span>
-                                    <span className="text-[#8a6a2c]">Portée</span>
-                                    <span className="text-right font-semibold text-[#43310f]">
-                                        {towerRange(selectedTowerObj.type, selectedTowerObj.level ?? 1)}
-                                        {(selectedTowerObj.level ?? 1) < maxLevelOf(selectedTowerObj.type) && <span className="text-[#3a7a12]"> → {towerRange(selectedTowerObj.type, (selectedTowerObj.level ?? 1) + 1)}</span>}
-                                    </span>
-                                    <span className="text-[#8a6a2c]">PV (solidité)</span>
-                                    <span className="text-right font-semibold text-[#43310f]">
-                                        {selectedTowerObj.hp ?? towerHp(selectedTowerObj.type, selectedTowerObj.level ?? 1)}/{selectedTowerObj.maxHp ?? towerHp(selectedTowerObj.type, selectedTowerObj.level ?? 1)}
-                                        {(selectedTowerObj.level ?? 1) < maxLevelOf(selectedTowerObj.type) && <span className="text-[#3a7a12]"> → {towerHp(selectedTowerObj.type, (selectedTowerObj.level ?? 1) + 1)}</span>}
-                                    </span>
-                                    <span className="text-[#8a6a2c]">Cadence</span>
-                                    <span className="text-right text-[#43310f]">{TOWER_TRAITS[selectedTowerObj.type].cadence}</span>
-                                    <span className="text-[#8a6a2c]">Type</span>
-                                    <span className="text-right text-[#43310f]">{TOWER_TRAITS[selectedTowerObj.type].kind}</span>
-                                </div>
-
-                                {(selectedTowerObj.level ?? 1) >= maxLevelOf(selectedTowerObj.type) ? (
-                                    <div className="rounded px-2 py-1.5 font-read text-xs text-[#3a6a12] text-center font-semibold" style={{ background: 'rgba(120, 190, 80, .14)', border: '1px solid #6f9e46' }}>
-                                        ✦ Niveau maximum atteint
-                                    </div>
-                                ) : (
-                                    <>
-                                        <div className="rounded px-2 py-1.5 font-read text-xs text-[#5a3d16]" style={{ background: 'rgba(255, 236, 200, .08)', borderLeft: '3px solid #b08a3c' }}>
-                                            {(selectedTowerObj.level ?? 1) + 1 >= maxLevelOf(selectedTowerObj.type)
-                                                ? `Niveau ${selectedTowerObj.level ?? 1} → ${maxLevelOf(selectedTowerObj.type)} : bond décisif de dégâts, portée et solidité.`
-                                                : `Niveau ${selectedTowerObj.level ?? 1} → ${(selectedTowerObj.level ?? 1) + 1} : dégâts, portée et solidité renforcés.`}
-                                        </div>
-                                        <button onClick={() => handleUpgradeSelected(selectedTowerObj)}
-                                                disabled={combatRunning || gold < upgradeCost(selectedTowerObj.type, selectedTowerObj.level ?? 1)}
-                                                className="kcd-btn text-sm py-1.5 flex items-center justify-center gap-1 disabled:opacity-50">
-                                            ⬆ Améliorer
-                                            <img src="/sprites/ui/icon_gold.png" alt="" aria-hidden className="kcd-icon" style={{ height: 13 }} />
-                                            -{upgradeCost(selectedTowerObj.type, selectedTowerObj.level ?? 1)}
-                                        </button>
-                                    </>
-                                )}
-
-                                <div>
-                                    <p className="text-xs font-semibold text-[#5a3d16]">Priorité de tir</p>
-                                    <p className="font-read text-xs text-[#8a6a2c] mb-2">Sur quel ennemi cette tour vise en premier.</p>
-                                    <div className="flex flex-col gap-1">
-                                        {TARGETING_MODES.map((m) => {
-                                            const active = (selectedTowerObj.targetingMode ?? 'CLOSEST') === m.mode
-                                            return (
-                                                <button key={m.mode} onClick={() => handleSetTargeting(selectedTowerObj.id, m.mode)}
-                                                        disabled={combatRunning}
-                                                        className={`text-left px-2 py-1 rounded transition-all disabled:cursor-not-allowed ${active ? 'bg-[#7a5a2c] text-[#f5e8c6]' : 'bg-[#cdb987] text-[#5a441c] enabled:hover:bg-[#d8c79a] disabled:opacity-60'}`}>
-                                                    <span className="block text-xs font-semibold">{active ? '✓ ' : ''}{m.label}</span>
-                                                    <span className="block font-read text-xs opacity-80">{m.hint}</span>
-                                                </button>
-                                            )
-                                        })}
-                                    </div>
-                                    {selectedTowerObj.type === 'BALLISTA' && (
-                                        <p className="font-read text-xs text-[#8a3d12] mt-2">
-                                            ⚔ La Baliste vise toujours les grosses cibles (Troll, Démon de givre, Chevalier, Boss) en priorité — le réglage départage seulement quand plusieurs sont à portée.
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
+                        {selectedTowerObj && inspectedSpec && canInspect && (
+                            <TowerWorkshop key={selectedTowerObj.id + '-' + selectedTowerObj.level}
+                                tower={selectedTowerObj} spec={inspectedSpec} gold={gold} biome={land?.biome ?? 'desert'}
+                                penalty={fogPenalty} combat={combatRunning} pending={upgrading}
+                                onUpgrade={() => handleUpgradeSelected(selectedTowerObj)}
+                                onTarget={mode => handleSetTargeting(selectedTowerObj.id, mode)}
+                                onClose={() => setSelectedTowerId(null)} />
                         )}
                         {/* Stats + évolution : sous la carte, uniquement en grand écran
                             (masqués en fenêtre étroite pour garder le plateau grand). */}
@@ -1052,7 +930,7 @@ export default function GamePage() {
                                             <button key={type} onClick={() => selectTowerType(type)}
                                                 disabled={!canAct || locked} aria-pressed={selectedTower === type}
                                                 title={TOWER_ROLE[type]}>
-                                                <TowerIcon type={type} size={48} />
+                                                <TowerIcon type={type} biome={land?.biome} size={48} />
                                                 <span>{towerLabel(type)}
                                                     <strong data-poor={gold < cost}>
                                                         {locked ? <><LockKeyhole size={12} /> Vague {unlockWave}</> : <>{cost} or · ×{towerCounts[type] ?? 0}</>}

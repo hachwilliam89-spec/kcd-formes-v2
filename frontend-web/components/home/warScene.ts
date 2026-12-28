@@ -1,4 +1,4 @@
-// Ce qui bouge sur la carte de guerre de l'accueil (public/home/royaume.png) :
+// Ce qui bouge sur la carte de guerre de l'accueil (public/home/reliefs.png) :
 // ennemis sur les quatre routes, tirs des tours, catapultes, feux, fumées et
 // météo de chaque saison. Tout est en pixels de l'image (1440 × 840) : la scène
 // se dessine dans un tampon de cette taille, agrandi ensuite comme l'image.
@@ -158,7 +158,7 @@ const SHOT: Record<Shot, { speed: number; dmg: number; cd: [number, number]; ran
     cannon: { speed: 0, dmg: 3, cd: [2.6, 3.6], range: 230 },
 }
 
-export interface WarScene { step(dt: number): void; draw(g: Ctx): void }
+export interface WarScene { step(dt: number): void; draw(g: Ctx, x?: number, y?: number): void }
 
 export function createWarScene(img: HTMLImageElement): WarScene {
     const sprites = Object.fromEntries((Object.keys(KINDS) as Kind[]).map((k) => [k, buildSprite(k)])) as Record<Kind, Sprite>
@@ -172,6 +172,12 @@ export function createWarScene(img: HTMLImageElement): WarScene {
     const smokeCd = FIRES.map(() => rnd(0, 0.5))
     let time = 0
 
+    // Atlas vertical 720 × 1680. Le ciel et les montagnes sont indépendants
+    // du plan jouable. Toutes les coordonnées dynamiques restent dans son repère.
+    function layer(g: Ctx, row: number) {
+        g.drawImage(img, 0, row * IH / 2, IW / 2, IH / 2, 0, 0, IW, IH)
+    }
+
     // Lecture de l'image une fois : reflets sur l'eau, étoiles du ciel nocturne.
     const glints: { x: number; y: number; ph: number; sp: number; w: number }[] = []
     const stars: { x: number; y: number; ph: number }[] = []
@@ -180,7 +186,7 @@ export function createWarScene(img: HTMLImageElement): WarScene {
         c.width = IW; c.height = IH
         const g = c.getContext('2d', { willReadFrequently: true })!
         g.imageSmoothingEnabled = false
-        g.drawImage(img, 0, 0, IW, IH)
+        for (let row = 0; row < 4; row++) layer(g, row)
         const px = g.getImageData(0, 0, IW, IH).data
         const rgb = (x: number, y: number) => { const i = (y * IW + x) * 4; return [px[i], px[i + 1], px[i + 2]] }
         for (let tries = 0; tries < 20000 && glints.length < 80; tries++) {
@@ -381,11 +387,24 @@ export function createWarScene(img: HTMLImageElement): WarScene {
         }
     }
 
-    function draw(g: Ctx) {
+    function draw(g: Ctx, x = 0, y = 0) {
         g.globalCompositeOperation = 'source-over'
         g.globalAlpha = 1
         g.imageSmoothingEnabled = false
-        g.drawImage(img, 0, 0, IW, IH)
+        g.save()
+        // Marge de débordement proportionnelle à la profondeur, sans bandes vides.
+        const camera = (depth: number) => {
+            const margin = Math.ceil(depth + 2)
+            const scale = 1 + margin * 2 / IW
+            g.setTransform(scale, 0, 0, scale, Math.round(x * depth) - margin,
+                Math.round(y * depth * .45 - margin * IH / IW))
+        }
+        camera(1)
+        layer(g, 0)
+        camera(5)
+        layer(g, 1)
+        camera(13)
+        layer(g, 2)
 
         animateKingdom(g, time)
 
@@ -477,6 +496,9 @@ export function createWarScene(img: HTMLImageElement): WarScene {
             g.fillRect(Math.round(p.x), Math.round(p.y), 2, 2)
         }
 
+        camera(33)
+        layer(g, 3)
+        camera(22)
         // Météo de chaque saison.
         g.globalAlpha = 0.5
         g.fillStyle = '#fbe3a6'
@@ -503,6 +525,7 @@ export function createWarScene(img: HTMLImageElement): WarScene {
             g.drawImage(fogImg, d.x - d.s / 2, d.y - d.s / 5, d.s, d.s / 2.5)
         }
 
+        camera(1)
         // Ciel : étoiles et orage.
         g.fillStyle = '#ffffff'
         for (const s of stars) {
@@ -532,7 +555,7 @@ export function createWarScene(img: HTMLImageElement): WarScene {
                 g.globalCompositeOperation = 'source-over'
             }
         }
-        g.globalAlpha = 1
+        g.restore()
     }
 
     return { step, draw }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { useCatalog } from '@/store/catalogStore'
+import { MapThumb } from './MapSelector'
 import { MAP_THEMES } from './seasons'
 
 export default function RoomCode({ code, mapId }: { code: string; mapId?: string | null }) {
@@ -19,7 +20,8 @@ export default function RoomCode({ code, mapId }: { code: string; mapId?: string
     }
     return (
         <div className="room-code">
-            {map && <div className="room-terrain" style={{ backgroundImage: "linear-gradient(#12112444,#101c22de), url('/sprites/thumbs/" + map.id + ".webp')" }}>
+            {map && <div className="room-terrain">
+                <MapThumb map={map} />
                 <small>{MAP_THEMES[map.id]?.season}</small>
                 <h3>{map.name}</h3>
             </div>}

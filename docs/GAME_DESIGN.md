@@ -91,12 +91,14 @@ Ces éléments sont **purement de présentation** : la simulation reste autorita
 
 - **Moteur de rendu** : **Phaser** (canvas/WebGL) monté dans Next.js (import dynamique `ssr:false`), `Scale.FIT` + `pixelArt`.
 - Les panneaux de bataille, les récompenses et les salons partagent un cadre en bronze, des surfaces ardoise et deux polices, Grenze pour les titres et Geist pour les commandes. Les portraits du bestiaire utilisent les sprites du combat.
-- **Terrain « champ de bataille »** : sol terre foncée + **route serpentine** générée (tuiles + virages arrondis) suivant les waypoints (voir §2.6), props décoratifs.
+- Les quatre terrains et les aperçus de l’atlas utilisent le tracé du serveur et les mêmes dessins en pixel art. La parallaxe déplace uniquement les cimes, les fanions et l’ambiance. Les cases, les unités et les portées restent dans le repère du plateau.
+- L’Arsenal permet de feuilleter les trois niveaux des quatre tours offensives selon la saison et de consulter la palissade. L’atelier compare le niveau actuel au suivant et trace la portée après amélioration en pointillés. Examiner un portrait ne dépense rien.
+- Les portraits, la prévisualisation de pose et les tours en jeu partagent les mêmes planches. La commande `node scripts/fortifications.mjs` régénère les quatre planches, la palissade et les coordonnées des pivots. Le rendu des attaques et des impacts est commun au solo et au multijoueur.
 - **Tutoriel (bulle BD)** : à la **1ʳᵉ apparition** de chaque ennemi (met la vague en pause) et à la **1ʳᵉ pose** de chaque tour — **par compte** (localStorage par pseudo), avec un bouton « Revoir le tuto ».
 - **Armes rotatives** : Archer, Baliste et Catapulte ont une base + une arme animée qui **vise la cible** ; les projectiles (flèche/carreau, dard de givre) volent vers la cible et l'**impact s'oriente sur la trajectoire**.
 - **Effets distincts** : destruction de tour ≠ explosion de catapulte ≠ chute du château ; démon de givre = dard + impact givré (voir §2.1).
 - **Système de son** : bruitages (certains générés, d'autres assets médiévaux) + musiques de fond (menu / combat), **bus SFX et musique séparés**, réglage **mute + volume** persisté (localStorage), accessible en jeu solo et dès la page de connexion, déblocage du contexte audio au 1er geste, pause quand la page est cachée.
-- Le château réunit les quatre saisons. Les routes, les troupes et les fanions s’animent sur le fond en pixel art. Une version fixe prend le relais quand le joueur limite les animations.
+- Sur l’accueil, le ciel, les montagnes, le royaume et le premier plan défilent à des vitesses distinctes. Les troupes suivent les routes. Une version fixe prend le relais quand le joueur limite les animations.
 - Après connexion, le menu propose Survie solo, Coopération et Versus. L’atlas solo affiche les voies du catalogue serveur. La reprise d’une sauvegarde reste prioritaire.
 - En solo, la fiche du terrain et le bestiaire occupent la marge gauche sur écran large. Les défenses sont à droite ou sous le plateau. Le portrait et les conditions restent associés à la vague en cours pendant le rejeu.
 - En multijoueur, les joueurs peuvent copier le code du salon. Le chat se place à côté ou sous le plateau suivant l’espace disponible et reste accessible par un bouton en format compact.

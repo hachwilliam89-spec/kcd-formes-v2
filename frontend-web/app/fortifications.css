@@ -1,0 +1,160 @@
+/* Même atlas et même pivot dans l’atelier, le bandeau et la scène Phaser. */
+.fort-sprite {
+  position: relative; display: inline-block; flex: none; isolation: isolate;
+  filter: drop-shadow(0 2px 1px #08071875);
+}
+.fort-sprite::before,.fort-sprite > span {
+  content: ''; position: absolute; inset: 0; image-rendering: pixelated;
+  background: var(--atlas) 0 var(--base) / var(--sheet-size) no-repeat;
+  animation: fort-idle 1.5s steps(12) infinite;
+}
+.fort-sprite > span { background-position-y: var(--weapon); translate: 0 var(--mount); animation: none; }
+.fort-sprite .fort-fire { animation: fort-shot 3s infinite; }
+@keyframes fort-idle { to { background-position-x: 109.090909%; } }
+@keyframes fort-shot {
+  0%,72% { background-position-x: 0; animation-timing-function: steps(11); }
+  100% { background-position-x: 100%; }
+}
+.royal-defenses .fort-sprite { margin: 0 7px; }
+.workshop {
+  display: flex; flex-direction: column; position: relative; gap: 10px;
+  font: 500 13px/1.4 var(--ui);
+  background: linear-gradient(160deg,#2c424a,#14272e 44%,#101b25);
+}
+.workshop .royal-close { display: grid; place-items: center; top: 8px; right: 8px; width: 26px; height: 26px; }
+.workshop header { display: flex; align-items: center; gap: 5px; }
+.workshop header > :last-child { flex: 1; min-width: 0; }
+.workshop-art {
+  background: radial-gradient(ellipse,#c09d5159 3%,#45566333 52%,transparent 71%);
+  position: relative; display: flex; justify-content: center;
+}
+.workshop-art::before {
+  content: ''; position: absolute; bottom: 1%; left: 3%; right: 3%;
+  height: 16%; border-radius: 50%; border: 1px solid #e6ba7188;
+  box-shadow: 0 0 0 3px #ffc2661c; background: #131521;
+}
+.workshop h2 {
+  margin: 6px 0 9px; color: var(--ivory); text-shadow: 0 2px #13131c;
+  font: 800 clamp(19px,1.65vw,26px)/.98 var(--royal);
+}
+.workshop small { font: 700 10px/1.25 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: #e6c997; }
+.workshop-levels,.workshop fieldset > div { display: flex; gap: 4px; }
+.workshop-levels button,.workshop fieldset button {
+  position: relative; flex: 1; display: grid; place-items: center;
+  background: #101923; border: 1px solid #55616a; color: #c4cbd0;
+  padding: 2px 0; min-height: 38px; border-radius: 2px;
+}
+.workshop-levels button:hover,.workshop fieldset button:hover { border-color: #dbb878; }
+.workshop-levels b {
+  position: absolute; font: 800 10px var(--ui); bottom: -3px; right: -2px;
+  min-width: 13px; background: #15151f; border: 1px solid #a87c44;
+}
+.workshop [data-built=true] { border-color: #b48c56; color: var(--gold); }
+.workshop [aria-pressed=true] {
+  background: linear-gradient(#80582e,#423123); border-color: var(--gold);
+  color: #ffdf97; box-shadow: 0 0 7px #deaa5544,inset 0 0 0 1px #14141c;
+}
+.workshop-stats {
+  display: grid; grid-template-columns: 1fr auto auto; text-align: right;
+  gap: 7px 10px; align-items: center; border-top: 1px solid #d5ad673d; padding-top: 10px;
+}
+.workshop-stats > div { display: contents; }
+.workshop-stats > :first-child { text-align: left; }
+.workshop-stats span { display: flex; align-items: center; gap: 6px; }
+.workshop-stats svg { color: #d7be82; }
+.workshop-stats strong { color: #95ecbe; }
+.workshop-hp { display: flex; justify-content: space-between; font-size: 12px; color: #dfd6c5; }
+.workshop-key::before { content: ''; display: inline-block; border-top: 2px dashed #7ef8da; width: 22px; vertical-align: middle; margin-right: 6px; }
+.workshop p { font: 500 12px/1.4 var(--ui); color: #c9d4d7; }
+.workshop p.workshop-missing { color: #ffb8a0; text-align: center; }
+.workshop .kcd-btn--primary,.workshop-max { font: 800 21px/1.1 var(--royal); min-height: 43px; padding: 6px; }
+.workshop-max { color: var(--gold); text-align: center; border-block: 1px solid #a7855e; }
+.workshop legend { margin-bottom: 5px; font: 800 21px/1.1 var(--royal); }
+.workshop fieldset { display: grid; min-width: 0; gap: 8px; }
+.workshop fieldset button { font: 650 11px/1.3 var(--ui); padding: 6px 0; gap: 4px; }
+.workshop fieldset:disabled { opacity: .7; }
+.royal-armory:has(.workshop) > :last-child { display: none; }
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .workshop { padding: 11px; gap: 8px; }
+  .workshop-art { max-width: 68px; }
+  .workshop-art .fort-sprite { transform: scale(.85); }
+}
+@media (max-width: 1023px) {
+  .royal-armory:has(.workshop) { flex-shrink: 0; max-height: 41dvh; }
+  .workshop { display: grid; grid-template-columns: 1fr 1.2fr; align-items: center; gap: 6px 14px; padding: 9px 14px; }
+  .workshop header { grid-row: 1/5; }
+  .workshop-art { width: 60px; }
+  .workshop-art .fort-sprite { transform: scale(.75); }
+  .workshop-stats { gap: 4px; padding-top: 0; border-top: 0; font-size: 12px; }
+  .workshop-stats > small:first-child { font-size: 0; }
+  .workshop-stats > small { font-size: 9px; }
+  .workshop-stats { padding-top: 25px; }
+  .workshop fieldset,.workshop .kcd-btn--primary,.workshop-max,.workshop-missing { grid-column: span 2; }
+  .workshop h2 { font-size: 18px; }
+  .workshop .royal-close { top: 5px; right: 5px; }
+  .royal-play:has(.workshop) .royal-field > .royal-context:last-child,
+  .royal-play:has(.workshop) .royal-bar { display: none; }
+  .workshop .kcd-btn--primary { position: sticky; bottom: 0; z-index: 1; }
+  .workshop fieldset { grid-column: 1/-1; }
+}
+@media (max-width: 480px) {
+  .workshop header { flex-direction: column; gap: 0; text-align: center; }
+  .workshop-art { height: 70px; align-items: center; }
+  .workshop-art .fort-sprite { transform: scale(.56); }
+  .workshop h2 { margin: 2px auto 4px; }
+  .workshop-levels button { min-width: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fort-sprite::before,.fort-sprite .fort-fire { animation: none; }
+}
+.royal-preview canvas,.war-map-preview canvas,.room-terrain canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+.war-map-preview canvas { height: 100%; object-fit: cover; }
+.room-terrain { position: relative; overflow: hidden; isolation: isolate; }
+.room-terrain canvas { position: absolute; inset: 0; height: 100%; object-fit: cover; z-index: -2; }
+.room-terrain::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#12112444,#101c22de); }
+
+.royal-dialog[data-book="Arsenal"] { width: min(94vw, 760px); }
+.arsenal { display: grid; gap: 14px; margin-top: 15px; font: 500 14px/1.35 var(--ui); --light: #f783a950; }
+.arsenal[data-season="autumn"] { --light: #ef6c336b; }
+.arsenal[data-season="snow"] { --light: #81d8ff55; }
+.arsenal[data-season="desert"] { --light: #edac3d59; }
+.arsenal [role="group"], .arsenal-ranks { display: flex; gap: 6px; justify-content: center; }
+.arsenal button, .arsenal article {
+  min-width: 0; flex: 1; background: #101c24; border: 1px solid #765838; padding: 8px;
+  display: flex; align-items: center; flex-direction: column; justify-content: center;
+}
+.arsenal button { min-height: 40px; font-weight: 650; }
+.arsenal button:hover { border-color: #fae3b2; }
+.arsenal [aria-pressed=true] {
+  background: linear-gradient(#795330,#352426); border-color: var(--gold); color: var(--gold);
+  box-shadow: inset 0 0 0 2px #17121e;
+}
+.arsenal article {
+  max-width: 260px; gap: 6px; position: relative; padding: 15px;
+  background: linear-gradient(#223740,#0d1822); box-shadow: inset 0 0 0 3px #10141f;
+}
+.arsenal-stage {
+  display: grid; place-items: center; width: 100%; height: 190px;
+  background: radial-gradient(ellipse at 50% 62%,var(--light),transparent 68%);
+}
+.arsenal h3 { font: 800 24px/1 var(--royal); margin: auto; }
+.arsenal small { text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
+.arsenal strong,.arsenal b,.arsenal small { color: var(--gold); }
+.arsenal dl {
+  width: 100%; border-top: 1px solid #f4c27a44; padding-top: 8px; text-align: left;
+  display: grid; grid-template-columns: 1fr auto; gap: 4px;
+}
+.arsenal dd { text-align: right; font-weight: 750; color: var(--ivory); }
+@media (max-width: 660px) {
+  .royal-links { gap: 2.5vw; }
+  .royal-links button:last-child span { display: none; }
+  .royal-dialog[data-book="Arsenal"] { padding: 18px 9px; }
+  .arsenal { font-size: clamp(10px,2.9vw,14px); gap: 10px; }
+  .arsenal button, .arsenal article { padding: 7px 3px; }
+  .arsenal h3 { font-size: clamp(16px,4.6vw,22px); }
+  .arsenal-stage { height: 128px; }
+  .arsenal-stage .fort-sprite { transform: scale(.64); margin: -32px -25px; }
+  .arsenal [role="group"], .arsenal-ranks { gap: 3px; }
+  .arsenal article { max-width: 46vw; }
+  .arsenal dl { padding-inline: 3px; }
+}

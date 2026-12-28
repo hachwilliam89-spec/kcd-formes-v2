@@ -84,7 +84,29 @@ export function paintCastle(ctx: CanvasRenderingContext2D, mapId: string, enemy:
             for(let yy=y+18;yy<y+h-6;yy+=18) {r(magic,x+7,yy,5,2);r(magic,x+9,yy-3,2,8)}
         }
         poly(dark,[[40,55],[49,27],[65,34],[72,15],[80,35],[96,29],[104,61],[83,48],[64,45]])
-        gem(72,37,7)
+        // Voussoirs sombres, sceau suspendu et deux braseros de la brèche.
+        for(let i=0;i<11;i++){
+            const a=(i-5)*.212, x=72+Math.sin(a)*39, y=92-Math.cos(a)*51
+            r('#19192c',x-4,y-6,9,13)
+            r(dark,x-3,y-5,7,10)
+            r(shade,x-3,y-5,2,8)
+            r(magic,x-2,y+2,5,2)
+            if(i%2===0)r('#fff0cc',x,y+1,2,2)
+        }
+        for(const x of [30,110]){
+            for(const yy of [84,113,139]){
+                r('#1a1729',x-8,yy,19,6);r('#82604b',x-7,yy+1,17,3);r('#edac65',x-7,yy+1,9,1)
+            }
+            for(let d=-4;d<=4;d++){
+                const h=12+Math.round(Math.sin(turn*3+d*.8+x)*5)-Math.abs(d)
+                r(magic,x+d,112-h,1,h)
+                if(Math.abs(d)<3)r('#fff4cb',x+d,112-h*.6,1,Math.ceil(h*.6))
+            }
+        }
+        const elevation=2*Math.sin(turn)
+        gem(72,34+elevation,10)
+        r('#fefce2',70,27+elevation,3,13)
+        r('#fff4d3',66,32+elevation,12,2)
         if(forest) for(const x of [28,107]) {
             poly('#252f2b',[[x-10,159],[x+3,114],[x-5,84],[x+10,107],[x+7,147],[x+21,159]])
             r('#728149',x+4,119,3,19)
@@ -229,4 +251,46 @@ export function paintCastle(ctx: CanvasRenderingContext2D, mapId: string, enemy:
         }
     }
     if (!ice) gem(74,92,4)
+    // Mâts ancrés aux tours arrière, liseré brodé et étoile du royaume.
+    const wind=phase*Math.PI*2
+    for(const [x,y] of flagMasts(mapId)){
+        r('#221d33',x-1,y-29,3,30)
+        r('#efbe69',x,y-28,1,28)
+        r('#ffe7a7',x-1,y-31,3,4)
+
+    }
+    for (const [x,y] of [[48,144],[76,150],[41,114]]) {
+        const f=1+Math.round(Math.sin(wind*2+x))
+        r('#ffac3a44',x-3-f,y-2,8+f*2,9);r('#ffdb77',x-1,y-1,4,6)
+        r('#fffcd1',x,y-1-f,2,5+f)
+    }
+    for(let i=0;i<5;i++){
+        const x=52+i*5
+        r('#492837',x,130+Math.abs(i-2)*2,6,6)
+        r('#c58545',x+1,130+Math.abs(i-2)*2,4,4)
+        r('#ffe19b',x+1,130+Math.abs(i-2)*2,3,1)
+    }
+    gem(64,130,4)
+}
+
+// L'étoffe se déploie à partir du mât. L'origine du sprite reste sur la hampe.
+export function flagMasts(mapId: string) {
+    return mapId === 'fourche' ? [[42, 83], [117, 39]] : [[42, 59], [117, 55]]
+}
+
+export function paintPennant(ctx: CanvasRenderingContext2D, phase: number) {
+    const wind = phase * Math.PI * 2
+    const r = (color: string, x: number, y: number, w: number, h: number) => {
+        ctx.fillStyle = color
+        ctx.fillRect(x, y, w, h)
+    }
+    for(let i=1;i<=21;i++){
+        const dy=Math.round(Math.sin(wind-i*.4)*i*.12)
+        const yy=3+dy, hh=13-Math.max(0,i-15)
+        r('#361c34',i-1,yy,1,hh)
+        r(Math.sin(wind-i*.4)>0?'#d9443c':'#a62739',i-1,yy+1,1,hh-2)
+        r('#ffbb55',i-1,yy+hh-2,1,1)
+        if(i<11)r('#ffe89e',i-1,yy+6,1,1)
+        if(i===6)r('#ffeca3',i-1,yy+3,1,7)
+    }
 }
