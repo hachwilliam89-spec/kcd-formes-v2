@@ -145,7 +145,7 @@ const DEPTH_FOCUS = 4.5  // cadre de survol / coins de sélection, au-dessus des
 const DEPTH_BARS = 5     // barres de vie (tours + ennemis), toujours lisibles
 const DEPTH_LABEL = 7     // étiquette de l'aperçu de pose (coût / raison du refus)
 const DEPTH_WATER = 0.35 // eau de crue (printemps), sous les tours qui y ont les pieds
-const DEPTH_FOG = 3      // brume (automne), au-dessus des tours qu'elle pénalise
+const DEPTH_FOG = 0.4    // entre le terrain et les portées
 const DEPTH_RAIN = 58    // pluie (printemps), sous la neige (60)
 const DEPTH_PUDDLES = -1.5 // flaques de pluie : sur le sol et la route, sous les parcelles (-1)
 const RAIN_ANGLE = 12    // inclinaison des gouttes (vent), en degrés
@@ -827,6 +827,12 @@ export class GameScene extends Phaser.Scene {
         this.applyFocusTints()
         this.rangeGraphics.clear()
         this.focusGraphics.clear()
+        if (this.currentFog.size > 0) {
+            for (const tower of this.towersById.values()) {
+                if (tower.type === 'WALL' || this.fogPenaltyAt(tower.x, tower.y) <= 0) continue
+                this.drawFogMark(tower.x * CELL_SIZE + 26, tower.y * CELL_SIZE + 26)
+            }
+        }
 
         const selected = this.selectedTowerId ? this.towersById.get(this.selectedTowerId) : undefined
         const hovered = this.hoveredTowerId && this.hoveredTowerId !== this.selectedTowerId
@@ -844,6 +850,19 @@ export class GameScene extends Phaser.Scene {
             this.drawTowerRange(selected, SELECT_COLOR, 0.08, 0.8)
             this.drawSelectionCorners(selected.x * CELL_SIZE, selected.y * CELL_SIZE)
         }
+    }
+
+    /** Trois filets cyan dans une broche sombre, y compris sur une parcelle blanche. */
+    private drawFogMark(x: number, y: number) {
+        const g = this.focusGraphics
+        g.fillStyle(0x101729)
+        g.fillRect(x+2, y, 9, 12)
+        g.fillRect(x, y+2, 13, 8)
+        g.fillStyle(0x477091).fillRect(x+1, y+2, 11, 8)
+        g.fillStyle(0xd0ffff)
+        g.fillRect(x+4, y+2, 7, 2)
+        g.fillRect(x+2, y+5, 7, 2)
+        g.fillRect(x+4, y+8, 7, 2)
     }
 
     /** Cercle de portée RÉELLE d'une tour (niveau compris, miroir du backend). */
@@ -1119,8 +1138,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     /**
-     * Brume : voile blanc sur les cases qu'elle couvre, au-dessus des tours qu'elle
-     * pénalise ; le chemin n'en garde qu'un léger voile pour rester lisible. Dessinée
+     * Brume au sol, sous les unités et les cercles de portée. Les tours
+     * touchées portent le pictogramme de brume sur leur socle. Nappe dessinée
      * en basse résolution puis agrandie avec lissage (bords naturellement flous), en
      * deux couches qui dérivent en sens contraires. Quand les bancs se déplacent,
      * l'ancienne nappe s'efface pendant que la nouvelle apparaît.
@@ -1855,10 +1874,13 @@ export class GameScene extends Phaser.Scene {
         const barWidth = CELL_SIZE * 0.8
         const barX = px + CELL_SIZE / 2 - barWidth / 2
 
-        this.towersGraphics.fillStyle(0x000000, 0.5)
-        this.towersGraphics.fillRect(barX, barY, barWidth, 4)
-        this.towersGraphics.fillStyle(hpRatio > 0.3 ? 0x22c55e : 0xef4444, 1)
-        this.towersGraphics.fillRect(barX, barY, barWidth * hpRatio, 4)
+        this.towersGraphics.fillStyle(0x0d1021, .95)
+        this.towersGraphics.fillRect(barX - 1, barY - 1, barWidth + 2, 6)
+        const remaining = Math.min(barWidth, Math.max(0, Math.round(barWidth * hpRatio)))
+        this.towersGraphics.fillStyle(hpRatio > .3 ? 0x1ba975 : 0xe43442)
+        this.towersGraphics.fillRect(barX, barY, remaining, 4)
+        this.towersGraphics.fillStyle(hpRatio > .3 ? 0x8dffc7 : 0xffb079)
+        this.towersGraphics.fillRect(barX, barY, remaining, 1)
         return true
     }
 

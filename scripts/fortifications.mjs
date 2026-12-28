@@ -37,12 +37,13 @@ function sheet(w, h) {
         },
     }
 }
-const ink = '1c182a', shadow = '100e2190'
+const ink = '100f22', shadow = '0b0c21bc'
 const stone = ['30283a','504559','74697a','a19a98','c8c0ab','f5dfb5']
 const wood = ['372133','623336','8d4932','b86b39','dc9351','ffd389']
 const gold = ['522934','91512c','c27c32','eea93c','ffdb73','fff2bc']
-const steel = ['25213b','3b3e5b','54617b','8094a1','b9d1cf','f1ffff']
-const red = ['471632','752039','aa2838','de463a','ff774a','ffd58b']
+const steel = ['1e2039','303557','4d6188','829ec2','c8e5fa','ffffff']
+const azure = ['0d193f','15358c','1553bb','2389ec','6fdafa','e2ffff']
+const red = ['441232','991838','d42139','ff3c39','ff8461','fff0b7']
 const jade = ['142537','18424a','176266','308f81','65d1a2','b9ffe2']
 const blue = ['1e1a3e','3a2964','564597','6b79c9','8ac4fa','e9ffff']
 const ice = ['203260','236389','11aabe','3fe8ed','b6fffa','ffffff']
@@ -213,7 +214,8 @@ function crenels(x,y,w,p) {
 function archer(){
     const m=mount
     if(tier===1){
-        flag(12,13,1,red,false)
+        flag(9,8,1,red,true)
+        line(9,21,9,29,gold[3])
         for(const x of [10,25])column(x,33,6,29,wood)
         for(const s of [-1,1]){
             for(let d=-1;d<=1;d++)line(20-8*s,42+d,20+8*s,58+d,wood[d+2])
@@ -228,7 +230,15 @@ function archer(){
         box(17,45,6,17,ink)
         for(let y=46;y<=60;y+=3)box(18,y,4,1,wood[4])
         for(let i=0;i<6;i++)column(5+i*5,m-2,5,13,wood)
-        trim(4,m+6,32,wood)
+        trim(4,m+6,32,steel)
+        // Volets émaillés et écu à chevron, bien distincts du chêne.
+        for(const x of [6,29]){
+            box(x,29,5,6,azure[2])
+            box(x,29,2,6,azure[4])
+            box(x,29,5,1,steel[5])
+        }
+        banner(20,37,13,azure)
+        for(const x of [10,25])box(x,58,6,2,steel[4])
         weather(5,m-2,29)
     } else {
         const royal=tier===3
@@ -244,7 +254,7 @@ function archer(){
         box(5,m+3,31,8,ink)
         masonry(6,m+2,29,9,stone)
         crenels(4,m-1,33,stone)
-        banner(20,m+7,royal?16:13,red)
+        banner(20,m+7,royal?16:13,azure)
         if(royal)for(const x of [8,32])banner(x,41,12,red)
     }
 }
@@ -350,8 +360,12 @@ function catapult(){
     }
     trim(3,49,35,p)
     trim(4,53,33,wood)
-    for(const x of [9,31])wheel(x,54,6)
-    trim(5,m,31,tier===3?gold:wood)
+    for(const x of [9,31]){
+        wheel(x,54,6)
+        diamond(x,54,3,3,steel)
+        px(x,53,gold[5])
+    }
+    trim(5,m,31,tier===3?gold:steel)
     weather(6,m,29)
     for(const x of [11,29])wheel(x,m+1,4)
     if(tier<3){
@@ -415,7 +429,7 @@ function ballista(){
         for(const s of [-1,1]){
             twinkle(20+s*12,m-4,s*3+4,tier===1?steel:gold)
             if(tier===2)banner(20+11*s,43,12,blue)
-            else box(20+s*10-2,49,5,2,steel[4])
+            else banner(20+s*11,44,12,jade)
         }
     }
 }
@@ -424,7 +438,7 @@ function bow(heavy){
     const kick=[0,3,5,3,1,0,0,0,0,0,0,0][frame]
     const y=30+kick, span=(heavy?11:8)+tier*2
     const p=heavy?steel:wood
-    const edge=tier===3?gold:tier===2?steel:wood
+    const edge=tier===3?gold:steel
     const tail=y+(frame<4?3:8)
     for(const s of [-1,1]) {
         const a=20+span*s
@@ -446,7 +460,7 @@ function bow(heavy){
     }
     if(heavy)column(17,y-5,7,18,steel)
     if(frame===0||frame>5) {
-        const top=y-(heavy?13:10)+(frame===6?4:0)
+        const top=y-(heavy?13:12)+(frame===6?4:0)
         box(19,top,3,tail-top+2,ink)
         line(20,top,20,tail,gold[4])
         diamond(20,top,heavy?3:2,4,tier===3?(heavy?jade:gold):steel)
@@ -485,6 +499,37 @@ function climate(){
         if(season==='autumn')px(x,y+1,gold[3])
     }
 }
+// Contre-jour dessiné dans la planche, sans filtre temps réel. On ne
+// borde ni les grains de saison ni les lueurs transparentes du cristal.
+function rimLight(weapon=false) {
+    const mask=new Uint8Array(width*height)
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++)
+        mask[y*width+x]=Number(atlas.pixels[offset+y*atlas.stride+4*x+3]===255)
+    const solid=(x,y)=>x>=0 && x<width && mask[y*width+x]===1
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++) {
+        if(solid(x,y))continue
+        const above=solid(x,y-1),below=solid(x,y+1)
+        const left=solid(x-1,y),right=solid(x+1,y)
+        if(!above&&!below&&!left&&!right)continue
+        // Éviter les traits dans les fentes des archères et les rayons de roue.
+        if((above&&below)||(left&&right))continue
+        if(below&&!solid(x,y-2))px(x,y,weapon?'fff2be':'fff1c8')
+        else if(right&&!solid(x-2,y))px(x,y,weapon?'aed8eb':'c8ebff')
+        else if(!weapon && (above||left))px(x,y,'161532')
+    }
+}
+
+// Socle en ardoise et face éclairée. Les pieds restent sur leur case.
+function footing() {
+    oval(20,59,19,4,shadow)
+    box(4,58,33,5,ink)
+    box(2,59,37,3,ink)
+    box(5,58,31,3,steel[2])
+    box(5,59,31,1,steel[4])
+    box(7,61,27,1,steel[1])
+    for(const x of [6,31])box(x,60,4,2,gold[3])
+}
+
 for(season of seasons) {
     atlas=sheet(width*frames,24*height)
     for(const [index,type] of types.entries())for(tier=1;tier<=3;tier++){
@@ -494,19 +539,23 @@ for(season of seasons) {
             const row=index*3+tier-1
             offset=1+row*height*atlas.stride+frame*width*4
             const base=active=>{
-                oval(20,60,18,3,shadow)
+                footing()
                 if(type==='ARCHER')archer()
                 if(type==='MAGE')mage(active)
                 if(type==='CATAPULT')catapult()
                 if(type==='BALLISTA')ballista()
+                rimLight()
                 climate()
                 if(tier===3)twinkle(10,38,4,gold)
             }
             base(false)
             offset+=12*height*atlas.stride
             if(type==='MAGE')base(true)
-            else if(type==='CATAPULT')sling()
-            else bow(type==='BALLISTA')
+            else {
+                if(type==='CATAPULT')sling()
+                else bow(type==='BALLISTA')
+                rimLight(true)
+            }
         }
     }
     atlas.save(new URL(season+'.png',output))
