@@ -1,11 +1,6 @@
 import TowerPortrait from './TowerPortrait'
 
-// Petites icônes d'unité pour les boutons de l'UI multi : le vrai sprite plutôt
-// qu'une pastille de couleur (bien plus lisible). Les tours partagent leur atlas avec la scène.
-// les ennemis sont des spritesheets horizontales (32 frames de 96px, voir
-// enemies/manifest.json) dont on cadre la 1re frame par background-size/position.
-
-const ENEMY_FRAMES = 32
+import { actors, enemyTexture, enemyFrames } from './siege'
 
 export function TowerIcon({ type, size = 24, biome }: { type: string; size?: number; biome?: string }) {
     if (type !== 'WALL') return <TowerPortrait type={type} size={size} biome={biome} />
@@ -20,16 +15,19 @@ export function TowerIcon({ type, size = 24, biome }: { type: string; size?: num
 }
 
 export function EnemyIcon({ type, size = 24 }: { type: string; size?: number }) {
+    const actor = actors[type]
+    if (!actor) return null
     return (
         <span
+            data-double-row={actor.walk > actor.columns || undefined}
             aria-hidden
             style={{
                 width: size,
                 height: size,
                 display: 'inline-block',
                 flex: 'none',
-                backgroundImage: `url(/sprites/enemies/${type}.png)`,
-                backgroundSize: `${ENEMY_FRAMES * size}px ${size}px`, // toute la planche mise à l'échelle → 1 frame = size
+                backgroundImage: `url(${enemyTexture(type)})`,
+                backgroundSize: `${actor.columns * size}px ${Math.ceil(enemyFrames(type) / actor.columns) * size}px`, // toute la planche mise à l'échelle → 1 frame = size
                 backgroundPosition: '0 0',                              // frame 0 (pose de marche)
                 backgroundRepeat: 'no-repeat',
                 imageRendering: 'pixelated',

@@ -3,6 +3,7 @@ package com.kcdformes.infrastructure.ws.dto;
 import com.kcdformes.domain.model.BonusType;
 import com.kcdformes.domain.model.Tower;
 import com.kcdformes.domain.model.SeasonalTerrain;
+import com.kcdformes.domain.model.SiegeTrace;
 import com.kcdformes.domain.model.match.LiveEnemy;
 import com.kcdformes.domain.model.match.Match;
 import com.kcdformes.domain.model.match.MatchGameState;
@@ -29,10 +30,11 @@ public record MatchSnapshotResponse(
         List<EnemyView> enemies,
         List<TowerView> towers,
         List<ShotView> shots,
+        List<SiegeTrace> sieges,
         SeasonalTerrain.Snapshot terrain
 ) {
     public record EnemyView(String id, String type, double x, double y, int hp, int maxHp) {}
-    public record TowerView(String id, String type, int x, int y, int level) {}
+    public record TowerView(String id, String type, int x, int y, int level, int hp, int maxHp) {}
     public record ShotView(double fromX, double fromY, double toX, double toY) {}
 
     public static MatchSnapshotResponse from(Match match) {
@@ -51,7 +53,7 @@ public record MatchSnapshotResponse(
                 : List.of();
         return new MatchSnapshotResponse(
                 s.tick, s.wave, s.gold, s.castleHp, s.castleMaxHp, s.pendingBonuses, bonusOptions,
-                status, enemies, towers, shots, s.terrain.snapshot(s.map.getTowers()));
+                status, enemies, towers, shots, List.copyOf(s.sieges), s.terrain.snapshot(s.map.getTowers()));
     }
 
     private static EnemyView toView(LiveEnemy e) {
@@ -59,6 +61,6 @@ public record MatchSnapshotResponse(
     }
 
     private static TowerView toView(Tower t) {
-        return new TowerView(t.getId().toString(), t.getType().name(), t.getX(), t.getY(), t.getLevel());
+        return new TowerView(t.getId().toString(), t.getType().name(), t.getX(), t.getY(), t.getLevel(), t.getHp(), t.getMaxHp());
     }
 }

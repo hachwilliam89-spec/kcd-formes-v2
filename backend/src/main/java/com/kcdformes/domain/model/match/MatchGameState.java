@@ -4,6 +4,7 @@ import com.kcdformes.domain.model.EnemyType;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.SeasonalTerrain;
+import com.kcdformes.domain.model.SiegeTrace;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,6 +47,7 @@ public class MatchGameState {
     // Combat : cooldown de tir par tour (en « ticks solo »), et tirs du tick
     // courant pour le rendu ({fromX, fromY, toX, toY}), remis à zéro à chaque step.
     public final Map<UUID, Double> towerCooldowns = new HashMap<>();
+    public final List<SiegeTrace> sieges = new ArrayList<>();
     public final List<double[]> shots = new ArrayList<>();
 
     // État de combat persistant entre ticks (porté du solo WaveSimulationService,

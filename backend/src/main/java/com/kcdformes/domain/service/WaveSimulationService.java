@@ -2,6 +2,7 @@ package com.kcdformes.domain.service;
 
 import com.kcdformes.domain.model.Castle;
 import com.kcdformes.domain.model.SeasonalTerrain;
+import com.kcdformes.domain.model.SiegeTrace;
 import com.kcdformes.domain.model.DamageType;
 import com.kcdformes.domain.model.Enemy;
 import com.kcdformes.domain.model.EnemyType;
@@ -59,7 +60,7 @@ public class WaveSimulationService {
     public record DamageEvent(UUID towerId, UUID enemyId, int damage) {}
 
     /** Dégâts de siège infligés par un Sapeur (EnemyType.attacksTowers) à la tour qu'il assiège. */
-    public record TowerDamageEvent(UUID enemyId, UUID towerId, int damage) {}
+    public record TowerDamageEvent(UUID enemyId, UUID towerId, int damage, SiegeTrace trace) {}
 
     /** Distance (en index de chemin) à laquelle un ennemi s'arrête devant un mur intact. */
     private static final double WALL_STANDOFF = 0.6;
@@ -76,7 +77,7 @@ public class WaveSimulationService {
      * d'être soigné et aucune tour n'était à portée (alliesHealed/towersHit à 0),
      * pour permettre au frontend d'animer le pulse à chaque déclenchement.
      */
-    public record BossAbilityEvent(UUID bossId, double x, double y, int alliesHealed, int towersHit) {}
+    public record BossAbilityEvent(UUID bossId, double x, double y, int alliesHealed, int towersHit, SiegeTrace aura) {}
 
     public record TickSnapshot(
             int tick,
@@ -618,7 +619,8 @@ public class WaveSimulationService {
             int damage = terrain.siegeDamageTo(target, enemy.getType().siegeDamage
                     * (target.getType() == TowerType.WALL ? WALL_SAPPER_MULTIPLIER : 1)); // brume protectrice
             target.takeSiegeDamage(damage);
-            towerDamageEvents.add(new TowerDamageEvent(enemy.getId(), target.getId(), damage));
+            towerDamageEvents.add(new TowerDamageEvent(enemy.getId(), target.getId(), damage,
+                SiegeTrace.hit(enemy.getId(), enemy.getType(), enemy.getX(), enemy.getY(), target, SiegeTrace.Kind.CONTACT)));
 
             if (target.isDestroyed()) {
                 map.removeTower(target.getX(), target.getY());
@@ -669,7 +671,8 @@ public class WaveSimulationService {
         }
         int damage = enemy.getType().wallDamage;
         wall.takeSiegeDamage(damage);
-        towerDamageEvents.add(new TowerDamageEvent(enemy.getId(), wall.getId(), damage));
+        towerDamageEvents.add(new TowerDamageEvent(enemy.getId(), wall.getId(), damage,
+                SiegeTrace.hit(enemy.getId(), enemy.getType(), enemy.getX(), enemy.getY(), wall, SiegeTrace.Kind.CONTACT)));
         if (wall.isDestroyed()) {
             map.removeTower(wall.getX(), wall.getY());
             destroyedTowers.add(wall.getId());
@@ -709,7 +712,8 @@ public class WaveSimulationService {
 
         int rayDamage = terrain.siegeDamageTo(closest, ray.damagePerTick()); // brume protectrice
         closest.takeSiegeDamage(rayDamage);
-        towerDamageEvents.add(new TowerDamageEvent(enemy.getId(), closest.getId(), rayDamage));
+        towerDamageEvents.add(new TowerDamageEvent(enemy.getId(), closest.getId(), rayDamage,
+                SiegeTrace.hit(enemy.getId(), enemy.getType(), enemy.getX(), enemy.getY(), closest, SiegeTrace.Kind.RAY)));
         if (closest.isDestroyed()) {
             map.removeTower(closest.getX(), closest.getY());
             destroyedTowers.add(closest.getId());
@@ -758,7 +762,8 @@ public class WaveSimulationService {
             if (Math.sqrt(dx * dx + dy * dy) <= type.aoeRadius) {
                 int pulseDamage = terrain.siegeDamageTo(tower, type.aoeDamage); // brume protectrice
                 tower.takeSiegeDamage(pulseDamage);
-                towerDamageEvents.add(new TowerDamageEvent(boss.getId(), tower.getId(), pulseDamage));
+                towerDamageEvents.add(new TowerDamageEvent(boss.getId(), tower.getId(), pulseDamage,
+                SiegeTrace.hit(boss.getId(), boss.getType(), boss.getX(), boss.getY(), tower, SiegeTrace.Kind.BURST)));
                 towersHit++;
                 if (tower.isDestroyed()) {
                     map.removeTower(tower.getX(), tower.getY());
@@ -773,7 +778,8 @@ public class WaveSimulationService {
             }
         }
 
-        return new BossAbilityEvent(boss.getId(), boss.getX(), boss.getY(), alliesHealed, towersHit);
+        return new BossAbilityEvent(boss.getId(), boss.getX(), boss.getY(), alliesHealed, towersHit,
+                alliesHealed > 0 ? SiegeTrace.aura(boss.getId(), type, boss.getX(), boss.getY()) : null);
     }
 
     /** Tour la plus proche d'un ennemi donné, sans limite de distance. Null si la map n'a aucune tour. */

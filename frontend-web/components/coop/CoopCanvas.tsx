@@ -58,7 +58,7 @@ const CoopCanvas = forwardRef<CoopCanvasHandle, CoopCanvasProps>(function CoopCa
             if (pendingRef.current) {
                 const s = pendingRef.current
                 pendingRef.current = null
-                scene.pushCoopSnapshot(s.enemies, s.towers, s.shots, s.terrain)
+                scene.pushCoopSnapshot(s.enemies, s.towers, s.shots, s.terrain, s.sieges)
             }
         })
 
@@ -115,7 +115,7 @@ const CoopCanvas = forwardRef<CoopCanvasHandle, CoopCanvasProps>(function CoopCa
 
     useImperativeHandle(ref, () => ({
         pushSnapshot: (snap) => {
-            if (readyRef.current) sceneRef.current?.pushCoopSnapshot(snap.enemies, snap.towers, snap.shots, snap.terrain)
+            if (readyRef.current) sceneRef.current?.pushCoopSnapshot(snap.enemies, snap.towers, snap.shots, snap.terrain, snap.sieges)
             else pendingRef.current = snap
         },
     }))

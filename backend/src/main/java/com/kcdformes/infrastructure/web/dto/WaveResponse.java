@@ -2,6 +2,7 @@ package com.kcdformes.infrastructure.web.dto;
 
 import com.kcdformes.domain.model.Wave;
 import com.kcdformes.domain.model.SeasonalTerrain;
+import com.kcdformes.domain.model.SiegeTrace;
 import com.kcdformes.domain.port.in.command.StartWaveUseCase.StartWaveResult;
 import com.kcdformes.domain.service.WaveSimulationService.TickSnapshot;
 
@@ -32,10 +33,10 @@ public record WaveResponse(
     public record DamageEventResponse(UUID towerId, UUID enemyId, int damage) {}
 
     /** Dégâts de siège infligés par un Sapeur à la tour qu'il assiège (voir WaveSimulationService.TowerDamageEvent). */
-    public record TowerDamageEventResponse(UUID enemyId, UUID towerId, int damage) {}
+    public record TowerDamageEventResponse(UUID enemyId, UUID towerId, int damage, SiegeTrace trace) {}
 
     /** Pulsation d'aura/AoE d'un Boss (voir WaveSimulationService.BossAbilityEvent) — pour l'animer côté frontend. */
-    public record BossAbilityEventResponse(UUID bossId, double x, double y, int alliesHealed, int towersHit) {}
+    public record BossAbilityEventResponse(UUID bossId, double x, double y, int alliesHealed, int towersHit, SiegeTrace aura) {}
 
     public record TickResponse(
             int tick,
@@ -94,13 +95,13 @@ public record WaveResponse(
                         .map(d -> new DamageEventResponse(d.towerId(), d.enemyId(), d.damage()))
                         .toList(),
                 tick.towerDamageEvents().stream()
-                        .map(d -> new TowerDamageEventResponse(d.enemyId(), d.towerId(), d.damage()))
+                        .map(d -> new TowerDamageEventResponse(d.enemyId(), d.towerId(), d.damage(), d.trace()))
                         .toList(),
                 tick.deaths(),
                 tick.reachedCastle(),
                 tick.destroyedTowers(),
                 tick.bossAbilityEvents().stream()
-                        .map(b -> new BossAbilityEventResponse(b.bossId(), b.x(), b.y(), b.alliesHealed(), b.towersHit()))
+                        .map(b -> new BossAbilityEventResponse(b.bossId(), b.x(), b.y(), b.alliesHealed(), b.towersHit(), b.aura()))
                         .toList(),
                 tick.stunnedTowers(),
                 tick.castleAttacks(),

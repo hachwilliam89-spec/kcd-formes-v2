@@ -70,10 +70,10 @@ const TUTO_STEPS: { target: string; text: string }[] = [
 const SEND_LABEL: Record<string, string> = {
     GOBLIN: 'Gobelin',
     ORC: 'Orc',
-    TROLL: 'Troll',
+    TROLL: 'Troll de roche',
     SAPEUR: 'Sapeur',
     DARK_KNIGHT: 'Chevalier noir',
-    CHARIOT: 'Démon de givre',
+    CHARIOT: 'Troll des glaces',
     BOSS_WARLORD: 'Seigneur de guerre',
 }
 

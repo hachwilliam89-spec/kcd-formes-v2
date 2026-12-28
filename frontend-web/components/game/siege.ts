@@ -1,0 +1,47 @@
+import atlas from './bestiary.json'
+
+export type Siege = {
+    enemyId:string; type:string; x:number; y:number; tx:number; ty:number
+    kind:'CONTACT'|'RAY'|'BURST'|'AURA'; radius:number
+}
+export function siegeStyle(hit:Siege) {
+    if(hit.kind==='AURA')return 'aura'
+    if(hit.kind==='BURST')return 'burst'
+    if(hit.kind==='RAY'){
+        if(hit.type==='TROLL')return 'fault'
+        if(hit.type==='CHARIOT')return 'frost'
+        return 'void'
+    }
+    switch(hit.type){
+        case 'TROLL':return 'hammer'
+        case 'SAPEUR':return 'pick'
+        case 'ORC':return 'axe'
+        case 'DARK_KNIGHT':return 'blade'
+        default:return 'slash'
+    }
+}
+
+type Actor = (typeof atlas.types)['GOBLIN']
+export const actors: Record<string, Actor> = atlas.types
+export const firstAttack = (type: string) => actors[type].walk + actors[type].death
+export const enemyFrames = (type: string) => firstAttack(type) + actors[type].attack
+export const enemyKey = (type: string, variant: number) => variant ? type + '-' + variant : type
+export const enemyTexture = (type: string, variant = 0) => '/bestiary/' + enemyKey(type, variant) + '.png'
+
+// L'identifiant aléatoire du serveur est commun aux deux joueurs, même après reconnexion.
+export function variantFor(type: string, id: string) {
+    const count = actors[type].origins.length
+    if (count === 1) return 0
+    let seed = 0
+    for (const c of id) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0
+    return seed % count
+}
+
+// Les deux axes sont exprimés relativement au centre du sprite.
+export function socket(type: string, frame: number, left: boolean, variant = 0) {
+    const actor = actors[type]
+    const origins = actor.origins[variant]
+    const [x,y] = origins[frame - firstAttack(type)] ?? origins[0]
+    const unit = actor.display / actor.size
+    return { dx: (left ? -1 : 1) * (x - actor.size/2) * unit, dy: (y - actor.size/2) * unit }
+}
