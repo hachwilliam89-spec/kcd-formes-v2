@@ -1,3 +1,5 @@
+import { sceneryFor, type Scenery } from './scenery'
+import { paintScenery } from './sceneryArt'
 import { type MapDef, mapIsBuildable, mapIsCorridor } from './maps'
 import { TOP_RESERVED_ROWS } from './constants'
 
@@ -78,7 +80,7 @@ export function paintCanopy(ctx: CanvasRenderingContext2D, kind:number, seed:num
     }
 }
 
-export function paintLandscape(ctx:CanvasRenderingContext2D, map:MapDef, crown?:Canopy) {
+export function paintLandscape(ctx:CanvasRenderingContext2D, map:MapDef, crown?:Canopy, animate?:(prop:Scenery)=>void) {
     const kind = map.biome==='snow'?3:map.biome==='desert'?2:map.biome==='autumn'?1:0
     const winter=kind===3, sand=kind===2
     const p=palettes[map.biome==='prairie'?'spring':map.biome]
@@ -168,6 +170,22 @@ export function paintLandscape(ctx:CanvasRenderingContext2D, map:MapDef, crown?:
         rect(x,y,2,1,hue)
         if(random()<.5)rect(x+2,y-1,1,1,hue)
     }
+    if (sand) paintTempleRoad(ctx,roads,w)
+    if (map.biome==='autumn') {
+        // Des amoncellements de feuilles pris entre les pavés.
+        const gust=noise(397)
+        for(let i=0;i<240;i++){
+            const x=Math.floor(gust()*w),y=Math.floor(gust()*h),q=y*w+x
+            if(!roads[q] || (roads[q-10] && roads[q+10] && roads[q-w*10] && roads[q+w*10]))continue
+            for(let j=0;j<8;j++){
+                const u=x+Math.round(gust()*15)-7,v=y+Math.round(gust()*9)-4
+                if(u<0 || u>=w-2 || !roads[v*w+u])continue
+                rect(u-1,v+1,3,1,'#72333999')
+                rect(u,v,2,1,['#ae422c','#d56332','#ed9c42'][j%3])
+                if(j%2)rect(u,v-1,1,1,'#ffc471')
+            }
+        }
+    }
     if(map.lake){
         const x=map.castle.x*20+10, y=map.castle.y*20+12
         for(const [dy,r,c] of [[4,32,6],[2,31,7],[0,30,10],[-1,28,8]]){
@@ -189,15 +207,30 @@ export function paintLandscape(ctx:CanvasRenderingContext2D, map:MapDef, crown?:
             }
         }
     }
-    // Les ornements sont ancrés seulement dans les zones sans construction.
+    // Réserver l'emprise de chaque scène avant de planter les arbres.
+    const scenery = sceneryFor(map)
+    if(winter) {
+        // Les traces partent des seuils. Elles restent sur la neige libre.
+        for(const hut of scenery.filter(s=>s.kind==='chalet')){
+            for(let i=0;i<21;i++){
+                const u=hut.x+13-i*2, v=hut.y+37+Math.round(4*Math.sin(i/4))+(i%2)*2
+                const a=Math.floor(u/20), b=Math.floor(v/20)
+                if(u<1 || mapIsCorridor(map,a,b) || mapIsBuildable(map,a,b) || water.has(a+','+b))break
+                rect(u,v,2,2,'#4869969c');rect(u,v+2,2,1,'#d7f0f3')
+            }
+        }
+    }
+    const occupied = (x:number,y:number,w:number,h:number) =>
+        scenery.some(s => s.x < x+w && s.x+s.w > x && s.y < y+h && s.y+s.h > y)
     for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++){
         if(mapIsCorridor(map,x,y)||water.has(x+','+y)||(y>=TOP_RESERVED_ROWS&&mapIsBuildable(map,x,y)))continue
         if([map.castle,...map.spawns].some(c=>Math.abs(x-c.x)<=1&&Math.abs(y-c.y)<=1))continue
         const u=x*20+8+pick(5),v=y*20+16+pick(4)
         const border=x===0||x===map.width-1||y===0||y===map.height-1
         if(random()>(border ? .84 : .62))continue
+        if(occupied(u-8,v-15,17,18))continue
         oval(u,v,9,3,p[1])
-        if((sand&&random()<.63)||random()<.22){
+        if(occupied(u-13,v-35,27,36)||(sand&&random()<.48)||random()<.19){
             const r=4+pick(5)
             for(let j=0;j<r;j++){
                 rect(u-r+j*.6,v-j,2*r-j,1,p[0])
@@ -205,12 +238,6 @@ export function paintLandscape(ctx:CanvasRenderingContext2D, map:MapDef, crown?:
                 rect(u+1,v-j,Math.max(1,r-j),1,p[1])
             }
             rect(u-r*.35,v-r,Math.floor(r*.85),2,p[5])
-            if(sand&&border){
-                const h=7+pick(9)
-                rect(u-4,v-h-5,8,h, '#693a34');rect(u-3,v-h-5,4,h-1,'#f3bf76')
-                rect(u-5,v-h-6,10,3,'#ad683a');rect(u-5,v-h-6,10,1,'#ffe196')
-                rect(u-1,v-h-1,2,4,'#359f98')
-            }
             continue
         }
         rect(u-2,v-14,5,15,'#352238');rect(u-1,v-14,2,13,'#935538')
@@ -222,4 +249,66 @@ export function paintLandscape(ctx:CanvasRenderingContext2D, map:MapDef, crown?:
         else {ctx.save();ctx.translate(u-16,v-34);paintCanopy(ctx,kind,seed);ctx.restore()}
         for(let i=0;i<9;i++)rect(u+pick(19)-9,v+pick(6)-2,1+pick(2),1,leaves[kind][pick(3)+3])
     }
+    for(const prop of scenery){
+        if(prop.animated && animate)animate(prop)
+        else {
+            ctx.save()
+            ctx.translate(prop.x,prop.y)
+            if (prop.flip) { ctx.translate(prop.w,0); ctx.scale(-1,1) }
+            paintScenery(ctx,prop)
+            ctx.restore()
+        }
+    }
+}
+
+// Mosaïques rasantes dans le pavage. Les tesselles manquantes laissent
+// transparaître les pierres du chemin, surtout là où le sable s'accumule.
+function paintTempleRoad(ctx:CanvasRenderingContext2D, roads:Uint8Array, width:number) {
+    const random=noise(402)
+    const bronze='#984a35', jade='#396e68', light='#ffefae'
+    function tile(x:number,y:number,c:string) {
+        const q=y*width+x
+        if(x<3 || x>=width-3 || !roads[q] || !roads[q-4] || !roads[q+4] ||
+            !roads[q-width*4] || !roads[q+width*4])return
+        const erosion=Math.sin(x*.31+y*.15)+Math.sin(y*.34-x*.08)
+        if(erosion>1.75 || random()<.09)return
+        ctx.fillStyle=c
+        ctx.fillRect(x,y,1,1)
+    }
+    ctx.save()
+    ctx.globalAlpha=.48
+    for(const [cx,cy,r] of [[350,70,19],[50,270,19],[350,170,13],[50,170,13],[213,170,18]]){
+        // Disque solaire à douze rayons, entouré de deux rangs de faïence.
+        for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){
+            const d=Math.hypot(x,y*1.16)/r
+            const a=Math.atan2(y*1.16,x)*12
+            if(d>1)continue
+            if(d>.92 || (d>.7 && d<.75) || Math.abs(d-.33)<.05)tile(cx+x,cy+y,bronze)
+            else if(d>.77 && Math.sin(a*2)>.1)tile(cx+x,cy+y,Math.cos(a)>0?jade:light)
+            else if(d<.26)tile(cx+x,cy+y,y<0?light:bronze)
+            else if(d>.39 && d<.5+.16*Math.cos(a))tile(cx+x,cy+y,jade)
+        }
+        if(cx!==213)continue
+        for(const side of [-1,1]){
+            for(let i=0;i<42;i++){
+                const x=cx+side*(i+19),top=cy-6-Math.floor(i/6)
+                const length=17-Math.floor(i/3)
+                for(let j=0;j<length;j++){
+                    if(j===0 || j===3 || j===length-1)tile(x,top+j,bronze)
+                    else if(j===1 || j===2)tile(x,top+j,light)
+                    else if((i+Math.floor(j/2))%6<4)tile(x,top+j,jade)
+                }
+            }
+        }
+    }
+    // Fragments de la frise des murs, à demi enfouis sur les bas-côtés.
+    for(const [x,y,n] of [[61,46,74],[237,87,68],[114,146,34],[269,187,78],[74,246,64],[222,287,103]]){
+        for(let i=0;i<n;i++)for(let j=0;j<7;j++){
+            const d=Math.abs(i%8-4)+Math.abs(j-3)
+            if(j===0 || j===6)tile(x+i,y+j,bronze)
+            else if(d===3 || d===2)tile(x+i,y+j,jade)
+            else if(d<2)tile(x+i,y+j,light)
+        }
+    }
+    ctx.restore()
 }

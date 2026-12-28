@@ -1,3 +1,5 @@
+import { type Scenery, SCENERY_FRAMES } from './scenery'
+import { paintScenery } from './sceneryArt'
 import { attackTargets } from './attackTargets'
 import { BattleFx } from './BattleFx'
 import { frames, height, towerPose, towerTexture, weaponOffset, width } from './towerArt'
@@ -309,6 +311,7 @@ export class GameScene extends Phaser.Scene {
     // Lignes du mirage : une bande d'onde tuilée par ligne, défilée et pulsée.
     private heatLines: Phaser.GameObjects.TileSprite[] = []
     // Les coordonnées de jeu et la caméra ne bougent jamais.
+    private animatedScenery: { image: Phaser.GameObjects.Image; phase: number }[] = []
     private pennants: Phaser.GameObjects.Sprite[] = []
     private layers: { image: Phaser.GameObjects.Image; x: number; y: number; drift: number }[] = []
     private wind = { x: 0, y: 0, tx: 0, ty: 0 }
@@ -616,6 +619,7 @@ export class GameScene extends Phaser.Scene {
         for (const weapon of this.towerWeapons.values()) weapon.destroy()
         this.towerWeapons.clear()
         this.poses.clear()
+        this.animatedScenery = []
         this.pennants = []
         this.layers = []
         for (const pips of this.towerPips.values()) pips.destroy()
@@ -2451,6 +2455,10 @@ export class GameScene extends Phaser.Scene {
         wind.x = reduced ? 0 : wind.x+(wind.tx-wind.x)*lag
         wind.y = reduced ? 0 : wind.y+(wind.ty-wind.y)*lag
         const clock = this.time.now*.0015
+        for (const {image,phase} of this.animatedScenery) {
+            const frame = reduced ? 0 : (Math.floor(this.time.now/130)+phase) % SCENERY_FRAMES
+            if (Number(image.frame.name) !== frame) image.setFrame(frame)
+        }
         for (const flag of this.pennants) {
             flag.scaleX = flag.scaleY * (1 + wind.x * .16)
             flag.angle = wind.y * 6
@@ -2486,6 +2494,28 @@ export class GameScene extends Phaser.Scene {
         }
     }
 
+    /** Une planche par motif animé, réutilisée par les lanternes et les maisons. */
+    private addScenery(prop: Scenery) {
+        const {x,y,w,h,kind} = prop
+        const key = 'scenery-' + kind
+        if (!this.textures.exists(key)) {
+            const tex = this.textures.createCanvas(key, w * SCENERY_FRAMES, h)
+            if (!tex) return
+            const ctx = tex.getContext()
+            for (let frame = 0; frame < SCENERY_FRAMES; frame++) {
+                ctx.save()
+                ctx.translate(frame*w,0)
+                paintScenery(ctx,prop,frame)
+                ctx.restore()
+                tex.add(frame,0,frame*w,0,w,h)
+            }
+            tex.refresh()
+        }
+        const image = this.add.image(x*2,y*2,key,0).setOrigin(0).setScale(2).setDepth(-13)
+        image.setFlipX(prop.flip)
+        this.animatedScenery.push({ image, phase: (x*7+y*3)%SCENERY_FRAMES })
+    }
+
     private drawTerrain() {
         const key = 'landscape-' + this.activeMapId
         const tex = this.textures.createCanvas(key, GRID_WIDTH*20, GRID_HEIGHT*20)
@@ -2500,7 +2530,7 @@ export class GameScene extends Phaser.Scene {
             }
             const image = this.add.image(x*2, y*2-68, name).setScale(2).setOrigin(.5,0).setDepth(-14)
             this.layers.push({ image, x: image.x, y: image.y, drift: 1.5 + y/210 })
-        })
+        }, prop => this.addScenery(prop))
         tex.refresh()
         this.add.image(0,0,key).setOrigin(0).setScale(2).setDepth(-20)
         this.addVignette()
