@@ -1,6 +1,6 @@
 'use client'
 
-import { actors, enemyTexture } from '@/components/game/siege'
+import { actors, enemyTexture, levitation } from '@/components/game/siege'
 import { useEffect, useRef } from 'react'
 import { recolorFoliage, TREES, FOLIAGE_TINTS, type Tint } from '@/components/game/seasonalTerrain'
 
@@ -166,7 +166,18 @@ export default function SeasonDiorama() {
                 const size = PX >= 3 ? 64 : 64 * 0.67
                 const sx = Math.floor(e.frame % actor.columns) * actor.size
                 const sy = Math.floor(e.frame / actor.columns) * actor.size
-                ctx.drawImage(sheet, sx, sy, actor.size, actor.size, Math.round(e.x - size / 2), Math.round(roadY - size * actor.foot / actor.size), size, size)
+                let lift = 0
+                if (e.type === 'DARK_KNIGHT') {
+                    const hover = levitation(performance.now(), reduced)
+                    lift = hover.lift * size / actor.display
+                    ctx.beginPath()
+                    ctx.ellipse(e.x, roadY, size*.22*hover.shadow, size*.06, 0, 0, 2*Math.PI)
+                    ctx.fillStyle = '#21142e99'
+                    ctx.fill()
+                    ctx.strokeStyle = '#b484ff'
+                    ctx.stroke()
+                }
+                ctx.drawImage(sheet, sx, sy, actor.size, actor.size, Math.round(e.x - size / 2), Math.round(roadY - lift - size * actor.foot / actor.size), size, size)
             }
         }
 

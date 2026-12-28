@@ -1,4 +1,4 @@
-import { actors, enemyFrames, enemyKey, enemyTexture, firstAttack, variantFor, type Siege } from './siege'
+import { actors, enemyFrames, enemyKey, enemyTexture, firstAttack, levitation, variantFor, type Siege } from './siege'
 import { SiegeFx } from './SiegeFx'
 import { type Scenery, SCENERY_FRAMES } from './scenery'
 import { paintScenery } from './sceneryArt'
@@ -6,7 +6,8 @@ import { attackTargets } from './attackTargets'
 import { BattleFx } from './BattleFx'
 import { frames, height, towerPose, towerTexture, weaponOffset, width } from './towerArt'
 import { paintCanopy, paintLandscape } from './landscape'
-import { paintCastle, flagMasts, paintPennant, FORT_WIDTH, FORT_HEIGHT, PORTAL_FRAMES } from './castles'
+import { damageStage, duchyTexture, DUCHY_FRAMES } from './duchy'
+import { paintPortal, FORT_WIDTH, FORT_HEIGHT, PORTAL_FRAMES } from './castles'
 import type { TerrainSnapshot, TerrainForecast } from './seasons'
 import Phaser from 'phaser'
 import type { Cell } from './constants'
@@ -293,7 +294,19 @@ export class GameScene extends Phaser.Scene {
     private heatLines: Phaser.GameObjects.TileSprite[] = []
     // Les coordonnées de jeu et la caméra ne bougent jamais.
     private animatedScenery: { image: Phaser.GameObjects.Image; phase: number }[] = []
-    private pennants: Phaser.GameObjects.Sprite[] = []
+    private stronghold?: Phaser.GameObjects.Image
+    private wear = 0
+    private lastCastleHp?: number
+    private hitUntil = 0
+
+    setCastleHealth(hp: number, maximum: number) {
+        if (maximum <= 0) return
+        if (this.stronghold && this.lastCastleHp !== undefined && hp < this.lastCastleHp) {
+            this.hitUntil = this.time.now + 120
+        }
+        this.lastCastleHp = hp
+        this.wear = damageStage(hp, maximum)
+    }
     private layers: { image: Phaser.GameObjects.Image; x: number; y: number; drift: number }[] = []
     private wind = { x: 0, y: 0, tx: 0, ty: 0 }
     private heatPhase = 0
@@ -366,6 +379,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     preload() {
+        this.load.spritesheet('duchy-' + this.activeMapId, duchyTexture(this.activeMapId), {
+            frameWidth: FORT_WIDTH, frameHeight: FORT_HEIGHT,
+        })
         for (const {type, actor, variant, key} of ENEMY_SHEETS) {
             this.load.spritesheet(`enemy-${key}`, enemyTexture(type, variant), {
                 frameWidth: actor.size, frameHeight: actor.size,
@@ -584,7 +600,7 @@ export class GameScene extends Phaser.Scene {
         this.towerWeapons.clear()
         this.poses.clear()
         this.animatedScenery = []
-        this.pennants = []
+        this.stronghold = undefined
         this.layers = []
         for (const pips of this.towerPips.values()) pips.destroy()
         this.towerPips.clear()
@@ -2015,6 +2031,26 @@ export class GameScene extends Phaser.Scene {
             }
     }
 
+    /** L’ombre reste au sol et rétrécit lorsque le chevalier s’élève. */
+    private hoverKnight(x: number, ground: number, phase: number) {
+        const reduced = this.reducedMotion.matches
+        const time = reduced ? 0 : this.time.now + phase
+        const { lift, shadow } = levitation(time, reduced)
+        const g = this.enemiesGraphics
+        g.fillStyle(0x231832, .56).fillEllipse(x, ground, 24*shadow, 7*shadow)
+        g.fillStyle(0x351b62, .68).fillEllipse(x, ground, 15*shadow, 4*shadow)
+        g.lineStyle(1.5, 0x9256eb, .88).strokeEllipse(x, ground, 29, 8)
+        for (let i=0; i<6; i++) {
+            const angle = time*.002 + i*Math.PI/3
+            const u = x + 14*Math.cos(angle)
+            const v = ground + 4*Math.sin(angle)
+            const k = (time/970 + i/6)%1
+            g.fillStyle(0xf6daff,.95).fillRect(Math.round(u)-1,Math.round(v),3,1)
+            g.fillStyle(0xb484ff,1-k).fillRect(Math.round(u),Math.round(v-k*lift),2,3)
+        }
+        return lift
+    }
+
     private drawEnemies(enemies: EnemySnapshot[], deaths: string[] = [], reachedIds: Set<string> = new Set()) {
         this.enemiesGraphics.clear()
         this.enemyBarsGraphics.clear()
@@ -2071,14 +2107,6 @@ export class GameScene extends Phaser.Scene {
 
             const actor = actors[enemy.type]
             if (actor) {
-                // Anneau arcane sous le Chevalier noir : rappelle son armure
-                // enchantée (seuls les Mages le blessent, voir EnemyType.magicArmor)
-                // — l'info était portée par un liseré à l'époque des cercles.
-                if (enemy.type === 'DARK_KNIGHT') {
-                    this.enemiesGraphics.lineStyle(2, 0xa78bfa, 0.9)
-                    this.enemiesGraphics.strokeEllipse(px, py + CELL_SIZE * 0.2, CELL_SIZE * 0.7, CELL_SIZE * 0.35)
-                }
-
                 // Rendu sprite animé : réutilise ou crée le GameObject de cet ennemi.
                 let sprite = this.enemySprites.get(enemy.id)
                 if (!sprite) {
@@ -2090,6 +2118,7 @@ export class GameScene extends Phaser.Scene {
                     sprite.setData('appearance', key)
                     sprite.setData('variant', variant)
                     sprite.setData('type', enemy.type)
+                    if (enemy.type === 'DARK_KNIGHT') sprite.setData('hoverPhase', Math.random()*1760)
                     // Décaler les cycles de déplacement pour éviter une marche synchronisée.
                     sprite.play({ key: key + '-walk', randomFrame: actor.origins.length > 1 })
                     this.enemySprites.set(enemy.id, sprite)
@@ -2104,13 +2133,15 @@ export class GameScene extends Phaser.Scene {
                 if (target) sprite.setFlipX(target.tx < target.x)
                 else if (!finishing && Math.abs(px-sprite.x) > .01) sprite.setFlipX(px < sprite.x)
                 const dy = actor.display * (actor.foot / actor.size - .5)
-                sprite.setPosition(px, py + 8 - dy)
+                const airborne = enemy.type === 'DARK_KNIGHT'
+                const lift = airborne ? this.hoverKnight(px, py+8, sprite.getData('hoverPhase')) : 0
+                sprite.setPosition(px, py + 8 - dy - lift)
                 // Tri en profondeur avec les tours (pieds ~aux 3/4 de la case) : un
                 // ennemi qui passe devant une tour la recouvre, derrière il est masqué.
                 sprite.setDepth(unitDepth(enemy.y + 0.75))
                 // Garder quatre pixels au-dessus du cadre des troupes.
                 const barOffset = actor.origins.length > 1 ? dy + actor.display / 2 - 6 : dy * 2 - 6
-                this.drawEnemyHpBar(enemy, px, py, barOffset, isBoss)
+                this.drawEnemyHpBar(enemy, px, py - lift, barOffset, isBoss)
                 return
             }
 
@@ -2394,11 +2425,19 @@ export class GameScene extends Phaser.Scene {
             const frame = reduced ? 0 : (Math.floor(this.time.now/130)+phase) % SCENERY_FRAMES
             if (Number(image.frame.name) !== frame) image.setFrame(frame)
         }
-        for (const flag of this.pennants) {
-            flag.scaleX = flag.scaleY * (1 + wind.x * .16)
-            flag.angle = wind.y * 6
-            if (reduced && flag.anims.isPlaying) flag.anims.pause()
-            if (!reduced && flag.anims.isPaused) flag.anims.resume()
+        const fort = this.stronghold
+        if (fort) {
+            // Le donjon déborde sur la grille. Dégager l’aperçu derrière les toits.
+            const cell = this.hoverCell
+            const behind = cell && Math.abs((cell.x + .5)*CELL_SIZE - fort.x) < (fort.displayWidth + CELL_SIZE)/2
+                && cell.y*CELL_SIZE < fort.y && (cell.y+1)*CELL_SIZE > fort.y - fort.displayHeight
+                && mapIsBuildable(this.mapDef, cell.x, cell.y)
+            const opacity = behind ? .25 : 1
+            if (fort.alpha !== opacity) fort.setAlpha(opacity)
+            const frame = this.wear * DUCHY_FRAMES + (reduced ? 0 : Math.floor(this.time.now / 100) % DUCHY_FRAMES)
+            if (Number(fort.frame.name) !== frame) fort.setFrame(frame)
+            if (!reduced && this.time.now < this.hitUntil) fort.setTint(0xff9982)
+            else if (fort.isTinted) fort.clearTint()
         }
         for (const layer of this.layers) {
             const breeze = reduced ? 0 : Math.sin(clock+layer.x*.03+layer.y*.015)
@@ -2539,18 +2578,18 @@ export class GameScene extends Phaser.Scene {
 
     private drawPath() {
         // Textures natives réutilisables : même silhouette lisible, matériaux par saison.
-        const keyFor = (enemy: boolean) => {
-            const key = `fort-${this.activeMapId}-${enemy ? 'enemy' : 'player'}`
+        const portalKey = () => {
+            const key = `fort-${this.activeMapId}-enemy`
             if (!this.textures.exists(key)) {
-                const frames = enemy ? PORTAL_FRAMES : 12
-                const columns = enemy ? 8 : 4
+                const frames = PORTAL_FRAMES
+                const columns = 8
                 const tex = this.textures.createCanvas(key, FORT_WIDTH * columns, FORT_HEIGHT * Math.ceil(frames / columns))
                 if (tex) {
                     const ctx = tex.getContext()
                     for (let frame = 0; frame < frames; frame++) {
                         const fx = (frame % columns) * FORT_WIDTH, fy = Math.floor(frame / columns) * FORT_HEIGHT
                         ctx.save(); ctx.translate(fx, fy)
-                        paintCastle(ctx, this.activeMapId, enemy, frame / frames)
+                        paintPortal(ctx, this.activeMapId, frame / frames)
                         ctx.restore()
                         tex.add(frame, 0, fx, fy, FORT_WIDTH, FORT_HEIGHT)
                     }
@@ -2558,7 +2597,7 @@ export class GameScene extends Phaser.Scene {
                 }
             }
             if (!this.anims.exists(key)) {
-                this.anims.create({ key, frames: this.anims.generateFrameNumbers(key, { start: 0, end: enemy ? PORTAL_FRAMES - 1 : 11 }), frameRate: enemy ? 16 : 8, repeat: -1 })
+                this.anims.create({ key, frames: this.anims.generateFrameNumbers(key, { start: 0, end: PORTAL_FRAMES - 1 }), frameRate: 16, repeat: -1 })
             }
             return key
         }
@@ -2566,7 +2605,7 @@ export class GameScene extends Phaser.Scene {
             (s, i, arr) => arr.findIndex(o => o.x === s.x && o.y === s.y) === i,
         )
         for (const start of uniqueStarts) {
-            const key = keyFor(true)
+            const key = portalKey()
             this.add.sprite(Math.min(756, Math.max(44, start.x * CELL_SIZE + 20)), start.y * CELL_SIZE + 37, key, 0)
                 .setOrigin(0.5, 1).setDisplaySize(88, 108).setDepth(unitDepth(start.y + 0.9)).play(key)
         }
@@ -2577,31 +2616,8 @@ export class GameScene extends Phaser.Scene {
         // Automne : château descendu d'une case, il masquait des emplacements de tours
         // au-dessus de la fin de la route (purement visuel, la route ne change pas).
         const drop = this.activeMapId === 'autumn' ? 1 : 0
-        const castle = this.add.sprite(Phaser.Math.Clamp(end.x * CELL_SIZE + 20, halfCastle, GRID_WIDTH * CELL_SIZE - halfCastle), (end.y + drop) * CELL_SIZE + 37, keyFor(false), 0).play(keyFor(false))
-            .setOrigin(0.5, 1).setDisplaySize(castleWidth, castleHeight).setDepth(unitDepth(end.y + drop + 0.9))
-        const key = 'castle-pennant'
-        if (!this.textures.exists(key)) {
-            const texture = this.textures.createCanvas(key, 21 * 12, 20)
-            if (texture) {
-                const ctx = texture.getContext()
-                for (let frame = 0; frame < 12; frame++) {
-                    ctx.save()
-                    ctx.translate(frame * 21, 0)
-                    paintPennant(ctx, frame / 12)
-                    ctx.restore()
-                    texture.add(frame, 0, frame * 21, 0, 21, 20)
-                }
-                texture.refresh()
-                this.anims.create({ key, frames: this.anims.generateFrameNumbers(key, { start: 0, end: 11 }), frameRate: 8, repeat: -1 })
-            }
-        }
-        for (const [x, y] of flagMasts(this.activeMapId)) {
-            const flag = this.add.sprite(castle.x + (x + 1 - FORT_WIDTH / 2) * castle.scaleX,
-                castle.y + (y - 30 - FORT_HEIGHT) * castle.scaleY, key, 0)
-            flag.setOrigin(0).setScale(castle.scaleY).setDepth(castle.depth + .001)
-            flag.play({ key, startFrame: x % 12 })
-            this.pennants.push(flag)
-        }
+        this.stronghold = this.add.image(Phaser.Math.Clamp(end.x * CELL_SIZE + 20, halfCastle, GRID_WIDTH * CELL_SIZE - halfCastle), (end.y + drop) * CELL_SIZE + 37, 'duchy-' + this.activeMapId, this.wear * DUCHY_FRAMES)
+            .setOrigin(0.5, 1).setDisplaySize(castleWidth, castleHeight).setDepth(DEPTH_UNITS - .01)
         if (this.activeMapId === 'autumn') {
             // Brume d'ambiance seulement : discrète, sans effet de portée.
             const mistKey = 'castle-autumn-mist'

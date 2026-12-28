@@ -207,8 +207,9 @@ export default function GamePage() {
     // flash de sélection à chaque F5 sur une partie en cours).
 
     useEffect(() => {
-        setLiveCastleHp(castleHp)
-    }, [castleHp])
+        // Le résultat final est déjà connu du serveur au lancement de la vague.
+        if (!combatRunning) setLiveCastleHp(castleHp)
+    }, [castleHp, combatRunning])
 
     // Bascule sur la musique de combat dès l'entrée dans le jeu (le contexte
     // audio est déjà débloqué par l'interaction de connexion) — sinon la musique
@@ -774,6 +775,7 @@ export default function GamePage() {
                         </div>
                         <div className="royal-board relative w-full flex-1 min-w-0 min-h-0 overflow-hidden">
                             <GameCanvas
+                                castleHp={liveCastleHp} castleMaxHp={castleMaxHp}
                                 key={mapId} mapId={mapId} ref={canvasRef} towers={towers} onCellClick={handleCellClick}
                                 terrainForecast={briefing?.terrain}
                                 selectedTower={canAct && !selectedTowerObj ? selectedTower : null}

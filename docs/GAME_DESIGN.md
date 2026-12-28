@@ -152,3 +152,9 @@ Ces éléments sont **purement de présentation** : la simulation reste autorita
 - **Tests** : suivre la convention existante (JUnit 5 + AssertJ, `@DisplayName` en français) pour toute nouvelle logique de simulation ou d'économie — voir `WaveSimulationServiceTest`, `GameMapMapperTest`, `WaveFactoryTest` comme modèles.
 - **Workflow git** : une branche par fonctionnalité, commit à chaque étape logique testable, merge sur `main` en terminal une fois les tests verts et le jeu essayé (voir `AGENTS.md`).
 - **Déploiement / prod** : le jeu tourne en ligne sur **https://kcd-formes.fr** (VPS OVH). Stack conteneurisée (Docker Compose : PostgreSQL + backend + frontend, derrière le proxy **Traefik** mutualisé du VPS, voir ADR 0002), déploiement **automatique via GitHub Actions** à chaque push sur `main`. Détails : `DEPLOY.md`. Les assets sous licence (sprites CraftPix, musiques) restent hors git et sont transférés par `scripts/pack-assets.sh` / `unpack-assets.sh`.
+
+### Forteresses des duchés
+
+Le château conserve sa case et ses capacités. Son aspect dépend de la carte. Le printemps a des flèches végétales, le désert des coupoles, l’automne des tours gothiques et l’hiver des pignons enneigés. Les bannières, les fenêtres, les braises et la fumée utilisent douze poses par état. La commande `node scripts/duches.mjs` produit les quatre planches du client web.
+
+Les PV transmis par le serveur déterminent cinq états visuels. Le premier dégât fissure les murs. Une brèche apparaît à deux tiers des PV et le donjon s’effondre en partie au tiers restant. À zéro, seules les ruines subsistent. Les réparations restaurent le décor aux mêmes seuils. En solo le rendu suit les PV du tick affiché, en multijoueur ceux du dernier instantané.

@@ -45,3 +45,8 @@ export function socket(type: string, frame: number, left: boolean, variant = 0) 
     const unit = actor.display / actor.size
     return { dx: (left ? -1 : 1) * (x - actor.size/2) * unit, dy: (y - actor.size/2) * unit }
 }
+
+export function levitation(time: number, reduced: boolean) {
+    const wave = reduced ? 0 : Math.sin(time * Math.PI / 880)
+    return { lift: 12 + wave * 4, shadow: 1 - wave * .19 }
+}
