@@ -2496,7 +2496,8 @@ export class GameScene extends Phaser.Scene {
 
     /** Une planche par motif animé, réutilisée par les lanternes et les maisons. */
     private addScenery(prop: Scenery) {
-        const {x,y,w,h,kind} = prop
+        const {x,y,kind} = prop
+        const w = prop.w*2, h = prop.h*2
         const key = 'scenery-' + kind
         if (!this.textures.exists(key)) {
             const tex = this.textures.createCanvas(key, w * SCENERY_FRAMES, h)
@@ -2511,14 +2512,14 @@ export class GameScene extends Phaser.Scene {
             }
             tex.refresh()
         }
-        const image = this.add.image(x*2,y*2,key,0).setOrigin(0).setScale(2).setDepth(-13)
+        const image = this.add.image(x*2,y*2,key,0).setOrigin(0).setDepth(-13)
         image.setFlipX(prop.flip)
         this.animatedScenery.push({ image, phase: (x*7+y*3)%SCENERY_FRAMES })
     }
 
     private drawTerrain() {
         const key = 'landscape-' + this.activeMapId
-        const tex = this.textures.createCanvas(key, GRID_WIDTH*20, GRID_HEIGHT*20)
+        const tex = this.textures.createCanvas(key, GRID_WIDTH*40, GRID_HEIGHT*40)
         if (!tex) return
         paintLandscape(tex.getContext(), this.mapDef, (x, y, kind, seed) => {
             const name = key + '-crown-' + seed%12
@@ -2532,7 +2533,7 @@ export class GameScene extends Phaser.Scene {
             this.layers.push({ image, x: image.x, y: image.y, drift: 1.5 + y/210 })
         }, prop => this.addScenery(prop))
         tex.refresh()
-        this.add.image(0,0,key).setOrigin(0).setScale(2).setDepth(-20)
+        this.add.image(0,0,key).setOrigin(0).setDepth(-20)
         this.addVignette()
     }
 

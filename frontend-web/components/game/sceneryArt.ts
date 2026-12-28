@@ -9,7 +9,8 @@ type Point = [number, number]
 
 // Le même dessin sert aux miniatures et aux images d'animation de Phaser.
 export function paintScenery(ctx: CanvasRenderingContext2D, prop: Scenery, frame=0) {
-    const {kind,w,h}=prop
+    const {kind}=prop
+    const w=prop.w*2, h=prop.h*2
     const t=frame*Math.PI*2/SCENERY_FRAMES
     const round=Math.round
     ctx.save()
@@ -314,7 +315,7 @@ export function paintScenery(ctx: CanvasRenderingContext2D, prop: Scenery, frame
         }
         oval(21,23,3,3,ink);oval(21,22,2,2,honey);box(20,21,2,2,ivory)
     }
-    if(kind==='well'){
+    if(kind==='well'||kind==='wellIce'){
         oval(13,26,13,3,shadow)
         box(4,19,19,8,ink);oval(13,25,9,3,slate)
         for(let i=0;i<4;i++)box(5+i*4,20,3,6,i<2?'#bfa788':steel)
@@ -323,6 +324,10 @@ export function paintScenery(ctx: CanvasRenderingContext2D, prop: Scenery, frame
         box(6,12,15,2,honey);box(13,13,1,7,plank)
         face(ink,[0,11],[12,1],[26,11]);face(red,[3,10],[12,3],[22,10])
         line(2,10,13,1,honey);box(2,11,22,1,honey)
+        if(kind==='wellIce'){
+            face(frost,[2,10],[12,2],[24,10]);face(snow,[2,10],[12,2],[19,8])
+            line(5,19,10,20,snow);box(21,10,1,6,frost)
+        }
     }
     if(kind==='boat'){
         const y=12+round(Math.sin(t))
@@ -389,6 +394,163 @@ export function paintScenery(ctx: CanvasRenderingContext2D, prop: Scenery, frame
             const a=i*1.25+t
             box(27+10*Math.cos(a),15+lift+4*Math.sin(a),2,2,snow)
         }
+    }
+    if(kind==='ducks'){
+        for(let i=0;i<3;i++){
+            const x=40-i*14+round(Math.sin(t-i*.6)*4), y=9+i*4+round(Math.sin(t*2+i))
+            const r=i===0?5:3
+            line(x-r-5,y+2,x+2,y+2,'#62b1c2')
+            box(x-8+Math.cos(t+i)*3,y+3,4,1,'#c7e7d8')
+            oval(x,y,r,2,i===0?snow:gold)
+            oval(x+r-1,y-3,i===0?3:2,2,i===0?teal:honey)
+            box(x+r,y-4,1,1,night);box(x+r+2,y-2,2,1,scarlet)
+            line(x-3,y-1,x,y,frost)
+        }
+    }
+    if(kind==='sheep'||kind==='hen'){
+        const peck=round(Math.max(0,Math.sin(t*2))*4)
+        oval(10,13,9,1,shadow)
+        if(kind==='hen'){
+            for(const x of [8,12])box(x,9,1,4,honey)
+            face(umber,[2,3],[8,6],[9,10],[4,9]);oval(10,8,5,3,honey)
+            oval(10,7,4,2,ivory);box(12,4+peck,5,4,snow)
+            box(13,2+peck,3,2,red);box(15,5+peck,1,1,night);box(17,6+peck,2,1,gold)
+        }else{
+            for(const x of [5,8,11,14])box(x,9,2,5,night)
+            oval(9,8,8,5,'#8e786c')
+            for(const [x,y] of [[5,7],[9,5],[13,6],[9,8]])oval(x,y,4,3,snow)
+            oval(16,6+peck,3,3,night)
+            box(12,4+peck,8,1,ink);box(16,5+peck,1,1,ivory);box(14,3+peck,4,1,frost)
+        }
+    }
+    if(kind==='stall'||kind==='shed'||kind==='snowShed'){
+        const market=kind==='stall'
+        oval(17,26,16,2,shadow)
+        box(4,10,26,16,ink);box(6,11,22,14,oak)
+        for(let i=0;i<6;i++)box(7+i*4,11,2,13,plank)
+        for(let i=0;i<7;i++){
+            const x=5+i*4
+            line(x,3,x-3,11,market?(i%2?ivory:red):oak,4)
+            box(x-3,12,4,3,market?(i%2?honey:umber):ink)
+            box(x-3,10,4,1,market?gold:plank)
+        }
+        line(4,2,33,2,ink);line(6,3,32,3,honey)
+        if(market){
+            box(7,15,20,6,ink);box(2,20,30,6,oak);box(2,20,30,2,honey)
+            for(let i=0;i<8;i++){
+                oval(6+i*3,19-i%2,2,1,[scarlet,gold,'#a8c34c'][i%3]);box(6+i*3,17-i%2,1,1,ivory)
+            }
+            cask(33,28)
+        }else{
+            box(13,15,11,11,ink);box(14,16,9,9,oak)
+            for(const i of [-1,1])line(18+i*4,16,18-i*4,24,honey)
+            cask(6,27)
+            if(kind==='snowShed'){
+                face(frost,[5,3],[32,3],[29,13],[2,13])
+                face(snow,[5,2],[32,2],[27,8],[3,12])
+                for(const x of [6,12,22,25])box(x,13,1,x%4+1,frost)
+                box(4,26,10,1,snow)
+            }
+        }
+    }
+    if(kind==='garland'){
+        for(const x of [1,54]){box(x,1,2,24,ink);box(x,1,1,22,plank);box(x-1,0,4,2,gold)}
+        for(let x=2;x<55;x++){
+            const y=round(2+7*Math.sin((x-2)*Math.PI/52))
+            box(x,y,1,1,ink)
+            const a=x%10
+            if(a>0)box(x+round(Math.sin(t+x*.05)),y+1,1,7-Math.abs(5-a),[scarlet,ivory,teal][Math.floor(x/10)%3])
+        }
+    }
+    if(kind==='hay'){
+        oval(12,16,11,2,shadow)
+        for(const [x,y] of [[10,6],[6,13],[17,13]]){
+            oval(x,y,6,5,umber);oval(x-1,y,5,4,honey);oval(x-1,y,3,2,plank)
+            box(x-1,y,2,1,ivory);box(x-3,y-4,5,1,gold)
+        }
+    }
+    if(kind==='fir'){
+        oval(11,32,11,2,shadow);box(10,21,3,12,oak)
+        for(let i=0;i<4;i++){
+            const y=28-i*5,r=11-i*2
+            face(night,[11,y-r-5],[11-r,y],[11,y+2],[11+r,y])
+            face('#305264',[11,y-r-4],[12-r,y-1],[10,y])
+            face(frost,[11,y-r-6],[12-r,y-4],[12,y-2],[10+r,y-4])
+            face(snow,[11,y-r-6],[11-r,y-4],[11,y-6])
+        }
+    }
+    if(kind==='snowman'){
+        oval(9,22,8,2,steel);oval(9,17,7,6,frost);oval(8,16,5,5,snow)
+        oval(9,9,5,5,snow);box(6,8,1,1,night);box(10,8,1,1,night)
+        line(8,10,4,11,scarlet);box(4,13,11,2,red);box(12,14,2,4,red)
+        box(3,4,12,2,night);box(6,0,7,5,ink);box(7,1,1,3,slate)
+        for(const y of [16,19])box(8,y,1,1,ink)
+    }
+    if(kind==='sled'){
+        oval(16,14,15,1,shadow)
+        for(const y of [10,14]){
+            line(3,y-3,6,y,ink);line(6,y,29,y,ink);line(5,y-1,28,y-1,honey)
+        }
+        for(const x of [9,24])box(x,7,2,6,oak)
+        box(5,6,25,4,umber);box(5,6,25,1,scarlet)
+        box(12,2,11,4,plank);box(18,1,2,6,gold)
+    }
+    if(kind==='blossom'){
+        for(let i=0;i<14;i++){
+            const x=3+(i*11)%34,y=8+(i*7)%11
+            oval(x,y,3,3,'#31513c');box(x,y-2,2,2,'#91ba49')
+            if(i%3)oval(x,y-3,2,1,i%2?'#ff9ea9':ivory)
+        }
+        for(let i=0;i<2;i++){
+            const x=11+i*18+round(Math.cos(t+i)*6),y=5+round(Math.sin(t*2+i)*3)
+            const r=1+round(Math.sin(t*4)+1)
+            box(x-r,y,r*2+1,2,i?gold:snow);box(x,y,1,3,ink)
+        }
+    }
+    if(kind==='marker'){
+        box(9,4,3,21,ink);box(9,5,1,18,honey);oval(10,24,8,1,shadow)
+        for(const [s,y] of [[1,5],[-1,12]]){
+            box(3,y,14,6,ink);box(4,y+1,12,4,plank)
+            for(let i=-2;i<=2;i++)box(9+s*(9-Math.abs(i)),y+3+i,2,1,oak)
+            line(6,y+2,12,y+2,honey)
+        }
+    }
+    if(kind==='banner')pennant(1,3)
+    if(kind==='rack'){
+        oval(14,20,14,2,shadow)
+        for(const x of [3,22])line(x,7,x+2,21,ink,2)
+        for(let i=0;i<3;i++){
+            const x=7+i*6
+            line(x,2,x+2,19,honey);face(steel,[x,0],[x-2,6],[x+2,5]);box(x,1,1,3,snow)
+        }
+        for(const y of [10,16]){box(1,y,25,3,ink);box(2,y,23,1,plank)}
+        oval(22,16,6,6,ink);oval(22,16,5,5,gold);oval(22,16,4,4,red);oval(22,16,2,2,steel)
+    }
+    if(kind==='pots'){
+        oval(11,13,11,1,shadow)
+        for(const [x,y] of [[6,6],[16,8]]){
+            oval(x,y+1,5,6,umber);oval(x-1,y+1,4,5,plank)
+            box(x-3,y-5,6,3,clay);box(x-4,y-6,8,2,gold);box(x-3,y-6,6,1,umber)
+            box(x-5,y,9,2,teal);box(x-4,y-2,1,4,ivory)
+        }
+    }
+    if(kind==='obelisk'){
+        oval(10,44,10,3,shadow);stone(1,38,18,6);stone(3,34,14,5)
+        face(umber,[10,0],[15,9],[17,35],[3,35],[5,9])
+        face(sand,[6,9],[11,8],[11,34],[4,34]);face(clay,[12,8],[14,9],[16,34],[12,34])
+        face(gold,[10,1],[5,9],[11,8]);line(6,10,4,34,ivory)
+        for(const y of [13,20,27]){box(7,y,4,2,teal);box(8,y+1,1,4,umber);box(9,y+3,1,1,teal)}
+    }
+    if(kind==='brazier'){
+        oval(8,23,7,1,shadow);box(5,13,6,10,ink);box(6,14,2,8,plank)
+        box(2,21,12,2,ink);box(3,21,10,1,honey)
+        face(ink,[1,10],[14,10],[11,16],[4,16]);box(2,11,12,1,gold)
+        glow(8,8,6+round(Math.sin(t*3)))
+        for(let x=-4;x<=4;x++){
+            const a=round(6-Math.abs(x)+2*Math.sin(t*3+x))
+            box(8+x,11-a,1,a,scarlet);box(8+x,11-a*.7,1,a*.7,gold)
+        }
+        box(7,7,2,4,ivory)
     }
     ctx.restore()
 }

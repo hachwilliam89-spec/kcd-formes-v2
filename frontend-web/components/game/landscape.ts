@@ -86,6 +86,8 @@ export function paintLandscape(ctx:CanvasRenderingContext2D, map:MapDef, crown?:
     const p=palettes[map.biome==='prairie'?'spring':map.biome]
     const random=noise(717+kind*51), pick=(n:number)=>Math.floor(random()*n)
     const w=map.width*20, h=map.height*20, {rect,oval}=brushes(ctx)
+    ctx.save()
+    ctx.scale(2,2)
     ctx.imageSmoothingEnabled=false
     rect(0,0,w,h,p[3])
     // Masses tonales et touches de pinceau en escalier, jamais de bruit par pixel.
@@ -170,6 +172,56 @@ export function paintLandscape(ctx:CanvasRenderingContext2D, map:MapDef, crown?:
         rect(x,y,2,1,hue)
         if(random()<.5)rect(x+2,y-1,1,1,hue)
     }
+    // Ornières discontinues et empreintes sur les chaussées larges.
+    // Les décors au sol restent en retrait des cases et des ouvrages en bois.
+    const trails: Record<string,number[][][]> = {
+        spring:[[[90,146],[90,69],[330,69],[330,149]],[[90,194],[90,270],[330,270],[330,195]]],
+        autumn:[[[35,70],[330,70],[330,170],[70,170],[70,270],[338,270]]],
+        desert:[[[36,70],[350,70],[350,170],[50,170],[50,270],[332,270]]],
+    }
+    const marks=noise(829)
+    ctx.save()
+    ctx.globalAlpha=sand ? .27 : .36
+    for(const points of (Object.hasOwn(trails,map.id) ? trails[map.id] : [])){
+        let step=0
+        for(let i=0;i<points.length;i++){
+            const [x,y]=points[i], a=points[i-1]??points[i], b=points[i+1]??points[i]
+            const length=Math.ceil((Math.hypot(x-a[0],y-a[1])+Math.hypot(b[0]-x,b[1]-y))/2)
+            for(let j=0;j<length;j++,step++){
+                const t=j/length, s=1-t
+                const angle=Math.atan2(s*(y-a[1])+t*(b[1]-y),s*(x-a[0])+t*(b[0]-x))
+                const dx=Math.cos(angle), dy=Math.sin(angle)
+                const u=x+(a[0]-x)*s*s/2+(b[0]-x)*t*t/2
+                const v=y+(a[1]-y)*s*s/2+(b[1]-y)*t*t/2
+                for(const offset of [-6,6,step%10===0?2:-2]){
+                    if(Math.abs(offset)===2 && step%5)continue
+                    const d=offset+Math.sin(step*.066)*2
+                    const px=Math.round(u-d*dy),py=Math.round(v+d*dx)
+                    if(px<3||px>w-4||!roads[py*w+px]||marks()+.25*Math.sin(step*.13)<.38)continue
+                    rect(px,py,2,1,p[7]);rect(px,py+1,2,1,p[11])
+                }
+            }
+        }
+    }
+    ctx.restore()
+    if(map.biome==='spring'){
+        // Rosaces de la cour du château et pétales chassés dans les angles.
+        for(const y of [70,270])for(let i=-21;i<=21;i++)for(let j=-15;j<=15;j++){
+            const x=210+i,v=y+j
+            if(!roads[v*w+x] || marks()<.11)continue
+            const d=Math.hypot(i,j*1.35),a=Math.atan2(j*1.35,i)
+            if(Math.abs(d-18)<1 || Math.abs(d-4)<1)rect(x,v,1,1,'#57373777')
+            else if(d>5 && d<10+5*Math.cos(a*6))rect(x,v,1,1,d>8?'#fbcea976':'#9456448c')
+        }
+        for(let i=0;i<85;i++){
+            const x=Math.floor(marks()*w),y=Math.floor(marks()*h),q=y*w+x
+            if(!roads[q] || (roads[q-10] && roads[q+10] && roads[q-w*10] && roads[q+w*10]))continue
+            for(let j=0;j<9;j++){
+                const u=x+Math.round(marks()*17)-8,v=y+Math.round(marks()*11)-5
+                if(roads[v*w+u]){rect(u,v+1,2,1,'#85434287');rect(u,v,2,1,j%2?'#eea296':'#ffd4c0')}
+            }
+        }
+    }
     if (sand) paintTempleRoad(ctx,roads,w)
     if (map.biome==='autumn') {
         // Des amoncellements de feuilles pris entre les pavés.
@@ -209,11 +261,49 @@ export function paintLandscape(ctx:CanvasRenderingContext2D, map:MapDef, crown?:
     }
     // Réserver l'emprise de chaque scène avant de planter les arbres.
     const scenery = sceneryFor(map)
+    // Les sentiers du village s'arrêtent aux routes et au terrain jouable.
+    const alleys: Record<string,number[][][]> = {
+        fourche: [[[124,106],[135,111],[171,113],[199,125],[232,110],[248,113],[288,104]],
+            [[148,134],[166,112]],[[260,133],[247,111]],[[185,257],[211,244],[238,257]]],
+        desert: [[[60,38],[69,32],[86,32]],[[29,104],[38,125],[67,134],[90,137]]],
+        spring: [[[15,77],[19,97],[33,118],[60,124]],[[360,104],[381,105],[400,132]],
+            [[12,215],[23,216],[45,241]],[[365,202],[368,229],[383,234]]],
+        autumn: [[[26,25],[46,28],[62,37],[98,34]],[[14,130],[38,124],[50,134],[85,131],[95,140]]],
+    }
+    for(const lane of (Object.hasOwn(alleys,map.id) ? alleys[map.id] : [])){
+        for(let i=1;i<lane.length;i++){
+            const [x,y]=lane[i-1],[u,v]=lane[i]
+            const length=Math.ceil(Math.hypot(u-x,v-y))
+            for(let j=0;j<length;j++){
+                const a=x+(u-x)*j/length,b=y+(v-y)*j/length
+                for(let k=0;k<8;k++){
+                    const px=Math.round(a+marks()*8-4),py=Math.round(b+marks()*6-3)
+                    const m=Math.floor(px/20),n=Math.floor(py/20)
+                    if(px<0||px>=w-1||py>=h||py<0||roads[py*w+px]||water.has(m+','+n)||
+                        (n>=TOP_RESERVED_ROWS && mapIsBuildable(map,m,n)))continue
+                    rect(px,py,2,1,winter?'#6c8caa5c':sand?'#ffc67259':'#de9d595e')
+                    if(marks()<.1)rect(px,py,1,1,winter?'#daeff2':'#85533d')
+                }
+            }
+        }
+    }
+    // Terre battue, gravillons et ombre partagée autour de chaque groupe.
+    for(const prop of scenery){
+        if(prop.water)continue
+        const base=prop.y+prop.h-3
+        const u=prop.x+prop.w/2
+        const r=Math.floor(prop.w/2)
+        oval(u,base,r,3,winter?'#58799b63':sand?'#88432b50':'#523b3459')
+        for(let j=0;j<r;j++){
+            const x=prop.x+marks()*(prop.w-1),y=base+marks()*5-3
+            rect(x,y,1,1,marks()>.4?p[1]:p[5])
+        }
+    }
     if(winter) {
         // Les traces partent des seuils. Elles restent sur la neige libre.
         for(const hut of scenery.filter(s=>s.kind==='chalet')){
-            for(let i=0;i<21;i++){
-                const u=hut.x+13-i*2, v=hut.y+37+Math.round(4*Math.sin(i/4))+(i%2)*2
+            for(let i=0;i<13;i++){
+                const u=hut.x+(hut.flip?15:7)-i*2, v=hut.y+19+Math.round(4*Math.sin(i/4))+(i%2)*2
                 const a=Math.floor(u/20), b=Math.floor(v/20)
                 if(u<1 || mapIsCorridor(map,a,b) || mapIsBuildable(map,a,b) || water.has(a+','+b))break
                 rect(u,v,2,2,'#4869969c');rect(u,v+2,2,1,'#d7f0f3')
@@ -255,10 +345,15 @@ export function paintLandscape(ctx:CanvasRenderingContext2D, map:MapDef, crown?:
             ctx.save()
             ctx.translate(prop.x,prop.y)
             if (prop.flip) { ctx.translate(prop.w,0); ctx.scale(-1,1) }
-            paintScenery(ctx,prop)
+            ctx.scale(.5,.5)
+            if(prop.kind==='tree'){
+                rect(14,17,5,20,p[0]);rect(15,18,2,18,'#995039')
+                paintCanopy(ctx,kind,prop.x*97+prop.y*161)
+            }else paintScenery(ctx,prop)
             ctx.restore()
         }
     }
+    ctx.restore()
 }
 
 // Mosaïques rasantes dans le pavage. Les tesselles manquantes laissent

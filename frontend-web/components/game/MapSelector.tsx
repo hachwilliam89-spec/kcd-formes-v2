@@ -60,7 +60,7 @@ export function MapThumb({ map }: { map: MapDef }) {
         else setMissing(true)
     }, [map])
     if (missing) return <PathPreview map={map} />
-    return <canvas aria-hidden ref={ref} width={map.width*20} height={map.height*20} />
+    return <canvas aria-hidden ref={ref} width={map.width*40} height={map.height*40} />
 }
 
 // Crâne pixel 7 × 7, contour encre ajouté autour : plein = niveau atteint.

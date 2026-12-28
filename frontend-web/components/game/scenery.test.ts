@@ -26,3 +26,11 @@ it('ne place les barques que sur de l’eau et respecte les limites du terrain',
     expect(sceneryFor(buildMapDef(mapLayout({ width: 1, height: 1 })))).toEqual([])
     expect(sceneryFor(buildMapDef(mapLayout({ ...land, id: 'inconnue' })))).toEqual([])
 })
+
+it('garde les habitations plus basses que les tours et anime la basse-cour', () => {
+    const props = ['spring','fourche','autumn'].flatMap(id => sceneryFor(buildMapDef(mapLayout({...land,id}))))
+    const homes = props.filter(s => s.kind === 'chalet' || s.kind === 'lodge')
+    expect(homes.length).toBeGreaterThan(3)
+    expect(homes.every(s => s.h <= 20 && s.w <= 26)).toBe(true)
+    expect(props.some(s => s.kind === 'sheep' && s.animated)).toBe(true)
+})
