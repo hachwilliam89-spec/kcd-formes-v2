@@ -435,6 +435,14 @@ class MatchEngineTest {
 
             assertThat(tower.getMaxHp() - tower.getHp()).isEqualTo(4 * EnemyType.CHARIOT.ray.damagePerTick());
             assertThat(chariot.x).isGreaterThan(5);
+            // Un seul trait sur le dernier tick, avec la bonne origine et la bonne cible.
+            assertThat(state.sieges).singleElement().satisfies(hit -> {
+                assertThat(hit.enemyId()).isEqualTo(chariot.id);
+                assertThat(hit.x()).isEqualTo(chariot.x);
+                assertThat(hit.tx()).isEqualTo((double) tower.getX());
+                assertThat(hit.ty()).isEqualTo((double) tower.getY());
+                assertThat(hit.kind().name()).isEqualTo("RAY");
+            });
         }
 
         @Test
@@ -448,6 +456,8 @@ class MatchEngineTest {
 
             step(1);
 
+            assertThat(state.sieges).anyMatch(hit -> hit.kind().name().equals("AURA") && hit.radius() == boss.type.auraRadius);
+            assertThat(state.sieges).anyMatch(hit -> hit.kind().name().equals("BURST") && hit.radius() == boss.type.aoeRadius);
             assertThat(ally.hp).isEqualTo(500 + (int) (1000 * EnemyType.BOSS_WARLORD.auraHealRatio));
             assertThat(mage.getHp()).isLessThanOrEqualTo(mage.getMaxHp() - EnemyType.BOSS_WARLORD.aoeDamage);
             assertThat(state.towerStuns).containsKey(mage.getId());

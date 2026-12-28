@@ -6,6 +6,7 @@ import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.Tower;
 import com.kcdformes.domain.model.SeasonalTerrain;
+import com.kcdformes.domain.model.SiegeTrace;
 import com.kcdformes.domain.model.TowerType;
 import com.kcdformes.domain.model.match.LiveEnemy;
 import com.kcdformes.domain.model.match.MatchGameState;
@@ -92,6 +93,7 @@ public class MatchEngine {
     public void step(MatchGameState s, double dtMs) {
         s.tick++;
         s.shots.clear();
+        s.sieges.clear();
         double soloTicks = dtMs / SOLO_TICK_MS; // ≈ 1 (le ticker tourne à SOLO_TICK_MS)
         GameMap map = s.map;
 
@@ -314,6 +316,7 @@ public class MatchEngine {
                     .orElse(null);
             if (wall != null) {
                 // Mur-barrage sur la case suivante : on s'arrête devant et on le frappe.
+                s.sieges.add(SiegeTrace.hit(e.id, e.type, e.x, e.y, wall, SiegeTrace.Kind.CONTACT));
                 wall.takeSiegeDamage(e.type.wallDamage);
                 if (wall.isDestroyed()) map.removeTower(wall.getX(), wall.getY());
                 return;
@@ -357,6 +360,7 @@ public class MatchEngine {
         if (dist <= SIEGE_MELEE_RANGE) {
             int dmg = s.terrain.siegeDamageTo(target,
                     e.type.siegeDamage * (target.getType() == TowerType.WALL ? WALL_SAPPER_MULTIPLIER : 1)); // brume protectrice
+            s.sieges.add(SiegeTrace.hit(e.id, e.type, e.x, e.y, target, SiegeTrace.Kind.CONTACT));
             target.takeSiegeDamage(dmg);
             if (target.isDestroyed()) {
                 map.removeTower(target.getX(), target.getY());
@@ -383,6 +387,7 @@ public class MatchEngine {
             if (d <= ray.range() && d < closestDist) { closestDist = d; closest = t; }
         }
         if (closest == null) return;
+        s.sieges.add(SiegeTrace.hit(e.id, e.type, e.x, e.y, closest, SiegeTrace.Kind.RAY));
         closest.takeSiegeDamage(s.terrain.siegeDamageTo(closest, ray.damagePerTick())); // brume protectrice
         if (closest.isDestroyed()) map.removeTower(closest.getX(), closest.getY());
     }
@@ -391,16 +396,20 @@ public class MatchEngine {
 
     private void handleBossPulse(MatchGameState s, LiveEnemy boss) {
         EnemyType type = boss.type;
+        boolean healed = false;
         for (LiveEnemy other : s.enemies) {
             if (other == boss || other.hp <= 0 || other.hp >= other.maxHp) continue;
             if (Math.hypot(other.x - boss.x, other.y - boss.y) <= type.auraRadius) {
+                healed = true;
                 other.hp = Math.min(other.maxHp, other.hp + (int) Math.round(other.maxHp * type.auraHealRatio));
             }
         }
+        if (healed) s.sieges.add(SiegeTrace.aura(boss.id, type, boss.x, boss.y));
         GameMap map = s.map;
         for (Tower tower : new ArrayList<>(map.getTowers())) {
             if (tower.isDestroyed() || s.terrain.submerged(tower)) continue; // immergée : hors d'atteinte
             if (Math.hypot(tower.getX() - boss.x, tower.getY() - boss.y) <= type.aoeRadius) {
+                s.sieges.add(SiegeTrace.hit(boss.id, boss.type, boss.x, boss.y, tower, SiegeTrace.Kind.BURST));
                 tower.takeSiegeDamage(s.terrain.siegeDamageTo(tower, type.aoeDamage)); // brume protectrice
                 if (tower.isDestroyed()) {
                     map.removeTower(tower.getX(), tower.getY());

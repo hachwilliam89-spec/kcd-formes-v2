@@ -1,3 +1,5 @@
+import { actors, enemyFrames, enemyKey, enemyTexture, firstAttack, variantFor, type Siege } from './siege'
+import { SiegeFx } from './SiegeFx'
 import { type Scenery, SCENERY_FRAMES } from './scenery'
 import { paintScenery } from './sceneryArt'
 import { attackTargets } from './attackTargets'
@@ -90,6 +92,7 @@ export interface DamageEvent {
 // WaveSimulationService.TowerDamageEvent côté backend) — distinct de
 // DamageEvent (tour → ennemi) puisque le sens de l'attaque est inversé ici.
 export interface TowerDamageEvent {
+    trace?: Siege
     enemyId: string
     towerId: string
     damage: number
@@ -99,6 +102,7 @@ export interface TowerDamageEvent {
 // côté backend) : un évènement par Boss à chaque déclenchement, même quand
 // alliesHealed/towersHit valent 0 — sert à animer le pulse à l'écran.
 export interface BossAbilityEvent {
+    aura?: Siege | null
     bossId: string
     x: number
     y: number
@@ -180,36 +184,13 @@ const ENEMY_COLORS: Record<string, number> = {
     BOSS_WARLORD: 0xeab308, // or — distinct de tout le reste, signale le premier boss
 }
 
-// Taille du sprite par type, en cases (setDisplaySize). Hiérarchie voulue :
-// la piétaille (Goblin) est petite, les brutes (Orc puis Troll) plus grosses,
-// et le Boss domine nettement. Les autres restent à une taille intermédiaire.
-const ENEMY_SCALE: Record<string, number> = {
-    GOBLIN: 1.4,
-    ORC: 1.9,
-    TROLL: 2.3,
-    SAPEUR: 1.4,       // menace anti-tours, pas un colosse : taille d'un Goblin
-    CHARIOT: 1.9,
-    DARK_KNIGHT: 1.9,  // taille d'un Orc
-    BOSS_WARLORD: 3.8,
-}
-
-// Couleur de la ligne de siège (Sapeur → tour visée), distincte des couleurs
-// de tir des tours pour ne jamais être confondue avec une attaque de tour.
-const SIEGE_LINE_COLOR = 0xdc2626
-
-// Atlas d'ennemis (voir preload / manifest.json) : frames 96x96, 12 frames de
-// marche (index 0-11) puis 10 de mort (12-21). SPRITE_ENEMY_TYPES : types dont
-// l'atlas est branché — les autres restent en formes géométriques le temps de
-// la généralisation.
-const SPRITE_CELL = 96
-const SPRITE_WALK = { start: 0, end: 11 }
-const SPRITE_DIE = { start: 12, end: 21 }
-const SPRITE_ATTACK = { start: 22, end: 31 }
-const SPRITE_ENEMY_TYPES = [
-    'GOBLIN', 'ORC', 'TROLL', 'SAPEUR', 'CHARIOT', 'DARK_KNIGHT', 'BOSS_WARLORD',
-]
+const ENEMY_SHEETS = Object.entries(actors).flatMap(([type, actor]) =>
+    actor.origins.map((_, variant) => ({ type, actor, variant, key: enemyKey(type, variant) }))
+)
 
 export class GameScene extends Phaser.Scene {
+    private siege!: SiegeFx
+    private targets = new Map<string, Siege>()
     private towersGraphics!: Phaser.GameObjects.Graphics
     private enemiesGraphics!: Phaser.GameObjects.Graphics
     // Calque dédié aux effets de combat (rayon continu, cercle de zone, tir
@@ -288,7 +269,7 @@ export class GameScene extends Phaser.Scene {
     private soloPrev: { enemies: EnemySnapshot[]; t: number } | null = null
     private soloCurr: {
         enemies: EnemySnapshot[]; t: number
-        deaths: string[]; attacking: Set<string>; reached: Set<string>
+        deaths: string[]; reached: Set<string>
     } | null = null
     // Positions définitives du tick courant déjà dessinées : inutile de redessiner
     // jusqu'au tick suivant.
@@ -345,9 +326,9 @@ export class GameScene extends Phaser.Scene {
     // l'initialisation de Phaser — sans ce tampon, le premier drawTowers était
     // silencieusement perdu et les tours n'apparaissaient jamais à l'écran.
     private pendingTowers: TowerData[] | null = null
-    // Sprites d'ennemis animés (CraftPix), indexés par id d'ennemi — réutilisés
+    // Sprites d'ennemis animés, indexés par id d'ennemi — réutilisés
     // d'un tick à l'autre, détruits quand l'ennemi disparaît (mort/fuite) ou en
-    // fin de vague. Seuls les types listés dans SPRITE_ENEMY_TYPES ont un atlas
+    // fin de vague. Seuls les types du bestiaire ont un atlas
     // chargé ; les autres retombent sur les formes géométriques (drawEnemies).
     private enemySprites = new Map<string, Phaser.GameObjects.Sprite>()
     // Images statiques des tours (bâtiments), indexées par id — réutilisées et
@@ -385,16 +366,11 @@ export class GameScene extends Phaser.Scene {
     }
 
     preload() {
-        // Atlas d'ennemis (public/sprites/enemies/, voir manifest.json) : une
-        // spritesheet horizontale par type, frames 96x96, marche puis mort.
-        // Démarrage progressif : le Goblin seul pour valider taille/vitesse
-        // avant de généraliser aux 6 autres.
-        SPRITE_ENEMY_TYPES.forEach((type) => {
-            this.load.spritesheet(`enemy-${type}`, `/sprites/enemies/${type}.png`, {
-                frameWidth: SPRITE_CELL,
-                frameHeight: SPRITE_CELL,
+        for (const {type, actor, variant, key} of ENEMY_SHEETS) {
+            this.load.spritesheet(`enemy-${key}`, enemyTexture(type, variant), {
+                frameWidth: actor.size, frameHeight: actor.size,
             })
-        })
+        }
         this.load.image('tower-WALL', '/fortifications/wall.png')
         this.load.spritesheet('fortifications', towerTexture(this.mapDef.biome), {
             frameWidth: width, frameHeight: height,
@@ -416,35 +392,22 @@ export class GameScene extends Phaser.Scene {
         this.rangeGraphics = this.add.graphics().setDepth(DEPTH_RANGE)
         this.focusGraphics = this.add.graphics().setDepth(DEPTH_FOCUS)
 
-        // Animations marche (bouclée) + mort (une fois) par type à sprite.
-        SPRITE_ENEMY_TYPES.forEach((type) => {
-            if (!this.anims.exists(`${type}-walk`)) {
+        for (const {type, actor, key} of ENEMY_SHEETS) {
+            const register = (action: string, start: number, end: number, frameRate: number, repeat: number) => {
+                if (this.anims.exists(key + action)) return
                 this.anims.create({
-                    key: `${type}-walk`,
-                    frames: this.anims.generateFrameNumbers(`enemy-${type}`, SPRITE_WALK),
-                    frameRate: 12,
-                    repeat: -1,
+                    key: key + action,
+                    frames: this.anims.generateFrameNumbers(`enemy-${key}`, {start, end}),
+                    frameRate, repeat,
                 })
             }
-            if (!this.anims.exists(`${type}-die`)) {
-                this.anims.create({
-                    key: `${type}-die`,
-                    frames: this.anims.generateFrameNumbers(`enemy-${type}`, SPRITE_DIE),
-                    frameRate: 14,
-                    repeat: 0,
-                })
-            }
-            if (!this.anims.exists(`${type}-attack`)) {
-                this.anims.create({
-                    key: `${type}-attack`,
-                    frames: this.anims.generateFrameNumbers(`enemy-${type}`, SPRITE_ATTACK),
-                    frameRate: 14,
-                    repeat: -1,
-                })
-            }
-        })
+            register('-walk', 0, actor.walk - 1, actor.walkFps, -1)
+            register('-die', actor.walk, firstAttack(type) - 1, 14, 0)
+            register('-attack', firstAttack(type), enemyFrames(type) - 1, actor.attackFps, actor.origins.length > 1 ? 0 : -1)
+        }
 
         this.battle = new BattleFx(this)
+        this.siege = new SiegeFx(this, CELL_SIZE)
         this.drawGrid()
         this.drawPath()
         this.renderTerrainState()
@@ -567,6 +530,7 @@ export class GameScene extends Phaser.Scene {
     update(_time: number, delta: number) {
         // Effet d'ambiance (neige qui tombe) — avant tout return, sinon coupé en solo.
         this.battle.update(delta)
+        this.siege.update(delta, this.enemySprites, this.reducedMotion.matches)
         this.animateDefenses(this.time.now)
         this.updateWeather(delta)
         this.updateRain(delta)
@@ -580,7 +544,7 @@ export class GameScene extends Phaser.Scene {
             if (this.soloSettled) return
             const curr = this.soloCurr
             const { enemies, alpha } = this.interpolateEnemies(this.soloPrev, curr, TICK_DELAY_MS)
-            this.drawEnemies(enemies, curr.deaths, curr.attacking, curr.reached)
+            this.drawEnemies(enemies, curr.deaths, curr.reached)
             if (alpha >= 1) this.soloSettled = true
             return
         }
@@ -588,7 +552,7 @@ export class GameScene extends Phaser.Scene {
         // Coop : même interpolation entre les deux derniers snapshots serveur.
         if (!this.coopActive || !this.coopCurr) return
         const { enemies } = this.interpolateEnemies(this.coopPrev, this.coopCurr, GameScene.COOP_TICK_MS)
-        this.drawEnemies(enemies, this.coopDeaths, new Set(), this.coopReached)
+        this.drawEnemies(enemies, this.coopDeaths, this.coopReached)
     }
 
     /**
@@ -1645,13 +1609,15 @@ export class GameScene extends Phaser.Scene {
      */
     pushCoopSnapshot(
         enemies: EnemySnapshot[],
-        towers: { id: string; type: string; x: number; y: number; level: number }[],
+        towers: { id: string; type: string; x: number; y: number; level: number; hp?: number; maxHp?: number }[],
         shots: { fromX: number; fromY: number; toX: number; toY: number }[],
         terrain?: TerrainSnapshot,
+        sieges: Siege[] = [],
     ) {
+        this.playSieges(sieges)
         // Tours : réutilise le rendu solo (sprites, base+arme, PV…).
         this.drawTowers(towers.map((t) => ({
-            id: t.id, type: t.type as TowerData['type'], x: t.x, y: t.y, level: t.level,
+            id: t.id, type: t.type as TowerData['type'], x: t.x, y: t.y, level: t.level, hp: t.hp, maxHp: t.maxHp,
         })))
 
         this.renderTerrainState(terrain)
@@ -2011,10 +1977,10 @@ export class GameScene extends Phaser.Scene {
                 this.onTowersLive?.(Array.from(this.towersById.values(), (t) => ({ ...t })))
             }
 
-            // Ennemis qui frappent une tour ce tick (siège du Sapeur, rayon d'un
-            // Chariot/Boss, ou n'importe qui bloqué contre un mur) : jouent leur
-            // anim d'attaque au lieu de marcher (voir drawEnemies).
-            const attackingIds = new Set(tick.towerDamageEvents.map((e) => e.enemyId))
+            // Le serveur a déjà figé les deux extrémités, y compris au coup fatal.
+            const sieges = tick.towerDamageEvents.flatMap(e => e.trace ? [e.trace] : [])
+            for (const pulse of tick.bossAbilityEvents) if (pulse.aura) sieges.push(pulse.aura)
+            this.playSieges(sieges)
             const reachedIds = new Set(tick.reachedCastle ?? [])
 
             this.effectsGraphics.clear()
@@ -2022,15 +1988,14 @@ export class GameScene extends Phaser.Scene {
             this.soloPrev = this.soloCurr
             this.soloCurr = {
                 enemies: tick.enemies, t: performance.now(),
-                deaths: tick.deaths, attacking: attackingIds, reached: reachedIds,
+                deaths: tick.deaths, reached: reachedIds,
             }
             this.soloSettled = false
             if (tick.damageEvents.length || tick.towerDamageEvents.length || tick.castleAttacks?.length) {
                 const targets = attackTargets(tick.enemies, this.soloPrev?.enemies ?? [], tick.deaths)
-                this.drawEffects(tick.damageEvents, tick.towerDamageEvents, targets, index)
+                this.drawEffects(tick.damageEvents, targets, index)
                 this.drawCastleAttacks(tick.castleAttacks ?? [], targets)
             }
-            this.drawBossAbilityEvents(tick.bossAbilityEvents)
             this.drawStunnedTowers(tick.stunnedTowers ?? [])
 
             // Chute du château : volée d'explosions de feu échelonnées sur la
@@ -2050,7 +2015,7 @@ export class GameScene extends Phaser.Scene {
             }
     }
 
-    private drawEnemies(enemies: EnemySnapshot[], deaths: string[] = [], attackingIds: Set<string> = new Set(), reachedIds: Set<string> = new Set()) {
+    private drawEnemies(enemies: EnemySnapshot[], deaths: string[] = [], reachedIds: Set<string> = new Set()) {
         this.enemiesGraphics.clear()
         this.enemyBarsGraphics.clear()
 
@@ -2078,7 +2043,7 @@ export class GameScene extends Phaser.Scene {
                 // (dernière position connue, devant les remparts) puis disparaît.
                 // Purement cosmétique — les dégâts au château sont déjà appliqués
                 // côté backend au tick d'arrivée (WaveSimulationService).
-                const atkKey = `${sprite.getData('type')}-attack`
+                const atkKey = `${sprite.getData('appearance')}-attack`
                 sprite.setData('reached', true)
                 if (this.anims.exists(atkKey)) {
                     sprite.play(atkKey)
@@ -2104,7 +2069,8 @@ export class GameScene extends Phaser.Scene {
             const isBoss = enemy.type === 'BOSS_WARLORD'
             const radius = isBoss ? CELL_SIZE * 0.55 : CELL_SIZE / 3
 
-            if (SPRITE_ENEMY_TYPES.includes(enemy.type)) {
+            const actor = actors[enemy.type]
+            if (actor) {
                 // Anneau arcane sous le Chevalier noir : rappelle son armure
                 // enchantée (seuls les Mages le blessent, voir EnemyType.magicArmor)
                 // — l'info était portée par un liseré à l'époque des cercles.
@@ -2116,31 +2082,35 @@ export class GameScene extends Phaser.Scene {
                 // Rendu sprite animé : réutilise ou crée le GameObject de cet ennemi.
                 let sprite = this.enemySprites.get(enemy.id)
                 if (!sprite) {
-                    sprite = this.add.sprite(px, py, `enemy-${enemy.type}`)
-                    // Le contenu utile du chibi occupe ~2/3 du cadre 96px, on
-                    // surdimensionne donc. Taille PAR TYPE : la piétaille (Goblin)
-                    // est la plus petite, les brutes (Orc, Troll) plus imposantes,
-                    // le Boss nettement plus gros pour rester identifiable au milieu
-                    // de son escorte (voir ENEMY_SCALE).
-                    const scale = CELL_SIZE * (ENEMY_SCALE[enemy.type] ?? 1.6)
-                    sprite.setDisplaySize(scale, scale)
-                    sprite.setData('dieKey', `${enemy.type}-die`)
+                    const variant = variantFor(enemy.type, enemy.id)
+                    const key = enemyKey(enemy.type, variant)
+                    sprite = this.add.sprite(px, py, `enemy-${key}`)
+                    sprite.setDisplaySize(actor.display, actor.display)
+                    sprite.setData('dieKey', key + '-die')
+                    sprite.setData('appearance', key)
+                    sprite.setData('variant', variant)
                     sprite.setData('type', enemy.type)
-                    sprite.play(`${enemy.type}-walk`)
+                    // Décaler les cycles de déplacement pour éviter une marche synchronisée.
+                    sprite.play({ key: key + '-walk', randomFrame: actor.origins.length > 1 })
                     this.enemySprites.set(enemy.id, sprite)
                 }
-                // Marche ↔ attaque : bascule selon que l'ennemi frappe une tour ce
-                // tick (towerDamageEvents). On ne relance pas l'anim si elle tourne
-                // déjà (sinon elle repart à la frame 0 chaque tick, effet saccadé).
-                const wantKey = attackingIds.has(enemy.id) ? `${enemy.type}-attack` : `${enemy.type}-walk`
-                if (sprite.anims.currentAnim?.key !== wantKey) {
-                    sprite.play(wantKey)
-                }
-                sprite.setPosition(px, py - CELL_SIZE * 0.25) // pieds ~au centre de la case
+                const target = this.targets.get(enemy.id)
+                const key = sprite.getData('appearance') as string
+                // Terminer la frappe même quand le mur est détruit au premier coup.
+                const finishing = actor.origins.length > 1 && sprite.anims.isPlaying
+                    && sprite.anims.currentAnim?.key === key + '-attack'
+                const wantKey = key + (target || finishing ? '-attack' : '-walk')
+                if (sprite.anims.currentAnim?.key !== wantKey || !sprite.anims.isPlaying) sprite.play(wantKey)
+                if (target) sprite.setFlipX(target.tx < target.x)
+                else if (!finishing && Math.abs(px-sprite.x) > .01) sprite.setFlipX(px < sprite.x)
+                const dy = actor.display * (actor.foot / actor.size - .5)
+                sprite.setPosition(px, py + 8 - dy)
                 // Tri en profondeur avec les tours (pieds ~aux 3/4 de la case) : un
                 // ennemi qui passe devant une tour la recouvre, derrière il est masqué.
                 sprite.setDepth(unitDepth(enemy.y + 0.75))
-                this.drawEnemyHpBar(enemy, px, py, radius, isBoss)
+                // Garder quatre pixels au-dessus du cadre des troupes.
+                const barOffset = actor.origins.length > 1 ? dy + actor.display / 2 - 6 : dy * 2 - 6
+                this.drawEnemyHpBar(enemy, px, py, barOffset, isBoss)
                 return
             }
 
@@ -2169,7 +2139,7 @@ export class GameScene extends Phaser.Scene {
         const hpRatio = enemy.maxHp > 0 ? Math.max(0, enemy.hp / enemy.maxHp) : 0
         const barWidth = isBoss ? CELL_SIZE * 1.4 : CELL_SIZE * 0.8
         const barX = px - barWidth / 2
-        const barY = py - radius - 6
+        const barY = Math.max(2, py - radius - 6)
 
         this.enemyBarsGraphics.fillStyle(0x000000, 0.5)
         this.enemyBarsGraphics.fillRect(barX, barY, barWidth, 4)
@@ -2204,6 +2174,8 @@ export class GameScene extends Phaser.Scene {
     private clearEnemySprites() {
         for (const sprite of this.enemySprites.values()) sprite.destroy()
         this.enemySprites.clear()
+        this.targets.clear()
+        this.siege?.clear()
     }
 
     // Anti-flood : ne rejoue un même bruitage que si `gap` ms se sont écoulés.
@@ -2225,7 +2197,7 @@ export class GameScene extends Phaser.Scene {
     private launch(kind: string, level: number, x: number, y: number, tx: number, ty: number, radius = 0) {
         const duration = kind === 'CATAPULT' ? 210 : kind === 'BALLISTA' ? 110 : 90
         const key = kind === 'CATAPULT' ? 'explosion' : kind === 'BALLISTA' ? 'heavy' :
-            kind === 'icebolt' ? 'frost' : 'firearrow'
+            'firearrow'
         const angle = Phaser.Math.RadToDeg(Math.atan2(ty-y, tx-x))
         this.battle.shot(kind, level, x, y, tx, ty, duration)
         this.time.delayedCall(duration, () => {
@@ -2280,62 +2252,25 @@ export class GameScene extends Phaser.Scene {
         })
     }
 
-    /**
-     * Dessine la pulsation d'aura/AoE d'un Boss (voir BossAbilityEvent) : un
-     * anneau vert qui s'étend pour le soin de zone si des alliés ont été
-     * soignés, un anneau orange pour l'attaque de zone si des tours ont été
-     * touchées — les deux peuvent apparaître ensemble sur le même pulse.
-     */
-    private drawBossAbilityEvents(events: BossAbilityEvent[]) {
-        events.forEach((event) => {
-            const px = event.x * CELL_SIZE + CELL_SIZE / 2
-            const py = event.y * CELL_SIZE + CELL_SIZE / 2
-
-            if (event.alliesHealed > 0) this.battle.pulse(px, py, CELL_SIZE * 1.5, true)
-            if (event.towersHit > 0) this.battle.pulse(px, py, CELL_SIZE * 1.1, false)
-        })
+    private playSieges(hits: Siege[]) {
+        const previous = this.targets
+        this.targets = new Map()
+        for (const hit of hits) {
+            if (hit.kind === 'BURST' || hit.kind === 'AURA') continue
+            if (hit.kind === 'RAY' || !this.targets.has(hit.enemyId)) this.targets.set(hit.enemyId,hit)
+            if (previous.get(hit.enemyId)?.kind === hit.kind) continue
+            if (hit.type === 'CHARIOT') this.playSfx('shoot_frost',240,.55)
+            else if (hit.type === 'TROLL') this.playSfx('catapult_impact',200,.55,.72)
+            else if (hit.kind === 'CONTACT') this.playSfx('impact_hit',160,.4)
+        }
+        this.siege.accept(hits)
     }
 
     private drawEffects(
         damageEvents: DamageEvent[],
-        towerDamageEvents: TowerDamageEvent[],
         enemyById: ReadonlyMap<string, EnemySnapshot>,
         tickIndex: number,
     ) {
-        // Ligne de siège : un ennemi qui attaque une tour — sens inverse des
-        // DamageEvent habituels (ennemi → tour, pas tour → ennemi), donc tracée
-        // à part. Deux menaces distinctes, deux couleurs : rouge = Sapeur au
-        // corps à corps, violet = rayon continu du Boss (profil "tour Mage"
-        // inversé) qui canalise à distance en avançant.
-        towerDamageEvents.forEach((event) => {
-            const tower = this.towersById.get(event.towerId)
-            const enemy = enemyById.get(event.enemyId)
-            if (!tower || !enemy) return
-
-            const towerPx = tower.x * CELL_SIZE + CELL_SIZE / 2
-            const towerPy = tower.y * CELL_SIZE + CELL_SIZE / 2
-            const enemyPx = enemy.x * CELL_SIZE + CELL_SIZE / 2
-            const enemyPy = enemy.y * CELL_SIZE + CELL_SIZE / 2
-
-            // Chaque menace a sa couleur : rouge = Sapeur au corps à corps,
-            // violet = rayon du Boss, sinon la couleur du type (cyan Chariot,
-            // gris Troll) — on identifie l'agresseur d'une tour d'un coup d'œil.
-            // Démon de givre (CHARIOT) : PAS de trait — il TIRE un dard de glace
-            // (projectile icebolt) du démon vers la tour, et l'impact `frost`
-            // éclate à l'arrivée (le DÉGÂT). Cadencé (toutes les 3 frames) pour ne
-            // pas saturer, le rayon étant continu côté backend.
-            if (enemy.type === 'CHARIOT') {
-                if (tickIndex % 3 === 0) {
-                    this.playSfx('shoot_frost', 300, 0.55)
-                    this.launch('icebolt', 1, enemyPx, enemyPy, towerPx, towerPy)
-                }
-                return
-            }
-            if (enemy.type === 'BOSS_WARLORD') this.battle.beam(enemyPx, enemyPy, towerPx, towerPy, 3, true)
-            else this.battle.strike(enemyPx, enemyPy, towerPx, towerPy,
-                enemy.type === 'SAPEUR' ? SIEGE_LINE_COLOR : ENEMY_COLORS[enemy.type] ?? SIEGE_LINE_COLOR)
-        })
-
         // Le serveur renvoie un dégât par victime. Un seul rocher par tir de zone.
         const fired = new Set<string>()
         for (const event of damageEvents) {

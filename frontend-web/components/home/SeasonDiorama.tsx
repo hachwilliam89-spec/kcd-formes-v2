@@ -1,5 +1,6 @@
 'use client'
 
+import { actors, enemyTexture } from '@/components/game/siege'
 import { useEffect, useRef } from 'react'
 import { recolorFoliage, TREES, FOLIAGE_TINTS, type Tint } from '@/components/game/seasonalTerrain'
 
@@ -26,7 +27,6 @@ const ENEMIES = [
     { type: 'GOBLIN', speed: 38 }, { type: 'ORC', speed: 32 }, { type: 'GOBLIN', speed: 40 },
     { type: 'TROLL', speed: 24 }, { type: 'DARK_KNIGHT', speed: 30 }, { type: 'ORC', speed: 33 },
 ]
-const CELL = 96, WALK_FRAMES = 12
 
 type Particle = { band: number; x: number; y: number; vx: number; vy: number; phase: number; color: string; w: number; h: number }
 
@@ -53,7 +53,7 @@ export default function SeasonDiorama() {
         let raf = 0, last = performance.now(), cancelled = false
         let atlases: CanvasImageSource[][] | null = null   // feuillage recoloré par saison (calculé une fois)
         const sheets = new Map<string, HTMLImageElement>()
-        const walkers = ENEMIES.map((e, i) => ({ ...e, x: -120 - i * 190, frame: (i * 5) % WALK_FRAMES }))
+        const walkers = ENEMIES.map((e, i) => ({ ...e, x: -120 - i * 190, frame: (i * 5) % actors[e.type].walk }))
 
         let seed = 4
         const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
@@ -159,11 +159,14 @@ export default function SeasonDiorama() {
             for (const e of walkers) {
                 const sheet = sheets.get(e.type)
                 e.x += e.speed * dt
-                e.frame = (e.frame + dt * 10) % WALK_FRAMES
+                const actor = actors[e.type]
+                e.frame = (e.frame + dt * actor.walkFps) % actor.walk
                 if (e.x > w + 80) e.x = -80 - Math.random() * 240
                 if (!sheet) continue
-                const size = PX >= 3 ? CELL : CELL * 0.67
-                ctx.drawImage(sheet, Math.floor(e.frame) * CELL, 0, CELL, CELL, Math.round(e.x - size / 2), Math.round(roadY - size * 0.86), size, size)
+                const size = PX >= 3 ? 64 : 64 * 0.67
+                const sx = Math.floor(e.frame % actor.columns) * actor.size
+                const sy = Math.floor(e.frame / actor.columns) * actor.size
+                ctx.drawImage(sheet, sx, sy, actor.size, actor.size, Math.round(e.x - size / 2), Math.round(roadY - size * actor.foot / actor.size), size, size)
             }
         }
 
@@ -179,7 +182,7 @@ export default function SeasonDiorama() {
         observer.observe(canvas)
         Promise.all([
             loadImage('/sprites/seasonal/plants.png'),
-            ...[...new Set(ENEMIES.map((e) => e.type))].map((t) => loadImage(`/sprites/enemies/${t}.png`).then((img) => { if (img) sheets.set(t, img) })),
+            ...[...new Set(ENEMIES.map((e) => e.type))].map((t) => loadImage(enemyTexture(t)).then((img) => { if (img) sheets.set(t, img) })),
         ]).then(([p]) => {
             if (cancelled) return
             const plants = p as HTMLImageElement | null

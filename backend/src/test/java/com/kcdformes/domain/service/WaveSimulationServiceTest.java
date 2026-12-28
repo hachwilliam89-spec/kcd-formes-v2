@@ -553,6 +553,9 @@ class WaveSimulationServiceTest {
                 .flatMap(t -> t.towerDamageEvents().stream())
                 .filter(e -> e.enemyId().equals(chariot.getId()))
                 .toList();
+        assertThat(hits).allMatch(e -> e.trace().kind().name().equals("RAY")
+                && e.trace().enemyId().equals(chariot.getId())
+                && e.trace().tx() == (e.towerId().equals(front.getId()) ? front : back).getX());
         assertThat(hits).anyMatch(e -> e.towerId().equals(front.getId()));
         assertThat(hits).anyMatch(e -> e.towerId().equals(back.getId()));
         assertThat(hits).allMatch(e -> e.damage() == EnemyType.CHARIOT.ray.damagePerTick());

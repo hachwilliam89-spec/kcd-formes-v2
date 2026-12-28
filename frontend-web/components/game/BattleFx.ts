@@ -90,8 +90,8 @@ export class BattleFx {
     }
 
     shot(kind: string, tier: number, x: number, y: number, tx: number, ty: number, duration: number) {
-        const boulder = kind === 'CATAPULT', frost = kind === 'icebolt', spear = kind === 'BALLISTA'
-        const c = frost ? ice : kind === 'castle' ? 0xff6834 : pigments[kind] ?? gold
+        const boulder = kind === 'CATAPULT', spear = kind === 'BALLISTA'
+        const c = kind === 'castle' ? 0xff6834 : pigments[kind] ?? gold
         const dist = Math.hypot(tx-x,ty-y)
         const lift = this.reduced.matches ? 0 : boulder ? Math.min(58,dist*.5,y*.85) : 0
         this.add(duration, t => {
@@ -116,11 +116,11 @@ export class BattleFx {
             this.ray(u-dx*size,v-dy*size,u,v,0x221c34,spear?5:3)
             this.ray(u-dx*size,v-dy*size,u,v,c,spear?3:1)
             for(const sign of [-1,1]) {
-                const r = (frost?5:3)*sign
+                const r = 3*sign
                 this.ray(u-5*dx+dy*r,v-5*dy-dx*r,u,v,c,2)
-                this.ray(u-dx*(size-4),v-dy*(size-4),u-dx*size+dy*r,v-dy*size-dx*r,frost?white:c,2)
+                this.ray(u-dx*(size-4),v-dy*(size-4),u-dx*size+dy*r,v-dy*size-dx*r,c,2)
             }
-            this.dot(u,v,white,frost?4:2)
+            this.dot(u,v,white,2)
             if(tier===3)this.glint(u,v,c,4)
         })
     }
@@ -151,33 +151,6 @@ export class BattleFx {
                 }
             }
             this.glint(tx,ty,color,3+tier)
-        })
-    }
-
-    strike(x: number, y: number, tx: number, ty: number, color: number) {
-        const a = Math.atan2(ty-y,tx-x)
-        this.add(155,t=>{
-            for(let i=0;i<14;i++){
-                const theta=a+Math.PI+1.1*(i/14+t-1)
-                const r=(1-t)*13+4
-                this.dot(tx+r*Math.cos(theta),ty+r*Math.sin(theta),i<10?color:white,i<10?2:3,i/14)
-            }
-        })
-    }
-
-    pulse(x: number, y: number, radius: number, heal: boolean) {
-        const color=heal?jade:0xff7840
-        this.add(520,t=>{
-            const r = radius*(1-(1-t)**3)
-            for(let i=0;i<56;i++){
-                const a=i/56*TAU
-                const px=x+r*Math.cos(a),py=y+r*Math.sin(a)
-                if(i%7===0) {
-                    if(heal)this.glint(px,py-6*t,color,Math.round(4*(1-t)))
-                    else this.ray(px,py,x+(r+8)*Math.cos(a),y+(r+8)*Math.sin(a),gold,2,1-t)
-                }
-                this.dot(px,py,color,3,1-t)
-            }
         })
     }
 

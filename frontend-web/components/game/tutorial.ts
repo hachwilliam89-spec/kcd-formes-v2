@@ -33,24 +33,24 @@ export const ENEMY_TUTORIAL: Record<string, TutorialEntry> = {
     body: 'Plus résistant que le gobelin et avance en groupe. Rien de spécial, mais il encaisse : concentre le feu pour ne pas te faire déborder.',
   },
   TROLL: {
-    title: 'Troll',
-    body: 'Grosse brute blindée et lente. Les archers peinent contre son armure — la Baliste (perce-blindage) le déchire en deux tirs.',
+    title: 'Troll de roche',
+    body: 'Il frappe le sol. Des pics de roche jaillissent un à un jusqu’au pied de ta tour. Une baliste perce sa cuirasse.',
   },
   SAPEUR: {
     title: 'Sapeur',
     body: "Il ne vise PAS le château : il s'en prend à tes TOURS et les détruit. Barre-lui la route avec des murs et garde des tours de rechange.",
   },
   CHARIOT: {
-    title: 'Démon de givre',
-    body: "Créature glaciale qui frappe à DISTANCE : elle canarde tes tours en continu tout en avançant, sans jamais s'arrêter. Détruis-la vite, ou éloigne tes tours de sa ligne de tir.",
+    title: 'Troll des glaces',
+    body: "Il lance trois cristaux de glace en cloche. Il avance en visant la tour la plus proche. Abats-le avant qu’il ne longe tes défenses.",
   },
   DARK_KNIGHT: {
     title: 'Chevalier noir',
-    body: "Armure enchantée : SEUL le Mage le blesse ! Les tours physiques ricochent (il sert de leurre). Garde toujours un Mage à portée du chemin.",
+    body: "Quelle que soit son arme, repère le cercle violet sous ses pieds. Les tirs physiques ricochent sur son armure. Place un Mage près du chemin, lui seul peut le blesser.",
   },
   BOSS_WARLORD: {
     title: 'Seigneur de guerre',
-    body: 'Le boss : PV énormes, un rayon qui étourdit tes tours, et il renforce son escorte. Concentre tout dessus, Baliste en tête.',
+    body: 'Son rayon pourpre ronge une tour à la fois. Quand le cercle de braises s’ouvre, les tours touchées se taisent. Les lueurs vertes soignent son escorte.',
   },
 }
 
@@ -70,7 +70,7 @@ export const TOWER_TUTORIAL: Record<string, TutorialEntry> = {
   },
   BALLISTA: {
     title: 'Baliste',
-    body: 'Perce-blindage : dégâts doublés contre les grosses cibles (Troll, Démon de givre, Chevalier noir, Boss). Chère et lente — ton arme anti-élite.',
+    body: 'Perce-blindage : dégâts doublés contre les grosses cibles (Troll, Troll des glaces, Chevalier noir, Boss). Chère et lente — ton arme anti-élite.',
   },
   WALL: {
     title: 'Mur-barrage',
