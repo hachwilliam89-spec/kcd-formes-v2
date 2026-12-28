@@ -1,3 +1,4 @@
+import { bossVariant } from './boss'
 import { actors, enemyFrames, enemyKey, enemyTexture, firstAttack, levitation, variantFor, type Siege } from './siege'
 import { SiegeFx } from './SiegeFx'
 import { type Scenery, SCENERY_FRAMES } from './scenery'
@@ -423,7 +424,7 @@ export class GameScene extends Phaser.Scene {
         }
 
         this.battle = new BattleFx(this)
-        this.siege = new SiegeFx(this, CELL_SIZE)
+        this.siege = new SiegeFx(this, CELL_SIZE, bossVariant(this.activeMapId))
         this.drawGrid()
         this.drawPath()
         this.renderTerrainState()
@@ -2110,7 +2111,7 @@ export class GameScene extends Phaser.Scene {
                 // Rendu sprite animé : réutilise ou crée le GameObject de cet ennemi.
                 let sprite = this.enemySprites.get(enemy.id)
                 if (!sprite) {
-                    const variant = variantFor(enemy.type, enemy.id)
+                    const variant = isBoss ? bossVariant(this.activeMapId) : variantFor(enemy.type, enemy.id)
                     const key = enemyKey(enemy.type, variant)
                     sprite = this.add.sprite(px, py, `enemy-${key}`)
                     sprite.setDisplaySize(actor.display, actor.display)
@@ -2134,13 +2135,18 @@ export class GameScene extends Phaser.Scene {
                 else if (!finishing && Math.abs(px-sprite.x) > .01) sprite.setFlipX(px < sprite.x)
                 const dy = actor.display * (actor.foot / actor.size - .5)
                 const airborne = enemy.type === 'DARK_KNIGHT'
-                const lift = airborne ? this.hoverKnight(px, py+8, sprite.getData('hoverPhase')) : 0
+                const bossHover = isBoss && this.activeMapId === 'fourche' && !this.reducedMotion.matches
+                    ? 4 + Math.sin(this.time.now / 310) * 3
+                    : 0
+                const lift = (airborne ? this.hoverKnight(px, py+8, sprite.getData('hoverPhase')) : 0) + bossHover
                 sprite.setPosition(px, py + 8 - dy - lift)
                 // Tri en profondeur avec les tours (pieds ~aux 3/4 de la case) : un
                 // ennemi qui passe devant une tour la recouvre, derrière il est masqué.
                 sprite.setDepth(unitDepth(enemy.y + 0.75))
-                // Garder quatre pixels au-dessus du cadre des troupes.
-                const barOffset = actor.origins.length > 1 ? dy + actor.display / 2 - 6 : dy * 2 - 6
+                // Garder quatre pixels au-dessus du cadre des troupes (et au-dessus du halo de la Veilleuse).
+                const barOffset = isBoss
+                    ? dy + actor.display / 2 - (this.activeMapId === 'fourche' ? 6 : 13)
+                    : actor.origins.length > 1 ? dy + actor.display / 2 - 6 : dy * 2 - 6
                 this.drawEnemyHpBar(enemy, px, py - lift, barOffset, isBoss)
                 return
             }
@@ -2168,7 +2174,7 @@ export class GameScene extends Phaser.Scene {
     /** Barre de vie au-dessus d'un ennemi (commune sprites et formes géométriques). */
     private drawEnemyHpBar(enemy: EnemySnapshot, px: number, py: number, radius: number, isBoss: boolean) {
         const hpRatio = enemy.maxHp > 0 ? Math.max(0, enemy.hp / enemy.maxHp) : 0
-        const barWidth = isBoss ? CELL_SIZE * 1.4 : CELL_SIZE * 0.8
+        const barWidth = isBoss ? CELL_SIZE * 1.95 : CELL_SIZE * 0.8
         const barX = px - barWidth / 2
         const barY = Math.max(2, py - radius - 6)
 

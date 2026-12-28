@@ -10,7 +10,7 @@ export function siegeStyle(hit:Siege) {
     if(hit.kind==='RAY'){
         if(hit.type==='TROLL')return 'fault'
         if(hit.type==='CHARIOT')return 'frost'
-        return 'void'
+        return 'boss'
     }
     switch(hit.type){
         case 'TROLL':return 'hammer'
@@ -30,6 +30,7 @@ export const enemyTexture = (type: string, variant = 0) => '/bestiary/' + enemyK
 
 // L'identifiant aléatoire du serveur est commun aux deux joueurs, même après reconnexion.
 export function variantFor(type: string, id: string) {
+    if (type === 'BOSS_WARLORD') return 0
     const count = actors[type].origins.length
     if (count === 1) return 0
     let seed = 0

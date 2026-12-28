@@ -11,7 +11,7 @@ it('distingue la fracture à distance, le coup contre un mur et le souffle glac�
 })
 it('ne transforme pas les victimes du séisme du boss en tirs de rayon', () => {
     const boss = {...ray,type:'BOSS_WARLORD'}
-    expect(siegeStyle(boss)).toBe('void')
+    expect(siegeStyle(boss)).toBe('boss')
     expect(siegeStyle({...boss,kind:'BURST'})).toBe('burst')
     expect(siegeStyle({...boss,kind:'AURA'})).toBe('aura')
 })
@@ -106,4 +106,25 @@ it('garde le chevalier en l’air et rétrécit son ombre au sommet du cycle', (
     expect(poses.find(p => p.lift === high)!.shadow).toBeLessThan(poses.find(p => p.lift === low)!.shadow)
     expect(levitation(0,true)).toEqual(levitation(400,true))
     expect(levitation(0,true).lift).toBeGreaterThan(8)
+})
+
+import { bossStrike, bossVariant } from './boss'
+
+it('associe les cartes aux quatre planches et aux points de frappe des boss', () => {
+    const type='BOSS_WARLORD'
+    const indices=['spring','desert','autumn','fourche'].map(id=>bossVariant(id))
+    expect(indices).toEqual([0,1,2,3])
+    expect(actors[type].origins).toHaveLength(4)
+    const effects=indices.map(v=>{
+        expect(actors[type].origins[v]).toHaveLength(actors[type].attack)
+        const frame=firstAttack(type)+6
+        const {dx,dy}=socket(type,frame,false,v)
+        expect(socket(type,frame,true,v)).toEqual({dx:-dx,dy})
+        const pixels:number[][]=[]
+        bossStrike(v,6,dx,dy,98,8,(...p)=>pixels.push(p))
+        expect(pixels.flat().every(Number.isFinite)).toBe(true)
+        expect(pixels.length).toBeGreaterThan(0)
+        return JSON.stringify(pixels)
+    })
+    expect(new Set(effects).size).toBe(4)
 })

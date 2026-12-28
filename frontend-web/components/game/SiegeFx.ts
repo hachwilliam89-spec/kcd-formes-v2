@@ -1,3 +1,4 @@
+import { bossStrike, bossColors, bossShades } from './boss'
 import { strike } from './strikes'
 import type Phaser from 'phaser'
 import { actors, firstAttack, siegeStyle, socket, variantFor, type Siege } from './siege'
@@ -15,7 +16,7 @@ export class SiegeFx {
     private rings:Ring[]=[]
     private time=0
     private dirty=false
-    constructor(scene:Phaser.Scene, private cell:number) {
+    constructor(scene:Phaser.Scene, private cell:number, private boss = 2) {
         this.g=scene.add.graphics().setDepth(3)
     }
     clear(){
@@ -60,7 +61,7 @@ export class SiegeFx {
             const u=(hit.x+.5)*this.cell,v=(hit.y+.5)*this.cell
             const elapsed=still?0:this.time-start
             const alpha=Math.min(1,(end-this.time)/60)
-            const phase=elapsed/100
+
             const style=siegeStyle(hit)
             if(style==='burst'){
                 this.burst(tx,ty,still ? .4 : elapsed/390,alpha)
@@ -73,8 +74,13 @@ export class SiegeFx {
             const variant=sprite?.getData('variant') ?? variantFor(hit.type,hit.enemyId)
             const hand=socket(hit.type,frame,left,variant)
             const x=(sprite?.x??u)+hand.dx, y=(sprite?.y??v)+hand.dy
-            if(style==='void'){
-                this.stream(x,y,tx,ty-4,phase,alpha)
+            if(hit.type==='BOSS_WARLORD'){
+                if(sprite && !attacking)continue
+                const fraction=sprite ? Math.min(.99,sprite.anims.accumulator/Math.max(1,sprite.anims.nextTick)) : 0
+                const pose=still ? 8 : sprite ? frame-startFrame+fraction : elapsed*actors[hit.type].attackFps/1000
+                const point=socket(hit.type,startFrame+Math.min(8,Math.floor(pose)),left,this.boss)
+                bossStrike(this.boss,pose,(sprite?.x??u)+point.dx,(sprite?.y??v)+point.dy,tx,ty-5,
+                    (a,b,c,r,opacity)=>this.px(a,b,c,r,opacity*alpha))
             }else if(style==='blade'){
                 const pose=frame-startFrame+(elapsed*actors[hit.type].attackFps/1000)%1
                 const t=still ? .45 : (pose-4)/4
@@ -146,51 +152,13 @@ export class SiegeFx {
         for(let i=0;i<8;i++){
             const b=i*tau/8, r=6+14*t, h=(8+i%3*6)*sin(t*Math.PI)
             const u=x+r*cos(b),v=y+r*.55*sin(b)
-            this.line(u,v,u+cos(b)*4,v-h,0xc3362e,4,a*(1-t))
-            this.line(u,v,u+cos(b)*4,v-h*.8,gold,2,a*(1-t))
+            this.line(u,v,u+cos(b)*4,v-h,bossShades[this.boss],4,a*(1-t))
+            this.line(u,v,u+cos(b)*4,v-h*.8,bossColors[this.boss],2,a*(1-t))
             this.px(u,v-h-2,light,2,a*(1-t))
         }
     }
-    private stream(x:number,y:number,tx:number,ty:number,t:number,a:number){
-        const d=Math.hypot(tx-x,ty-y)||1, dx=(tx-x)/d,dy=(ty-y)/d
-        const outer=0x5b167d, c=0xff66bf
-        this.line(x,y,tx,ty,outer,7,.38*a)
-        this.line(x,y,tx,ty,c,3,.8*a)
-        this.line(x,y,tx,ty,0xfeffff,1,a)
-        // Le courant tourne autour du trait central. Les cristaux sont orientés
-        // suivant la trajectoire, les étincelles du seigneur se ramifient.
-        const n=Math.max(6,Math.ceil(d/4))
-        for(const side of [-1,1]){
-            let u=x,v=y
-            for(let i=1;i<=n;i++){
-                const k=i/n, f=sin(k*Math.PI)
-                const twist=side*f*(sin(i*27.3+Math.floor(t*2))*7)
-                const X=x+k*(tx-x)+dy*twist,Y=y+k*(ty-y)-dx*twist
-                this.line(u,v,X,Y,c,2,a*.8)
-                if(i%5===1)this.px(X,Y,0xffffff,2,a)
-                u=X;v=Y
-            }
-        }
-        for(let i=0;i<3;i++){
-            const k=(i/3+t*.25)%1
-            const X=x+k*(tx-x),Y=y+k*(ty-y)
-            for(let j=-5;j<=5;j++){
-                const r=round((5-Math.abs(j))*.67)
-                this.px(X+dx*j,Y+dy*j,outer,2*r+1,a)
-                this.px(X+dx*j-dy,Y+dy*j+dx,j>0?light:c,Math.max(1,r+1),a)
-            }
-        }
-        this.gleam(x,y,c,5+sin(t)*2,a)
-        for(let i=0;i<7;i++){
-            const k=(i*.39+t*.19)%1,b=i*2.4,r=7+k*13
-            const X=tx+r*cos(b),Y=ty+r*sin(b)-sin(k*Math.PI)*7
-            this.line(X,Y,X-cos(b)*7,Y-sin(b)*7,c,3,a*(1-k))
-            this.px(X,Y,light,2,a*(1-k))
-        }
-        this.gleam(tx,ty,c,7,a)
-    }
     private ring(x:number,y:number,r:number,heal:boolean,t:number,alpha:number){
-        const c=heal?0x58ffbc:0xff763e, tone=heal?0x097780:0xad2342
+        const c=heal?0x58ffbc:bossColors[this.boss], tone=heal?0x097780:bossShades[this.boss]
         const a=alpha*Math.min(1,3*(1-t)), k=1-(1-Math.min(1,t*1.75))**3
         const radius=r*k
         for(let i=0;i<144;i++){

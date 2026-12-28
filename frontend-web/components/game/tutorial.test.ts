@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { getSeenTutorials, isTutorialEnabled, markTutorialSeen, resetTutorial, setTutorialEnabled } from './tutorial'
+import { ENEMY_TUTORIAL, enemyEntry, getSeenTutorials, isTutorialEnabled, markTutorialSeen, resetTutorial, setTutorialEnabled } from './tutorial'
 
 describe('mémoire des conseils', () => {
     it('retient les conseils vus, séparément pour chaque compte', () => {
@@ -33,5 +33,19 @@ describe('mémoire des conseils', () => {
         vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
         expect(() => markTutorialSeen('kim', 'enemy:ORC')).not.toThrow()
         expect(() => setTutorialEnabled('kim', false)).not.toThrow()
+    })
+})
+
+describe('gardiens saisonniers', () => {
+    it('adapte le nom et la description du boss à la carte sans changer les troupes', () => {
+        const titles = ['spring', 'desert', 'autumn', 'fourche'].map((mapId) => enemyEntry('BOSS_WARLORD', mapId).title)
+        expect(titles).toEqual([
+            'Titan des Racines',
+            'Dragon solaire',
+            'Seigneur écarlate',
+            'Veilleuse des glaces',
+        ])
+        expect(enemyEntry('BOSS_WARLORD', 'spring').body).toContain('racines')
+        expect(enemyEntry('ORC', 'spring')).toBe(ENEMY_TUTORIAL.ORC)
     })
 })

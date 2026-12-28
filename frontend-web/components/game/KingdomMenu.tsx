@@ -68,7 +68,7 @@ export default function KingdomMenu({ player, mapId, onMap, onStart, loading, er
                             <div className="kcd-panel-titled royal-dialog" data-book={book}>
                                 <button className="royal-close" onClick={() => setBook(null)} aria-label="Fermer">×</button>
                                 <h2 className="kcd-title">{book}</h2>
-                                {book === 'Arsenal' ? <Arsenal /> : <Bestiary />}
+                                {book === 'Arsenal' ? <Arsenal /> : <Bestiary mapId={mapId} />}
                             </div>
                         </Overlay>
                     )}
