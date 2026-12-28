@@ -6,6 +6,8 @@ import type { TerrainForecast } from './seasons'
 import { GameScene, TowerData, TickSnapshot, PlacementVerdict } from './GameScene'
 
 interface GameCanvasProps {
+    castleHp: number
+    castleMaxHp: number
     terrainForecast?: TerrainForecast
     towers: TowerData[]
     onCellClick: (x: number, y: number) => void
@@ -41,7 +43,7 @@ export interface GameCanvasHandle {
 
 const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(function GameCanvas(
     {
-        towers, onCellClick, selectedTower = null, selectedTowerId = null, previewUpgrade = false, inspectEnabled = false,
+        castleHp, castleMaxHp, towers, onCellClick, selectedTower = null, selectedTowerId = null, previewUpgrade = false, inspectEnabled = false,
         placementValidator, onTowersLive, mapId = null, terrainForecast,
     },
     ref
@@ -125,6 +127,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(function GameCa
     }, [onTowersLive])
 
     useEffect(() => { sceneRef.current?.setTerrainForecast(terrainForecast) }, [terrainForecast, mapId])
+
+    useEffect(() => {
+        sceneRef.current?.setCastleHealth(castleHp, castleMaxHp)
+    }, [castleHp, castleMaxHp, mapId])
 
     useImperativeHandle(ref, () => ({
         playWave: (ticks, onTick, onComplete, unseenEnemyTypes, onNeedTutorial) => {

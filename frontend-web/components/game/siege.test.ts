@@ -1,6 +1,6 @@
 import { strike } from './strikes'
 import { expect, it } from 'vitest'
-import { actors, type Siege, siegeStyle, socket, firstAttack, variantFor, enemyTexture } from './siege'
+import { actors, levitation, type Siege, siegeStyle, socket, firstAttack, variantFor, enemyTexture } from './siege'
 
 const ray: Siege = {enemyId:'a', type:'TROLL', x:3, y:4, tx:5, ty:4, radius:0, kind:'RAY'}
 
@@ -96,4 +96,14 @@ it('sépare le vol des cristaux du soulèvement progressif du sol', () => {
     expect(wave.some(([x,y]) => x>15 && y < -9)).toBe(true)
     expect(wave.every(([x]) => x<92)).toBe(true)
     expect(pixels('TROLL',10).some(([x,y]) => x>=105 && y < -12)).toBe(true)
+})
+
+it('garde le chevalier en l’air et rétrécit son ombre au sommet du cycle', () => {
+    const poses = Array.from({length: 100}, (_, i) => levitation(i*20, false))
+    const [low, high] = [Math.min(...poses.map(p => p.lift)), Math.max(...poses.map(p => p.lift))]
+    expect(low).toBeGreaterThanOrEqual(8)
+    expect(high-low).toBeGreaterThan(6)
+    expect(poses.find(p => p.lift === high)!.shadow).toBeLessThan(poses.find(p => p.lift === low)!.shadow)
+    expect(levitation(0,true)).toEqual(levitation(400,true))
+    expect(levitation(0,true).lift).toBeGreaterThan(8)
 })
