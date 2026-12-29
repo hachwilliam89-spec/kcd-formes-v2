@@ -1,7 +1,11 @@
 'use client'
 
 // L'aperçu et le plateau partagent le même peintre et le tracé du serveur.
-import { Eye, EyeOff, Flower2, Leaf, Snowflake, Sun } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
+import { lands, IW, IH } from '../home/warScene'
+import Overlay from './Overlay'
+import { enemyEntry } from './tutorial'
+import { duchyTexture } from './duchy'
 import { paintLandscape } from './landscape'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { type MapDef, mapIsCorridor } from './maps'
@@ -101,6 +105,8 @@ export default function MapSelector({
     atlas?: boolean
     children?: ReactNode
 }) {
+    const [detail, setDetail] = useState(false)
+    const [hint, setHint] = useState('')
     const [routes, setRoutes] = useState(false)
     // Cartes servies par le backend (voir store/catalogStore.ts).
     const { maps, status, load } = useCatalog()
@@ -117,28 +123,42 @@ export default function MapSelector({
     if (atlas) {
         const map = maps.find(m => m.id === value)
         const theme = map && (MAP_THEMES[map.id] ?? MAP_THEMES.desert)
-        const symbols: Record<string, typeof Sun> = { desert: Sun, spring: Flower2, fourche: Snowflake, autumn: Leaf }
+        const available = lands.filter(land => maps.some(m => m.id === land.id))
+        const dismiss = () => { if (!disabled) setDetail(false) }
         return (
             <>
-                <nav aria-label="Terrains" className="royal-pins">
-                    {maps.map(m => {
-                        const Icon = symbols[m.id] ?? Sun
-                        return (
-                            <button key={m.id} data-land={m.id} aria-pressed={value === m.id} disabled={disabled}
-                                onClick={() => onChange(m.id)}>
-                                <Icon />
-                                <span>{MAP_THEMES[m.id]?.season ?? m.name}</span>
-                            </button>
-                        )
-                    })}
+                <nav aria-label="Terrains" className="sky-pins">
+                    {available.map((land, i) => (
+                        <button key={land.id} data-land={land.id} aria-label={land.title} aria-haspopup="dialog"
+                            style={{
+                                left: (100*land.x/IW)+'%', top: (100*land.top/IH)+'%',
+                                width: (100*land.width/IW)+'%', height: (100*(land.base-land.top)/IH)+'%',
+                            }}
+                            onKeyDown={e => {
+                                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+                                e.preventDefault()
+                                const group = e.currentTarget.parentElement!.querySelectorAll('button')
+                                group[(i+(e.key === 'ArrowLeft' ? -1 : 1)+group.length)%group.length].focus()
+                            }}
+                            onFocus={() => setHint(land.title)} onBlur={() => setHint('')}
+                            onPointerEnter={() => setHint(land.title)} onPointerLeave={() => setHint('')}
+                            disabled={disabled}
+                            onClick={() => { onChange(land.id); setRoutes(false); setDetail(true) }}>
+                            <span aria-hidden style={{ backgroundPositionX: (lands.indexOf(land)*100/3)+'%', animationDelay: (-i*.57)+'s' }} />
+                        </button>
+                    ))}
+                    <strong>{hint || 'Choisis le château à défendre'}</strong>
                 </nav>
-                <section className="kcd-panel-titled royal-detail">
-                    {map && theme ? (
-                        <>
-                            <div aria-live="polite">
+                {detail && map && theme && (
+                    <Overlay label={map.name} onDismiss={dismiss}>
+                        <section className="kcd-panel-titled royal-detail">
+                            <button className="royal-close" disabled={disabled} onClick={dismiss} aria-label="Fermer">×</button>
+                            <div>
                                 <small style={{ color: theme.accent }}>{theme.season}</small>
                                 <h2>{map.name}</h2>
                             </div>
+                            <div className="sky-castle" aria-hidden style={{ backgroundImage: 'url('+duchyTexture(map.id)+')' }} />
+                            <strong>Boss · {enemyEntry('BOSS_WARLORD', map.id).title}</strong>
                             <div className="royal-preview">
                                 <MapThumb key={map.id} map={map} />
                                 {routes && (
@@ -157,9 +177,9 @@ export default function MapSelector({
                                 {routes ? 'Masquer les voies' : 'Étudier les voies'}
                             </button>
                             {children}
-                        </>
-                    ) : <p>Choisis un terrain sur la carte.</p>}
-                </section>
+                        </section>
+                    </Overlay>
+                )}
             </>
         )
     }
