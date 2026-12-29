@@ -8,6 +8,7 @@ import com.kcdformes.domain.model.Enemy;
 import com.kcdformes.domain.model.EnemyType;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.Position;
+import com.kcdformes.domain.model.ProfilHeros;
 import com.kcdformes.domain.model.Tower;
 import com.kcdformes.domain.model.TowerType;
 import com.kcdformes.domain.model.Wave;
@@ -17,6 +18,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -101,7 +103,25 @@ public class WaveSimulationService {
 
     public record SimulationResult(List<TickSnapshot> ticks, int goldEarned, int castleDamageTaken) {}
 
+    public record ResultatVagueCampagne(SimulationResult vague, List<CombatHeros.TickHeros> heros) {}
+
     public SimulationResult simulate(GameMap map, Wave wave, Castle castle) {
+        return simuler(map, wave, castle, Optional.empty(), List.of());
+    }
+
+    public ResultatVagueCampagne simulerCampagne(GameMap map, Wave wave, Castle castle,
+                                               ProfilHeros profil, CombatHeros.Ordre ordre) {
+        Optional<ProfilHeros> deploiement = switch (ordre) {
+            case DEPLOYER -> Optional.of(profil);
+            case RESTER_AU_PALAIS -> Optional.empty();
+        };
+        List<CombatHeros.TickHeros> ticksHeros = new ArrayList<>();
+        SimulationResult vague = simuler(map, wave, castle, deploiement, ticksHeros);
+        return new ResultatVagueCampagne(vague, List.copyOf(ticksHeros));
+    }
+
+    private SimulationResult simuler(GameMap map, Wave wave, Castle castle,
+                                     Optional<ProfilHeros> deploiement, List<CombatHeros.TickHeros> ticksHeros) {
         // Couloir strict : le chemin ignore les tours (elles ne peuvent de toute
         // façon pas être posées dessus, voir PlaceTowerService) — il est donc
         // stable d'une vague à l'autre, quelles que soient les tours posées.
@@ -111,16 +131,21 @@ public class WaveSimulationService {
         if (lanePaths == null || lanePaths.isEmpty() || lanePaths.get(0).isEmpty()) {
             throw new IllegalStateException("Aucun chemin disponible sur la map");
         }
+        if (deploiement.isPresent() && lanePaths.size() != 1) {
+            throw new IllegalArgumentException("Le prototype de campagne utilise une seule voie");
+        }
+        CombatHeros combatHeros = deploiement.map(profil -> new CombatHeros(profil, lanePaths.getFirst())).orElse(null);
 
         SeasonalTerrain terrain = new SeasonalTerrain(map.getTerrain(), wave.getNumber());
         List<Tower> towers = map.getTowers();
+        List<Enemy> ennemis = wave.getEnemies();
         Map<UUID, Double> cooldowns = new HashMap<>();
         for (Tower tower : towers) {
             cooldowns.put(tower.getId(), 0.0);
         }
 
         Map<UUID, Double> progress = new HashMap<>();
-        for (Enemy enemy : wave.getEnemies()) {
+        for (Enemy enemy : ennemis) {
             progress.put(enemy.getId(), 0.0);
         }
 
@@ -168,6 +193,7 @@ public class WaveSimulationService {
             List<UUID> reached = new ArrayList<>();
             List<UUID> destroyedTowers = new ArrayList<>();
             List<BossAbilityEvent> bossAbilityEvents = new ArrayList<>();
+            Set<UUID> ennemisHorsVoie = combatHeros == null ? Set.of() : new HashSet<>();
 
             // 1. Déplacement des ennemis le long du chemin
             for (Enemy enemy : wave.getEnemies()) {
@@ -191,6 +217,9 @@ public class WaveSimulationService {
                     if (diverted) {
                         // Ce tick a été consommé par le déplacement hors-chemin ou
                         // l'attaque de la tour visée : pas de suivi de chemin normal.
+                        if (combatHeros != null) {
+                            ennemisHorsVoie.add(enemy.getId());
+                        }
                         continue;
                     }
                 }
@@ -198,6 +227,9 @@ public class WaveSimulationService {
                 double prevP = progress.get(enemy.getId());
                 // Boue (automne) : l'ennemi y avance moins vite, sauf les géants (voir SeasonalTerrain).
                 double p = prevP + enemy.getType().speed * terrain.speedFactorAt(enemy.getType(), enemy.getX(), enemy.getY());
+                if (combatHeros != null) {
+                    p = combatHeros.limiterAvanceEnnemie(prevP, p);
+                }
 
                 // Mur-barrage (TowerType.WALL, voir GAME_DESIGN 2.7) : un ennemi
                 // ne traverse JAMAIS une case de mur intacte — il s'arrête juste
@@ -251,6 +283,15 @@ public class WaveSimulationService {
                     }
 
                     enemy.moveTo(nx, ny);
+                }
+            }
+
+            if (combatHeros != null) {
+                CombatHeros.TickHeros tickHeros = combatHeros.jouerTick(tick, ennemis, progress, escaped,
+                        ennemisHorsVoie, terrain);
+                ticksHeros.add(tickHeros);
+                if (tickHeros.impact() != null && tickHeros.impact().ennemiElimine()) {
+                    deaths.add(tickHeros.impact().ennemi());
                 }
             }
 
