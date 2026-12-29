@@ -18,11 +18,10 @@ const SFX_LIST: Sfx[] = [
     'victory', 'defeat', 'gold', 'error',
 ]
 
-// Musiques de fond optionnelles (à déposer plus tard dans public/sounds/). Si
-// le fichier n'existe pas, on ignore silencieusement — aucun crash.
+// Les morceaux restent dans le paquet audio privé, comme les anciennes pistes.
 const MUSIC = {
-    menu: '/sounds/music_menu.mp3',
-    game: '/sounds/music_game.mp3',
+    menu: ['/sounds/music_duchies.mp3', '/sounds/music_seasons.mp3'],
+    game: ['/sounds/music_siege.mp3'],
 } as const
 export type MusicKey = keyof typeof MUSIC
 
@@ -52,7 +51,10 @@ class AudioManager {
     private buffers = new Map<string, AudioBuffer>()
     private prefs: Prefs = loadPrefs()
     private started = false
-    private musicSrc: AudioBufferSourceNode | null = null
+    private player: HTMLAudioElement | null = null
+    private envelope: GainNode | null = null
+    private transition?: number
+    private nextMenu = 0
     private musicKey: MusicKey | null = null
     private listeners = new Set<() => void>()
 
@@ -82,7 +84,10 @@ class AudioManager {
      *  sinon la musique tourne en boucle sans que le joueur voie d'où elle vient.
      *  Au retour, elle reprend là où elle s'était arrêtée. */
     private syncWithVisibility() {
-        if (document.hidden) this.ctx?.suspend().catch(() => {})
+        if (document.hidden) {
+            this.player?.pause()
+            this.ctx?.suspend().catch(() => {})
+        }
         else this.resume()
     }
 
@@ -91,6 +96,7 @@ class AudioManager {
         this.init()
         if (!this.ctx || document.hidden) return
         if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {})
+        this.playMusic()
     }
 
     private async fetchBuffer(url: string, key: string): Promise<AudioBuffer | null> {
@@ -126,21 +132,61 @@ class AudioManager {
         src.start()
     }
 
-    /** Lance une musique en boucle (coupe la précédente). No-op si le fichier
-     *  n'est pas fourni. */
-    async music(key: MusicKey | null) {
+    // Un seul lecteur en flux pour éviter de conserver trois longues pistes
+    // décodées en mémoire. Le bus de musique garde les réglages du joueur.
+    private playMusic() {
+        const player = this.player
+        if (!player?.src || !player.paused || document.hidden || !this.musicKey || this.transition !== undefined) return
+        // Un geste suivant pourra débloquer la lecture automatique.
+        player.play().catch(() => {})
+    }
+
+    private startTrack(key: MusicKey) {
+        if (!this.ctx || !this.musicBus) return
+        if (!this.player) {
+            const player = new Audio()
+            const envelope = this.ctx.createGain()
+            this.ctx.createMediaElementSource(player).connect(envelope)
+            envelope.connect(this.musicBus)
+            this.player = player
+            this.envelope = envelope
+            player.onended = () => {
+                if (!player.ended || !this.musicKey || this.transition !== undefined) return
+                this.schedule(this.musicKey, this.musicKey === 'game' ? 8000 : 1500)
+            }
+        }
+        const player = this.player
+        const gain = this.envelope!.gain
+        const now = this.ctx.currentTime
+        gain.cancelScheduledValues(now)
+        gain.setValueAtTime(0, now)
+        player.onplaying = () => {
+            if (this.transition !== undefined || !this.ctx) return
+            gain.setTargetAtTime(1, this.ctx.currentTime, 0.35)
+        }
+        player.src = key === 'game' ? MUSIC.game[0] : MUSIC.menu[this.nextMenu]
+        if (key === 'menu') this.nextMenu = (this.nextMenu + 1) % MUSIC.menu.length
+        this.playMusic()
+    }
+
+    private schedule(key: MusicKey | null, delay: number) {
+        this.transition = window.setTimeout(() => {
+            this.transition = undefined
+            if (key) this.startTrack(key)
+            else this.player?.pause()
+        }, delay)
+    }
+
+    music(key: MusicKey | null) {
         this.resume()
-        if (this.musicKey === key) return
+        if (!this.ctx || this.musicKey === key) return
         this.musicKey = key
-        if (this.musicSrc) { try { this.musicSrc.stop() } catch { /* */ } this.musicSrc = null }
-        if (!key || !this.ctx || !this.musicBus) return
-        const buf = await this.fetchBuffer(MUSIC[key], `music_${key}`)
-        if (!buf || this.musicKey !== key) return
-        const src = this.ctx.createBufferSource()
-        src.buffer = buf; src.loop = true
-        src.connect(this.musicBus)
-        src.start()
-        this.musicSrc = src
+        window.clearTimeout(this.transition)
+        this.transition = undefined
+        if (this.player && !this.player.paused && this.envelope) {
+            this.envelope.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12)
+            this.schedule(key, 650)
+        } else if (key) this.startTrack(key)
     }
 
     getVolume() { return this.prefs.volume }

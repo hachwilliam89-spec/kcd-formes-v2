@@ -200,12 +200,10 @@ export default function GamePage() {
         if (!combatRunning) setLiveCastleHp(castleHp)
     }, [castleHp, combatRunning])
 
-    // Bascule sur la musique de combat dès l'entrée dans le jeu (le contexte
-    // audio est déjà débloqué par l'interaction de connexion) — sinon la musique
-    // du menu continuait tant qu'on n'avait pas cliqué sur la page de jeu.
+    // Le choix du duché prolonge le thème du menu jusqu'au début du siège.
     useEffect(() => {
-        audio.music('game')
-    }, [])
+        if (gameHydrated) audio.music(!gameId ? 'menu' : isGameOver ? null : 'game')
+    }, [gameHydrated, gameId, isGameOver])
 
     // Affiche la bulle de tuto pour ce type (ennemi/tour) si le compte ne l'a
     // pas encore vue. Renvoie true si une bulle a été ouverte (utile pour mettre
@@ -466,7 +464,7 @@ export default function GamePage() {
             setLiveTowerHp(null)
             audio.resume()
             audio.play('wave_start')
-            audio.music('game') // no-op tant que la musique n'est pas fournie
+            audio.music('game')
             const data = await startWave()
             setMessage(null)
 
@@ -694,7 +692,7 @@ export default function GamePage() {
 
     return (
         <div
-            className="battle-hud hud-solo" onPointerDown={() => { audio.resume(); audio.music('game') }}>
+            className="battle-hud hud-solo" onPointerDown={() => { audio.resume() }}>
             <BattleHeader mapId={mapId} mode="Survie solo" wave={displayWave} player={player?.username}
                 hp={liveCastleHp} maxHp={castleMaxHp} gold={gold} paused={paused}
                 phase={combatRunning?'En combat':awaitingBonusChoice?'Récompense':'Préparation'}
