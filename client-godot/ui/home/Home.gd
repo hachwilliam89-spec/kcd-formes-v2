@@ -11,6 +11,7 @@ var _map_ids: Array[String] = []
 @onready var _versus: Button = %Versus
 @onready var _error: Label = %Error
 @onready var _logout: Button = %Logout
+@onready var _conseil: Button = %Conseil
 
 
 func _ready() -> void:
@@ -22,6 +23,8 @@ func _ready() -> void:
 	_play.pressed.connect(_on_play)
 	_coop.pressed.connect(_on_coop)
 	_versus.pressed.connect(_on_versus)
+	_conseil.pressed.connect(Router.goto_conseil_solkar)
+	_conseil.grab_focus()
 	Sound.music("menu")
 	_load_maps()
 
