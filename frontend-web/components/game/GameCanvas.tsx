@@ -3,7 +3,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import Phaser from 'phaser'
 import type { TerrainForecast } from './seasons'
-import { GameScene, TowerData, TickSnapshot, PlacementVerdict } from './GameScene'
+import { GameScene, EnemySnapshot, TowerData, TickSnapshot, PlacementVerdict } from './GameScene'
 
 interface GameCanvasProps {
     castleHp: number
@@ -33,11 +33,12 @@ interface GameCanvasProps {
 export interface GameCanvasHandle {
     playWave: (
         ticks: TickSnapshot[],
-        onTick?: (castleHp: number) => void,
+        onTick?: (castleHp: number, enemies: EnemySnapshot[]) => void,
         onComplete?: () => void,
         unseenEnemyTypes?: Set<string>,
         onNeedTutorial?: (type: string) => void,
     ) => void
+    setPaused: (paused: boolean) => void
     resumeWave: () => void
 }
 
@@ -144,6 +145,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(function GameCa
                 return
             }
             sceneRef.current.playWave(ticks, onTick, onComplete, unseenEnemyTypes, onNeedTutorial)
+        },
+        setPaused: paused => {
+            const scene = sceneRef.current?.scene
+            if (paused) scene?.pause()
+            else scene?.resume()
         },
         resumeWave: () => sceneRef.current?.resumeWave(),
     }))

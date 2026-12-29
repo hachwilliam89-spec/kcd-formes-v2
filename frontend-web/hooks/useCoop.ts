@@ -26,7 +26,7 @@ export type Snapshot = {
     status: string; enemies: EnemyV[]; towers: TowerV[]; shots: ShotV[]; sieges?: Siege[]
 }
 
-export type CoopHud = { wave: number; gold: number; castleHp: number; castleMaxHp: number; pendingBonuses: number; status: string }
+export type CoopHud = { bosses: EnemyV[]; wave: number; gold: number; castleHp: number; castleMaxHp: number; pendingBonuses: number; status: string }
 
 export function useCoop() {
     const [connected, setConnected] = useState(false)
@@ -72,7 +72,7 @@ export function useCoop() {
             const snap: Snapshot = JSON.parse(m.body)
             statusRef.current = snap.status
             snapHandlerRef.current?.(snap)
-            setHud({ wave: snap.wave, gold: snap.gold, castleHp: snap.castleHp, castleMaxHp: snap.castleMaxHp, pendingBonuses: snap.pendingBonuses, status: snap.status })
+            setHud({ bosses: (snap.enemies ?? []).filter(e => e.type === 'BOSS_WARLORD'), wave: snap.wave, gold: snap.gold, castleHp: snap.castleHp, castleMaxHp: snap.castleMaxHp, pendingBonuses: snap.pendingBonuses, status: snap.status })
             setMatch((mm) => (mm ? { ...mm, status: snap.status } : mm))
         })
     }, [])

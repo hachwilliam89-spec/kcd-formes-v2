@@ -1,8 +1,10 @@
+import GameControls from '@/components/game/GameControls'
 import type { Metadata } from "next";
 import { Geist, Grenze } from "next/font/google";
 import "./globals.css";
 import "./kingdom.css";
 import "./fortifications.css";
+import "./battle.css";
 
 // Deux familles : identité fantasy pour les titres, lecture nette pour l'interface.
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -38,7 +40,7 @@ export default function RootLayout({
       translate="no"
       className={`notranslate ${geistSans.variable} ${grenze.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">{children}<GameControls /></body>
     </html>
   );
 }

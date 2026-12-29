@@ -27,7 +27,7 @@ export default function TutorialBubble({
   onDisable: () => void
 }) {
   return (
-    <div className="fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label="Conseils" className="fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4" onClick={onClose}>
       <div className="relative" onClick={(e) => e.stopPropagation()}>
         <div className="ws-parchment font-pixel w-[340px] max-w-[90vw]">
           <span className="ws-parchment-kind">{KIND_LABEL[kind]}</span>

@@ -163,3 +163,19 @@ Ces éléments sont **purement de présentation** : la simulation reste autorita
 Le château conserve sa case et ses capacités. Son aspect dépend de la carte. Le printemps a un beffroi aux toits verts, le désert des coupoles turquoise, l’automne un palais à toits relevés et lanternes, et l’hiver des flèches de cristal au-dessus des pignons enneigés. Les bannières, les fenêtres, les braises et la fumée utilisent douze poses par état. La commande `node scripts/duches.mjs` produit les quatre planches du client web.
 
 Les PV transmis par le serveur déterminent cinq états visuels. Le premier dégât fissure les murs. Une brèche apparaît à deux tiers des PV et le donjon s’effondre en partie au tiers restant. À zéro, seules les ruines subsistent. Les réparations restaurent le décor aux mêmes seuils. En solo le rendu suit les PV du tick affiché, en multijoueur ceux du dernier instantané.
+
+### Interface de bataille
+
+Les trois modes partagent la bannière de vague, les jauges, les défenses et les portraits des boss. La barre de boss additionne les PV des gardiens présents sur le plateau du joueur. Elle suit le tick affiché en solo et le dernier état reçu en ligne. Seule la lecture du combat solo peut être mise en pause. Le serveur a déjà calculé la vague.
+
+Sur petit écran, le bestiaire ou le panneau multijoueur s’ouvre sous forme de volet. En duel, la barre des envois défile horizontalement. La carte adverse et le chat restent accessibles pendant le combat.
+
+Dans le désert, le palais est dessiné une case plus bas pour dégager les emplacements du dessus. Le chemin, la case d’arrivée et les règles de siège restent identiques.
+
+### Commandes de bataille
+
+Les flèches ou ZQSD (WASD sur clavier QWERTY) déplacent le viseur. Les touches 1 à 5 sélectionnent une défense. Entrée valide la case. Sans viseur, la première validation affiche la cible sans acheter. Tab parcourt les commandes et ? affiche l’aide. En solo, Espace lance la vague et P suspend la lecture du combat.
+
+Sur une manette reconnue avec la disposition standard, le stick gauche ou la croix déplace le viseur, LB et RB changent de défense, A valide et B revient en arrière. Y permet de parcourir le HUD avec la croix. X lance la vague solo ou rejoint les envois en versus. Start suspend le combat solo et Select ouvre l’aide.
+
+M, la gâchette gauche ou le haut-parleur coupent et réactivent le son. La réglette du HUD agit sur le volume général. Sur les écrans étroits, le menu audio permet aussi de régler ce volume. La musique et les bruitages restent réglables séparément. Les préférences sont locales au navigateur.

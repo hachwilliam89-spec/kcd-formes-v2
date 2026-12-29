@@ -9,6 +9,7 @@ import { BoardNotice } from '@/components/game/BoardNotice'
 import { Crown } from 'lucide-react'
 import RoomCode from '@/components/game/RoomCode'
 import RewardIcon from '@/components/game/RewardIcon'
+import { BattleHeader, Defenses, BossBar, LandPanel } from '@/components/game/BattleHud'
 import Brand from '@/components/brand/Brand'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
@@ -16,10 +17,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useCoop } from '@/hooks/useCoop'
 import type { CoopCanvasHandle } from '@/components/coop/CoopCanvas'
-import { TowerIcon } from '@/components/game/UnitIcon'
-import { UnitChip } from '@/components/game/UnitChip'
 import { ChatPanel, type ChatMessage } from '@/components/game/ChatPanel'
-import { useHasGutter } from '@/components/game/useHasGutter'
 import { TOP_RESERVED_ROWS } from '@/components/game/constants'
 import { mapIsCorridor, mapIsBuildable } from '@/components/game/maps'
 import { useCatalog, getMapDef, type TowerType } from '@/store/catalogStore'
@@ -36,15 +34,6 @@ const CoopCanvas = dynamic(() => import('@/components/coop/CoopCanvas'), {
     ),
 })
 
-// Libellés affichés (présentation) ; coûts et règle de pose : catalogue du serveur.
-const TOWERS: { type: TowerType; label: string }[] = [
-    { type: 'ARCHER', label: 'Archer' },
-    { type: 'MAGE', label: 'Mage' },
-    { type: 'CATAPULT', label: 'Catapulte' },
-    { type: 'BALLISTA', label: 'Baliste' },
-    { type: 'WALL', label: 'Mur' },
-]
-
 const BONUSES: { type: string; label: string }[] = [
     { type: 'GOLD_INJECTION', label: 'Or' },
     { type: 'CASTLE_REPAIR', label: 'Château' },
@@ -55,7 +44,7 @@ const BONUSES: { type: string; label: string }[] = [
 // Coop = défense partagée (or commun, château commun), pas d'envois à l'adversaire.
 const TUTO_STEPS: { target: string; text: string }[] = [
     { target: 'board', text: "Bienvenue ! Défendez ensemble votre château contre les vagues." },
-    { target: 'towers', text: "Posez vos tours depuis cette barre, sur les cases hors du chemin." },
+    { target: 'towers', text: "Posez vos tours depuis les défenses, sur les cases hors du chemin." },
     { target: 'board', text: "L'or est commun : concertez-vous avant de dépenser. Chaque vague est plus rude." },
     { target: 'chat', text: "Coordonnez-vous ici, dans le chat. Bonne défense, seigneurs !" },
 ]
@@ -75,9 +64,7 @@ export default function CoopPage() {
     const onCorridorOf = (type: string) => towerSpecs.find((s) => s.type === type)?.placement === 'ON_CORRIDOR'
     const [notice, setNotice] = useState<string | null>(null)
     const canvasRef = useRef<CoopCanvasHandle>(null)
-    const { ref: boardRef, gutter } = useHasGutter()
-    const showChat = gutter >= 340
-
+    const [sideOpen,setSideOpen] = useState(false)
     // Tuto guidé (mêmes mécaniques que le versus) : phrases dévoilées + surlignage,
     // désactivable et retenu (clé partagée avec le versus).
     const [tutoStep, setTutoStep] = useState(-1)
@@ -165,8 +152,9 @@ export default function CoopPage() {
         )
     }
 
+    const mapId = match?.mapId ?? pendingMapId
+    const bosses = hud?.bosses ?? []
     const gold = hud?.gold ?? 0
-    const castleRatio = hud && hud.castleMaxHp > 0 ? Math.max(0, hud.castleHp / hud.castleMaxHp) : 1
 
     return (
         <div
@@ -176,43 +164,14 @@ export default function CoopPage() {
         >
             <div className="absolute inset-0 bg-[#160f08]/70" />
 
-            {/* ---- HUD : 3 zones (ressources · vague · équipe + menu) ---- */}
-            <div className="relative z-30 kcd-panel-wood ws-game-header flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-2 shrink-0 py-1">
-                {/* Gauche : titre + ressources */}
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-                    <h1 className="ws-game-brand"><Brand mode="Coop" /></h1>
-                    {running && hud && (
-                        <>
-                            <span className="flex items-center gap-1 text-yellow-300 font-med text-xl">
-                                <img src="/sprites/ui/icon_gold.png" alt="or" className="kcd-icon" /> {gold}
-                            </span>
-                            <span className="flex items-center gap-2">
-                                <img src="/sprites/ui/icon_heart.png" alt="PV" className="kcd-icon" style={{ height: 18 }} />
-                                <span className="w-28 h-4 overflow-hidden inline-block align-middle" style={{ background: '#2a1810', border: '2px solid #120a06' }}>
-                                    <span className="h-full block transition-all" style={{ width: `${castleRatio * 100}%`, background: castleRatio > 0.3 ? '#5bbd3a' : '#d64545' }} />
-                                </span>
-                                <span className="font-med text-sm">{hud.castleHp}/{hud.castleMaxHp}</span>
-                            </span>
-                        </>
-                    )}
-                </div>
 
-                {/* Centre : vague */}
-                {running && hud && (
-                    <span className="royal-wave">Vague {hud.wave}</span>
-                )}
-
-                {/* Droite : équipe + menu */}
-                <div className="flex items-center gap-3">
-                    {running && match && (
-                        <span className="text-[#d8c193] text-xs hidden md:inline">Équipe : {match.players.map((p) => p.username).join(', ')}</span>
-                    )}
-                    {!connected && <span role="status" className="text-[#e9d9b0] text-xs">Connexion…</span>}
-                    <span className="text-[#d8c193] text-sm hidden lg:inline">{player?.username}</span>
-                    <AudioControls />
-                    <button onClick={() => { actions.leave(); router.push('/game') }} className="kcd-btn text-xs py-1 px-3">← Retour</button>
-                </div>
-            </div>
+            {!running && <header className="relative z-30 kcd-panel-wood ws-game-header flex items-center justify-between gap-2 mb-2">
+                <Brand mode="Coop"/>
+                {!connected && <span role="status">Connexion…</span>}
+                <span className="ml-auto hidden sm:block">{player?.username}</span>
+                <AudioControls/>
+                <button onClick={()=>{actions.leave();router.push('/game')}} className="kcd-btn">← Retour</button>
+            </header>}
 
             {/* ---- LOBBY ---- */}
             {!running && (
@@ -294,52 +253,54 @@ export default function CoopPage() {
 
             {/* ---- PARTIE EN COURS : plateau plein écran + barre d'action ---- */}
             {running && (
-                <div className="relative z-10 flex-1 min-h-0 flex flex-col gap-2">
-                    <div ref={boardRef} className="royal-stage flex-1 min-h-0 flex gap-2 justify-center">
-                    <div className={`royal-board relative min-w-0 min-h-0 rounded-lg overflow-hidden ${showChat ? 'h-full aspect-[5/4] shrink-0' : 'flex-1'} ${hlTarget === 'board' ? 'ring-4 ring-inset ring-yellow-400' : ''}`} style={{ border: '2px solid #2f1c0d' }}>
-                        <CoopCanvas key={match?.mapId ?? 'desert'} mapId={match?.mapId ?? null} ref={canvasRef} onCellClick={place} selectedTower={selectedTower} placementValidator={placementValidator} />
-                        {(notice || error) && (
-                            <BoardNotice text={notice ?? `⚠ ${error}`} />
-                        )}
-                        {hud && hud.pendingBonuses > 0 && (
-                            <div className="royal-bonus-strip">
-                                <span className="font-med text-sm text-yellow-300">Bonus{hud.pendingBonuses > 1 ? ` x${hud.pendingBonuses}` : ''} !</span>
-                                {BONUSES.map((b) => (
-                                    <button key={b.type} disabled={!connected} onClick={() => actions.chooseBonus(b.type)}
-                                            className="kcd-btn text-xs">
-                                        <RewardIcon type={b.type} /> {b.label}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                        <ChatPanel connected={connected} messages={[...tutoMsgs, ...chat]} myId={player?.playerId} onSend={actions.sendChat}
-                                   onSkipTuto={tutoStep >= 0 ? skipTuto : undefined}
-                                   onNextTuto={tutoStep >= 0 ? nextTuto : undefined}
-                                   tutoLast={tutoStep === TUTO_STEPS.length - 1}
-                                   className={`w-[320px] shrink-0 min-h-0 ${hlTarget === 'chat' ? 'ring-4 ring-yellow-400 rounded-lg' : ''}`} />
-                    </div>
+                <div className="battle-hud hud-coop">
+                    <BattleHeader mapId={mapId} mode="Coop" player={player?.username}
+                        phase={connected?'En combat':'Reconnexion'} wave={hud?.wave ?? 0} gold={gold}
+                        hp={hud?.castleHp ?? 0} maxHp={hud?.castleMaxHp ?? 0} >
+                        <button onClick={()=>{ actions.leave();router.push('/game') }}>Quitter la partie</button>
+                    </BattleHeader>
+                    <aside className="hud-side" data-open={sideOpen} onKeyDown={e=>{if(e.key==='Escape')setSideOpen(false)}} data-highlight={hlTarget==='chat'}>
+                        <button className="hud-close hud-key" aria-label="Fermer le panneau" onClick={()=>setSideOpen(false)}>×</button>
+                        <LandPanel mapId={mapId} name={getMapDef(mapId).name}/>
 
-                    <div className={`kcd-panel-wood shrink-0 flex items-center gap-3 flex-wrap py-1.5 ${hlTarget === 'towers' ? 'ring-2 ring-inset ring-yellow-400' : ''}`}>
-                        <span className="font-med text-sm text-[#e9d9b0] w-20 shrink-0">Tours</span>
-                        <div className="flex flex-wrap gap-1.5">
-                            {TOWERS.map((t) => (
-                                <UnitChip
-                                    key={t.type}
-                                    icon={<TowerIcon type={t.type} biome={match?.mapId ? getMapDef(match.mapId).biome : undefined} size={32} />}
-                                    label={t.label}
-                                    cost={costOf(t.type)}
-                                    selected={selectedTower === t.type}
-                                    affordable={gold >= costOf(t.type)}
-                                    onClick={() => { audio.play('ui_click', { volume: 0.5 }); setSelectedTower(t.type) }}
-                                    title={`${t.label} — ${costOf(t.type)} or`}
-                                />
-                            ))}
+                            <ChatPanel connected={connected} messages={[...tutoMsgs, ...chat]} myId={player?.playerId} onSend={actions.sendChat}
+                                       onSkipTuto={tutoStep >= 0 ? skipTuto : undefined}
+                                       onNextTuto={tutoStep >= 0 ? nextTuto : undefined}
+                                       tutoLast={tutoStep === TUTO_STEPS.length - 1}
+                                       className="hud-panel" />
+                    </aside>
+                    <div className="hud-field" data-highlight={hlTarget==='board'}>
+                        <div className="royal-board hud-board">
+                            <CoopCanvas key={match?.mapId ?? 'desert'} mapId={match?.mapId ?? null} ref={canvasRef} onCellClick={place} selectedTower={selectedTower} placementValidator={placementValidator} />
+                            {(notice || error) && (
+                                <BoardNotice text={notice ?? `⚠ ${error}`} />
+                            )}
+                            {hud && hud.pendingBonuses > 0 && (
+                                <div className="royal-bonus-strip">
+                                    <span className="font-med text-sm text-yellow-300">Bonus{hud.pendingBonuses > 1 ? ` x${hud.pendingBonuses}` : ''} !</span>
+                                    {BONUSES.map((b) => (
+                                        <button key={b.type} disabled={!connected} onClick={() => actions.chooseBonus(b.type)}
+                                                className="kcd-btn text-xs">
+                                            <RewardIcon type={b.type} /> {b.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
-                        <span className="text-[#8a6a2c] text-xs hidden lg:inline ml-2">Clique la grille pour poser · or partagé</span>
+
                     </div>
+                    <Defenses towers={towerSpecs} selected={selectedTower} gold={gold} biome={getMapDef(mapId).biome}
+                        highlight={hlTarget==='towers'} onSelect={type=>{audio.play('ui_click',{volume:.5});setSelectedTower(type)}}/>
+                    <footer className="hud-foot hud-panel">
+                        {bosses.length>0 && <BossBar bosses={bosses} mapId={mapId}/>}
+                        <div className="hud-team"><span>Or partagé · {match.players.map(p=>p.username).join(' et ')}</span></div>
+                    </footer>
+                    <button className="hud-more hud-panel" aria-expanded={sideOpen} onClick={()=>setSideOpen(true)}>
+                        <span className="hud-full">{tutoStep>=0?'Conseils du Héraut · ':''}Chat</span><span className="hud-short">Chat</span>
+                    </button>
                 </div>
             )}
+
         </div>
     )
 }

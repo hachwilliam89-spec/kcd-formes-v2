@@ -1,3 +1,4 @@
+import { boards, directions, stepCell, type Direction } from './controls'
 import { bossVariant } from './boss'
 import { prepareDragon, poseDragon } from './dragon'
 import { combatStep, travelLeft, actors, enemyFrames, enemyKey, enemyTexture, firstAttack, levitation, variantFor, type Siege } from './siege'
@@ -440,6 +441,7 @@ export class GameScene extends Phaser.Scene {
             this.drawTowers(pending)
         }
 
+        this.bindGridCursor()
         // Écoute les clics sur le canvas
         this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
             const cellX = Math.floor(pointer.x / CELL_SIZE)
@@ -465,20 +467,14 @@ export class GameScene extends Phaser.Scene {
             }
             const x = Math.floor(pointer.x / CELL_SIZE)
             const y = Math.floor(pointer.y / CELL_SIZE)
-            if (this.hoverCell && this.hoverCell.x === x && this.hoverCell.y === y) return
-            this.hoverCell = { x, y }
-            if (this.syncHoveredTower()) this.refreshFocus()
-            if (this.buildPreviewType) this.drawBuildPreview()
+            this.hoverAt({x,y})
         })
         // Curseur sorti du canvas. 'gameout' et non 'pointerout' : ce dernier ne
         // concerne que les GameObjects interactifs (il n'y en a aucun ici), si bien
         // que l'aperçu restait affiché après avoir quitté le plateau.
         this.input.on(Phaser.Input.Events.GAME_OUT, () => {
             this.wind.tx = this.wind.ty = 0
-            this.hoverCell = null
-            this.previewGraphics?.clear()
-            this.hideGhost()
-            if (this.syncHoveredTower()) this.refreshFocus()
+            this.hoverAt(null)
         })
 
         if (this.perfEnabled) this.setupPerfOverlay()
@@ -614,6 +610,58 @@ export class GameScene extends Phaser.Scene {
     }
 
     // ── API publique appelée depuis React ────────────────────────────────
+
+    private hoverAt(cell: Cell | null) {
+        if (this.hoverCell?.x === cell?.x && this.hoverCell?.y === cell?.y) return
+        this.hoverCell = cell
+        if (this.syncHoveredTower()) this.refreshFocus()
+        if (this.buildPreviewType) this.drawBuildPreview()
+    }
+
+    private bindGridCursor() {
+        const canvas = this.game.canvas
+        const marker = this.add.graphics().setDepth(65)
+        let cell: Cell = { x: 9, y: 5 }
+        let visible = false
+        canvas.tabIndex = 0
+        canvas.setAttribute('aria-label', 'Plateau. Flèches pour viser, Entrée pour agir.')
+        const hide = () => {
+            if (!visible) return
+            visible = false
+            marker.clear()
+            this.hoverAt(null)
+        }
+        boards.set(canvas, action => {
+            if (action === 'hide') { hide(); return }
+            if (!this.scene.isActive()) return
+            if (action in directions) cell = stepCell(cell, action as Direction, GRID_WIDTH, GRID_HEIGHT)
+            // Le premier appui sans curseur sert à viser, jamais à acheter.
+            if (action === 'confirm' && visible) {
+                this.onCellClick?.(cell.x, cell.y)
+                return
+            }
+            visible = true
+            this.hoverAt(cell)
+            const x = cell.x * CELL_SIZE, y = cell.y * CELL_SIZE
+            canvas.setAttribute('aria-label', 'Plateau · colonne ' + (cell.x+1) + ', ligne ' + cell.y)
+            marker.clear()
+            for (const i of [0,1]) for (const j of [0,1]) {
+                const u = x+i*(CELL_SIZE-4), v = y+j*(CELL_SIZE-4)
+                marker.fillStyle(0x160f22).fillRect(u-1-8*i,v-1,14,6).fillRect(u-1,v-1-8*j,6,14)
+                marker.fillStyle(0xffdf75).fillRect(u-8*i,v,12,4).fillRect(u,v-8*j,4,12)
+                marker.fillStyle(0xfffce1).fillRect(u,v,4,4)
+            }
+        })
+        canvas.addEventListener('pointermove', hide, true)
+        canvas.addEventListener('pointerdown', hide)
+        canvas.addEventListener('blur', hide)
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            boards.delete(canvas)
+            canvas.removeEventListener('pointermove', hide, true)
+            canvas.removeEventListener('pointerdown', hide)
+            canvas.removeEventListener('blur', hide)
+        })
+    }
 
     setOnCellClick(callback: (x: number, y: number) => void) {
         this.onCellClick = callback
@@ -1884,7 +1932,7 @@ export class GameScene extends Phaser.Scene {
      */
     playWave(
         ticks: TickSnapshot[],
-        onTick?: (castleHp: number) => void,
+        onTick?: (castleHp: number, enemies: EnemySnapshot[]) => void,
         onComplete?: () => void,
         // Types d'ennemis dont le tuto n'a pas encore été vu : à leur 1re
         // apparition, la vague se met en pause et onNeedTutorial est appelé (voir
@@ -1938,7 +1986,7 @@ export class GameScene extends Phaser.Scene {
                 if (newType) {
                     unseenEnemyTypes.delete(newType)
                     this.drawWaveTick(tick, index)
-                    onTick?.(tick.castleHp)
+                    onTick?.(tick.castleHp, tick.enemies)
                     index++
                     this.waveTimer?.remove()
                     this.waveTimer = undefined
@@ -1948,7 +1996,7 @@ export class GameScene extends Phaser.Scene {
             }
 
             this.drawWaveTick(tick, index)
-            onTick?.(tick.castleHp)
+            onTick?.(tick.castleHp, tick.enemies)
             index++
         }
         this.waveRender = renderTick
@@ -2672,9 +2720,9 @@ export class GameScene extends Phaser.Scene {
         const castleWidth = this.activeMapId === 'fourche' ? 104 : 120
         const castleHeight = this.activeMapId === 'fourche' ? 127 : 147
         const halfCastle = castleWidth / 2
-        // Automne : château descendu d'une case, il masquait des emplacements de tours
+        // Automne et désert : château descendu d'une case, il masquait des emplacements de tours
         // au-dessus de la fin de la route (purement visuel, la route ne change pas).
-        const drop = this.activeMapId === 'autumn' ? 1 : 0
+        const drop = this.activeMapId === 'autumn' || this.activeMapId === 'desert' ? 1 : 0
         this.stronghold = this.add.image(Phaser.Math.Clamp(end.x * CELL_SIZE + 20, halfCastle, GRID_WIDTH * CELL_SIZE - halfCastle), (end.y + drop) * CELL_SIZE + 37, 'duchy-' + this.activeMapId, this.wear * DUCHY_FRAMES)
             .setOrigin(0.5, 1).setDisplaySize(castleWidth, castleHeight).setDepth(DEPTH_UNITS - .01)
         if (this.activeMapId === 'autumn') {

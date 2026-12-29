@@ -1,6 +1,7 @@
 'use client'
 
-import Brand from '@/components/brand/Brand'
+import { EnemyIcon } from '@/components/game/UnitIcon'
+import { BattleHeader, Defenses, BossBar, LandPanel, WaveBook, type BossHealth } from '@/components/game/BattleHud'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
@@ -10,28 +11,24 @@ import { useAuth } from '@/hooks/useAuth'
 import type { TowerData, PlacementVerdict } from '@/components/game/GameScene'
 import { TOP_RESERVED_ROWS } from '@/components/game/constants'
 import { mapIsCorridor, mapIsBuildable } from '@/components/game/maps'
-import { useCatalog, getMapDef, getSeasonalRules, towerLevel, towerRangeAt, type TowerSpec, type TowerType } from '@/store/catalogStore'
+import { useCatalog, getMapDef, getSeasonalRules, towerLevel, type TowerSpec, type TowerType } from '@/store/catalogStore'
 import type { GameCanvasHandle } from '@/components/game/GameCanvas'
 import Overlay from '@/components/game/Overlay'
 import TowerWorkshop from '@/components/game/TowerWorkshop'
 import KingdomMenu from '@/components/game/KingdomMenu'
-import Bestiary from '@/components/game/Bestiary'
 import RewardIcon from '@/components/game/RewardIcon'
 import { MAP_THEMES } from '@/components/game/seasons'
-import { LogOut, Lightbulb, ShieldHalf, Swords, RotateCcw, LockKeyhole } from 'lucide-react'
+import { LogOut, Lightbulb, ShieldHalf, Swords, RotateCcw } from 'lucide-react'
 import ConfirmDialog from '@/components/game/ConfirmDialog'
 import TutorialBubble from '@/components/game/TutorialBubble'
-import AudioControls from '@/components/game/AudioControls'
-import { UnitChip } from '@/components/game/UnitChip'
 import { BoardNotice } from '@/components/game/BoardNotice'
-import { TowerIcon, EnemyIcon } from '@/components/game/UnitIcon'
 import { audio } from '@/lib/audio'
 import {
     ENEMY_TUTORIAL, enemyEntry, TOWER_TUTORIAL, FEATURE_TUTORIAL, getSeenTutorials, markTutorialSeen,
     isTutorialEnabled, setTutorialEnabled,
     type TutorialEntry, type TutorialKind,
 } from '@/components/game/tutorial'
-import { towerLabel, TOWER_ROLE } from '@/components/game/towerNames'
+import { towerLabel } from '@/components/game/towerNames'
 import api from '@/lib/api'
 
 const GameCanvas = dynamic(() => import('@/components/game/GameCanvas'), {
@@ -42,15 +39,6 @@ const GameCanvas = dynamic(() => import('@/components/game/GameCanvas'), {
         </div>
     ),
 })
-
-// Descripteurs affichés (texte de présentation) : profil de tir et rythme.
-const TOWER_TRAITS: Record<TowerType, { kind: string; cadence: string }> = {
-    ARCHER:   { kind: 'Monocible',             cadence: 'Rapide' },
-    MAGE:     { kind: 'Continu · magique',     cadence: 'Continue' },
-    CATAPULT: { kind: 'Zone (AoE)',            cadence: 'Lente' },
-    BALLISTA: { kind: 'Monocible · anti-gros', cadence: 'Lente' },
-    WALL:     { kind: 'Barrage',               cadence: '—' },
-}
 
 // Le temps de lire le bilan d'une vague, sans masquer longtemps le bas du plateau.
 const MESSAGE_DURATION_MS = 4000
@@ -79,9 +67,6 @@ export default function GamePage() {
     const maxLevelOf = (type: TowerType) => specOf(type)?.levels.length ?? 1
     const unlockWaveOf = (type: TowerType) => specOf(type)?.unlockWave ?? 0
     const upgradeCost = (type: TowerType, level: number) => statsAt(type, level)?.upgradeCost ?? 0
-    const towerDamage = (type: TowerType, level: number) => statsAt(type, level)?.damage ?? 0
-    const towerRange = (type: TowerType, level: number) => Math.round(towerRangeAt(type, level) * 10) / 10
-    const towerHp = (type: TowerType, level: number) => statsAt(type, level)?.maxHp ?? 0
     // Structure posée sur le couloir (Mur) : sa limite simultanée vient du catalogue.
     const maxWalls = towerSpecs.find((s) => s.placement === 'ON_CORRIDOR')?.maxCount ?? 0
 
@@ -95,6 +80,10 @@ export default function GamePage() {
     const [upgrading, setUpgrading] = useState(false)
     const [loading, setLoading] = useState(false)
     const [combatRunning, setCombatRunning] = useState(false)
+    const [bosses, setBosses] = useState<BossHealth[]>([])
+    const [replaying, setReplaying] = useState(false)
+    const [paused, setPaused] = useState(false)
+    const [bookOpen, setBookOpen] = useState(false)
     const [liveCastleHp, setLiveCastleHp] = useState(castleHp)
     // Un objet et non un simple texte : répéter la même erreur crée un nouveau message,
     // ce qui relance le délai d'effacement.
@@ -409,11 +398,12 @@ export default function GamePage() {
     // chaque rendu pour toujours lire l'état courant (or, combat, déblocages).
     useEffect(() => {
         function onKeyDown(e: KeyboardEvent) {
-            if (e.ctrlKey || e.metaKey || e.altKey) return
+            if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector('dialog[open]')) return
             const target = e.target as HTMLElement | null
             if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
             if (e.key === 'Escape') {
-                if (confirmNewGame) setConfirmNewGame(false)
+                if (bookOpen) setBookOpen(false)
+                else if (confirmNewGame) setConfirmNewGame(false)
                 else if (tutorial) closeTutorial()
                 else if (showLeaderboard) setShowLeaderboard(false)
                 else if (selectedTowerId) setSelectedTowerId(null)
@@ -469,6 +459,8 @@ export default function GamePage() {
     async function handleStartWave() {
         try {
             setLoading(true)
+            setBosses([])
+            setBookOpen(false)
             setReplayPreview(wavePreview)
             setCombatRunning(true)
             setLiveTowerHp(null)
@@ -476,7 +468,7 @@ export default function GamePage() {
             audio.play('wave_start')
             audio.music('game') // no-op tant que la musique n'est pas fournie
             const data = await startWave()
-            setMessage(`Vague ${data.number} en cours...`)
+            setMessage(null)
 
             // Clôture de vague : TOUJOURS exécutée, avec ou sans animation. La
             // vague est déjà entièrement résolue côté serveur — l'animation n'est
@@ -486,6 +478,9 @@ export default function GamePage() {
             // l'écran de défaite ne s'affichait jamais.
             const finishWave = () => {
                 setCombatRunning(false)
+                setReplaying(false)
+                setPaused(false)
+                setBosses([])
                 setLoading(false)
                 refreshBestWave()
                 // Un Sapeur peut avoir détruit une tour pendant la vague (case libérée
@@ -524,9 +519,14 @@ export default function GamePage() {
                         ? Object.keys(ENEMY_TUTORIAL).filter((t) => !seen.has(`enemy:${t}`))
                         : [],
                 )
+                setReplaying(true)
                 canvasRef.current.playWave(
                     data.ticks,
-                    (tickCastleHp: number) => setLiveCastleHp(tickCastleHp),
+                    (tickCastleHp, enemies) => {
+                        setLiveCastleHp(tickCastleHp)
+                        const live = enemies.filter(e => e.type === 'BOSS_WARLORD')
+                        setBosses(previous => !live.length && !previous.length ? previous : live)
+                    },
                     finishWave,
                     unseenEnemyTypes,
                     // La scène s'est mise en pause : si la bulle ne s'ouvre pas
@@ -537,6 +537,7 @@ export default function GamePage() {
                 finishWave()
             }
         } catch {
+            setReplaying(false)
             setMessage('Erreur lors du lancement de la vague')
             setCombatRunning(false)
             setLoading(false)
@@ -568,8 +569,6 @@ export default function GamePage() {
     const selectedTowerObj: TowerData | null = selectedTowerStored && !destroyedLive
         ? { ...selectedTowerStored, hp: liveTowerHp?.[selectedTowerStored.id] ?? selectedTowerStored.hp }
         : null
-    const hpRatio = castleMaxHp > 0 ? Math.max(0, Math.min(1, liveCastleHp / castleMaxHp)) : 0
-
     // Stats de partie (panneau latéral) dérivées de la map.
     const towerCounts = towers.reduce<Record<string, number>>((a, t) => { a[t.type] = (a[t.type] ?? 0) + 1; return a }, {})
     const wallCount = towerCounts.WALL ?? 0
@@ -695,263 +694,97 @@ export default function GamePage() {
 
     return (
         <div
-            className="royal-play relative h-screen flex flex-col overflow-hidden text-[#f0e2c4] font-pixel p-1.5 md:p-2"
-            onPointerDown={() => { audio.resume(); audio.music('game') }} // débloque l'audio + musique de fond au 1er geste
-            style={{
-                backgroundImage: "url('/home/saisons.png')",
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-            }}
-        >
-            {/* Voile sombre : le décor reste visible en fond mais ne concurrence pas
-                la lisibilité du plateau et du HUD. */}
-            <div className="absolute inset-0 bg-[#160f08]/70" />
-
-            {/* HUD : 3 zones (ressources gauche · vague centre · menu droite) */}
-            <div className="relative z-30 kcd-panel-wood ws-game-header flex flex-wrap justify-between items-center gap-x-4 gap-y-1 mb-1.5 shrink-0 py-0.5">
-                {/* Gauche : titre + ressources */}
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-                    <h1 className="ws-game-brand"><Brand mode="Solo" /></h1>
-                    <span className="flex items-center gap-1 text-yellow-300 font-med text-xl">
-                        <img src="/sprites/ui/icon_gold.png" alt="or" className="kcd-icon" /> {gold}
-                    </span>
-                    <span className="flex items-center gap-2">
-                        <img src="/sprites/ui/icon_heart.png" alt="PV" className="kcd-icon" style={{ height: 18 }} />
-                        <span className="w-28 h-4 overflow-hidden inline-block align-middle" style={{ background: '#2a1810', border: '2px solid #120a06' }}>
-                            <span className="h-full block transition-all" style={{ width: `${hpRatio * 100}%`, background: hpRatio > 0.3 ? '#5bbd3a' : '#d64545' }} />
-                        </span>
-                        <span className="font-med text-sm text-[#f0e2c4]">{liveCastleHp}/{castleMaxHp}</span>
-                    </span>
-                </div>
-
-                {/* Centre : vague */}
-                <div className="royal-wave">
-                    Vague {displayWave}
-                    <small>{combatRunning ? 'En combat' : awaitingBonusChoice ? 'Récompense' : 'Préparation'}</small>
-                </div>
-
-                {/* Droite : identité + menu */}
-                <div className="flex items-center gap-2">
-                    <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm text-[#e9d9b0]" style={{ background: '#3a2a17', border: '1px solid #6b4a24' }}>
-                        <img src="/sprites/ui/icon_star_gold.png" alt="" aria-hidden className="kcd-icon" style={{ height: 14 }} />
-                        {player?.username}
-                    </span>
-                    <button onClick={() => router.push('/coop')} className="kcd-btn kcd-btn--nav text-xs py-1 px-2" title="Coop" aria-label="Coop"><ShieldHalf size={16} /><span className="hidden xl:inline"> Coop</span></button>
-                    <button onClick={() => router.push('/versus')} className="kcd-btn kcd-btn--nav text-xs py-1 px-2" title="Versus" aria-label="Versus"><Swords size={16} /><span className="hidden xl:inline"> Versus</span></button>
-                    <AudioControls />
-                    <button onClick={handleLogout} className="kcd-btn kcd-btn--danger text-xs py-1 px-2" title="Déconnexion" aria-label="Déconnexion"><LogOut size={16} /><span className="hidden xl:inline"> Déconnexion</span></button>
+            className="battle-hud hud-solo" onPointerDown={() => { audio.resume(); audio.music('game') }}>
+            <BattleHeader mapId={mapId} mode="Survie solo" wave={displayWave} player={player?.username}
+                hp={liveCastleHp} maxHp={castleMaxHp} gold={gold} paused={paused}
+                phase={combatRunning?'En combat':awaitingBonusChoice?'Récompense':'Préparation'}
+                onPause={replaying && !tutorial ? () => {
+                    canvasRef.current?.setPaused(!paused)
+                    setPaused(!paused)
+                } : undefined}>
+                <p>Record · vague {bestWave} · {totalTowers} tours · {wallCount}/{maxWalls} murs</p>
+                <button onClick={()=>router.push('/coop')}><ShieldHalf size={16}/> Coop</button>
+                <button onClick={()=>router.push('/versus')}><Swords size={16}/> Versus</button>
+                {leaderboard && leaderboard.top.length > 0 && (
+                    <button onClick={() => setShowLeaderboard(true)} className="kcd-btn kcd-btn--info text-xs py-1 px-2 flex items-center gap-1" title="Classement" aria-label="Classement">
+                        <img src="/sprites/ui/icon_trophy.png" alt="" className="kcd-icon" style={{ height: 14 }} />
+                        <span>Classement</span>
+                    </button>
+                )}
+                {/* Tuto : active / coupe les bulles de conseils (grisé quand coupé). */}
+                <button
+                    onClick={toggleTutorial}
+                    className="kcd-btn kcd-btn--info text-xs py-1 px-2"
+                    title={tutorialOn ? 'Couper les bulles de conseils' : 'Réactiver les bulles de conseils'}
+                    aria-pressed={tutorialOn}
+                    style={tutorialOn ? undefined : { filter: 'grayscale(1)', opacity: 0.75 }}
+                >
+                    <Lightbulb size={16} /> Conseils
+                </button>
+                {!isGameOver && (
+                    <button
+                        onClick={() => setConfirmNewGame(true)}
+                        disabled={combatRunning || loading || upgrading}
+                        className="kcd-btn kcd-btn--danger text-xs py-1 px-2 disabled:opacity-50"
+                    >
+                        <RotateCcw size={16} /> Nouvelle partie
+                    </button>
+                )}
+                <button onClick={handleLogout}><LogOut size={16}/> Déconnexion</button>
+            </BattleHeader>
+            <aside className="hud-side" data-open={bookOpen}>
+                <button className="hud-close hud-key" onClick={()=>setBookOpen(false)} aria-label="Fermer le bestiaire">×</button>
+                <LandPanel mapId={mapId} name={land?.name ?? mapId}>
+                    <small>{conditions} {terrain?.hail && 'Grêle · Ennemis plus vulnérables'}</small>
+                </LandPanel>
+                {briefing && <WaveBook key={briefing.waveNumber} mapId={mapId} enemies={briefing.enemyTypes}
+                    discoveries={displayWave>1?briefing.newEnemyTypes:[]}/>}
+            </aside>
+            <div className="hud-field">
+                <div className="royal-board hud-board">
+                    <GameCanvas
+                        castleHp={liveCastleHp} castleMaxHp={castleMaxHp}
+                        key={mapId} mapId={mapId} ref={canvasRef} towers={towers} onCellClick={handleCellClick}
+                        terrainForecast={briefing?.terrain}
+                        selectedTower={canAct && !selectedTowerObj ? selectedTower : null}
+                        // Même visibilité que la carte de tour (lecture seule en combat).
+                        selectedTowerId={canInspect ? selectedTowerId : null}
+                        previewUpgrade={canAct}
+                        inspectEnabled={canInspect}
+                        placementValidator={placementValidator}
+                        onTowersLive={(live) => setLiveTowerHp(Object.fromEntries(live.map((t) => [t.id, t.hp ?? null])))}
+                    />
+                    {message && <BoardNotice text={message.text} />}
+                    {paused && <button className="hud-resume" onClick={()=>{canvasRef.current?.setPaused(false);setPaused(false)}}>Reprendre</button>}
                 </div>
             </div>
-
-            <div className="relative z-10 flex-1 min-h-0 flex flex-col lg:flex-row gap-2 lg:gap-3">
-                <aside className="royal-intel">
-                    {land && season && (
-                        <section className="kcd-panel-titled">
-                            <header style={{ backgroundImage: "linear-gradient(#12112400, #101c22), url('/home/saisons.png')",
-                                backgroundPosition: mapId === 'spring' ? 'left bottom' : mapId === 'fourche' ? 'right top' :
-                                    mapId === 'autumn' ? 'right bottom' : 'left top' }}>
-                                <small style={{ color: season.accent }}>{season.season}</small>
-                                <h2>{land.name}</h2>
-                            </header>
-                            <p>{conditions}</p>
-                            {terrain?.hail && <p>Grêle • Ennemis plus vulnérables</p>}
-                        </section>
-                    )}
-                    {briefing && (
-                        <section className="kcd-panel-titled">
-                            <h2 className="kcd-title">{briefing.bossWave ? (combatRunning ? 'Boss' : 'Boss en approche') : 'Bestiaire'}</h2>
-                            <Bestiary mapId={mapId} key={briefing.waveNumber} enemies={briefing.enemyTypes} discoveries={displayWave > 1 ? briefing.newEnemyTypes : []} />
-                        </section>
-                    )}
+            <Defenses towers={towerSpecs} biome={land?.biome} gold={gold} selected={selectedTower}
+                onSelect={selectTowerType} bestWave={bestWave} disabled={!canAct}/>
+            {selectedTowerObj && inspectedSpec && canInspect && (
+                <aside className="hud-workshop">
+                    <TowerWorkshop key={selectedTowerObj.id + '-' + selectedTowerObj.level}
+                        tower={selectedTowerObj} spec={inspectedSpec} gold={gold} biome={land?.biome ?? 'desert'}
+                        penalty={fogPenalty} combat={combatRunning} pending={upgrading}
+                        onUpgrade={() => handleUpgradeSelected(selectedTowerObj)}
+                        onTarget={mode => handleSetTargeting(selectedTowerObj.id, mode)}
+                        onClose={() => setSelectedTowerId(null)} />
                 </aside>
-                {/* Colonne principale : plateau prioritaire + barre d'action JUSTE dessous.
-                    Fenêtre étroite (flex-col) → tours sous la grille (jouabilité) puis stats.
-                    Grand écran → panneau stats/évolution à droite. */}
-                <div className="flex-1 min-h-0 flex flex-col gap-1.5 min-w-0">
-                    <div className="royal-field">
-                        <div className="royal-context">
-                            <h2>{season?.season} · {land?.name}</h2>
-                            <p>{conditions}</p>
-                        </div>
-                        <div className="royal-board relative w-full flex-1 min-w-0 min-h-0 overflow-hidden">
-                            <GameCanvas
-                                castleHp={liveCastleHp} castleMaxHp={castleMaxHp}
-                                key={mapId} mapId={mapId} ref={canvasRef} towers={towers} onCellClick={handleCellClick}
-                                terrainForecast={briefing?.terrain}
-                                selectedTower={canAct && !selectedTowerObj ? selectedTower : null}
-                                // Même visibilité que la carte de tour (lecture seule en combat).
-                                selectedTowerId={canInspect ? selectedTowerId : null}
-                                previewUpgrade={canAct}
-                                inspectEnabled={canInspect}
-                                placementValidator={placementValidator}
-                                onTowersLive={(live) => setLiveTowerHp(Object.fromEntries(live.map((t) => [t.id, t.hp ?? null])))}
-                            />
-                            {message && <BoardNotice text={message.text} />}
-                        </div>
-
-                        <div className="royal-context">
-                            {selectedTower && !combatRunning ? (
-                                <><h2>{towerLabel(selectedTower)} · {specOf(selectedTower)?.cost} or</h2><p>{TOWER_ROLE[selectedTower]}</p></>
-                            ) : (
-                                <><h2>{combatRunning ? 'À l’assaut' : 'Prochaine vague'}</h2>
-                                    <p>{briefing?.enemyTypes.map(t => enemyEntry(t,mapId)?.title ?? t).join(' · ')}</p></>
-                            )}
-                        </div>
-                    </div>
-                    {/* Barre d'action : tours en tuiles + actions (JUSTE sous la grille en étroit).
-                        Sur une seule ligne dès que possible : chaque ligne en plus est prise
-                        sur la hauteur du plateau. Les actions secondaires sont en icônes
-                        (libellé affiché sur très grand écran, infobulle sinon). */}
-                    <div className="royal-bar kcd-panel-wood shrink-0 flex items-center gap-x-3 gap-y-1.5 flex-wrap py-1">
-                        <span className="font-med text-sm text-[#e9d9b0] shrink-0 hidden 2xl:inline">Tours</span>
-                        <div className="flex flex-wrap gap-1">
-                            {towerSpecs.map((spec, i) => {
-                                const type = spec.type
-                                const label = towerLabel(type)
-                                const locked = bestWave < spec.unlockWave
-                                return (
-                                    <UnitChip
-                                        key={type}
-                                        hotkey={String(i + 1)}
-                                        icon={<TowerIcon type={type} biome={land?.biome} size={32} />}
-                                        label={label}
-                                        cost={spec.cost}
-                                        badge={locked ? `🔒V${spec.unlockWave}` : undefined}
-                                        selected={selectedTower === type}
-                                        affordable={gold >= spec.cost}
-                                        disabled={!canAct || locked}
-                                        onClick={() => selectTowerType(type)}
-                                        title={locked ? `${label} — débloquée vague ${spec.unlockWave}` : `${label} — ${spec.cost} or (touche ${i + 1})`}
-                                    />
-                                )
-                            })}
-                        </div>
-                        <div className="royal-actions ml-auto flex items-center gap-1.5">
-                            {leaderboard && leaderboard.top.length > 0 && (
-                                <button onClick={() => setShowLeaderboard(true)} className="kcd-btn kcd-btn--info text-xs py-1 px-2 flex items-center gap-1" title="Classement" aria-label="Classement">
-                                    <img src="/sprites/ui/icon_trophy.png" alt="" className="kcd-icon" style={{ height: 14 }} />
-                                    <span className="hidden 2xl:inline">Classement</span>
-                                </button>
-                            )}
-                            {/* Tuto : active / coupe les bulles de conseils (grisé quand coupé). */}
-                            <button
-                                onClick={toggleTutorial}
-                                className="kcd-btn kcd-btn--info text-xs py-1 px-2"
-                                title={tutorialOn ? 'Couper les bulles de conseils' : 'Réactiver les bulles de conseils'}
-                                aria-pressed={tutorialOn}
-                                style={tutorialOn ? undefined : { filter: 'grayscale(1)', opacity: 0.75 }}
-                            >
-                                <Lightbulb size={16} /> Conseils
-                            </button>
-                            {!isGameOver && (
-                                <button
-                                    onClick={() => setConfirmNewGame(true)}
-                                    disabled={combatRunning || loading || upgrading}
-                                    className="kcd-btn kcd-btn--danger text-xs py-1 px-2 disabled:opacity-50"
-                                >
-                                    <RotateCcw size={16} /> Nouvelle partie
-                                </button>
-                            )}
-                            {briefing && !isGameOver && (
-                                /* Prochaine vague : types présents (pas les effectifs), nouveautés
-                                   cerclées d'or (nom dans l'infobulle, en clair sur très grand
-                                   écran) et alerte Boss. Le numéro est sur le bouton de lancement. */
-                                <div
-                                    className="royal-scout flex items-center gap-1 px-1.5 py-0.5 rounded"
-                                    style={{ background: 'rgba(0,0,0,.35)', border: '1px solid #6b4a24' }}
-                                    aria-label={`Vague ${briefing.waveNumber} : ${briefing.enemyTypes.map((t) => enemyEntry(t,mapId)?.title ?? t).join(', ')}`}
-                                >
-                                    {briefing.enemyTypes.map((type) => {
-                                        // Vague 1 : tout est « nouveau », le signaler n'apprend rien.
-                                        const isNew = briefing.waveNumber > 1 && briefing.newEnemyTypes.includes(type)
-                                        const name = enemyEntry(type,mapId)?.title ?? type
-                                        return (
-                                            <span
-                                                key={type}
-                                                title={isNew ? `${name} — nouveau !` : name}
-                                                className="rounded-full p-px"
-                                                style={{ boxShadow: isNew ? '0 0 0 2px #f2c94c' : undefined }}
-                                            >
-                                                <EnemyIcon mapId={mapId} type={type} size={type === 'BOSS_WARLORD' ? 32 : 26} />
-                                            </span>
-                                        )
-                                    })}
-                                    {briefing.bossWave ? (
-                                        <span className="font-read text-[11px] font-bold px-1.5 py-0.5 rounded-sm text-white" style={{ background: '#b91c1c' }}>
-                                            ☠ Boss
-                                        </span>
-                                    ) : briefing.newEnemyTypes.length > 0 && briefing.waveNumber > 1 && (
-                                        <span className="hidden 2xl:inline font-read text-[11px] font-bold px-1.5 py-0.5 rounded-sm text-[#3a2a10]" style={{ background: '#f2c94c' }}>
-                                            Nouveau : {briefing.newEnemyTypes.map((t) => enemyEntry(t,mapId)?.title ?? t).join(', ')}
-                                        </span>
-                                    )}
-                                </div>
-                            )}
-                            <button
-                                onClick={handleStartWave}
-                                disabled={loading || upgrading || isGameOver || combatRunning || awaitingBonusChoice}
-                                className="kcd-btn kcd-btn--primary font-med text-base py-2 px-3 disabled:opacity-50 whitespace-nowrap"
-                            >
-                                <Swords size={19} />
-                                {combatRunning ? 'En combat' : awaitingBonusChoice ? 'Choisis un bonus' : 'Lancer la vague ' + displayWave}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                    {/* En fenêtre étroite : le panneau stats/évolution est masqué (le plateau
-                        garderait sinon une taille minuscule). La carte d'amélioration, elle,
-                        reste visible même en petit car on en a besoin pour améliorer une tour. */}
-                    <aside className={`royal-armory w-full lg:w-56 xl:w-64 shrink-0 min-h-0 overflow-y-auto max-h-[38vh] lg:max-h-none flex-col gap-3 ${selectedTowerObj && canInspect ? 'flex' : 'hidden lg:flex'}`}>
-                        {selectedTowerObj && inspectedSpec && canInspect && (
-                            <TowerWorkshop key={selectedTowerObj.id + '-' + selectedTowerObj.level}
-                                tower={selectedTowerObj} spec={inspectedSpec} gold={gold} biome={land?.biome ?? 'desert'}
-                                penalty={fogPenalty} combat={combatRunning} pending={upgrading}
-                                onUpgrade={() => handleUpgradeSelected(selectedTowerObj)}
-                                onTarget={mode => handleSetTargeting(selectedTowerObj.id, mode)}
-                                onClose={() => setSelectedTowerId(null)} />
-                        )}
-                        {/* Stats + évolution : sous la carte, uniquement en grand écran
-                            (masqués en fenêtre étroite pour garder le plateau grand). */}
-                        <div className="hidden lg:flex lg:flex-col gap-3">
-                                {/* Statistiques de la partie (complètent le HUD sans le répéter). */}
-                                <div className="kcd-panel-titled">
-                                    <h3 className="kcd-title font-med text-center text-base mb-2">Statistiques</h3>
-                                    <div className="flex flex-col gap-1 text-sm text-[#43310f]">
-                                        <div className="flex justify-between"><span className="text-[#8a6a2c]">Meilleure vague</span><span className="font-read font-semibold">{bestWave}</span></div>
-                                        <div className="flex justify-between"><span className="text-[#8a6a2c]">Tours posées</span><span className="font-read font-semibold">{totalTowers}</span></div>
-                                        <div className="flex justify-between"><span className="text-[#8a6a2c]">Murs</span><span className="font-read font-semibold">{wallCount}/{maxWalls}</span></div>
-                                    </div>
-                                </div>
-
-                                <section className="kcd-panel-titled royal-defenses">
-                                    <h3 className="kcd-title">Défenses</h3>
-                                    {towerSpecs.map(({ type, cost, unlockWave }, i) => {
-                                        const locked = bestWave < unlockWave
-                                        return (
-                                            <button key={type} onClick={() => selectTowerType(type)}
-                                                disabled={!canAct || locked} aria-pressed={selectedTower === type}
-                                                title={TOWER_ROLE[type]}>
-                                                <TowerIcon type={type} biome={land?.biome} size={48} />
-                                                <span>{towerLabel(type)}
-                                                    <strong data-poor={gold < cost}>
-                                                        {locked ? <><LockKeyhole size={12} /> Vague {unlockWave}</> : <>{cost} or · ×{towerCounts[type] ?? 0}</>}
-                                                    </strong>
-                                                </span>
-                                                <kbd>{i + 1}</kbd>
-                                            </button>
-                                        )
-                                    })}
-                                    {selectedTower ? (
-                                        <p>{TOWER_ROLE[selectedTower]}<br />{towerHp(selectedTower, 1)} PV
-                                            {selectedTower !== 'WALL' && <> · Dégâts {towerDamage(selectedTower, 1)} · Portée {towerRange(selectedTower, 1)} · Cadence {TOWER_TRAITS[selectedTower].cadence}</>}
-                                        </p>
-                                    ) : <p>Sélectionne une défense à poser ou une tour du plateau à améliorer.</p>}
-                                </section>
-                        </div>
-                    </aside>
-            </div>
-
+            )}
+            <footer className="hud-foot hud-panel">
+                {combatRunning && bosses.length ? <BossBar bosses={bosses} mapId={mapId}/> : <>
+                    <div className="hud-next"><Swords/><div><strong>Vague {displayWave}</strong>
+                        <p>{briefing?.bossWave ? enemyEntry('BOSS_WARLORD',mapId).title+(combatRunning?'':' en approche') :
+                            briefing?.enemyTypes.map(t=>enemyEntry(t,mapId)?.title ?? t).join(' · ')}</p>
+                    </div></div>
+                    <div className="hud-scout">{briefing?.enemyTypes.map(type=><EnemyIcon type={type} mapId={mapId} key={type} size={56}/>)}</div>
+                    <span className="hud-hint">{combatRunning?'Sélectionne une tour pour l’inspecter.':'Choisis une défense, puis une case.'}</span>
+                    {!combatRunning && <button onClick={handleStartWave} disabled={loading || upgrading || isGameOver || awaitingBonusChoice}
+                        className="hud-launch"><Swords size={22}/>{awaitingBonusChoice?'Choisis un bonus':'Lancer la vague '+displayWave}</button>}
+                </>}
+            </footer>
+            <button className="hud-more hud-panel" aria-expanded={bookOpen} onClick={()=>setBookOpen(true)}>
+                <span className="hud-full">{season?.season} · {land?.name} · Bestiaire</span><span className="hud-short">Bestiaire</span>
+            </button>
             {rankings}
 
             {/* Palier de bonus (toutes les 5 vagues) : bloque le jeu jusqu'à un choix
