@@ -1,0 +1,116 @@
+package com.kcdformes.domain.service;
+
+import com.kcdformes.domain.model.Enemy;
+import com.kcdformes.domain.model.Position;
+import com.kcdformes.domain.model.ProfilHeros;
+import com.kcdformes.domain.model.SeasonalTerrain;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** État d’une sortie au contact, limité à une vague et à une voie. */
+public final class CombatHeros {
+    private static final double DISTANCE_CONTACT = 0.65;
+    private static final double TOLERANCE_CONTACT = 1e-8;
+    private static final int DEGATS_RIPOSTE = 7;
+
+    public enum Ordre { DEPLOYER, RESTER_AU_PALAIS }
+
+    public record Impact(UUID ennemi, int degatsInfliges, int degatsSubis, boolean ennemiElimine) {}
+
+    public record TickHeros(int tick, String heros, double x, double y, int pv, int pvMax,
+                           boolean debutAttaque, Impact impact) {}
+
+    private final ProfilHeros profil;
+    private final List<Position> voie;
+    private double progression;
+    private int pv;
+    private UUID ciblePreparee;
+    private int tickImpact;
+    private int repriseAuTick;
+
+    CombatHeros(ProfilHeros profil, List<Position> voie) {
+        this.profil = profil;
+        this.voie = voie;
+        this.progression = voie.size() - 1;
+        this.pv = profil.pvMax();
+    }
+
+    double limiterAvanceEnnemie(double avant, double souhaitee) {
+        if (pv == 0 || avant > progression) {
+            return souhaitee;
+        }
+        // Un ennemi déjà au contact garde son point d’appui au lieu de reculer.
+        return Math.min(souhaitee, Math.max(avant, progression - DISTANCE_CONTACT));
+    }
+
+    TickHeros jouerTick(int tick, List<Enemy> ennemis, Map<UUID, Double> progressions,
+                       Set<UUID> sortis, Set<UUID> horsVoie, SeasonalTerrain terrain) {
+        if (pv == 0) {
+            return instantane(tick, false, null);
+        }
+
+        Enemy ennemi = ennemiDeTete(tick, ennemis, progressions, sortis, horsVoie);
+        double progressionEnnemie = ennemi == null ? 0 : progressions.get(ennemi.getId());
+        // L’expédition reste devant le portail tant que la fermeture n’est pas jouable.
+        double limite = progressionEnnemie + DISTANCE_CONTACT;
+        progression = Math.min(progression, Math.max(limite, progression - profil.vitesse()));
+
+        if (ennemi == null || progression - progressionEnnemie > DISTANCE_CONTACT + TOLERANCE_CONTACT) {
+            ciblePreparee = null;
+            return instantane(tick, false, null);
+        }
+        if (!ennemi.getId().equals(ciblePreparee)) {
+            ciblePreparee = null;
+        }
+        if (ciblePreparee == null && tick >= repriseAuTick) {
+            ciblePreparee = ennemi.getId();
+            tickImpact = tick + profil.preparationTicks();
+            return instantane(tick, true, null);
+        }
+        if (ciblePreparee == null || tick < tickImpact) {
+            return instantane(tick, false, null);
+        }
+
+        int degats = ennemi.getType().magicArmor ? 0 : (int) Math.round(profil.degats() * terrain.damageTakenFactor());
+        int degatsInfliges = Math.min(ennemi.getCurrentHp(), degats);
+        ennemi.takeDamage(degatsInfliges);
+        // Une cible éliminée par le coup ne réplique pas.
+        boolean ennemiElimine = ennemi.isDead();
+        int degatsSubis = ennemiElimine ? 0 : Math.min(pv, DEGATS_RIPOSTE);
+        pv -= degatsSubis;
+        ciblePreparee = null;
+        repriseAuTick = tick + profil.recuperationTicks();
+        return instantane(tick, false, new Impact(ennemi.getId(), degatsInfliges, degatsSubis, ennemiElimine));
+    }
+
+    private Enemy ennemiDeTete(int tick, List<Enemy> ennemis, Map<UUID, Double> progressions,
+                               Set<UUID> sortis, Set<UUID> horsVoie) {
+        Enemy premier = null;
+        double progressionPremier = -1;
+        for (Enemy ennemi : ennemis) {
+            if (ennemi.isDead() || tick <= ennemi.getSpawnDelayTicks()
+                    || sortis.contains(ennemi.getId()) || horsVoie.contains(ennemi.getId())) {
+                continue;
+            }
+            double position = progressions.get(ennemi.getId());
+            if (position <= progression && position > progressionPremier) {
+                premier = ennemi;
+                progressionPremier = position;
+            }
+        }
+        return premier;
+    }
+
+    private TickHeros instantane(int tick, boolean debutAttaque, Impact impact) {
+        int indice = (int) Math.floor(progression);
+        Position depart = voie.get(indice);
+        Position arrivee = voie.get(Math.min(indice + 1, voie.size() - 1));
+        double fraction = progression - indice;
+        double x = depart.x() + (arrivee.x() - depart.x()) * fraction;
+        double y = depart.y() + (arrivee.y() - depart.y()) * fraction;
+        return new TickHeros(tick, profil.id(), x, y, pv, profil.pvMax(), debutAttaque, impact);
+    }
+}

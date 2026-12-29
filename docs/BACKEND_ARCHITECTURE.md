@@ -63,6 +63,12 @@ public class DomainConfig {
 
 **C'est un choix délibéré de ma part** (voir le commentaire dans le fichier) : *"Déclare les services domaine purs comme beans Spring. Ils n'ont pas `@Component` car le domaine ne dépend pas de Spring."* Résultat : le domaine reste injectable par Spring sans jamais importer Spring lui-même — je garde la contrainte que je me suis fixée en §1.
 
+#### Prototype de combat des héros
+
+`WaveSimulationService.simulerCampagne` réutilise le simulateur de vague et son chemin rasterisé. L’ordre `DEPLOYER` crée un `CombatHeros` pour la durée de la vague. L’ordre `RESTER_AU_PALAIS` laisse la défense du palais agir seule. La règle de contact s’applique aux données de `ProfilHeros`, dont Zahir fournit le premier exemple. Le prototype accepte une seule voie.
+
+Le résultat associe à chaque tick de déploiement les coordonnées du héros, ses PV et, selon le tick, le début de l’attaque ou son impact. Les morts ennemies rejoignent les événements habituels de la vague. Un futur cas d’usage de campagne exposera ce résultat après vérification du propriétaire de la partie. Les paramètres du prototype restent provisoires. Les modes existants utilisent leur entrée de simulation habituelle.
+
 ### 3.3 Les ports — les interfaces du domaine
 
 Un **port** est juste une interface Java définie dans le domaine, qui décrit un contrat sans dire comment il est rempli. Il y en a deux sortes :
