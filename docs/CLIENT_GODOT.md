@@ -116,6 +116,8 @@ client-godot/
 - **Pas encore reproduit** : météo (neige, pluie, grêle, brume, mirage), terrain saisonnier dynamique (crue, boue), tirs du château, effets de boss et de siège, son.
 - **Assets sous licence (CraftPix) jamais versionnés**, comme côté web : `client-godot/assets/` est ignoré par git. Les visuels référencent les fichiers par **chemin texte** : sans eux (clone frais, CI, Codex), le jeu tourne avec des formes colorées au lieu de planter.
 - Conséquence : un export qui doit contenir les vrais visuels se fait sur une machine qui a les assets (le Mac), ou en CI après restauration du bundle depuis un stockage privé.
+- Les portraits originaux des quatre souverains sont versionnés dans `client-godot/ui/dialogue/portraits/`. Chaque duché (`valfleur`, `solkar`, `akagane`, `nordheim`) dispose d’une expression d’écoute et d’une expression de réaction. Les deux ressources par duché pointent vers une même planche.
+- Une scène de campagne pourra instancier `res://ui/dialogue/DialogueSouverain.tscn` et appeler `afficher_replique(nom, replique, portrait)`. Le portrait occupe 96 × 96 pixels dans la résolution de base. La boîte affiche une réplique à la fois. L’écran de campagne pilotera la succession des répliques.
 - **Provisoire (spike)** : résolution de base 640×360, étirement `canvas_items`, aspect `expand`, paysage forcé (capteur). À confirmer à la fin du spike.
 - Taille des cibles tactiles : portée par les marges des StyleBox du Theme, pas par des tailles posées nœud par nœud.
 - Polices : MedievalSharp, Pixelify Sans (comme le web).
