@@ -16,6 +16,7 @@ it('alterne les thèmes et laisse respirer le siège sans relancer la piste à c
     vi.stubGlobal('fetch', async () => ({ ok: false }))
     const player = {
         paused: true, ended: false, src: '', onended: () => {},
+        error: {}, onerror: (() => {}) as (() => void) | null,
         async play() { this.paused = false; this.ended = false },
         pause() { this.paused = true },
     }
@@ -27,6 +28,11 @@ it('alterne les thèmes et laisse respirer le siège sans relancer la piste à c
     finish()
     vi.advanceTimersByTime(1500)
     expect(player.src).toContain('seasons')
+    player.paused = true
+    player.onerror?.()
+    expect(player.src).toBe('/sounds/music_menu.mp3')
+    expect(player.onerror).toBeNull()
+    expect(player.paused).toBe(false)
     audio.music('game')
     vi.advanceTimersByTime(650)
     expect(player.src).toContain('siege')

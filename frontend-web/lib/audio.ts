@@ -164,6 +164,14 @@ class AudioManager {
             if (this.transition !== undefined || !this.ctx) return
             gain.setTargetAtTime(1, this.ctx.currentTime, 0.35)
         }
+        // Les pistes privées peuvent arriver sur le serveur après le code.
+        // Un seul essai de secours, même si les deux fichiers sont absents.
+        player.onerror = () => {
+            if (!player.error || this.musicKey !== key || this.transition !== undefined) return
+            player.onerror = null
+            player.src = '/sounds/music_' + key + '.mp3'
+            this.playMusic()
+        }
         player.src = key === 'game' ? MUSIC.game[0] : MUSIC.menu[this.nextMenu]
         if (key === 'menu') this.nextMenu = (this.nextMenu + 1) % MUSIC.menu.length
         this.playMusic()
