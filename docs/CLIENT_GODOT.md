@@ -107,6 +107,8 @@ client-godot/
 ## 6. Assets et rendu
 
 - Pixel art : filtre Nearest (réglage projet), rendu GL Compatibility (web + mobile).
+- Les animations originales de Zahir, Nayla et Idriss sont dans `client-godot/visuals/heros/solkar/`. Pour chaque héros, les ressources Godot `recrue.tres`, `rare.tres`, `legendaire.tres` et `divin.tres` regroupent six séquences de six poses. Seuls le repos et le déplacement bouclent.
+- Les poses sont orientées à gauche. Chaque cadre mesure 80 × 76 pixels et son point d’ancrage au sol est à (40, 62) depuis le coin supérieur gauche. Les durées sont celles de la prévisualisation. Le jeu synchronisera les impacts avec les événements du serveur. Aucun niveau de déblocage n’est fixé par ces ressources.
 - **Le rendu reproduit le jeu web, il ne le réinvente pas.** Source unique des visuels : le web.
   - Sol et décor (terrain, emplacements, ruines, arbres, châteaux et portails peints par code) : **exportés du vrai `GameScene`** par `scripts/visual-export` (Chrome headless) — rien n'est redessiné à la main.
   - Tours, ennemis, tirs : mêmes fichiers et mêmes paramètres que `GameScene.ts` (`ROT_WEAPON`, `TOWER_ANIM`, `ENEMY_SCALE`, `PROJECTILES`, `TOWER_IMPACT`, `drawEnemies`, `placeTowerParts`, `drawEffects`), stockés dans `visual_catalog.tres`.
