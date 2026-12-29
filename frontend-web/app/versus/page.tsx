@@ -107,7 +107,7 @@ export default function VersusPage() {
     }, [])
 
     useEffect(() => {
-        if (match?.status === 'RUNNING') audio.music('game')
+        audio.music(match?.status === 'RUNNING' ? 'game' : 'menu')
     }, [match?.status])
 
     // Auto-effacement des messages (notice de pose + erreurs serveur qui traînaient).

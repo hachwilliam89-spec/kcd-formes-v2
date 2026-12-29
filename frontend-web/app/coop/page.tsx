@@ -89,7 +89,7 @@ export default function CoopPage() {
     }, [isAuthenticated])
 
     useEffect(() => {
-        if (match?.status === 'RUNNING') audio.music('game')
+        audio.music(match?.status === 'RUNNING' ? 'game' : 'menu')
     }, [match?.status])
 
     useEffect(() => {
