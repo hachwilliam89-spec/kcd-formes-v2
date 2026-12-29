@@ -1,0 +1,161 @@
+# War Seasons — Palais, héros, contre-offensive et siège
+
+[Reprise du projet et campagne](CAMPAIGN.md) · [Univers et personnages](LORE.md)
+
+## Décision de conception
+
+**Retenu.** Depuis le palais, le joueur rassemble des héros propres à son duché. À chaque vague, il choisit de les envoyer ou de les garder à l’abri. S’ils survivent à leur sortie, ils gagnent de l’expérience et conservent le terrain conquis vers le portail ennemi. L’atteindre permet de le fermer. Leurs alliés, leurs souverains et les commandants adverses prennent la parole au cours des combats.
+
+**Question que le prototype doit résoudre.** Si une tour peut sauver le palais ou couvrir la prochaine avancée, le joueur hésite-t-il vraiment entre les deux emplacements ? Si la bonne réponse est toujours de fortifier le château et d’attendre, la contre-offensive doit être revue.
+
+Tout ce qui suit constitue une proposition de règles, de contenu ou de validation. Les coûts, dégâts, cadences et seuils ne sont pas équilibrés. Ces pages ne changent aucune règle livrée.
+
+## 1. Le palais et les ordres
+
+Le palais devient sélectionnable. Conserver un moyen de revenir au plateau sans confirmer de dépense. Tester l’accès au clavier, à la manette et au toucher, notamment sur le château central du printemps et le palais du désert, dont le dessin est décalé par rapport à la case d’arrivée.
+
+| Salle | Décision du joueur | Échéance envisagée |
+|---|---|---|
+| Salle du trône | Consulter le souverain, sa jauge et son pouvoir | Prototype |
+| Caserne | Recruter les héros locaux et consulter leurs rôles | Prototype |
+| Conseil de guerre | Composer le groupe, choisir le chemin et donner un ordre | Prototype |
+| Infirmerie | Voir les blessures, le délai de retour et le coût d’un soin | Deuxième passe |
+| Forge | Spécialiser les équipements et faire évoluer leur apparence | Plus tard |
+
+**Groupe de départ proposé.** Trois héros au maximum dans une expédition. Tester d’abord un seul groupe. Il faut pouvoir lire la mêlée sans confondre un héros, une tour et un assaillant. Les souverains commandent depuis leur château. Les héros sont les personnages mobiles dont le joueur prend le risque de perdre les services.
+
+| Ordre avant la vague | Comportement | Contrepartie |
+|---|---|---|
+| Avancer | Remonter le chemin, s’arrêter au contact et repartir si le passage se libère | Risque de dépasser la couverture des tours |
+| Tenir | Rester sur le terrain acquis et protéger la route avec un avantage défensif à tester | Pas de progression cette vague |
+| Battre en retraite | Revenir en suivant la route vers un refuge ou le palais | Abandon d’une partie du terrain gagné |
+| Rester au palais | Récupérer des PV au palais | Aucun soutien sur le chemin |
+
+**Distinction importante.** Une troupe déjà en campagne ne doit pas se téléporter au palais en choisissant le repos. Tester une retraite jusqu’au château avant d’autoriser le repos. Décider si le joueur commande le groupe entier ou peut en détacher un blessé.
+
+### Une vague type
+
+Au début de la vague, le joueur voit les PV du groupe, sa route, la prochaine menace et l’étendue de la couverture alliée. Il hésite entre un mage au dernier virage et des soins. Il choisit le mage et ordonne l’avance. Le premier combattant arrête un troll. L’archère et la tour l’attaquent, la soigneuse protège le combattant. Le passage se libère. L’expédition poursuit son avance jusqu’au signal de fin de vague.
+
+Au bilan, indiquer le terrain gagné, les héros présents, leur expérience et l’état du portail. La prochaine vague repart de cette position. Le joueur peut retirer ses héros parce qu’une crue va neutraliser la tour qui vient de les sauver.
+
+## 2. Les quatre pouvoirs souverains
+
+Proposition commune : une jauge se charge pendant les combats. Lorsqu’elle est prête, le joueur déclenche un pouvoir avec un effet visuel, une réplique et une lecture claire des cibles. En solo, commencer par programmer son utilisation avant la vague. Définir les sources de charge, les limites, la portée, la durée et les interactions avec les immunités avant équilibrage.
+
+| Souverain | Pouvoir | Effet envisagé | Réplique de travail |
+|---|---|---|---|
+| Éléonore de Valfleur | Bénédiction sylvestre | Soigner les héros et réparer les tours endommagées | « Tenez le pont. Je ramène les blessés. » |
+| Kaïran al-Sahir | Colère du soleil | Embraser une portion du chemin | « Voyons combien de temps leurs boucliers restent froids. » |
+| Dame Kaede | Les Mille Lames | Faire traverser une zone par une pluie de lames | « Au troisième battement. Ensemble. » |
+| Eirik le Blanc | L’Hiver éternel | Geler les assaillants et fragiliser leur armure | « Frappez. La glace fera le reste. » |
+
+Ne pas présumer qu’un soin réveille une tour inondée, qu’une réparation reconstruit une ruine ou qu’un affaiblissement annule une immunité. Écrire ces interactions dans le domaine serveur après décision.
+
+## 3. Douze héros de travail
+
+Ces identités sont des propositions. Les compétences indiquent une intention tactique. La première planche de héros ne devrait couvrir que les trois personnages du duché choisi pour le prototype.
+
+| Duché et groupe | Héros | Classe | Signature et lecture en combat |
+|---|---|---|---|
+| Valfleur · Garde verdoyante | Aldric | Chevalier | Interpose son grand bouclier pour protéger les compagnons derrière lui |
+| Valfleur | Lysandre | Archère sylvestre | Aligne plusieurs assaillants avec une flèche perforante |
+| Valfleur | Maëlle | Druidesse | Entretient un soin progressif et immobilise avec des racines |
+| Solkar · Enfants du soleil | Zahir | Gardien du désert | Reforme sa cuirasse de sable entre les chocs |
+| Solkar | Nayla | Danseuse aux sabres | Esquive, puis frappe rapidement avec deux lames |
+| Solkar | Idriss | Astromancien | Tire des projectiles solaires qui explosent au contact |
+| Akagane · Lames écarlates | Renji | Samouraï | Pare un coup de mêlée et riposte |
+| Akagane | Yuna | Kunoichi | Fond sur une cible prioritaire à portée |
+| Akagane | Hotaru | Prêtresse | Appose un talisman protecteur et purifie un effet hostile |
+| Nordheim · Derniers remparts | Bjorn | Berserker | Frappe plus fort à mesure que ses PV baissent |
+| Nordheim | Astrid | Valkyrie | Charge et repousse les premiers rangs |
+| Nordheim | Solveig | Runomancienne | Inscrit des runes de protection et ralentit par le givre |
+
+**Différenciation graphique.** Silhouette, posture, arme et rythme d’attaque doivent distinguer les personnages à la taille du jeu, même sans leur couleur de duché. Prévoir repos, marche, demi-tour, anticipation, attaque, impact, blessure et retrait. Un projectile doit partir de l’arme ou de la main qui l’émet. Le moment de l’impact doit correspondre au tick des dégâts. Pour une lévitation, séparer visiblement les pieds de l’ombre. Montrer les planches et les attaques avant intégration.
+
+### Expérience et blessures
+
+- **Intention retenue.** Les personnages engagés qui survivent progressent. Valoriser aussi le soin, la protection et la présence au front. Réserver toute l’XP au dernier coup condamnerait les soutiens à rester en retard.
+- **Hypothèse de départ.** Attribuer une récompense commune de sortie aux survivants ayant participé. Aucun gain pour le repos. Tester l’ordre Tenir pour éviter une progression gratuite sur une voie vide.
+- **Paliers proposés.** Niveau 1, attaque de base. Niveau 3, première compétence. Niveau 5, choix entre deux spécialisations. Niveau 7, équipement visiblement amélioré. Niveau 10, compétence ultime.
+- **À zéro PV.** Proposition de blessure avec rapatriement, indisponibilité pendant plusieurs vagues et conservation de l’expérience antérieure. L’or peut accélérer les soins. Discuter si le héros perd l’XP de la vague fatale. Garder la mort permanente pour une éventuelle difficulté extrême.
+- **Économie.** Commencer par confronter le coût du recrutement à celui des tours. Prévoir une voie de récupération si tous les héros tombent et que le trésor est vide. Aucun tarif définitif avant simulation.
+
+## 4. Progression sur les routes et fermeture
+
+Les ennemis vont de leur entrée au palais. Les héros empruntent un itinéraire praticable en sens inverse. Les tours alliées couvrent les combats à portée. Le contact arrête les combattants de mêlée, les tireurs gardent une distance et les soigneurs suivent leur groupe. Préciser combien d’ennemis un combattant peut retenir pour que trois héros ne bloquent pas une armée entière.
+
+Suivre la progression **le long de l’itinéraire**, en particulier dans les lacets du désert. La proximité à vol d’oiseau avec le portail ne vaut pas arrivée. Conserver l’identité du chemin, la progression et le sens de marche entre les vagues. Interdire les raccourcis à travers l’eau, les murs ou une voie voisine. Déterminer le comportement si un mur ou une cible disparaît.
+
+### Deux étapes pour le scellement
+
+1. **Prototype.** Lorsqu’un survivant atteint l’entrée assignée, signaler la fermeture une seule fois. La prochaine vague ne peut plus apparaître à cette entrée. Résoudre explicitement le cas des ennemis déjà présents.
+2. **Version à éprouver.** Un héros canalise le rituel, les autres le défendent contre une dernière sortie et le commandant ennemi. Définir comment le rituel est interrompu, repris et annoncé. Jouer l’effondrement du portail à la confirmation serveur.
+
+Au printemps, deux entrées donnent quatre routes. Afficher l’entrée visée et la branche choisie. Fermer une entrée neutralise ses routes associées. Une autre entrée ouverte suffit à poursuivre la bataille. Tester d’abord une expédition réaffectée après la première fermeture. Plusieurs expéditions simultanées restent une extension possible.
+
+### Cas limites à décider et à tester
+
+| Situation | Résultat envisagé |
+|---|---|
+| Dernier portail fermé, ennemis encore sur la carte | Suspendre les nouveaux départs et terminer la défense avant d’accorder la victoire |
+| Palais détruit au tick de la fermeture | Proposer la priorité à la chute du palais et documenter ce choix |
+| Blessure du porteur du rituel | Signaler l’interruption et permettre une nouvelle tentative selon une règle à valider |
+| Groupe vaincu, palais vivant | Continuer la défense, permettre la reconstitution de l’équipe |
+| Aucun ennemi présent | Borner la progression par vague, éviter de parcourir tout le chemin gratuitement en fin de vague |
+| Reconnexion ou commande répétée | Restaurer la position et les blessures, attribuer XP, or, victoire et fragment une seule fois |
+| Vague rejouée visuellement | Reproduire les événements sans recalcul ni deuxième gain |
+| Retraite et nouvelle crue | Respecter l’état réel des berges et des tours pendant le retour |
+
+## 5. L’Ascension — le palais devient la cible
+
+**Vision retenue pour plus tard.** Le campement du Maréchal produit des troupes et des engins inspirés des défenses apprises pendant la campagne. Le joueur compose ses propres vagues. La citadelle possède ses tours, ses pièges, ses murailles et ses gardes. Les héros survivants des duchés libérés peuvent combattre ensemble. Les [cinq actes](CAMPAIGN.md) vont du pont des Cieux au dernier souverain.
+
+| Inspiration | Unité d’assaut | Mission |
+|---|---|---|
+| Tour d’archers | Régiment d’archers | Éliminer les défenseurs exposés à distance |
+| Tour de mage | Mages de guerre | Briser les protections magiques |
+| Catapulte | Trébuchet | Bombarder les fortifications à longue portée |
+| Baliste | Baliste de siège | Neutraliser une tour ou une créature imposante |
+| Mur | Porte-boucliers | Absorber les tirs destinés à la colonne |
+| Nouvelle unité | Bélier | Atteindre et enfoncer une porte sous escorte |
+| Nouvelle unité | Sapeurs alliés | Saboter un mur ou un piège |
+
+**Exemple de colonne, du front à l’arrière.** Porte-boucliers → bélier escorté → héros → archers → mages → baliste. Le joueur choisit le budget, l’ordre de départ, la formation, les intervalles et les renforts. Un bélier isolé s’expose aux tirs. Des archers seuls manquent de moyens contre une porte blindée. Les engins doivent montrer leur mise en batterie, leur tir, le rechargement et la destruction.
+
+| Armée alliée | Unité d’élite proposée | Identité |
+|---|---|---|
+| Valfleur | Cavaliers du Cerf blanc | Charge et protection des alliés |
+| Solkar | Éléphants de guerre cuirassés | Démolition des fortifications |
+| Akagane | Gardes du Lotus écarlate | Assauts rapides et coordonnés |
+| Nordheim | Colosses runiques | Résistance aux projectiles et aux sorts |
+
+Dans l’Ascension, explorer des synergies entre les pouvoirs des quatre cours. Choisir une limite d’utilisation pour que le placement des troupes reste décisif. Prévoir à terme des régiments ennemis propres à chaque commandant et des prises de parole adaptées aux événements.
+
+## 6. Le Siège — futur multijoueur asymétrique
+
+**Mode distinct du versus actuel.** Chacun choisit son duché indépendamment. Le défenseur construit et améliore ses tours et murailles, positionne ses héros, emploie son pouvoir et organise des contre-offensives. L’assaillant recrute, forme ses colonnes, engage les héros, choisit ses départs et déploie les engins de siège.
+
+**Format proposé.** Deux manches avec inversion des rôles. Conserver des conditions comparables de terrain, durée et ressources. Si un seul joueur prend la place forte, il remporte le duel. Si les deux la prennent, comparer le temps de destruction. Si les deux échouent, comparer la proportion de PV retirés au château. Décider si une égalité parfaite donne un match nul ou un départage. Prévoir les abandons et reconnexions.
+
+Ne pas importer automatiquement les bonus de progression solo dans la compétition. La coop pourrait à terme partager une expédition ou répartir défense et commandement entre joueurs. Tester le partage d’or et la priorité des ordres avant de modifier la coop. Voir [MULTIPLAYER.md](MULTIPLAYER.md).
+
+## 7. Contraintes pour le futur développement
+
+- **Serveur Java autoritaire.** Il valide les ordres, calcule trajets, contacts, dégâts, soins, expérience, ressources et issues. Les clients envoient les intentions et affichent les résultats. Garder les règles dans le domaine et respecter les ports de l’[architecture hexagonale](BACKEND_ARCHITECTURE.md).
+- **Solo actuel.** La vague est simulée avant sa lecture par le client. Le prototype peut enregistrer un ordre, une route et le déclenchement conditionnel du pouvoir avant le lancement. Un bouton de retraite ou de sort libre pendant la relecture demanderait un changement de simulation. Ne pas promettre cette interaction sans arbitrage.
+- **Multijoueur.** Utiliser les états et événements autoritaires en temps réel. Distinguer une intention acceptée d’un effet effectivement résolu. Vérifier propriétaire, phase, ressources et droits sur chaque commande.
+- **Données à représenter.** Camp, héros, état de santé, XP, ordre courant, itinéraire, progression, cibles, portail et phase de scellement. Réutiliser les mécanismes de combat et d’événements existants quand ils conviennent. Reporter le modèle complet des formations et du siège jusqu’à un besoin démontré.
+- **Client.** Relire [CLIENT_GODOT.md](CLIENT_GODOT.md), [l’ADR Godot](adr/0001-client-de-jeu-godot.md) et [AGENTS.md](../AGENTS.md) avant de choisir la surface du prototype. Vérifier l’état du portage et le gel éventuel de Phaser. Éviter de créer un second moteur ou de dupliquer les règles.
+- **Persistance.** Séparer compte, campagne et bataille. Si un schéma évolue, créer une nouvelle migration Flyway. Préserver les parties de Survie et les classements existants.
+- **Validation.** Écrire d’abord les tests de comportement du domaine, puis les intégrations nécessaires sur PostgreSQL, HTTP et STOMP. Tester les droits d’un autre joueur, la reprise, les deux sens de déplacement et les cas limites. Mesurer l’équilibrage avant et après avec `BalanceHarnessTest`. Ne pas affaiblir les seuils de CI.
+
+## 8. Premier prototype jouable
+
+**Terrain proposé pour l’essai technique.** Les Terres désolées, pour éprouver un trajet unique à lacets. L’ouverture narrative peut rester à Valfleur. Si Kim choisit directement le printemps, fixer pour l’essai une entrée et un itinéraire et expliciter cette limitation.
+
+**Contenu minimal.** Un palais interactif, un souverain, un pouvoir, trois héros locaux, deux sens de marche, les quatre ordres, le contact avec les ennemis, un bilan de survie et d’XP, une position conservée et un portail refermable. Tester séparément la version avec rituel. Reporter la forge, le recrutement des douze héros, les armées de siège et le réseau asymétrique.
+
+**Critères de sortie.** Un joueur comprend où ira son groupe, quel chemin il couvrira et ce qu’il risque. Il peut volontairement renoncer à progresser, reprendre après une blessure et gagner par fermeture du portail. Une autre stratégie de placement des tours change sensiblement ses chances. La partie survit à une reconnexion sans duplication de récompense. Les modes historiques restent jouables et leurs règles inchangées.
+
+**Questions prioritaires pour Kim.** Quelle carte essayer en premier ? Quel degré de contrôle pendant une vague ? Quel coût pour une défaite des héros ? L’XP suit-elle le héros entre chapitres ? Fermer la brèche immédiatement ou défendre un rituel ? Répondre aux questions nécessaires à la prochaine itération avant de figer les autres.
