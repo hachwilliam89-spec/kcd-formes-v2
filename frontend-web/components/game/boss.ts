@@ -10,9 +10,9 @@ const {sin,cos,min,max,PI,hypot}=Math
 // La cible reste celle du serveur. L'effet accompagne la pose, même si
 // le dernier impact a déjà détruit la tour.
 export function bossStrike(v:number,pose:number,x:number,y:number,tx:number,ty:number,
-    paint:(x:number,y:number,color:number,size:number,alpha:number)=>void){
+    paint:(x:number,y:number,color:number,size:number,alpha:number)=>void, jawAngle?:number){
     const c=bossColors[v],shade=bossShades[v],white=0xfffee2
-    const t=min(1,max(0,(pose-5)/4)),fade=min(1,(12-pose)/3)
+    const t=min(1,max(0,(pose-5)/4)),fade=v===1 ? min(1,max(0,9-pose)) : min(1,(12-pose)/3)
     const dx=tx-x,dy=ty-y,length=hypot(dx,dy)||1
     const line=(u:number,w:number,a:number,b:number,color:number,r:number,alpha=1)=>{
         const n=Math.ceil(hypot(a-u,b-w)/2)||1
@@ -62,13 +62,24 @@ export function bossStrike(v:number,pose:number,x:number,y:number,tx:number,ty:n
             if(i%4===0)paint(u+4,w-2,0xff96c2,5,fade)
         }
     }else if(v===1){
-        // Souffle conique orienté depuis la mâchoire vers la tour.
-        for(let layer=0;layer<3;layer++){
-            for(let i=0;i<=42*min(1,t*4+.16);i++){
-                const k=i/42,r=(4+17*k)*(1-layer*.34)
-                const wave=sin(i*.53+pose*2)*4*k
-                paint(x+dx*k-dy*wave/length,y+dy*k+dx*wave/length,
-                    [shade,c,white][layer],r*(1.3+.4*cos(i+pose)),fade*.92)
+        // Le premier segment sort dans l'axe du museau, puis rejoint la
+        // cible. Les langues extérieures se détachent en petites braises.
+        const angle=jawAngle ?? Math.atan2(dy,dx)
+        const reach=min(1,t*3+.12)
+        const colors=[shade,0xf46015,c,white]
+        for(let layer=0;layer<4;layer++){
+            for(let i=0;i<=48*reach;i++){
+                const k=i/48, wave=sin(k*14-pose*4)
+                const bend=k*(1-k)*min(56,length)
+                const drift=k*(2.5*wave+sin(25*k-pose*6))
+                const u=x+dx*k+(cos(angle)-dx/length)*bend-dy*drift/length
+                const w=y+dy*k+(sin(angle)-dy/length)*bend+dx*drift/length
+                const r=(4+k*min(17,length*.32))*(1-layer*.25)
+                paint(u,w,colors[layer],max(1,r*(1+.23*wave)),fade*.94)
+                if(layer===1 && i%4===0){
+                    const d=(i%8 ? 1 : -1)*r*(.8+.35*wave)
+                    paint(u-dy*d/length,w+dx*d/length,0xff9421,2+2*k,fade*.9)
+                }
             }
         }
     }else{
