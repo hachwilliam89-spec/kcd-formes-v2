@@ -31,7 +31,7 @@ const LS_KEY = 'kcd_audio'
 // Gains de base des bus (mix de référence = 100 % pour l'utilisateur). Le réglage
 // utilisateur (0..1) multiplie ces bases.
 const SFX_BASE = 0.11
-const MUSIC_BASE = 0.8
+const MUSIC_BASE = 0.32
 
 type Prefs = { volume: number; muted: boolean; sfx: number; music: number }
 function loadPrefs(): Prefs {

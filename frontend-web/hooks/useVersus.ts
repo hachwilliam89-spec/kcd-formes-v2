@@ -30,6 +30,7 @@ type VersusPlayerView = {
 }
 
 export type SideHud = {
+    bosses?: Snapshot['enemies']
     username: string
     wave: number
     gold: number
@@ -79,6 +80,7 @@ export function useVersus(myPlayerId: string | undefined) {
         statusRef.current = v.status
         if (v.board) snapHandlerRef.current?.(v.board)
         setMyHud({
+            bosses: (v.board?.enemies ?? []).filter(e => e.type === 'BOSS_WARLORD'),
             username: '', wave: v.board?.wave ?? 0, gold: v.board?.gold ?? 0,
             castleHp: v.board?.castleHp ?? 0, castleMaxHp: v.board?.castleMaxHp ?? 100,
             income: v.income, score: v.score,

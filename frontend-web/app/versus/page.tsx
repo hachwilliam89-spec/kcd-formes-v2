@@ -11,6 +11,7 @@ import { BoardNotice } from '@/components/game/BoardNotice'
 import { Crown } from 'lucide-react'
 import RoomCode from '@/components/game/RoomCode'
 import RewardIcon from '@/components/game/RewardIcon'
+import { BattleHeader, Defenses, BossBar, Gauge } from '@/components/game/BattleHud'
 import Brand from '@/components/brand/Brand'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
@@ -18,12 +19,10 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useVersus } from '@/hooks/useVersus'
 import type { CoopCanvasHandle } from '@/components/coop/CoopCanvas'
-import { TowerIcon, EnemyIcon } from '@/components/game/UnitIcon'
+import { EnemyIcon } from '@/components/game/UnitIcon'
 import { enemyEntry } from '@/components/game/tutorial'
-import { UnitChip } from '@/components/game/UnitChip'
 import { ChatPanel, type ChatMessage } from '@/components/game/ChatPanel'
 import { MiniBoard, TOWER_COLOR, TOWER_LABEL } from '@/components/game/MiniBoard'
-import { useHasGutter } from '@/components/game/useHasGutter'
 import { TOP_RESERVED_ROWS } from '@/components/game/constants'
 import { mapIsCorridor, mapIsBuildable } from '@/components/game/maps'
 import { useCatalog, getMapDef, type TowerType } from '@/store/catalogStore'
@@ -40,16 +39,6 @@ const CoopCanvas = dynamic(() => import('@/components/coop/CoopCanvas'), {
     ),
 })
 
-// Libellés affichés (présentation) ; coûts et règle de pose : catalogue du serveur.
-const TOWERS: { type: TowerType; label: string }[] = [
-    { type: 'ARCHER', label: 'Archer' },
-    { type: 'MAGE', label: 'Mage' },
-    { type: 'CATAPULT', label: 'Catapulte' },
-    { type: 'BALLISTA', label: 'Baliste' },
-    { type: 'WALL', label: 'Mur' },
-]
-
-// Bonus gagnés au nombre de kills (mêmes que le solo, voir BonusType).
 const BONUSES: { type: string; label: string }[] = [
     { type: 'GOLD_INJECTION', label: 'Or' },
     { type: 'CASTLE_REPAIR', label: 'Château' },
@@ -60,9 +49,9 @@ const BONUSES: { type: string; label: string }[] = [
 // (target) qu'elle décrit — plateau, barre des tours, envois, panneau, adversaire.
 const TUTO_STEPS: { target: string; text: string }[] = [
     { target: 'board', text: "Bienvenue, seigneur ! Voici ton champ de bataille — protège ton château." },
-    { target: 'towers', text: "Pose tes tours depuis cette barre, sur les cases hors du chemin." },
+    { target: 'towers', text: "Pose tes tours depuis les défenses, sur les cases hors du chemin." },
     { target: 'sends', text: "Dépense ton or ici pour envoyer des créatures chez l'adversaire — ton revenu grimpe." },
-    { target: 'bonus', text: "Tous les 50 ennemis tués, un bonus t'attend dans ce panneau." },
+    { target: 'bonus', text: "Tous les 50 ennemis tués, un bonus t'attend sur le plateau." },
     { target: 'opponent', text: "Garde un œil sur l'adversaire ici. Le dernier château debout l'emporte !" },
 ]
 
@@ -93,12 +82,7 @@ export default function VersusPage() {
     const onCorridorOf = (type: string) => towerSpecs.find((s) => s.type === type)?.placement === 'ON_CORRIDOR'
     const [notice, setNotice] = useState<string | null>(null)
     const canvasRef = useRef<CoopCanvasHandle>(null)
-    // Marge dispo à côté du plateau 4:3 → on n'affiche les panneaux latéraux que
-    // s'il y a la place, sans jamais rogner la grille (prioritaire).
-    const { ref: boardRef, gutter } = useHasGutter()
-    const showChat = gutter >= 340            // chat latéral, sinon sous le plateau ou repliable
-    const showOpp = gutter >= 660             // + aperçu adversaire à gauche (grand écran)
-
+    const [sideOpen,setSideOpen] = useState(false)
     // Tuto guidé : au lancement, on dévoile une phrase du Héraut toutes les 5 s ;
     // la zone correspondante est surlignée le temps de son étape. Désactivable (retenu).
     const [tutoStep, setTutoStep] = useState(-1)
@@ -189,8 +173,9 @@ export default function VersusPage() {
         )
     }
 
+    const mapId = match?.mapId ?? pendingMapId
+    const bosses = myHud?.bosses ?? []
     const gold = myHud?.gold ?? 0
-    const myRatio = myHud && myHud.castleMaxHp > 0 ? Math.max(0, myHud.castleHp / myHud.castleMaxHp) : 1
     const oppRatio = oppHud && oppHud.castleMaxHp > 0 ? Math.max(0, oppHud.castleHp / oppHud.castleMaxHp) : 1
 
     return (
@@ -201,51 +186,14 @@ export default function VersusPage() {
         >
             <div className="absolute inset-0 bg-[#160f08]/70" />
 
-            {/* ---- HUD : 3 zones (tes ressources · vague · adversaire + menu) ---- */}
-            <div className="relative z-30 kcd-panel-wood ws-game-header flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-2 shrink-0 py-1">
-                {/* Gauche : titre + tes ressources */}
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-                    <h1 className="ws-game-brand"><Brand mode="Versus" /></h1>
-                    {running && myHud && (
-                        <>
-                            <span className="flex items-center gap-1 text-yellow-300 font-med text-xl">
-                                <img src="/sprites/ui/icon_gold.png" alt="or" className="kcd-icon" /> {gold}
-                                <span className="text-green-300 text-xs ml-1">+{myHud.income}/vague</span>
-                            </span>
-                            <span className="flex items-center gap-2">
-                                <img src="/sprites/ui/icon_heart.png" alt="PV" className="kcd-icon" style={{ height: 18 }} />
-                                <span className="w-24 h-4 overflow-hidden inline-block align-middle" style={{ background: '#2a1810', border: '2px solid #120a06' }}>
-                                    <span className="h-full block transition-all" style={{ width: `${myRatio * 100}%`, background: myRatio > 0.3 ? '#5bbd3a' : '#d64545' }} />
-                                </span>
-                                <span className="font-med text-sm">{myHud.castleHp}</span>
-                            </span>
-                            <span className="font-med text-sm text-[#d8c193]" title="Tes ennemis tués">{myHud.score} 💀</span>
-                        </>
-                    )}
-                </div>
 
-                {/* Centre : vague */}
-                {running && myHud && (
-                    <span className="royal-wave">Vague {myHud.wave}</span>
-                )}
-
-                {/* Droite : adversaire + menu */}
-                <div className="flex items-center gap-3">
-                    {running && oppHud && !showOpp && (
-                        <div className="flex items-center gap-2 pr-3 border-r-2 border-[#4a3418]">
-                            <span className="font-med text-xs text-[#d8c193]">{oppHud.score}💀 · V{oppHud.wave} · {oppHud.castleHp}</span>
-                            <div className="w-20 h-4 overflow-hidden" style={{ background: '#2a1810', border: '2px solid #120a06' }}>
-                                <div className="h-full transition-all" style={{ width: `${oppRatio * 100}%`, background: oppRatio > 0.3 ? '#5bbd3a' : '#d64545' }} />
-                            </div>
-                            <span className="text-[#e6b3a0] text-sm">⚔ {oppHud.username}{oppHud.defeated && ' 💀'}</span>
-                        </div>
-                    )}
-                    {!connected && <span role="status" className="text-[#e9d9b0] text-xs">Connexion…</span>}
-                    <span className="text-[#d8c193] text-sm hidden lg:inline">{player?.username}</span>
-                    <AudioControls />
-                    <button onClick={() => { actions.leave(); router.push('/game') }} className="kcd-btn text-xs py-1 px-3">← Retour</button>
-                </div>
-            </div>
+            {!running && <header className="relative z-30 kcd-panel-wood ws-game-header flex items-center justify-between gap-2 mb-2">
+                <Brand mode="Versus"/>
+                {!connected && <span role="status">Connexion…</span>}
+                <span className="ml-auto hidden sm:block">{player?.username}</span>
+                <AudioControls/>
+                <button onClick={()=>{actions.leave();router.push('/game')}} className="kcd-btn">← Retour</button>
+            </header>}
 
             {/* ---- LOBBY ---- */}
             {!running && !finished && (
@@ -324,132 +272,95 @@ export default function VersusPage() {
 
             {/* ---- DUEL EN COURS : plateau plein écran + barre d'action ---- */}
             {running && (
-                <div className="relative z-10 flex-1 min-h-0 flex flex-col gap-2">
-                    {/* Adversaire (gauche) · plateau (centre, prioritaire) · chat (droite) */}
-                    <div ref={boardRef} className="royal-stage flex-1 min-h-0 flex gap-2 justify-center">
-                    {showOpp && (
-                        <div className={`w-[300px] shrink-0 min-h-0 flex flex-col gap-2 rounded-lg ${hlTarget === 'bonus' ? 'ring-4 ring-yellow-400' : ''}`}>
-                        {/* Bonus : dans le panneau plutôt qu'en surimpression du plateau */}
-                        {myHud && myHud.pendingBonuses > 0 && (
-                            <div className="kcd-panel-titled ring-2 ring-yellow-400 shrink-0">
-                                <h3 className="kcd-title font-med text-center text-lg text-yellow-700">
-                                    Bonus{myHud.pendingBonuses > 1 ? ` x${myHud.pendingBonuses}` : ''} !
-                                </h3>
-                                <div className="flex flex-col gap-2 mt-2">
+                <div className="battle-hud hud-versus">
+                    <BattleHeader mapId={mapId} mode="Versus" player={player?.username}
+                        phase={connected?'En combat':'Reconnexion'} wave={myHud?.wave ?? 0} gold={gold}
+                        hp={myHud?.castleHp ?? 0} maxHp={myHud?.castleMaxHp ?? 0} income={myHud?.income}>
+                        <button onClick={()=>{ actions.leave();router.push('/game') }}>Quitter la partie</button>
+                    </BattleHeader>
+                    <aside className="hud-side" data-open={sideOpen} onKeyDown={e=>{if(e.key==='Escape')setSideOpen(false)}} data-highlight={hlTarget==='chat'}>
+                        <button className="hud-close hud-key" aria-label="Fermer le panneau" onClick={()=>setSideOpen(false)}>×</button>
+                            {oppHud && (
+                            <aside className={`kcd-panel-titled hud-opponent flex-1 min-h-0 flex flex-col gap-3 overflow-hidden ${hlTarget === 'opponent' ? 'ring-4 ring-yellow-400' : ''}`}>
+                                <h3 className="kcd-title font-med text-center text-lg truncate">{oppHud.username}{oppHud.defeated && ' · vaincu'}</h3>
+                                <div>
+                                    <div className="flex justify-between text-xs text-[#8a6a2c] mb-1"><span>Château</span><span>{oppHud.castleHp}</span></div>
+                                    <Gauge hp={oppHud.castleHp} maxHp={oppHud.castleMaxHp}/>
+                                </div>
+                                <div className="text-center text-xs text-[#8a6a2c]">Vague {oppHud.wave} · {oppHud.score} tués</div>
+                                {/* Aperçu live de sa grille (mini-map) : château coloré selon PV,
+                                    ennemis par type, tours par type. */}
+                                <div className="flex-1 min-h-0 flex items-center justify-center">
+                                    <MiniBoard mapId={match?.mapId} enemies={oppHud.enemies} towers={oppHud.towers} castleRatio={oppRatio} className="w-full h-full" />
+                                </div>
+                                {/* Légende des tours présentes chez l'adversaire → savoir quoi lui envoyer. */}
+                                {(() => {
+                                    const types = [...new Set((oppHud.towers ?? []).map((t) => t.type))]
+                                    return (
+                                        <div className="flex flex-wrap gap-x-2 gap-y-0.5 justify-center">
+                                            {types.length === 0 ? (
+                                                <span className="text-[10px] text-[#8a6a2c] italic">Aucune tour posée</span>
+                                            ) : types.map((t) => (
+                                                <span key={t} className="inline-flex items-center gap-1 text-[10px] text-[#8a6a2c]">
+                                                    <span style={{ width: 8, height: 8, background: TOWER_COLOR[t] ?? '#ccc', display: 'inline-block', borderRadius: 2, border: '1px solid #1a1109' }} />
+                                                    {TOWER_LABEL[t] ?? t}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )
+                                })()}
+                            </aside>
+                            )}
+                            <ChatPanel connected={connected} messages={[...tutoMsgs, ...chat]} myId={player?.playerId} onSend={actions.sendChat}
+                                       onSkipTuto={tutoStep >= 0 ? skipTuto : undefined}
+                                       onNextTuto={tutoStep >= 0 ? nextTuto : undefined}
+                                       tutoLast={tutoStep === TUTO_STEPS.length - 1}
+                                       className="hud-panel" />
+                    </aside>
+                    <div className="hud-field" data-highlight={hlTarget==='board' || hlTarget==='bonus'}>
+                        <div className="royal-board hud-board">
+                            <CoopCanvas key={match?.mapId ?? 'desert'} mapId={match?.mapId ?? null} ref={canvasRef} onCellClick={place} selectedTower={selectedTower} placementValidator={placementValidator} />
+                            {/* Toast messages, flottant sur le plateau. */}
+                            {(notice || error) && (
+                                <BoardNotice text={notice ?? `⚠ ${error}`} />
+                            )}
+                            {/* Bonus : bulle flottante en repli quand le panneau latéral n'est pas affiché. */}
+                            {myHud && myHud.pendingBonuses > 0 && (
+                                <div className="royal-bonus-strip">
+                                    <span className="font-med text-sm text-yellow-300">Bonus{myHud.pendingBonuses > 1 ? ` x${myHud.pendingBonuses}` : ''} !</span>
                                     {BONUSES.map((b) => (
-                                        <button key={b.type} disabled={!connected} onClick={() => actions.chooseBonus(b.type)} className="kcd-btn text-sm py-2">
+                                        <button key={b.type} disabled={!connected} onClick={() => actions.chooseBonus(b.type)}
+                                                className="kcd-btn text-xs">
                                             <RewardIcon type={b.type} /> {b.label}
                                         </button>
                                     ))}
                                 </div>
-                            </div>
-                        )}
-                        {oppHud && (
-                        <aside className={`kcd-panel-titled flex-1 min-h-0 flex flex-col gap-3 overflow-hidden ${hlTarget === 'opponent' ? 'ring-4 ring-yellow-400' : ''}`}>
-                            <h3 className="kcd-title font-med text-center text-lg truncate">⚔ {oppHud.username}{oppHud.defeated && ' 💀'}</h3>
-                            <div>
-                                <div className="flex justify-between text-xs text-[#8a6a2c] mb-1"><span>Château</span><span>{oppHud.castleHp}</span></div>
-                                <div className="h-4 overflow-hidden" style={{ background: '#2a1810', border: '2px solid #120a06' }}>
-                                    <div className="h-full transition-all" style={{ width: `${oppRatio * 100}%`, background: oppRatio > 0.3 ? '#5bbd3a' : '#d64545' }} />
-                                </div>
-                            </div>
-                            <div className="text-center text-xs text-[#8a6a2c]">Vague {oppHud.wave} · {oppHud.score} tués</div>
-                            {/* Aperçu live de sa grille (mini-map) : château coloré selon PV,
-                                ennemis par type, tours par type. */}
-                            <div className="flex-1 min-h-0 flex items-center justify-center">
-                                <MiniBoard mapId={match?.mapId} enemies={oppHud.enemies} towers={oppHud.towers} castleRatio={oppRatio} className="w-full h-full" />
-                            </div>
-                            {/* Légende des tours présentes chez l'adversaire → savoir quoi lui envoyer. */}
-                            {(() => {
-                                const types = [...new Set((oppHud.towers ?? []).map((t) => t.type))]
-                                return (
-                                    <div className="flex flex-wrap gap-x-2 gap-y-0.5 justify-center">
-                                        {types.length === 0 ? (
-                                            <span className="text-[10px] text-[#8a6a2c] italic">Aucune tour posée</span>
-                                        ) : types.map((t) => (
-                                            <span key={t} className="inline-flex items-center gap-1 text-[10px] text-[#8a6a2c]">
-                                                <span style={{ width: 8, height: 8, background: TOWER_COLOR[t] ?? '#ccc', display: 'inline-block', borderRadius: 2, border: '1px solid #1a1109' }} />
-                                                {TOWER_LABEL[t] ?? t}
-                                            </span>
-                                        ))}
-                                    </div>
-                                )
-                            })()}
-                        </aside>
-                        )}
-                        </div>
-                    )}
-                    <div className={`royal-board relative min-w-0 min-h-0 rounded-lg overflow-hidden ${showChat ? 'h-full aspect-[5/4] shrink-0' : 'flex-1'} ${hlTarget === 'board' ? 'ring-4 ring-inset ring-yellow-400' : ''}`} style={{ border: '2px solid #2f1c0d' }}>
-                        <CoopCanvas key={match?.mapId ?? 'desert'} mapId={match?.mapId ?? null} ref={canvasRef} onCellClick={place} selectedTower={selectedTower} placementValidator={placementValidator} />
-                        {/* Toast messages, flottant sur le plateau. */}
-                        {(notice || error) && (
-                            <BoardNotice text={notice ?? `⚠ ${error}`} />
-                        )}
-                        {/* Bonus : bulle flottante en repli quand le panneau latéral n'est pas affiché. */}
-                        {!showOpp && myHud && myHud.pendingBonuses > 0 && (
-                            <div className="royal-bonus-strip">
-                                <span className="font-med text-sm text-yellow-300">Bonus{myHud.pendingBonuses > 1 ? ` x${myHud.pendingBonuses}` : ''} !</span>
-                                {BONUSES.map((b) => (
-                                    <button key={b.type} disabled={!connected} onClick={() => actions.chooseBonus(b.type)}
-                                            className="kcd-btn text-xs">
-                                        <RewardIcon type={b.type} /> {b.label}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                        <ChatPanel connected={connected} messages={[...tutoMsgs, ...chat]} myId={player?.playerId} onSend={actions.sendChat}
-                                   onSkipTuto={tutoStep >= 0 ? skipTuto : undefined}
-                                   onNextTuto={tutoStep >= 0 ? nextTuto : undefined}
-                                   tutoLast={tutoStep === TUTO_STEPS.length - 1}
-                                   className="w-[320px] shrink-0 min-h-0" />
-                    </div>
-
-                    {/* Barre d'action — deux lignes alignées : Tours (+ Bonus) / Envoyer */}
-                    <div className="kcd-panel-wood shrink-0 flex flex-col gap-1 py-1.5">
-                        {/* Ligne 1 : Tours + Bonus */}
-                        <div className={`flex items-center gap-3 flex-wrap rounded-md ${hlTarget === 'towers' ? 'ring-2 ring-yellow-400' : ''}`}>
-                            <span className="font-med text-sm text-[#e9d9b0] w-20 shrink-0">Tours</span>
-                            <div className="flex flex-wrap gap-1.5">
-                                {TOWERS.map((t) => (
-                                    <UnitChip
-                                        key={t.type}
-                                        icon={<TowerIcon type={t.type} biome={match?.mapId ? getMapDef(match.mapId).biome : undefined} size={32} />}
-                                        label={t.label}
-                                        cost={costOf(t.type)}
-                                        selected={selectedTower === t.type}
-                                        affordable={gold >= costOf(t.type)}
-                                        onClick={() => { audio.play('ui_click', { volume: 0.5 }); setSelectedTower(t.type) }}
-                                        title={`${t.label} — ${costOf(t.type)} or`}
-                                    />
-                                ))}
-                            </div>
+                            )}
                         </div>
 
-                        {/* Ligne 2 : Envoyer */}
-                        <div className={`flex items-center gap-3 flex-wrap rounded-md ${hlTarget === 'sends' ? 'ring-2 ring-yellow-400' : ''}`}>
-                            <span className="font-med text-sm text-[#e9d9b0] w-20 shrink-0">Envoyer</span>
-                            <div className="flex flex-wrap gap-1.5">
-                                {sends.map((s) => {
-                                    const mapId = match?.mapId ?? pendingMapId
-                                    const label = s.type === 'BOSS_WARLORD' ? enemyEntry(s.type, mapId).title : (SEND_LABEL[s.type] ?? s.type)
-                                    return (
-                                        <UnitChip
-                                            key={s.type}
-                                            icon={<EnemyIcon type={s.type} size={32} mapId={mapId} />}
-                                            label={label}
-                                            cost={s.cost}
-                                            income={s.income}
-                                            affordable={gold >= s.cost}
-                                            disabled={!connected || gold < s.cost}
-                                            onClick={() => actions.sendCreep(s.type)}
-                                            title={`${label} — ${s.cost} or · revenu +${s.income}/vague`}
-                                        />
-                                    )
-                                })}
-                            </div>
-                        </div>
                     </div>
+                    <Defenses towers={towerSpecs} selected={selectedTower} gold={gold} biome={getMapDef(mapId).biome}
+                        highlight={hlTarget==='towers'} onSelect={type=>{audio.play('ui_click',{volume:.5});setSelectedTower(type)}}/>
+                    <footer className="hud-foot hud-panel">
+                        {bosses.length>0 && <BossBar bosses={bosses} mapId={mapId}/>}
+                        <div className="hud-team"><span>Revenu +{myHud?.income ?? 0} · {myHud?.score ?? 0} tués</span>
+                            {oppHud && <span>{oppHud.username} · V{oppHud.wave} · {oppHud.castleHp} PV · {oppHud.score} tués</span>}</div>
+                    </footer>
+                    <button className="hud-more hud-panel" aria-expanded={sideOpen} onClick={()=>setSideOpen(true)}>
+                        <span className="hud-full">{tutoStep>=0?'Conseils du Héraut · ':''}Chat · Adversaire</span><span className="hud-short">Chat · Duel</span>
+                    </button>
+                    <section className="hud-sends hud-panel" aria-label="Envoyer des créatures" data-highlight={hlTarget==='sends'}>
+                        <strong>Envoyer</strong>
+                        {sends.map(s=>{
+                            const label=s.type==='BOSS_WARLORD'?enemyEntry(s.type,mapId).title:(SEND_LABEL[s.type] ?? s.type)
+                            return <button className="hud-slot" key={s.type} disabled={!connected || gold<s.cost}
+                                title={label+' · '+s.cost+' or · revenu +'+s.income+'/vague'}
+                                onClick={()=>actions.sendCreep(s.type)}>
+                                <EnemyIcon type={s.type} size={46} mapId={mapId}/>
+                                <span>{label}<b data-poor={gold<s.cost}>{s.cost} <em>+{s.income}</em></b></span>
+                            </button>
+                        })}
+                    </section>
                 </div>
             )}
 
