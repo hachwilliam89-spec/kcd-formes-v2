@@ -5,12 +5,11 @@ import KingdomTitle from '@/components/home/KingdomTitle'
 
 export default function HomePage() {
     return (
-        <main className="royal-home font-pixel">
-            <WarMap />
+        <main className="royal-home sky-home sky-opening">
+            <div className="sky-world"><WarMap intro /></div>
             <KingdomTitle />
             <div className="royal-audio"><AudioControls /></div>
-            <div className="royal-entry">
-                <p>Défends ton royaume en tout temps, en tout lieu.</p>
+            <div className="sky-entry">
                 <AuthForm />
             </div>
         </main>

@@ -8,9 +8,9 @@ const W=144,H=176,N=12
 const {round:R,cos,sin,PI,min,max,abs}=Math
 const schemes={
   desert:['422844 71405b a65755 d78659 f2ae65 ffda8a fff3c0','272743 234363 22637b 298797 44b9b1 98e3be fdf7ae','c44c3d'],
-  spring:['332648 55426b 7d698b a29797 c6bc98 e8e1ae fffacb','1a293c 244043 31604b 59853e 8eb741 c4da67 fffcba','348360'],
+  spring:['332648 55426b 7d698b a29797 c6bc98 e8e1ae fffacb','122338 18353e 1b5148 207150 489452 91c260 fffcba','348360'],
   autumn:['33234b 513664 77517a a16e80 cc8d80 f6bc8d ffe6ac','2d1736 581e48 902348 b93640 e85a35 ff8f47 ffd591','b12446'],
-  fourche:['24224d 39366e 55528e 737bb3 99abd5 c2deee f4ffff','201b49 313571 355999 3788bc 4fb6de 91def4 fcffff','395ca5']
+  fourche:['1a244d 2d457f 5574b1 84a5d8 b5dcf8 e2faff ffffff','201b49 313571 355999 3788bc 4fb6de 91def4 fcffff','395ca5']
 }
 const gold='532947 944453 c57441 e49c41 ffcd58 ffe895 fffbcf'.split(' ')
 const green='222441 293756 355452 547744 8fae49 c4d661 f6f2a5'.split(' ')
@@ -109,6 +109,84 @@ for(const [id,palette] of Object.entries(schemes)){
             box(u,v,1,h+1,ink);box(u,v+1,1,h-1,desert?ember[a+1]:roof[a+1])
             px(u,v,gold[4]);if(j<n-4)px(u,v+h-1,gold[3])
             if(j>=4&&j<=8)box(u,v+4-(2-abs(j-6)),1,5-2*abs(j-6),gold[5])
+        }
+    }
+    // Palais des érables. La ligne des tuiles se relève aux angles,
+    // les arêtiers rejoignent la faîtière au-dessus des galeries.
+    const slate=['1b1730','302043','483051','66445e','895969','bb8176','edbc96']
+    function eaves(x,y,r,h){
+        for(let i=-r;i<=r;i++){
+            const u=x+i,a=abs(i)/r
+            const lift=R(6*a**5)
+            const rise=R(h*(1-max(0,(a-.26)/.74))**2)
+            const top=y-5-lift-rise,edge=y-lift
+            box(u,top,1,edge-top+5,ink)
+            for(let v=top+1;v<edge;v++){
+                const rib=R(i*(.76+(edge-v)*.026))%4===0
+                const shade=(i<0?2:1)+(rib?1:0)+(v===top+1?1:0)+((edge-v)%4===1&&i<0?1:0)
+                px(u,v,slate[shade])
+            }
+            px(u,top,slate[5]);px(u,edge-1,slate[4])
+            px(u,edge,gold[i%4===0?5:3]);px(u,edge+2,roof[3])
+            if(abs(i)<r-4&&i%5===0){
+                box(u-1,edge+3,3,2,roof[1]);box(u,edge+3,1,3,gold[3])
+            }
+        }
+        const ridge=R(r*.26)
+        line(x-ridge,y-h-5,x+ridge,y-h-5,gold[4])
+        for(const s of [-1,1]){
+            for(let j=0;j<=12;j++){
+                const a=j/12,u=x+s*R(ridge+(r-ridge)*a),v=y-5-R(h*(1-a)**2+6*a**5)
+                px(u,v,gold[3]);px(u,v+1,slate[5])
+            }
+            line(x+s*(r-5),y-6,x+s*r,y-12,gold[4])
+            line(x+s*r,y-12,x+s*r,y-14,ink)
+            px(x+s*r,y-14,gold[5])
+        }
+    }
+    function lantern(x,y){
+        const u=x+R(sin(t+x)*.8)
+        line(x,y,u,y+5,gold[2])
+        oval(u,y+7,3,4,ink);oval(u,y+7,2,3,roof[3])
+        box(u-1,y+5,2,5,ember[sin(t+x)>.1?5:4])
+        box(u-2,y+3,5,1,gold[3]);box(u-1,y+11,3,1,gold[4])
+        box(u,y+12,1,3,roof[3])
+    }
+    function pavilion(x,y,r,h,depth=21){
+        const w=r-6
+        box(x-w,y,2*w+1,depth,ink)
+        for(let i=-w+2;i<w;i++){
+            const u=x+i,k=(i+w)%7
+            box(u,y+4,1,depth-7,roof[i>w*.52?1:2])
+            if(k===0)box(u,y+4,1,depth-6,roof[4])
+            if(k>1&&k!==4&&k<7){
+                box(u,y+6,1,depth-11,night?wall[1]:gold[i>w*.52?2:sin(t+i*.12)>.4?5:4])
+                px(u,y+9,roof[1])
+            }
+        }
+        box(x-w-2,y+depth-4,2*w+5,4,ink)
+        box(x-w-2,y+depth-4,2*w+5,1,gold[3])
+        box(x-w,y+depth-3,2*w+1,1,roof[3])
+        eaves(x,y,r,h)
+    }
+    function palace(){
+        masonry(41,95,64,43,false)
+        for(const s of [-1,1]){
+            const u=70+31*s
+            masonry(u-10,81,20,46,false)
+            pavilion(u,71,16,10)
+            pavilion(u,89,20,6)
+        }
+        pavilion(71,43,22,12)
+        flag(71,27,13)
+        pavilion(71,62,28,8)
+        pavilion(71,81,35,9)
+        pavilion(71,101,41,9,24)
+        for(const s of [-1,1]){
+            lantern(71+s*18,44)
+            lantern(71+s*24,63)
+            lantern(71+s*31,82)
+            lantern(71+s*36,101)
         }
     }
     function cap(x,y,r,h,kind,main=false){
@@ -245,52 +323,102 @@ for(const [id,palette] of Object.entries(schemes)){
             }
         }
     }
+    // Le beffroi reste dans l'axe du pont, encadré par deux petits clochetons.
+    function belfry(){
+        for(const x of [44,100])tower(x,134,8,83,27,'steep')
+        masonry(59,56,27,64,false)
+        for(const x of [59,83]){
+            box(x,55,3,51,wall[2]);box(x,55,1,51,wall[6])
+            diamond(x+1,54,3,11,roof)
+        }
+        cap(72,54,14,32,'steep',true)
+        for(const x of [66,72,78])arch(x,60,1,10)
+        trim(58,72,29,gold)
+        oval(72,82,8,8,ink);oval(72,82,7,7,gold[3]);oval(72,82,6,6,roof[1])
+        for(let i=0;i<12;i++)px(72+5*cos(PI*i/6),82+5*sin(PI*i/6),gold[5])
+        line(72,82,69,79,wall[6]);line(72,82,75,80,wall[6])
+        masonry(36,101,73,28,false)
+        for(let i=-38;i<=38;i++){
+            const h=R(5+10*min(1,(38-abs(i))/11))
+            box(72+i,102-h,1,h,roof[i%5===0?2:i<0?4:3])
+            px(72+i,102-h,roof[5])
+            for(let j=4;j<h;j+=4)px(72+i,102-j,roof[i<0?3:2])
+        }
+        trim(34,101,77,roof)
+        for(const x of [51,93]){diamond(x,95,5,6,gold);diamond(x,95,4,5,roof)}
+        for(let i=0;i<7;i++)arch(42+i*10,107,2,11)
+        for(const x of [44,100]){
+            foliage(x,110,8,green);foliage(x,109,6,blossom)
+        }
+    }
+    function oasis(){
+        for(const x of [37,105]){
+            tower(x,139,6,61,11,'dome')
+            for(const y of [65,82]){
+                trim(x-9,y,19,gold)
+                box(x-6,y+5,2,10,roof[2]);box(x+5,y+5,2,10,roof[3])
+            }
+        }
+        masonry(46,66,51,70)
+        cap(71,65,29,33,'dome',true)
+        for(let i=-2;i<=2;i++){
+            const u=71+i*9
+            arch(u,74,2,12)
+            diamond(u,68,2,3,gold)
+        }
+        trim(44,88,55,gold)
+        for(let i=0;i<25;i++)diamond(47+i*2,94,1,2,i%2?roof:gold)
+        for(let i=0;i<3;i++)arch(56+i*15,99,5,21)
+        for(const x of [43,99]){
+            tower(x,133,10,100,15,'dome')
+            banner(x,107,16)
+        }
+    }
+    // Les aiguilles de glace alternent facettes blanches et reflets du ciel.
+    function crystal(x,y,r,h){
+        for(let j=0;j<=h;j++){
+            const w=R(r*(j/h)**1.35)
+            for(let i=-w;i<=w;i++){
+                const k=i===0?5:i<0?(i<-w*.68?6:4):i>w*.75?1:2
+                px(x+i,y-h+j,roof[k])
+            }
+            if(j>h*.55&&j%9===1)line(x-w+1,y-h+j,x,y-h+j+1,wall[6])
+        }
+        trim(x-r,y,2*r+1,roof)
+        for(let i=-r+1;i<r;i+=4)box(x+i,y+2,1,3+hash(i,x)%6,roof[5])
+        if(sin(t+x)>.55){
+            line(x-2,y-h+4,x+2,y-h+4,wall[6])
+            line(x,y-h+1,x,y-h+7,wall[6])
+        }
+    }
+    function icePalace(){
+        for(const s of [-1,1]){
+            const u=73+s*26
+            tower(u,132,9,83,24,'steep')
+            crystal(u,83,12,39)
+            masonry(u-s*12-4,61,9,46)
+            crystal(u-s*12,60,6,31)
+        }
+        masonry(62,50,23,68)
+        crystal(73,50,13,44)
+        for(const x of [67,73,79])arch(x,58,1,18)
+        for(const x of [62,84])diamond(x,61,3,17,roof)
+        masonry(41,99,65,37,false)
+        cap(73,99,35,23,'cone')
+        gable(73,101,25,28,21)
+        for(const x of [51,95])banner(x,104,17)
+        arch(73,88,4,14)
+    }
     // Relief en trois plans : citadelle, basse-cour et porte avancée.
     oval(72,153,70,14,'23152961');oval(71,155,64,10,'23152991')
     plane(7,-2,.12)
     const kind=desert?'dome':spring?'leaf':fall?'steep':'cone'
     if(stage<4){
         masonry(22,108,100,42,false)
-        if(desert){
-            tower(39,138,7,67,13,kind);tower(102,138,7,57,15,kind)
-            for(const x of [39,102]){trim(x-10,81,21,gold);trim(x-8,86,17,roof)}
-            masonry(50,66,43,65)
-            cap(71,65,24,29,kind,true)
-            for(let i=0;i<5;i++)arch(55+i*8,73,2,13)
-            trim(49,91,46,gold);trim(49,96,46,roof)
-            for(let i=0;i<3;i++)arch(56+i*15,101,5,21)
-        }else if(spring){
-            foliage(49,86,22,green);foliage(95,99,23,green)
-            tower(51,130,10,70,29,kind);tower(93,130,10,70,29,kind)
-            tower(72,119,10,55,30,kind,true)
-            tower(72,132,21,91,25,kind)
-            for(let j=0;j<4;j++)arch(57+j*10,100,3,14)
-            trim(50,117,43,gold)
-            for(const x of [48,94]){foliage(x,92,7,green);foliage(x,93,4,blossom)}
-        }else if(fall){
-            tower(48,130,8,66,31,kind)
-            tower(92,129,11,67,38,kind)
-            tower(69,128,14,62,37,kind,true)
-            masonry(46,94,58,42,false)
-            cap(75,95,31,17,'cone')
-            for(const x of [55,91]){tower(x,134,6,97,19,kind);banner(x,104,17)}
-            arch(73,98,6,16)
-            diamond(73,89,6,7,gold);diamond(73,89,4,5,roof)
-        }else{
-            tower(48,132,13,82,21,kind)
-            tower(102,134,10,77,18,kind)
-            tower(76,125,16,54,24,'steep',true)
-            masonry(41,99,65,37,false)
-            cap(73,99,35,23,'cone')
-            gable(73,101,25,28,21)
-            for(const x of [51,95])banner(x,104,17)
-            arch(73,88,4,14)
-            for(const s of [-1,1]){
-                const x=73+s*26
-                line(x,94,x+s*6,84,gold[1]);line(x+1,94,x+s*6+1,84,gold[4])
-                diamond(x+s*6,84,3,5,gold)
-            }
-        }
+        if(desert)oasis()
+        else if(spring)belfry()
+        else if(fall)palace()
+        else icePalace()
         // Le pan droit s'effondre le premier. Les tourelles restantes changent la silhouette.
         if(stage>=2){
             for(let x=85;x<135;x++)box(x,-12,1,89+R(16*sin(x*.11))+hash(x,4)%6,clear)
@@ -307,9 +435,13 @@ for(const [id,palette] of Object.entries(schemes)){
                 masonry(x-10,113,21,38);breach(x,110,11,127)
             }else{
                 const top=desert?90:spring?88:fall?91:101
-                tower(x,150,10,top,desert?15:fall?27:23,kind)
-                if(stage<3&&!desert&&s<0)flag(x,top-(fall?27:23)-4,13)
-                if(winter)gable(x,113,12,11)
+                if(fall){
+                    masonry(x-10,96,21,54,false)
+                    pavilion(x,91,17,10)
+                    pavilion(x,109,18,6)
+                }else tower(x,150,10,top,desert?15:23,kind)
+                if(spring&&s<0)flag(x,top-27,13)
+                if(winter){crystal(x,top,13,32);gable(x,113,12,11)}
             }
         }
     }else{
@@ -324,7 +456,10 @@ for(const [id,palette] of Object.entries(schemes)){
         flank(92,162,41,38)
         plane(4,-11)
         if(stage<2){
-            tower(119,153,11,113,desert?14:20,kind)
+            if(fall){
+                masonry(109,115,21,38,false)
+                eaves(119,112,17,6)
+            }else tower(119,153,11,113,desert?14:20,kind)
             banner(119,120,18)
         }else rubble(119,152,10)
     }
@@ -339,7 +474,11 @@ for(const [id,palette] of Object.entries(schemes)){
     for(const x of spring?[36,108]:[35,107]){
         plane(-17,-2+R((x-72)*.19),.04)
         if(stage>=3&&x>70||stage===4){rubble(x,152,12);continue}
-        tower(x,157,10,121,desert?12:winter?16:19,fall?'battlement':kind)
+        if(fall){
+            masonry(x-10,121,21,36,false)
+            eaves(x,121,16,9)
+        }else tower(x,157,10,121,desert?12:winter?16:19,kind)
+        if(winter)crystal(x,121,13,25)
         banner(x,127,19)
     }
     // Herse, voussoirs et écusson propre à la maison.
@@ -349,6 +488,8 @@ for(const [id,palette] of Object.entries(schemes)){
     if(stage<4){
         if(winter)gable(71,121,21,18,16)
         else if(spring)cap(72,115,22,12,'leaf')
+        else if(fall)eaves(72,116,27,9)
+        else if(desert)cap(72,115,22,12,'dome')
         else crenels(51,116,41)
         if(desert)trim(51,118,41,roof)
         arch(72,128,10,32,false)
@@ -368,10 +509,23 @@ for(const [id,palette] of Object.entries(schemes)){
                 foliage(x,y,3,i%3?green:blossom)
             }
         }else if(fall){
-            for(const x of [54,89]){
-                tower(x,139,3,115,13,'steep')
-                box(x-1,128,3,8,roof[2]);px(x,129,gold[4])
+            for(const x of [56,88]){
+                box(x-2,119,5,41,ink);box(x-1,120,3,38,roof[2])
+                box(x-1,121,1,37,roof[4]);box(x-2,155,5,2,gold[3])
+                lantern(x,117)
             }
+            box(59,128,27,32,ink)
+            for(let i=0;i<8;i++){
+                const u=60+3*i
+                box(u,129,2,30,roof[1]);box(u,130,1,29,wall[2])
+                if(i===3||i===4)box(u,129,2,30,ink)
+                for(let j=0;j<3;j++)px(u,133+j*5,gold[3])
+            }
+            for(const x of [65,79]){
+                box(x-5,137,11,2,roof[0]);diamond(x,142,3,4,gold)
+                box(x-4,153,9,2,roof[0])
+            }
+            box(60,148,25,1,gold[2]);box(58,126,29,2,roof[3])
         }else{
             for(let i=0;i<4;i++){
                 const y=138+6*i
@@ -383,7 +537,10 @@ for(const [id,palette] of Object.entries(schemes)){
         if(desert)oval(72,122,2,2,gold[5])
         if(spring)diamond(72,122,2,4,green)
         if(winter){box(69,122,7,1,wall[6]);box(72,119,1,7,wall[6])}
-        if(fall){box(70,121,5,2,gold[5]);px(72,123,gold[5])}
+        if(fall){
+            for(const s of [-1,1])line(72,124,72+s*3,121,gold[4])
+            line(72,119,72,126,gold[5])
+        }
         for(const x of [57,86]){
             box(x-1,138,3,7,ink);diamond(x,137,3,4,gold)
             oval(x,135+R(sin(t+x)),1,2,ember[5])

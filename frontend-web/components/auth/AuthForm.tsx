@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/hooks/useAuth'
+import { navigateCommands } from '../home/WarMap'
 import { audio } from '@/lib/audio'
 
 type Mode = 'login' | 'register'
@@ -111,7 +112,7 @@ export default function AuthForm() {
             {open && <button type="button" className="royal-close" onClick={close} disabled={loading} aria-label="Replier le formulaire">×</button>}
             <div className="ws-standard-pole" aria-hidden="true" />
             <div className="ws-standard-cloth">
-                <div className="ws-standard-choices">
+                <div onKeyDown={navigateCommands} className="ws-standard-choices">
                     {choice('login', 'Se connecter')}
                     {choice('register', 'S’inscrire')}
                 </div>

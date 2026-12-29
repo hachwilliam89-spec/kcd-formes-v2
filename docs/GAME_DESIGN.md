@@ -160,6 +160,6 @@ Ces éléments sont **purement de présentation** : la simulation reste autorita
 
 ### Forteresses des duchés
 
-Le château conserve sa case et ses capacités. Son aspect dépend de la carte. Le printemps a des flèches végétales, le désert des coupoles, l’automne des tours gothiques et l’hiver des pignons enneigés. Les bannières, les fenêtres, les braises et la fumée utilisent douze poses par état. La commande `node scripts/duches.mjs` produit les quatre planches du client web.
+Le château conserve sa case et ses capacités. Son aspect dépend de la carte. Le printemps a un beffroi aux toits verts, le désert des coupoles turquoise, l’automne un palais à toits relevés et lanternes, et l’hiver des flèches de cristal au-dessus des pignons enneigés. Les bannières, les fenêtres, les braises et la fumée utilisent douze poses par état. La commande `node scripts/duches.mjs` produit les quatre planches du client web.
 
 Les PV transmis par le serveur déterminent cinq états visuels. Le premier dégât fissure les murs. Une brèche apparaît à deux tiers des PV et le donjon s’effondre en partie au tiers restant. À zéro, seules les ruines subsistent. Les réparations restaurent le décor aux mêmes seuils. En solo le rendu suit les PV du tick affiché, en multijoueur ceux du dernier instantané.
