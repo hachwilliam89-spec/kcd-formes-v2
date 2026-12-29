@@ -51,3 +51,17 @@ export function levitation(time: number, reduced: boolean) {
     const wave = reduced ? 0 : Math.sin(time * Math.PI / 880)
     return { lift: 12 + wave * 4, shadow: 1 - wave * .19 }
 }
+
+// La marche suit les coordonnées au sol, indépendamment du vol, de la
+// pose de frappe et des petits écarts d'interpolation sur une voie verticale.
+export function travelLeft(dx:number,previous:boolean) {
+    return Math.abs(dx)<.001 ? previous : dx<0
+}
+
+export function combatStep(walkLeft:boolean,dx:number,pose:number,dragon:boolean,contact=false) {
+    const behind = Math.abs(dx)>2 && (dx<0)!==walkLeft
+    // Le dragon peut regarder par-dessus son épaule. Les autres prennent
+    // appui avant de frapper derrière eux et repartent dès la récupération.
+    const brace = !dragon && behind && (contact || (pose>=1 && pose<8))
+    return { left:brace ? !walkLeft : walkLeft, brace }
+}

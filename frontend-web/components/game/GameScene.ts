@@ -1,5 +1,6 @@
 import { bossVariant } from './boss'
-import { actors, enemyFrames, enemyKey, enemyTexture, firstAttack, levitation, variantFor, type Siege } from './siege'
+import { prepareDragon, poseDragon } from './dragon'
+import { combatStep, travelLeft, actors, enemyFrames, enemyKey, enemyTexture, firstAttack, levitation, variantFor, type Siege } from './siege'
 import { SiegeFx } from './SiegeFx'
 import { type Scenery, SCENERY_FRAMES } from './scenery'
 import { paintScenery } from './sceneryArt'
@@ -424,6 +425,7 @@ export class GameScene extends Phaser.Scene {
         }
 
         this.battle = new BattleFx(this)
+        if (this.activeMapId === 'desert') prepareDragon(this.textures)
         this.siege = new SiegeFx(this, CELL_SIZE, bossVariant(this.activeMapId))
         this.drawGrid()
         this.drawPath()
@@ -547,18 +549,22 @@ export class GameScene extends Phaser.Scene {
     update(_time: number, delta: number) {
         // Effet d'ambiance (neige qui tombe) — avant tout return, sinon coupé en solo.
         this.battle.update(delta)
+        this.updateActors()
+        // Les effets utilisent les positions et les poses de cette même image.
         this.siege.update(delta, this.enemySprites, this.reducedMotion.matches)
         this.animateDefenses(this.time.now)
         this.updateWeather(delta)
         this.updateRain(delta)
         this.updateHail(delta)
+    }
 
+    private updateActors() {
         // Solo : playWave() fournit un tick toutes les TICK_DELAY_MS ; on interpole
         // les ennemis entre les deux derniers pour un mouvement continu à 60 fps.
         // Purement visuel : le combat est déjà résolu côté serveur. Contrepartie :
         // l'affichage a jusqu'à un tick de retard sur la simulation.
         if (this.soloCurr) {
-            if (this.soloSettled) return
+            if (this.soloSettled && !this.targets.size && !this.siege.active) return
             const curr = this.soloCurr
             const { enemies, alpha } = this.interpolateEnemies(this.soloPrev, curr, TICK_DELAY_MS)
             this.drawEnemies(enemies, curr.deaths, curr.reached)
@@ -2119,6 +2125,9 @@ export class GameScene extends Phaser.Scene {
                     sprite.setData('appearance', key)
                     sprite.setData('variant', variant)
                     sprite.setData('type', enemy.type)
+                    const left = mapPathDir(this.mapDef,enemy.x,enemy.y).dx < 0
+                    sprite.setFlipX(left)
+                    sprite.setData({ walkLeft:left, groundX:px, groundY:py, shownY:py })
                     if (enemy.type === 'DARK_KNIGHT') sprite.setData('hoverPhase', Math.random()*1760)
                     // Décaler les cycles de déplacement pour éviter une marche synchronisée.
                     sprite.play({ key: key + '-walk', randomFrame: actor.origins.length > 1 })
@@ -2131,23 +2140,67 @@ export class GameScene extends Phaser.Scene {
                     && sprite.anims.currentAnim?.key === key + '-attack'
                 const wantKey = key + (target || finishing ? '-attack' : '-walk')
                 if (sprite.anims.currentAnim?.key !== wantKey || !sprite.anims.isPlaying) sprite.play(wantKey)
-                if (target) sprite.setFlipX(target.tx < target.x)
-                else if (!finishing && Math.abs(px-sprite.x) > .01) sprite.setFlipX(px < sprite.x)
+                const stepX = px-sprite.getData('groundX')
+                const stepY = py-sprite.getData('groundY')
+                const walkLeft = travelLeft(stepX,sprite.getData('walkLeft'))
+                sprite.setData('groundX',px)
+                sprite.setData('groundY',py)
+                sprite.setData('walkLeft',walkLeft)
+                if (target) sprite.setData('focus',target)
+                const focus:Siege|undefined = target ?? (finishing ? sprite.getData('focus') : undefined)
+                const dragon = isBoss && this.activeMapId === 'desert'
+                const frame = Number(sprite.anims.currentFrame?.textureFrame)-firstAttack(enemy.type)
+                const pose = frame + Math.min(.99,sprite.anims.accumulator/Math.max(1,sprite.anims.nextTick))
+                const aimX = focus ? (focus.tx+.5)*CELL_SIZE : px
+                const aimY = focus ? (focus.ty+.5)*CELL_SIZE-5 : py
+                const {left,brace} = combatStep(walkLeft,aimX-px,pose,dragon,focus?.kind==='CONTACT')
+                const still = this.reducedMotion.matches
+                if (left !== sprite.flipX) {
+                    sprite.setData('turned',this.time.now)
+                    sprite.setFlipX(left)
+                }
+                const since = this.time.now-(sprite.getData('turned') ?? -1000)
+                const turn = still ? 0 : Math.max(0,1-since/(isBoss?155:110))
+                sprite.displayWidth = actor.display*(1-.28*turn*turn)
+                // Limiter le retard de l'appui à une fraction de case. Le
+                // rattrapage se fait pendant le pas suivant, sans téléportation.
+                let shownX=px, shownY=py
+                if (!still && (brace || sprite.getData('braced'))) {
+                    const vx=px-sprite.x, vy=py-sprite.getData('shownY')
+                    const gap=Math.hypot(vx,vy)
+                    const lag=brace ? Math.min(13,gap) : Math.max(0,gap-Math.max(.5,2.7*Math.hypot(stepX,stepY)))
+                    shownX -= vx*lag/(gap||1)
+                    shownY -= vy*lag/(gap||1)
+                }
+                sprite.setData('braced',brace || shownX!==px || shownY!==py)
+                sprite.setData('shownY',shownY)
                 const dy = actor.display * (actor.foot / actor.size - .5)
                 const airborne = enemy.type === 'DARK_KNIGHT'
                 const bossHover = isBoss && this.activeMapId === 'fourche' && !this.reducedMotion.matches
                     ? 4 + Math.sin(this.time.now / 310) * 3
                     : 0
-                const lift = (airborne ? this.hoverKnight(px, py+8, sprite.getData('hoverPhase')) : 0) + bossHover
-                sprite.setPosition(px, py + 8 - dy - lift)
+                const lift = (airborne ? this.hoverKnight(shownX, shownY+8, sprite.getData('hoverPhase')) : 0) + bossHover
+                sprite.setPosition(shownX, shownY + 8 - dy - lift)
+                if (dragon && focus && frame>=3 && frame<11) {
+                    poseDragon(sprite,aimX,aimY,still ? 7 : pose)
+                } else if (dragon) sprite.setData('jaw',null)
+                // À la reprise, montrer un pas de marche pendant la fin du
+                // cycle, sans relancer l'animation ni décaler les impacts.
+                if (focus?.kind==='RAY' && !still) {
+                    const stride = (sprite.getData('stride') ?? 0)+Math.hypot(stepX,stepY)
+                    sprite.setData('stride',stride)
+                    if (frame>=(dragon?11:9) && (stepX || stepY)) {
+                        sprite.setFrame(Math.floor(stride*actor.walk/(isBoss?20:14))%actor.walk)
+                    }
+                }
                 // Tri en profondeur avec les tours (pieds ~aux 3/4 de la case) : un
                 // ennemi qui passe devant une tour la recouvre, derrière il est masqué.
-                sprite.setDepth(unitDepth(enemy.y + 0.75))
+                sprite.setDepth(unitDepth(shownY/CELL_SIZE + 0.25))
                 // Garder quatre pixels au-dessus du cadre des troupes (et au-dessus du halo de la Veilleuse).
                 const barOffset = isBoss
                     ? dy + actor.display / 2 - (this.activeMapId === 'fourche' ? 6 : 13)
                     : actor.origins.length > 1 ? dy + actor.display / 2 - 6 : dy * 2 - 6
-                this.drawEnemyHpBar(enemy, px, py - lift, barOffset, isBoss)
+                this.drawEnemyHpBar(enemy, shownX, shownY - lift, barOffset, isBoss)
                 return
             }
 

@@ -128,3 +128,46 @@ it('associe les cartes aux quatre planches et aux points de frappe des boss', ()
     })
     expect(new Set(effects).size).toBe(4)
 })
+
+import { aimDragon, dragonPose } from './dragon'
+import { combatStep, travelLeft } from './siege'
+
+it('conserve le cap en montée puis pivote au premier pas du retour',()=>{
+    expect(travelLeft(.00001,true)).toBe(true)
+    expect(travelLeft(.2,true)).toBe(false)
+    expect(travelLeft(-.01,false)).toBe(true)
+})
+
+it('prend appui pour tirer derrière soi puis repart dans le sens de la voie',()=>{
+    for(const left of [true,false]){
+        const dx=left?60:-60
+        expect(combatStep(left,dx,5,false)).toEqual({left:!left,brace:true})
+        expect(combatStep(left,dx,9,false)).toEqual({left,brace:false})
+        expect(combatStep(left,dx,9,false,true)).toEqual({left:!left,brace:true})
+        expect(combatStep(left,dx,5,true)).toEqual({left,brace:false})
+    }
+})
+
+it('fait partir le souffle de la gueule dans les deux sens et autour du dragon',()=>{
+    for(const left of [true,false])for(const x of [-80,0,80])for(const y of [-65,80]){
+        const jaw=aimDragon(x,y,left,6)
+        const pose=dragonPose(jaw.index)
+        expect(jaw.dx).toBe(left?-pose.dx:pose.dx)
+        expect(jaw.dy).toBe(pose.dy)
+        const a=Math.atan2(y-jaw.dy,x-jaw.dx)
+        expect(Math.cos(a-jaw.angle)).toBeGreaterThan(.97)
+        const pixels:number[][]=[]
+        bossStrike(1,7,jaw.dx,jaw.dy,x,y,(...p)=>pixels.push(p),jaw.angle)
+        expect(pixels[0][0]).toBeCloseTo(jaw.dx)
+        expect(pixels[0][1]).toBeCloseTo(jaw.dy)
+        expect(pixels.some(([u,v])=>Math.hypot(x-u,y-v)<5)).toBe(true)
+    }
+})
+
+it('rentre le cou à courte portée et limite le pivot entre deux images',()=>{
+    const near=aimDragon(30,10,false,6)
+    const far=aimDragon(100,10,false,6)
+    expect(near.dx).toBeLessThan(far.dx)
+    const back=aimDragon(-100,10,false,6,far.index)
+    expect(Math.cos(back.angle-far.angle)).toBeGreaterThan(.85)
+})

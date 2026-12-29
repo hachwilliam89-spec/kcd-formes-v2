@@ -19,6 +19,7 @@ export class SiegeFx {
     constructor(scene:Phaser.Scene, private cell:number, private boss = 2) {
         this.g=scene.add.graphics().setDepth(3)
     }
+    get active(){ return this.links.size>0 }
     clear(){
         this.links.clear()
         this.rings=[]
@@ -54,9 +55,11 @@ export class SiegeFx {
                 hit.kind==='AURA',still ? .4 : t,still ? .38*(1-t) : 1)
         }
         for(const [id,link] of this.links){
-            const {hit,left,start,end}=link
+            const {hit,start,end}=link
             if(this.time>=end){this.links.delete(id);continue}
             const sprite=sprites.get(hit.enemyId)
+            if(sprite?.getData('dying') || sprite?.getData('reached'))continue
+            const left=sprite?.flipX ?? link.left
             const tx=(hit.tx+.5)*this.cell, ty=(hit.ty+.5)*this.cell
             const u=(hit.x+.5)*this.cell,v=(hit.y+.5)*this.cell
             const elapsed=still?0:this.time-start
@@ -68,19 +71,25 @@ export class SiegeFx {
                 continue
             }
             if(!actors[hit.type])continue
+            // Une seule visée par acteur, même pendant le contact avec un mur.
+            const focus:Siege|undefined=sprite?.getData('focus')
+            if(focus && (focus.kind!==hit.kind || focus.tx!==hit.tx || focus.ty!==hit.ty))continue
             const startFrame=firstAttack(hit.type)
             const attacking=sprite?.anims.currentAnim?.key.endsWith('-attack')
-            const frame=attacking && sprite ? Number(sprite.frame.name) : startFrame
+            const frame=attacking && sprite ? Number(sprite.anims.currentFrame?.textureFrame ?? startFrame) : startFrame
             const variant=sprite?.getData('variant') ?? variantFor(hit.type,hit.enemyId)
             const hand=socket(hit.type,frame,left,variant)
-            const x=(sprite?.x??u)+hand.dx, y=(sprite?.y??v)+hand.dy
+            const widthScale=sprite ? sprite.displayWidth/actors[hit.type].display : 1
+            const x=(sprite?.x??u)+hand.dx*widthScale, y=(sprite?.y??v)+hand.dy
             if(hit.type==='BOSS_WARLORD'){
                 if(sprite && !attacking)continue
                 const fraction=sprite ? Math.min(.99,sprite.anims.accumulator/Math.max(1,sprite.anims.nextTick)) : 0
                 const pose=still ? 8 : sprite ? frame-startFrame+fraction : elapsed*actors[hit.type].attackFps/1000
-                const point=socket(hit.type,startFrame+Math.min(8,Math.floor(pose)),left,this.boss)
-                bossStrike(this.boss,pose,(sprite?.x??u)+point.dx,(sprite?.y??v)+point.dy,tx,ty-5,
-                    (a,b,c,r,opacity)=>this.px(a,b,c,r,opacity*alpha))
+                const jaw=this.boss===1 ? sprite?.getData('jaw') : undefined
+                if(this.boss===1 && sprite && (!jaw || pose>=9))continue
+                const point=jaw ?? socket(hit.type,startFrame+Math.min(8,Math.floor(pose)),left,this.boss)
+                bossStrike(this.boss,pose,(sprite?.x??u)+point.dx*widthScale,(sprite?.y??v)+point.dy,tx,ty-5,
+                    (a,b,c,r,opacity)=>this.px(a,b,c,r,opacity*alpha),jaw?.angle)
             }else if(style==='blade'){
                 const pose=frame-startFrame+(elapsed*actors[hit.type].attackFps/1000)%1
                 const t=still ? .45 : (pose-4)/4
@@ -93,7 +102,7 @@ export class SiegeFx {
                 const rock=hit.type==='TROLL'
                 // La faille part de la pose où le marteau frappe le sol.
                 const point=rock && pose>=6 ? socket(hit.type,startFrame+6,left,variant) : hand
-                const sx=(sprite?.x??u)+point.dx,sy=(sprite?.y??v)+point.dy
+                const sx=(sprite?.x??u)+point.dx*widthScale,sy=(sprite?.y??v)+point.dy
                 strike(hit.type,variant,pose,sx,sy,tx,ty+(rock?13:style==='frost'?-10:0),
                     actor.display/actor.size,left,(a,b,c,r,opacity)=>this.px(a,b,c,r,opacity*alpha))
             }
