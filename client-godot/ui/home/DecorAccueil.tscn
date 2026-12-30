@@ -10,6 +10,14 @@ colors = PackedColorArray(0.078, 0.157, 0.318, 1, 0.031, 0.043, 0.106, 1)
 gradient = SubResource("Gradient_ciel")
 fill_to = Vector2(0, 1)
 
+[sub_resource type="Gradient" id="Gradient_voile"]
+offsets = PackedFloat32Array(0, 0.17, 0.74, 0.88, 1)
+colors = PackedColorArray(0.039, 0.071, 0.208, 0.204, 0.039, 0.071, 0.208, 0, 0.039, 0.047, 0.129, 0, 0.039, 0.047, 0.129, 0.55, 0.031, 0.043, 0.106, 1)
+
+[sub_resource type="GradientTexture2D" id="Texture_voile"]
+gradient = SubResource("Gradient_voile")
+fill_to = Vector2(0, 1)
+
 [node name="DecorAccueil" type="Control"]
 layout_mode = 1
 anchors_preset = 15
@@ -31,6 +39,15 @@ expand_mode = 1
 unique_name_in_owner = true
 layout_mode = 0
 mouse_filter = 2
+expand_mode = 1
+
+[node name="Voile" type="TextureRect" parent="Monde"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("Texture_voile")
 expand_mode = 1
 
 [node name="AnimationAccueil" type="Node2D" parent="Monde"]
@@ -91,10 +108,7 @@ stretch_mode = 5
 
 [node name="Cadre" type="NinePatchRect" parent="."]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+layout_mode = 0
 mouse_filter = 2
 patch_margin_left = 16
 patch_margin_top = 16

@@ -21,12 +21,13 @@ introduction = true
 layout_mode = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -78.0
+offset_left = -47.0
 offset_top = 18.0
 offset_right = -22.0
 theme_type_variation = &"FlatButton"
-text = "Son"
+theme_override_constants/icon_max_width = 16
 script = ExtResource("3_audio")
+icone_accueil = true
 
 [node name="Accueil" type="VBoxContainer" parent="."]
 unique_name_in_owner = true

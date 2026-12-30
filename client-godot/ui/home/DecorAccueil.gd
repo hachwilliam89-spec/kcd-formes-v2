@@ -8,16 +8,16 @@ const IMAGES: String = "res://assets/accueil/"
 const PANORAMA: Vector2 = Vector2(1672, 941)
 # Positions et ordre des blasons de warScene.ts.
 const DUCHES: Array[Dictionary] = [
-	{"id": "spring", "titre": "Duché du Printemps", "position": Vector2(323, 580),
+	{"id": "spring", "titre": "Duché du Printemps", "position": Vector2(323, 580), "largeur": 213,
 		"porte": Vector2(144, 568), "base": 731,
 		"saison": "Printemps · Redoutable", "terrain": "Ton château au milieu du lac, assiégé par deux ponts."},
-	{"id": "desert", "titre": "Duché de l’Été", "position": Vector2(728, 612),
+	{"id": "desert", "titre": "Duché de l’Été", "position": Vector2(728, 612), "largeur": 213,
 		"porte": Vector2(547, 578), "base": 722,
 		"saison": "Été · Abordable", "terrain": "Un long serpentin, parfait pour apprendre à défendre."},
-	{"id": "autumn", "titre": "Duché de l’Automne", "position": Vector2(1183, 608),
+	{"id": "autumn", "titre": "Duché de l’Automne", "position": Vector2(1183, 608), "largeur": 182,
 		"porte": Vector2(990, 579), "base": 723,
 		"saison": "Automne · Rude", "terrain": "Un raccourci, de la boue et de la brume qui changent à chaque vague."},
-	{"id": "fourche", "titre": "Duché de l’Hiver", "position": Vector2(1566, 546),
+	{"id": "fourche", "titre": "Duché de l’Hiver", "position": Vector2(1566, 546), "largeur": 179,
 		"porte": Vector2(1394, 570), "base": 698,
 		"saison": "Hiver · Rude", "terrain": "Trois chemins se rejoignent devant ton château."},
 ]
@@ -34,6 +34,7 @@ var _commandes: VBoxContainer
 @onready var _ornement_gauche: TextureRect = %OrnementGauche
 @onready var _ornement_droit: TextureRect = %OrnementDroit
 @onready var _epee: TextureRect = %Epee
+@onready var _cadre: NinePatchRect = %Cadre
 
 
 func _ready() -> void:
@@ -43,7 +44,7 @@ func _ready() -> void:
 	_titre.texture = TextureCache.get_texture(IMAGES + "war-seasons.png")
 	%TitreSansImage.visible = _titre.texture == null
 	_logo.texture = TextureCache.get_texture(IMAGES + "logo.webp")
-	%Cadre.texture = TextureCache.get_texture(IMAGES + "frame-screen.png")
+	_cadre.texture = TextureCache.get_texture(IMAGES + "frame-screen.png")
 	_ornement_gauche.texture = TextureCache.get_texture(IMAGES + "divider-ornate.png")
 	_ornement_droit.texture = _ornement_gauche.texture
 	_epee.texture = TextureCache.get_texture(IMAGES + "sword.png")
@@ -115,10 +116,12 @@ func rectangle_monde() -> Rect2:
 
 func _disposer() -> void:
 	var disponible: Vector2 = Vector2(size.x, size.y if _atlas else size.y * 0.94)
-	var facteur: float = minf(disponible.x / PANORAMA.x, disponible.y / PANORAMA.y)
-	_monde.size = PANORAMA * facteur
+	# Comme dans kingdom.css, le fond occupe le rectangle disponible avec des
+	# limites indépendantes en largeur et en hauteur. Les calques le suivent.
+	_monde.size = Vector2(minf(disponible.x, size.y * 2.05), minf(disponible.y, size.x * 0.70))
 	_monde.position = (disponible - _monde.size) * 0.5
 	_monde.pivot_offset = _monde.size * Vector2(0.5, 0.4)
+	_disposer_cadre()
 	var largeur: float = minf(size.x * 0.38, size.y * 0.67)
 	var hauteur: float = largeur * 48.0 / 362.0
 	var origine: Vector2 = Vector2((size.x - largeur) * 0.5, size.y * 0.042)
@@ -134,6 +137,16 @@ func _disposer() -> void:
 	_ornement_droit.position = origine + Vector2(largeur + marge, hauteur * 0.35)
 	_actualiser_epee.call_deferred()
 	monde_redimensionne.emit()
+
+
+func _disposer_cadre() -> void:
+	# Les 16 px de l’image source s’étirent comme le border-image du web.
+	var epaisseur: float = clampf(size.x * 0.0175, size.y * 0.020, size.y * 0.056)
+	if epaisseur <= 0.0:
+		return
+	var facteur: float = epaisseur / 16.0
+	_cadre.scale = Vector2.ONE * facteur
+	_cadre.size = size / facteur
 
 
 func _actualiser_epee() -> void:

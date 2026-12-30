@@ -149,18 +149,18 @@ offset_top = 20.0
 offset_right = -20.0
 grow_horizontal = 0
 
-[node name="NomJoueur" type="Label" parent="Compte"]
-unique_name_in_owner = true
-
 [node name="Deconnexion" type="Button" parent="Compte"]
 unique_name_in_owner = true
-theme_type_variation = &"FlatButton"
+theme_type_variation = &"SortieAccueil"
+theme_override_constants/icon_max_width = 16
+tooltip_text = "Déconnexion"
 text = "Déconnexion"
 
 [node name="Audio" type="Button" parent="Compte"]
 theme_type_variation = &"FlatButton"
-text = "Son"
+theme_override_constants/icon_max_width = 16
 script = ExtResource("2_audio")
+icone_accueil = true
 
 [node name="Fiche" type="ColorRect" parent="."]
 unique_name_in_owner = true

@@ -15,6 +15,7 @@ var _chargement_cartes: bool = false
 @onready var _decor: DecorAccueil = %DecorAccueil
 @onready var _menu: VBoxContainer = %Menu
 @onready var _compte: HBoxContainer = %Compte
+@onready var _deconnexion: Button = %Deconnexion
 @onready var _cour: HBoxContainer = %Cour
 @onready var _bestiaire: Button = %Bestiaire
 @onready var _arsenal: Button = %Arsenal
@@ -45,9 +46,10 @@ var _chargement_cartes: bool = false
 
 
 func _ready() -> void:
-	%NomJoueur.text = Session.username
-	%Deconnexion.pressed.connect(_deconnecter)
+	_deconnexion.text = Session.username if not Session.username.is_empty() else "Déconnexion"
+	_deconnexion.pressed.connect(_deconnecter)
 	var icones: Texture2D = TextureCache.get_texture(IMAGES + "icons.png")
+	_deconnexion.icon = _icone_cour(icones, 7)
 	_illustrer_livre(_ouvrir_scores, icones, 3)
 	_illustrer_livre(_bestiaire, icones, 4)
 	_illustrer_livre(_arsenal, icones, 5)
@@ -91,8 +93,6 @@ func _ouvrir_atlas(bouton: Button, libelle: String, action: Callable) -> void:
 	_retour.grab_focus()
 	if _cartes.is_empty():
 		await _charger_cartes()
-	elif _cartes.has(Router.current_map_id):
-		_cartes[Router.current_map_id].grab_focus()
 
 
 func _charger_cartes() -> void:
@@ -127,23 +127,20 @@ func _charger_cartes() -> void:
 
 	_retablir_indication()
 	_adapter_monde()
-	if _atlas.visible and _cartes.has(Router.current_map_id):
-		_cartes[Router.current_map_id].grab_focus()
 
 
 func _ajouter_carte(carte: String, titre: String, blasons: Texture2D, index: int) -> void:
-	var bouton: Button = Button.new()
+	var bouton: Button = BlasonAtlas.new() if blasons != null else Button.new()
 	bouton.theme_type_variation = &"FlatButton"
 	bouton.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	bouton.tooltip_text = titre
+	bouton.accessibility_name = titre
 	if blasons != null:
 		var texture: AtlasTexture = AtlasTexture.new()
 		texture.atlas = blasons
 		var largeur: float = blasons.get_width() / float(DecorAccueil.DUCHES.size())
 		texture.region = Rect2(largeur * index, 0, largeur, blasons.get_height())
-		bouton.icon = texture
-		bouton.expand_icon = true
-		bouton.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		(bouton as BlasonAtlas).blason = texture
 	else:
 		bouton.text = titre
 
@@ -243,14 +240,20 @@ func _retour_menu() -> void:
 func _illustrer_livre(bouton: Button, icones: Texture2D, index: int) -> void:
 	if icones == null:
 		return
+	bouton.icon = _icone_cour(icones, index)
+	bouton.tooltip_text = bouton.text
+	bouton.accessibility_name = bouton.text
+	bouton.text = ""
+
+
+func _icone_cour(icones: Texture2D, index: int) -> AtlasTexture:
+	if icones == null:
+		return null
 	var atlas: AtlasTexture = AtlasTexture.new()
 	atlas.atlas = icones
 	var largeur: float = icones.get_width() / 12.0
 	atlas.region = Rect2(largeur * index, 0, largeur, icones.get_height())
-	bouton.icon = atlas
-	bouton.tooltip_text = bouton.text
-	bouton.accessibility_name = bouton.text
-	bouton.text = ""
+	return atlas
 
 
 func _ouvrir_livre(bouton: Button) -> void:
@@ -312,13 +315,20 @@ func _afficher_voies(visible_voies: bool) -> void:
 
 func _adapter_monde() -> void:
 	var monde: Rect2 = _decor.rectangle_monde()
-	var facteur: float = monde.size.x / DecorAccueil.PANORAMA.x
+	var facteurs: Vector2 = monde.size / DecorAccueil.PANORAMA
 	for carte: String in _duches:
 		var bouton: Button = _cartes[carte]
-		var point: Vector2 = _duches[carte]["position"]
-		var dimension: float = clampf(110.0 * facteur, 36.0, 76.0)
-		bouton.size = Vector2(maxf(dimension, bouton.get_minimum_size().x), dimension)
-		bouton.position = monde.position + point * facteur - bouton.size * Vector2(0.5, 0.62)
+		var duche: Dictionary = _duches[carte]
+		var point: Vector2 = duche["position"]
+		var dimensions: Vector2 = Vector2(float(duche["largeur"]), float(duche["base"]) - point.y) * facteurs
+		var blason: BlasonAtlas = bouton as BlasonAtlas
+		var hauteur_sup: float = monde.size.x * 0.036 if blason != null else 0.0
+		bouton.size = dimensions + Vector2(0, hauteur_sup)
+		bouton.position = monde.position + point * facteurs - Vector2(dimensions.x * 0.5, hauteur_sup)
+		if blason != null:
+			blason.largeur_panorama = monde.size.x
+			blason.haut_chateau = hauteur_sup
+			blason.queue_redraw()
 
 
 func _adapter_apercu() -> void:

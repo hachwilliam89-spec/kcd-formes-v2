@@ -151,6 +151,8 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.53, 0.4, 0.27, 1)
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus_accueil"]
+
 [resource]
 default_font_size = 16
 Button/colors/font_color = Color(0.96, 0.9, 0.78, 1)
@@ -247,6 +249,7 @@ CommandeAtlas/colors/font_focus_color = Color(1, 0.95, 0.75, 1)
 CommandeAtlas/colors/font_outline_color = Color(0.07, 0.05, 0.1, 1)
 CommandeAtlas/constants/outline_size = 6
 CommandeAtlas/font_sizes/font_size = 18
+CommandeAtlas/styles/focus = SubResource("StyleBoxEmpty_focus_accueil")
 TitreAtlas/base_type = &"TitreBataille"
 TitreAtlas/colors/font_outline_color = Color(0.07, 0.05, 0.1, 1)
 TitreAtlas/constants/outline_size = 5
@@ -262,3 +265,6 @@ SaisieArdoise/styles/normal = SubResource("StyleBoxFlat_saisie_ardoise")
 ChampConnexion/base_type = &"Label"
 ChampConnexion/colors/font_color = Color(1, 0.84, 0.51, 1)
 ChampConnexion/font_sizes/font_size = 12
+SortieAccueil/base_type = &"FlatButton"
+SortieAccueil/colors/font_color = Color(1, 0.88, 0.63, 1)
+SortieAccueil/font_sizes/font_size = 13
