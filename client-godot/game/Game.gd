@@ -56,6 +56,9 @@ var _restart_armed: bool = false
 @onready var _board_button: Button = %Board
 @onready var _restart: Button = %Restart
 @onready var _leaderboard: LeaderboardPanel = %Leaderboard
+@onready var _tutoriel: TutorielSolo = %TutorielSolo
+@onready var _conseils: Button = %Conseils
+@onready var _revoir_tutoriel: Button = %RevoirTutoriel
 @onready var _fps: Label = %Fps
 
 var _fps_timer: float = 0.0
@@ -76,6 +79,15 @@ func _ready() -> void:
 	_battle.bind(_ticks)
 	_ticks.tick_played.connect(_on_tick)
 	_ticks.finished.connect(_on_wave_finished)
+	if Router.ordre_mission.is_empty() and not Session.player_id.is_empty():
+		_tutoriel.ouvrir_compte(Session.player_id)
+		_tutoriel.ferme.connect(_ticks.reprendre)
+		_tutoriel.reglage_modifie.connect(_actualiser_conseils)
+		_conseils.pressed.connect(_tutoriel.basculer)
+		_revoir_tutoriel.pressed.connect(_on_revoir_tutoriel)
+		_conseils.show()
+		_revoir_tutoriel.show()
+		_actualiser_conseils()
 	_fps.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
 	_title.text = MapNames.label(Router.current_map_id) if Router.ordre_mission.is_empty() else "Solkar"
 	_info.text = "Chargement de la carte…"
@@ -140,6 +152,7 @@ func _new_game() -> void:
 		return
 	if Router.ordre_mission.is_empty():
 		_info.text = "Choisis une défense, puis une case."
+		_tutoriel.plateau(_layout)
 	else:
 		var ordre: String = "en première ligne" if Router.ordre_mission == "DEPLOYER" else "au palais"
 		var nom: String = NomsHeros.libelle(Router.heros_mission)
@@ -178,6 +191,8 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 		# Toucher une tour posée la sélectionne (fiche) : jamais d'or dépensé par surprise.
 		_select_tower(tower.id)
 		_info.text = "Touche une case libre pour construire, ou une autre tour."
+		if not _busy and not _state.is_over() and tower.type != "WALL":
+			_tutoriel.astuce("upgrade")
 		return
 	_select_tower("")
 	var spec: TowerSpecDto = _tower_bar.selected_spec()
@@ -209,6 +224,8 @@ func _place_tower(cell: Vector2i, spec: TowerSpecDto) -> void:
 	_apply_state_result(await Api.get_game(_state.game_id))
 	_set_busy(false)
 	_info.text = "%s posé en (%d, %d)%s." % [TowerNames.label(spec.type), cell.x, cell.y, _season.cell_note(cell)]
+	_tutoriel.tour(spec)
+	_conseils_prevision()
 
 
 func _on_wave_pressed() -> void:
@@ -256,6 +273,8 @@ func _on_tick(tick: TickDto) -> void:
 	# PV du château en direct (siège) ; le reste du bandeau ne bouge qu'en fin de vague.
 	_battle.afficher_etat_chateau(tick.castle_hp, _state.castle_max_hp)
 	_hud.set_castle(tick.castle_hp, _state.castle_max_hp)
+	if _tutoriel.ennemis(tick, _layout.id):
+		_ticks.pause()
 
 
 func _on_wave_finished() -> void:
@@ -287,6 +306,8 @@ func _on_wave_finished() -> void:
 	for spec: TowerSpecDto in _tower_bar.catalog:
 		if not spec.is_unlocked(previous_best) and spec.is_unlocked(_best_wave):
 			_info.text += "\nNouvelle tour : %s !" % TowerNames.label(spec.type)
+	if not _state.is_over():
+		_tutoriel.vague_survecue(_layout)
 	_wave = null
 	await _refresh_preview()
 
@@ -314,13 +335,33 @@ func _terminer_mission() -> void:
 func _refresh_preview() -> void:
 	if _state == null or _state.is_over():
 		return
-	var result: ApiResult = await Api.get_next_wave(_state.game_id)
-	if not result.ok or _ticks.playing:
+	var partie: String = _state.game_id
+	var vague: int = _state.wave_number
+	var result: ApiResult = await Api.get_next_wave(partie)
+	if not result.ok or _ticks.playing or _state.game_id != partie or _state.wave_number != vague:
 		return
 	_preview = WavePreviewDto.from_variant(result.data)
 	_hud.show_preview(_preview)
 	_season.render(null, _preview.terrain if _preview != null else null)
 	_refresh_hud()
+	_conseils_prevision()
+
+
+func _conseils_prevision() -> void:
+	if _preview != null and not _busy:
+		_tutoriel.prevision(_layout, _preview.terrain, _state.towers)
+
+
+func _actualiser_conseils() -> void:
+	_conseils.text = "Conseils : activés" if _tutoriel.est_actif() else "Conseils : désactivés"
+
+
+func _on_revoir_tutoriel() -> void:
+	_tutoriel.revoir()
+	%Menu.hide()
+	if not _state.is_over():
+		_tutoriel.plateau(_layout)
+		_conseils_prevision()
 
 
 ## Première touche : demande confirmation ; seconde : abandonne et relance une partie.
@@ -417,6 +458,7 @@ func _set_busy(busy: bool) -> void:
 	# Recommencer : pas pendant une vague ni un appel, inutile une fois la partie finie
 	# (le bouton de vague propose alors une nouvelle partie).
 	_restart.disabled = busy or _ticks.playing or _state == null or _state.is_over()
+	_revoir_tutoriel.disabled = busy or _state == null
 	_sync_tower_bar()
 	_refresh_tower_card()
 	for child: Node in _bonus_box.get_children():

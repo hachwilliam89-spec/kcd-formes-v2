@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://game/hud/Hud.gd" id="21_hud"]
 [ext_resource type="Script" path="res://game/hud/LeaderboardPanel.gd" id="22_board"]
 [ext_resource type="Script" path="res://ui/AudioMenu.gd" id="30_audio"]
+[ext_resource type="PackedScene" path="res://game/tutoriel/TutorielSolo.tscn" id="31_tutoriel"]
 
 [node name="Game" type="Panel"]
 layout_mode = 3
@@ -251,6 +252,20 @@ text = "Son"
 script = ExtResource("30_audio")
 theme_type_variation = &"CommandeBataille"
 
+[node name="Conseils" type="Button" parent="Menu/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"CommandeBataille"
+
+[node name="RevoirTutoriel" type="Button" parent="Menu/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+disabled = true
+text = "Revoir le tuto"
+theme_type_variation = &"CommandeBataille"
+
 [node name="Back" type="Button" parent="Menu/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -268,3 +283,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("22_board")
+
+[node name="TutorielSolo" parent="." instance=ExtResource("31_tutoriel")]
+unique_name_in_owner = true
