@@ -1,0 +1,155 @@
+class_name DecorAccueil
+extends Control
+## Panorama commun à la connexion, au menu et à l’atlas.
+
+signal monde_redimensionne
+
+const IMAGES: String = "res://assets/accueil/"
+const PANORAMA: Vector2 = Vector2(1672, 941)
+# Positions et ordre des blasons de warScene.ts.
+const DUCHES: Array[Dictionary] = [
+	{"id": "spring", "titre": "Duché du Printemps", "position": Vector2(323, 580),
+		"porte": Vector2(144, 568), "base": 731,
+		"saison": "Printemps · Redoutable", "terrain": "Ton château au milieu du lac, assiégé par deux ponts."},
+	{"id": "desert", "titre": "Duché de l’Été", "position": Vector2(728, 612),
+		"porte": Vector2(547, 578), "base": 722,
+		"saison": "Été · Abordable", "terrain": "Un long serpentin, parfait pour apprendre à défendre."},
+	{"id": "autumn", "titre": "Duché de l’Automne", "position": Vector2(1183, 608),
+		"porte": Vector2(990, 579), "base": 723,
+		"saison": "Automne · Rude", "terrain": "Un raccourci, de la boue et de la brume qui changent à chaque vague."},
+	{"id": "fourche", "titre": "Duché de l’Hiver", "position": Vector2(1566, 546),
+		"porte": Vector2(1394, 570), "base": 698,
+		"saison": "Hiver · Rude", "terrain": "Trois chemins se rejoignent devant ton château."},
+]
+
+@export var introduction: bool = false
+
+var _atlas: bool = false
+var _commandes: VBoxContainer
+
+@onready var _monde: TextureRect = %Monde
+@onready var _animation: AnimationAccueil = %AnimationAccueil
+@onready var _titre: TextureRect = %Titre
+@onready var _logo: TextureRect = %Logo
+@onready var _ornement_gauche: TextureRect = %OrnementGauche
+@onready var _ornement_droit: TextureRect = %OrnementDroit
+@onready var _epee: TextureRect = %Epee
+
+
+func _ready() -> void:
+	HabillageBataille.charger()
+	_habiller_theme()
+	_monde.texture = TextureCache.get_texture(IMAGES + "duches.png")
+	_titre.texture = TextureCache.get_texture(IMAGES + "war-seasons.png")
+	%TitreSansImage.visible = _titre.texture == null
+	_logo.texture = TextureCache.get_texture(IMAGES + "logo.webp")
+	%Cadre.texture = TextureCache.get_texture(IMAGES + "frame-screen.png")
+	_ornement_gauche.texture = TextureCache.get_texture(IMAGES + "divider-ornate.png")
+	_ornement_droit.texture = _ornement_gauche.texture
+	_epee.texture = TextureCache.get_texture(IMAGES + "sword.png")
+	_animation.installer(_monde, DUCHES)
+	resized.connect(_disposer)
+	_disposer()
+	if introduction and _monde.texture != null and not AnimationAccueil.mouvement_reduit():
+		_monde.scale = Vector2.ONE * 1.115
+		_monde.modulate = Color(0.44, 0.44, 0.5)
+		var approche: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		approche.tween_property(_monde, "scale", Vector2.ONE, 3.2)
+		approche.tween_property(_monde, "modulate", Color.WHITE, 3.2)
+
+
+func suivre_commandes(commandes: VBoxContainer) -> void:
+	_commandes = commandes
+	_commandes.visibility_changed.connect(_actualiser_epee)
+	for enfant: Node in _commandes.get_children():
+		var bouton: Button = enfant as Button
+		if bouton == null or bouton.theme_type_variation != &"CommandeAtlas":
+			continue
+		bouton.focus_entered.connect(_actualiser_epee)
+		bouton.focus_exited.connect(func() -> void: _actualiser_epee.call_deferred())
+		bouton.mouse_entered.connect(_actualiser_epee)
+		bouton.mouse_exited.connect(func() -> void: _actualiser_epee.call_deferred())
+	_actualiser_epee.call_deferred()
+
+
+func afficher_atlas(actif: bool) -> void:
+	_atlas = actif
+	_disposer()
+
+
+func rectangle_monde() -> Rect2:
+	return Rect2(_monde.position, _monde.size)
+
+
+func _disposer() -> void:
+	var disponible: Vector2 = Vector2(size.x, size.y if _atlas else size.y * 0.94)
+	var facteur: float = minf(disponible.x / PANORAMA.x, disponible.y / PANORAMA.y)
+	_monde.size = PANORAMA * facteur
+	_monde.position = (disponible - _monde.size) * 0.5
+	_monde.pivot_offset = _monde.size * Vector2(0.5, 0.4)
+	var largeur: float = minf(size.x * 0.38, size.y * 0.67)
+	var hauteur: float = largeur * 48.0 / 362.0
+	var origine: Vector2 = Vector2((size.x - largeur) * 0.5, size.y * 0.042)
+	_titre.position = origine
+	_titre.size = Vector2(largeur, hauteur)
+	_logo.position = origine + Vector2(largeur * 0.3236, 0)
+	_logo.size = Vector2(largeur * 0.1208, largeur * 0.1208 * 397.0 / 360.0)
+	var largeur_ornement: float = size.x * 0.08
+	var marge: float = largeur * 0.05
+	_ornement_gauche.size = Vector2(largeur_ornement, size.x * 0.012)
+	_ornement_droit.size = _ornement_gauche.size
+	_ornement_gauche.position = origine + Vector2(-largeur_ornement - marge, hauteur * 0.35)
+	_ornement_droit.position = origine + Vector2(largeur + marge, hauteur * 0.35)
+	_actualiser_epee.call_deferred()
+	monde_redimensionne.emit()
+
+
+func _actualiser_epee() -> void:
+	_epee.hide()
+	if _commandes == null or not _commandes.is_visible_in_tree() or _epee.texture == null:
+		return
+	var taille: Vector2 = Vector2(27, 10)
+	var choix: Button = _commandes.get_child(0) as Button
+	for enfant: Node in _commandes.get_children():
+		var bouton: Button = enfant as Button
+		if bouton == null or bouton.theme_type_variation != &"CommandeAtlas":
+			continue
+		if bouton.is_hovered():
+			choix = bouton
+			break
+		if bouton.has_focus():
+			choix = bouton
+	var police: Font = choix.get_theme_font("font")
+	var largeur: float = police.get_string_size(choix.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		choix.get_theme_font_size("font_size")).x
+	var centre: Vector2 = choix.get_global_rect().get_center() - global_position
+	_epee.size = taille
+	_epee.position = centre - Vector2(largeur * 0.5 + taille.x + 5.0, taille.y * 0.5)
+	_epee.show()
+
+
+func _habiller_theme() -> void:
+	var theme: Theme = ThemeDB.get_project_theme()
+	if theme.has_stylebox("panel", "PanneauArdoise"):
+		return
+	var ardoise: StyleBoxTexture = _style(IMAGES + "panel-slate.png", 12.0, 10.0)
+	if ardoise != null:
+		theme.set_stylebox("panel", "PanneauArdoise", ardoise)
+	var fanion: StyleBoxTexture = _style(IMAGES + "pennant.png", 0.0, 6.0)
+	var bouton: StyleBoxTexture = _style(IMAGES + "btn-slate.png", 8.0, 6.0)
+	for etat: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		if bouton != null:
+			theme.set_stylebox(etat, "BoutonArdoise", bouton)
+		if fanion != null:
+			theme.set_stylebox(etat, "FanionCour", fanion)
+
+
+func _style(chemin: String, bord: float, marge: float) -> StyleBoxTexture:
+	var texture: Texture2D = TextureCache.get_texture(chemin)
+	if texture == null:
+		return null
+	var style: StyleBoxTexture = StyleBoxTexture.new()
+	style.texture = texture
+	style.set_texture_margin_all(bord)
+	style.set_content_margin_all(marge)
+	return style

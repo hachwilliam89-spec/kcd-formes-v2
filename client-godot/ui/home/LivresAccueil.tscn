@@ -20,7 +20,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Panneau" type="PanelContainer" parent="Centrage"]
-theme_type_variation = &"PanneauBataille"
+theme_type_variation = &"PanneauArdoise"
 
 [node name="Corps" type="VBoxContainer" parent="Centrage/Panneau"]
 theme_override_constants/separation = 6
@@ -31,6 +31,7 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 size_flags_horizontal = 3
 theme_type_variation = &"TitreAtlas"
+horizontal_alignment = 1
 
 [node name="FermerLivre" type="Button" parent="Centrage/Panneau/Corps/Entete"]
 unique_name_in_owner = true

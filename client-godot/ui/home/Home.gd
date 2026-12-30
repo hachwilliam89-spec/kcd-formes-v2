@@ -3,23 +3,6 @@ extends Control
 ## disponibles et leurs voies. Les positions des blasons servent à l’interface.
 
 const IMAGES: String = "res://assets/accueil/"
-const PANORAMA: Vector2 = Vector2(1672, 941)
-# Positions et ordre des blasons de warScene.ts.
-const DUCHES: Array[Dictionary] = [
-	{"id": "spring", "titre": "Duché du Printemps", "position": Vector2(323, 580),
-		"porte": Vector2(144, 568), "base": 731,
-		"saison": "Printemps · Redoutable", "terrain": "Ton château au milieu du lac, assiégé par deux ponts."},
-	{"id": "desert", "titre": "Duché de l’Été", "position": Vector2(728, 612),
-		"porte": Vector2(547, 578), "base": 722,
-		"saison": "Été · Abordable", "terrain": "Un long serpentin, parfait pour apprendre à défendre."},
-	{"id": "autumn", "titre": "Duché de l’Automne", "position": Vector2(1183, 608),
-		"porte": Vector2(990, 579), "base": 723,
-		"saison": "Automne · Rude", "terrain": "Un raccourci, de la boue et de la brume qui changent à chaque vague."},
-	{"id": "fourche", "titre": "Duché de l’Hiver", "position": Vector2(1566, 546),
-		"porte": Vector2(1394, 570), "base": 698,
-		"saison": "Hiver · Rude", "terrain": "Trois chemins se rejoignent devant ton château."},
-]
-
 var _cartes: Dictionary[String, Button] = {}
 var _duches: Dictionary[String, Dictionary] = {}
 var _declencheur: Button
@@ -29,14 +12,15 @@ var _carte_choisie: String = ""
 var _requete_apercu: int = 0
 var _chargement_cartes: bool = false
 
-@onready var _monde: TextureRect = %Monde
-@onready var _animation: AnimationAccueil = %AnimationAccueil
+@onready var _decor: DecorAccueil = %DecorAccueil
 @onready var _menu: VBoxContainer = %Menu
 @onready var _compte: HBoxContainer = %Compte
 @onready var _cour: HBoxContainer = %Cour
 @onready var _bestiaire: Button = %Bestiaire
 @onready var _arsenal: Button = %Arsenal
 @onready var _livres: LivresAccueil = %LivresAccueil
+@onready var _ouvrir_scores: Button = %Classement
+@onready var _scores: LeaderboardPanel = %PanneauClassement
 @onready var _atlas: Control = %Atlas
 @onready var _autres_cartes: HBoxContainer = %AutresCartes
 @onready var _accueil: Button = %Solo
@@ -48,31 +32,30 @@ var _chargement_cartes: bool = false
 @onready var _fermer: Button = %Fermer
 @onready var _nom: Label = %Nom
 @onready var _saison: Label = %Saison
+@onready var _difficulte: Label = %Difficulte
+@onready var _gardien: Label = %Gardien
+@onready var _forteresse: TextureRect = %Forteresse
 @onready var _description: Label = %Description
 @onready var _apercu: Control = %Apercu
 @onready var _plan: MapView = %Plan
 @onready var _etat_apercu: Label = %EtatApercu
 @onready var _voies: Button = %Voies
 @onready var _jouer: Button = %Jouer
+@onready var _mission: Button = %MissionSolkar
 
 
 func _ready() -> void:
-	HabillageBataille.charger()
-	_monde.texture = TextureCache.get_texture(IMAGES + "duches.png")
-	_animation.installer(_monde, DUCHES)
-	%Titre.texture = TextureCache.get_texture(IMAGES + "war-seasons.png")
-	%TitreSansImage.visible = %Titre.texture == null
-	%Logo.texture = TextureCache.get_texture(IMAGES + "logo.webp")
-	%Cadre.texture = TextureCache.get_texture(IMAGES + "frame-screen.png")
 	%NomJoueur.text = Session.username
 	%Deconnexion.pressed.connect(_deconnecter)
-	%Conseil.pressed.connect(Router.goto_conseil_solkar)
 	var icones: Texture2D = TextureCache.get_texture(IMAGES + "icons.png")
+	_illustrer_livre(_ouvrir_scores, icones, 3)
 	_illustrer_livre(_bestiaire, icones, 4)
 	_illustrer_livre(_arsenal, icones, 5)
 	_bestiaire.pressed.connect(_ouvrir_livre.bind(_bestiaire))
 	_arsenal.pressed.connect(_ouvrir_livre.bind(_arsenal))
 	_livres.ferme.connect(_retour_livre)
+	_ouvrir_scores.pressed.connect(_ouvrir_classement)
+	_scores.visibility_changed.connect(_fermer_classement)
 	%Bench.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
 	%Bench.pressed.connect(Router.goto_bench)
 	_accueil.pressed.connect(_ouvrir_atlas.bind(_accueil, "Défendre le château", Router.goto_game))
@@ -83,11 +66,18 @@ func _ready() -> void:
 	_reessayer.pressed.connect(_charger_cartes)
 	_voies.toggled.connect(_afficher_voies)
 	_jouer.pressed.connect(_lancer_partie)
+	_mission.pressed.connect(Router.goto_conseil_solkar)
 	_apercu.resized.connect(_adapter_apercu)
-	resized.connect(_adapter_monde)
+	_decor.monde_redimensionne.connect(_adapter_monde)
+	_decor.suivre_commandes(_menu)
 	_adapter_monde()
 	_accueil.grab_focus()
 	Sound.music("menu")
+	if Router.retour_atlas:
+		Router.retour_atlas = false
+		await _ouvrir_atlas(_accueil, "Défendre le château", Router.goto_game)
+		if _atlas.visible and _cartes.has(Router.current_map_id):
+			_ouvrir_fiche(Router.current_map_id)
 
 
 func _ouvrir_atlas(bouton: Button, libelle: String, action: Callable) -> void:
@@ -97,6 +87,7 @@ func _ouvrir_atlas(bouton: Button, libelle: String, action: Callable) -> void:
 	_menu.hide()
 	_cour.hide()
 	_atlas.show()
+	_decor.afficher_atlas(true)
 	_retour.grab_focus()
 	if _cartes.is_empty():
 		await _charger_cartes()
@@ -124,8 +115,8 @@ func _charger_cartes() -> void:
 		return
 
 	var blasons: Texture2D = TextureCache.get_texture("res://assets/hud/crests.png")
-	for index: int in range(DUCHES.size()):
-		var duche: Dictionary = DUCHES[index]
+	for index: int in range(DecorAccueil.DUCHES.size()):
+		var duche: Dictionary = DecorAccueil.DUCHES[index]
 		var carte: String = duche["id"]
 		if carte in cartes:
 			_duches[carte] = duche
@@ -148,7 +139,7 @@ func _ajouter_carte(carte: String, titre: String, blasons: Texture2D, index: int
 	if blasons != null:
 		var texture: AtlasTexture = AtlasTexture.new()
 		texture.atlas = blasons
-		var largeur: float = blasons.get_width() / float(DUCHES.size())
+		var largeur: float = blasons.get_width() / float(DecorAccueil.DUCHES.size())
 		texture.region = Rect2(largeur * index, 0, largeur, blasons.get_height())
 		bouton.icon = texture
 		bouton.expand_icon = true
@@ -172,7 +163,10 @@ func _ouvrir_fiche(carte: String) -> void:
 	var requete: int = _requete_apercu
 	var duche: Dictionary = _duches.get(carte, {})
 	_nom.text = MapNames.label(carte)
-	_saison.text = str(duche.get("saison", ""))
+	var informations: PackedStringArray = str(duche.get("saison", "")).split(" · ", false, 1)
+	_saison.text = informations[0] if not informations.is_empty() else ""
+	_difficulte.text = informations[1] if informations.size() == 2 else ""
+	_difficulte.visible = not _difficulte.text.is_empty()
 	_description.text = str(duche.get("terrain", ""))
 	_saison.visible = not _saison.text.is_empty()
 	_description.visible = not _description.text.is_empty()
@@ -181,12 +175,16 @@ func _ouvrir_fiche(carte: String) -> void:
 	_fiche.show()
 	_fermer.grab_focus()
 	_plan.hide()
+	_forteresse.hide()
+	_gardien.hide()
 	_etat_apercu.text = "Chargement de la carte…"
 	_etat_apercu.show()
 	_voies.disabled = true
 	_voies.set_pressed_no_signal(false)
 	_afficher_voies(false)
 	_jouer.disabled = true
+	_mission.visible = carte == Router.CARTE_SOLKAR and _declencheur == _accueil
+	_mission.disabled = true
 
 	var resultat: ApiResult = await Api.get_map_layout(carte)
 	if requete != _requete_apercu:
@@ -197,12 +195,33 @@ func _ouvrir_fiche(carte: String) -> void:
 		return
 
 	var decor: DecorSet = DecorSet.load_for(carte)
+	_presenter_forteresse(decor)
 	_plan.show_layout(disposition, decor.ground if decor != null else null)
 	_adapter_apercu()
 	_plan.show()
 	_etat_apercu.hide()
 	_voies.disabled = false
 	_jouer.disabled = false
+	_mission.disabled = false
+
+
+func _presenter_forteresse(decor: DecorSet) -> void:
+	if decor == null:
+		return
+	var bestiaire: Dictionary = DtoParse.dict(decor.presentation.get("bestiaire"))
+	var gardien: Dictionary = DtoParse.dict(bestiaire.get("BOSS_WARLORD"))
+	if gardien.has("title"):
+		_gardien.text = "Boss · %s" % gardien["title"]
+		_gardien.show()
+	for element: DecorSet.Item in decor.items:
+		if not element.chateau:
+			continue
+		var image: AtlasTexture = AtlasTexture.new()
+		image.atlas = element.texture
+		image.region = element.frame
+		_forteresse.texture = image
+		_forteresse.show()
+		break
 
 
 func _fermer_fiche() -> void:
@@ -215,6 +234,7 @@ func _fermer_fiche() -> void:
 
 func _retour_menu() -> void:
 	_atlas.hide()
+	_decor.afficher_atlas(false)
 	_menu.show()
 	_cour.show()
 	_declencheur.grab_focus()
@@ -234,22 +254,42 @@ func _illustrer_livre(bouton: Button, icones: Texture2D, index: int) -> void:
 
 
 func _ouvrir_livre(bouton: Button) -> void:
+	_masquer_commandes(bouton)
+	if bouton == _bestiaire:
+		_livres.ouvrir_bestiaire(_carte_du_menu())
+	else:
+		_livres.ouvrir_arsenal()
+
+
+func _ouvrir_classement() -> void:
+	_masquer_commandes(_ouvrir_scores)
+	_scores.open(_carte_du_menu())
+
+
+func _fermer_classement() -> void:
+	if not _scores.visible and _bouton_livre != null:
+		_retour_livre()
+
+
+func _carte_du_menu() -> String:
+	return Router.current_map_id if _carte_choisie.is_empty() else _carte_choisie
+
+
+func _masquer_commandes(bouton: Button) -> void:
 	_bouton_livre = bouton
 	_menu.hide()
 	_cour.hide()
 	_compte.hide()
-	if bouton == _bestiaire:
-		var carte: String = Router.current_map_id if _carte_choisie.is_empty() else _carte_choisie
-		_livres.ouvrir_bestiaire(carte)
-	else:
-		_livres.ouvrir_arsenal()
 
 
 func _retour_livre() -> void:
 	_menu.show()
 	_cour.show()
 	_compte.show()
-	_bouton_livre.grab_focus()
+	var bouton: Button = _bouton_livre
+	_bouton_livre = null
+	if bouton != null:
+		bouton.grab_focus()
 
 
 func _lancer_partie() -> void:
@@ -271,15 +311,14 @@ func _afficher_voies(visible_voies: bool) -> void:
 
 
 func _adapter_monde() -> void:
-	var facteur: float = minf(size.x / PANORAMA.x, size.y / PANORAMA.y)
-	_monde.size = PANORAMA * facteur
-	_monde.position = (size - _monde.size) * 0.5
+	var monde: Rect2 = _decor.rectangle_monde()
+	var facteur: float = monde.size.x / DecorAccueil.PANORAMA.x
 	for carte: String in _duches:
 		var bouton: Button = _cartes[carte]
 		var point: Vector2 = _duches[carte]["position"]
 		var dimension: float = clampf(110.0 * facteur, 36.0, 76.0)
 		bouton.size = Vector2(maxf(dimension, bouton.get_minimum_size().x), dimension)
-		bouton.position = _monde.position + point * facteur - bouton.size * Vector2(0.5, 0.62)
+		bouton.position = monde.position + point * facteur - bouton.size * Vector2(0.5, 0.62)
 
 
 func _adapter_apercu() -> void:
@@ -296,6 +335,8 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 		return
 	if _livres.visible:
 		_livres.fermer()
+	elif _scores.visible:
+		_scores.hide()
 	elif _fiche.visible:
 		_fermer_fiche()
 	elif _atlas.visible:

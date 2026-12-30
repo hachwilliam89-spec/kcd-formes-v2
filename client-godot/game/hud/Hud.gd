@@ -113,7 +113,7 @@ func setup(catalog: VisualCatalog, carte: String) -> void:
 	_bar = CastleBar.new()
 	_bar.custom_minimum_size.y = 12
 	vie.add_child(_bar)
-	_texte(gauche, "Survie solo" if Router.ordre_mission.is_empty() else "Campagne", &"ModeBataille")
+	_texte(gauche, "Campagne" if Router.est_campagne_solkar() else "Survie solo", &"ModeBataille")
 	var banniere: TextureRect = _icone(_texture("banner"), Vector2(292, 59))
 	banniere.stretch_mode = TextureRect.STRETCH_SCALE
 	entete.add_child(banniere)

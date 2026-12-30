@@ -11,8 +11,9 @@ for groupe in bestiary fortifications; do
 done
 cp frontend-web/public/home/duches.png client-godot/assets/hud/
 mkdir -p client-godot/assets/accueil
-cp frontend-web/public/home/{duches,war-seasons}.png \
-  frontend-web/public/brand/logo.webp frontend-web/public/ui-pixel/{frame-screen,icons}.png \
+cp frontend-web/public/home/{duches,war-seasons,pennant,sword}.png \
+  frontend-web/public/brand/logo.webp \
+  frontend-web/public/ui-pixel/{frame-screen,icons,divider-ornate,panel-slate,btn-slate}.png \
   client-godot/assets/accueil/
 # Les polices latines de la compilation Next, vérifiées sur le site en production.
 for css in frontend-web/.next/static/chunks/*.css; do

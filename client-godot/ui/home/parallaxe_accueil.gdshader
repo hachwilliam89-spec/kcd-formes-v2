@@ -2,6 +2,11 @@ shader_type canvas_item;
 
 uniform vec2 mouvement_ciel;
 uniform vec2 mouvement_donjon;
+varying vec4 teinte_panorama;
+
+void vertex() {
+	teinte_panorama = COLOR;
+}
 
 void fragment() {
 	vec4 fond = texture(TEXTURE, UV);
@@ -12,5 +17,6 @@ void fragment() {
 	float donjon = 1.0 - smoothstep(0.9, 1.0,
 		length((UV - vec2(0.5, 0.35)) / vec2(0.185, 0.264)));
 	fond = mix(fond, texture(TEXTURE, clamp(UV - mouvement_ciel, vec2(0.0), vec2(1.0))), nuages);
-	COLOR = mix(fond, texture(TEXTURE, clamp(UV - mouvement_donjon, vec2(0.0), vec2(1.0))), donjon);
+	COLOR = mix(fond, texture(TEXTURE, clamp(UV - mouvement_donjon, vec2(0.0), vec2(1.0))), donjon)
+		* teinte_panorama;
 }

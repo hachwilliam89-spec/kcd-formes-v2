@@ -7,6 +7,8 @@ extends Control
 ## déblocages) ; MapView/BattleView dessinent, TickPlayer rejoue, Grid convertit.
 ## La barre de construction vient du catalogue du serveur (GET /api/v1/towers).
 
+const CONSEIL_SOLKAR: PackedScene = preload("res://ui/campagne/ConseilSolkar.tscn")
+
 ## Priorités de tir (TargetingMode côté serveur) : libellés de présentation.
 const TARGETING_MODES: Array[Dictionary] = [
 	{"mode": "CLOSEST", "label": "Le plus proche"},
@@ -65,7 +67,7 @@ func _ready() -> void:
 	resized.connect(_adapter_plateau)
 	_adapter_plateau()
 	_back.pressed.connect(_on_quit)
-	_board_button.visible = Router.ordre_mission.is_empty()
+	_board_button.visible = not Router.est_campagne_solkar()
 	_board_button.pressed.connect(func() -> void: _leaderboard.open(Router.current_map_id))
 	_restart.pressed.connect(_on_restart_pressed)
 	_hud.setup(_battle.catalog, Router.current_map_id)
@@ -77,7 +79,7 @@ func _ready() -> void:
 	_ticks.tick_played.connect(_on_tick)
 	_ticks.finished.connect(_on_wave_finished)
 	_fps.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
-	_title.text = MapNames.label(Router.current_map_id) if Router.ordre_mission.is_empty() else "Solkar"
+	_title.text = "Solkar" if Router.est_campagne_solkar() else MapNames.label(Router.current_map_id)
 	_info.text = "Chargement de la carte…"
 
 	var layout_result: ApiResult = await Api.get_map_layout(Router.current_map_id)
@@ -110,7 +112,34 @@ func _ready() -> void:
 	_tower_bar.illustrer(_battle.defenses, _battle.catalog)
 	# Clic seulement sur un choix du joueur (pas sur la tour présélectionnée).
 	_tower_bar.tower_selected.connect(func(_spec: TowerSpecDto) -> void: Sound.play("ui_click", 0.5))
-	Sound.music("game")
+	if Router.preparer_mission_solkar:
+		_ouvrir_conseil_solkar()
+		return
+	await _new_game()
+
+
+func _ouvrir_conseil_solkar() -> void:
+	_set_busy(false)
+	_info.text = "Conseil de Solkar"
+	_hud.phase("MISSION")
+	Sound.music("menu")
+	var conseil: ConseilSolkar = CONSEIL_SOLKAR.instantiate() as ConseilSolkar
+	conseil.mission_choisie.connect(_engager_mission.bind(conseil))
+	conseil.annule.connect(Router.goto_atlas)
+	add_child(conseil)
+	# Le clavier reste dans le conseil durant le choix de recrue.
+	$Layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	%Menu.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+
+
+func _engager_mission(ordre: String, heros: String, conseil: ConseilSolkar) -> void:
+	Router.preparer_mission_solkar = false
+	Router.ordre_mission = ordre
+	Router.heros_mission = heros
+	conseil.hide()
+	conseil.queue_free()
+	$Layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	%Menu.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	await _new_game()
 
 
@@ -163,6 +192,8 @@ func _process(delta: float) -> void:
 # --- Entrées du joueur -------------------------------------------------------
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if Router.preparer_mission_solkar:
+		return
 	var touche: InputEventKey = event as InputEventKey
 	if touche == null or not touche.pressed or touche.echo:
 		return
@@ -397,7 +428,10 @@ func _on_bonus_chosen(bonus_type: String) -> void:
 
 func _on_quit() -> void:
 	_ticks.stop()
-	Router.goto_home()
+	if Router.est_campagne_solkar():
+		Router.goto_atlas()
+	else:
+		Router.goto_home()
 
 
 # --- État et affichage -------------------------------------------------------
