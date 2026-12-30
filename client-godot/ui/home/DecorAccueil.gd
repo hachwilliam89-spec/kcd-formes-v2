@@ -47,15 +47,47 @@ func _ready() -> void:
 	_ornement_gauche.texture = TextureCache.get_texture(IMAGES + "divider-ornate.png")
 	_ornement_droit.texture = _ornement_gauche.texture
 	_epee.texture = TextureCache.get_texture(IMAGES + "sword.png")
-	_animation.installer(_monde, DUCHES)
+	var jouer_intro: bool = introduction and _monde.texture != null and not AnimationAccueil.mouvement_reduit()
+	var ouverture: CinematiqueAccueil = CinematiqueAccueil.charger(IMAGES) if jouer_intro else null
+	_animation.installer(_monde, DUCHES, ouverture)
 	resized.connect(_disposer)
 	_disposer()
-	if introduction and _monde.texture != null and not AnimationAccueil.mouvement_reduit():
-		_monde.scale = Vector2.ONE * 1.115
-		_monde.modulate = Color(0.44, 0.44, 0.5)
-		var approche: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		approche.tween_property(_monde, "scale", Vector2.ONE, 3.2)
-		approche.tween_property(_monde, "modulate", Color.WHITE, 3.2)
+	if jouer_intro:
+		_jouer_ouverture()
+
+
+func _jouer_ouverture() -> void:
+	_approcher(0.0)
+	create_tween().tween_method(_approcher, 0.0, 1.0, 3.2)
+	if _titre.texture != null:
+		var reflet: ShaderMaterial = ShaderMaterial.new()
+		reflet.shader = preload("res://ui/home/reflet_titre.gdshader")
+		_titre.material = reflet
+		var brillance: Tween = create_tween()
+		brillance.tween_interval(2.85)
+		brillance.tween_property(reflet, "shader_parameter/position_reflet", 1.5, 1.15).from(-0.5)
+
+
+func _approcher(temps: float) -> void:
+	# L’approche suit la courbe cubic-bezier(.15, .55, .18, 1) de kingdom.css.
+	var bas: float = 0.0
+	var haut: float = 1.0
+	for _etape: int in 10:
+		var milieu: float = (bas + haut) * 0.5
+		if _bezier(milieu, 0.15, 0.18) < temps:
+			bas = milieu
+		else:
+			haut = milieu
+	var progression: float = _bezier((bas + haut) * 0.5, 0.55, 1.0)
+	_monde.scale = Vector2.ONE * lerpf(1.115, 1.0, progression)
+	var luminosite: float = lerpf(0.44, 1.0, progression)
+	_monde.modulate = Color(luminosite, luminosite, luminosite)
+	_animation.saturation(lerpf(0.72, 1.0, progression))
+
+
+static func _bezier(t: float, premier: float, second: float) -> float:
+	var reste: float = 1.0 - t
+	return 3.0 * reste * reste * t * premier + 3.0 * reste * t * t * second + t * t * t
 
 
 func suivre_commandes(commandes: VBoxContainer) -> void:

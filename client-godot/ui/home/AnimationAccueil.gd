@@ -27,9 +27,10 @@ var _accumulation: float = 0.0
 var _pointeur: Vector2
 var _ciel: Vector2
 var _donjon: Vector2
+var _ouverture: CinematiqueAccueil
 
 
-func installer(panorama: TextureRect, duches: Array[Dictionary]) -> void:
+func installer(panorama: TextureRect, duches: Array[Dictionary], ouverture: CinematiqueAccueil) -> void:
 	_panorama = panorama
 	_duches = duches
 	if _panorama.texture == null or mouvement_reduit():
@@ -39,7 +40,13 @@ func installer(panorama: TextureRect, duches: Array[Dictionary]) -> void:
 	_panorama.material = _parallaxe
 	_halo_ambre = _fabriquer_halo(Color("#ffb338"))
 	_halo_rose = _fabriquer_halo(Color("#f15cff"))
+	_ouverture = ouverture
 	set_process(true)
+
+
+func saturation(valeur: float) -> void:
+	if _parallaxe != null:
+		_parallaxe.set_shader_parameter("saturation", valeur)
 
 
 static func mouvement_reduit() -> bool:
@@ -79,6 +86,8 @@ func _draw() -> void:
 	for index: int in _duches.size():
 		_animer_assaut(_duches[index], index)
 	_tracer_les_particules()
+	if _ouverture != null:
+		_ouverture.dessiner(self, _temps)
 
 
 func _eclairer_le_donjon() -> void:

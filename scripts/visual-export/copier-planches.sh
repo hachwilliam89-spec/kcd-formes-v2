@@ -15,6 +15,7 @@ cp frontend-web/public/home/{duches,war-seasons,pennant,sword}.png \
   frontend-web/public/brand/logo.webp \
   frontend-web/public/ui-pixel/{frame-screen,icons,divider-ornate,panel-slate,btn-slate}.png \
   client-godot/assets/accueil/
+node scripts/visual-export/cinematique.mjs
 # Les polices latines de la compilation Next, vérifiées sur le site en production.
 for css in frontend-web/.next/static/chunks/*.css; do
   [[ -f "$css" ]] || continue
