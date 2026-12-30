@@ -7,7 +7,7 @@ const PORTRAIT_REACTION: Texture2D = preload("res://ui/dialogue/portraits/solkar
 const REPLIQUES: Array[String] = [
 	"Maréchal, vous arrivez juste à temps. J’allais demander à nos marchands combien ils comptaient payer pour une route en flammes.",
 	"Les dernières caravanes sont rentrées. Idriss a reconnu les mêmes signes sur les pierres du palais et sur le seuil de la brèche.",
-	"Tenez une vague. Choisissez Zahir ou Nayla. Votre recrue peut combattre sur la route ou rester au palais pendant que vos tours défendent Solkar."
+	"Tenez une vague. Choisissez votre recrue. Elle peut combattre sur la route ou rester au palais pendant que vos tours défendent Solkar."
 ]
 
 var _index_replique: int = 0

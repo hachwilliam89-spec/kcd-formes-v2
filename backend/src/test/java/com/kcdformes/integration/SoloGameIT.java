@@ -109,6 +109,42 @@ class SoloGameIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Seul le propriétaire peut déployer Idriss et reçoit son journal de combat")
+    void deployerIdriss() {
+        Account joueur = register();
+        String partie = "/games/" + createGame(joueur);
+        String mission = partie + "/campagne/mission";
+        var ordre = Map.of("ordre", "DEPLOYER", "heros", "idriss");
+
+        assertThat(call(HttpMethod.POST, mission, register(), ordre).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.GET, partie, joueur, null).getBody()).containsEntry("waveNumber", 0);
+
+        var reponse = call(HttpMethod.POST, mission, joueur, ordre);
+        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        var ticks = (List<?>) ((Map<?, ?>) reponse.getBody().get("vague")).get("ticks");
+        var journal = (List<?>) reponse.getBody().get("heros");
+        assertThat(journal).isNotEmpty().hasSize(ticks.size());
+        assertThat(journal).allSatisfy(tick -> assertThat(((Map<?, ?>) tick).get("heros")).isEqualTo("idriss"));
+        var premierTick = (Map<?, ?>) journal.getFirst();
+        assertThat(premierTick.get("pv")).isEqualTo(premierTick.get("pvMax"));
+        assertThat(journal).anySatisfy(tick -> assertThat(((Map<?, ?>) tick).get("impact")).isNotNull());
+    }
+
+    @Test
+    @DisplayName("Idriss peut rester au palais sans apparaître dans le journal de combat")
+    void garderIdrissAuPalais() {
+        Account joueur = register();
+        String mission = "/games/" + createGame(joueur) + "/campagne/mission";
+
+        var reponse = call(HttpMethod.POST, mission, joueur,
+                Map.of("ordre", "RESTER_AU_PALAIS", "heros", "idriss"));
+
+        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((List<?>) reponse.getBody().get("heros")).isEmpty();
+        assertThat((List<?>) ((Map<?, ?>) reponse.getBody().get("vague")).get("ticks")).isNotEmpty();
+    }
+
+    @Test
     @DisplayName("Seul le propriétaire peut donner un ordre et la mission ne compte pas en survie")
     void missionSolkar() {
         Account joueur = register();

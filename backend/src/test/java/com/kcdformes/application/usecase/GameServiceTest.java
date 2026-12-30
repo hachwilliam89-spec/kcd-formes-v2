@@ -6,6 +6,7 @@ import com.kcdformes.domain.exception.TowerNotUnlockedException;
 import com.kcdformes.domain.model.BonusType;
 import com.kcdformes.domain.model.Castle;
 import com.kcdformes.domain.model.Game;
+import com.kcdformes.domain.model.ProfilHeros;
 import com.kcdformes.domain.model.TargetingMode;
 import com.kcdformes.domain.model.Tower;
 import com.kcdformes.domain.model.TowerType;
@@ -17,6 +18,7 @@ import com.kcdformes.domain.port.in.command.StartWaveUseCase.StartWaveResult;
 import com.kcdformes.domain.port.in.command.UpgradeTowerUseCase.UpgradeTowerCommand;
 import com.kcdformes.domain.port.in.query.GetGameStateUseCase.GameStateResult;
 import com.kcdformes.domain.port.out.MapScoreRepository.MapScore;
+import com.kcdformes.domain.service.CombatHeros.TickHeros;
 import com.kcdformes.domain.service.CombatHeros.Ordre;
 import com.kcdformes.domain.service.PathfindingService;
 import com.kcdformes.domain.service.WaveFactory;
@@ -232,6 +234,20 @@ class GameServiceTest {
         assertThat(game().getWaveNumber()).isOne();
         assertThat(game().getEndedAt()).isNotNull();
         assertThat(players.mapScores().find(ownerId, "desert")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Idriss rejoint la route sous son propre nom avec la frappe simple du prototype")
+    void deployerIdriss() {
+        var resultat = gameService.jouerMission(gameId, ownerId, Ordre.DEPLOYER, "idriss");
+
+        assertThat(resultat.heros()).extracting(TickHeros::heros).containsOnly("idriss");
+        assertThat(resultat.heros().getFirst().pv()).isEqualTo(ProfilHeros.ZAHIR.pvMax());
+        var attaque = resultat.heros().stream().filter(TickHeros::debutAttaque).findFirst().orElseThrow();
+        var impact = resultat.heros().stream().filter(tick -> tick.impact() != null).findFirst().orElseThrow();
+        assertThat(impact.tick()).isEqualTo(attaque.tick() + ProfilHeros.ZAHIR.preparationTicks());
+        assertThat(impact.impact().degatsInfliges()).isEqualTo(ProfilHeros.ZAHIR.degats());
+        assertThat(impact.impact().riposteEsquivee()).isFalse();
     }
 
     @Test

@@ -4,6 +4,7 @@ extends RefCounted
 const SOLKAR: Dictionary[String, String] = {
 	"zahir": "Zahir",
 	"nayla": "Nayla",
+	"idriss": "Idriss",
 }
 
 

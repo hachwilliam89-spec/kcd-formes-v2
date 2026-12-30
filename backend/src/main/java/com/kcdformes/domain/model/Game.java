@@ -6,6 +6,7 @@ import com.kcdformes.domain.exception.InsufficientGoldException;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -13,6 +14,11 @@ import java.util.UUID;
  * est chargée à part, voir GameRepository.
  */
 public class Game {
+
+    private static final Map<String, ProfilHeros> HEROS_SOLKAR = Map.of(
+            ProfilHeros.ZAHIR.id(), ProfilHeros.ZAHIR,
+            ProfilHeros.NAYLA.id(), ProfilHeros.NAYLA,
+            ProfilHeros.IDRISS.id(), ProfilHeros.IDRISS);
 
     /**
      * Or accordé à chaque nouvelle partie. Pas de report d'une partie à l'autre.
@@ -123,13 +129,14 @@ public class Game {
     /** Le choix de campagne engage la partie dès la première vague. */
     public ProfilHeros herosDeMission(String heros) {
         verifierDebutMission();
-        if (heros == null || ProfilHeros.ZAHIR.id().equals(heros)) {
+        if (heros == null) {
             return ProfilHeros.ZAHIR;
         }
-        if (ProfilHeros.NAYLA.id().equals(heros)) {
-            return ProfilHeros.NAYLA;
+        ProfilHeros profil = HEROS_SOLKAR.get(heros);
+        if (profil == null) {
+            throw new IllegalArgumentException("Héros indisponible à Solkar");
         }
-        throw new IllegalArgumentException("Héros indisponible à Solkar");
+        return profil;
     }
 
     private void verifierDebutMission() {
