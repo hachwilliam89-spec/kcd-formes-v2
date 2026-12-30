@@ -80,7 +80,6 @@ text = "Ne plus afficher les conseils"
 [node name="Ornements" type="Control" parent="Centrage/Parchemin"]
 layout_mode = 2
 mouse_filter = 2
-# Les rouleaux débordent de la feuille comme les pseudo-éléments du web.
 
 [node name="Haut" type="Panel" parent="Centrage/Parchemin/Ornements"]
 layout_mode = 1
