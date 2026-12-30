@@ -31,7 +31,7 @@ public enum EnemyType {
     // diffuse qui s'ajoute au Chariot (rayon dédié, plus fort et plus long) :
     // une vague à Trolls use la première ligne même sans Sapeur ni Chariot.
     TROLL(250, 0.1, 48, 20, false, 0, 8, new Ray(1, 2.5), false),
-    // ARMURE ENCHANTÉE (magicArmor) : seuls les Mages le blessent. Les tours
+    // ARMURE ENCHANTÉE (magicArmor) : les Mages et Idriss le blessent. Les tours
     // physiques le ciblent et tirent quand même — tout RICOCHE (dégâts 0,
     // éclats de Catapulte compris) : c'est un LEURRE qui aspire la cadence de
     // la défense pendant que la piétaille défile derrière. Double punition
@@ -161,8 +161,8 @@ public enum EnemyType {
 
     public final Ray ray;
     /**
-     * Armure enchantée : seules les tours de type MAGE peuvent blesser cet
-     * ennemi. Les tours physiques le ciblent et tirent quand même — leurs
+     * Armure enchantée : les tours de type MAGE et les frappes magiques des
+     * héros la traversent. Les tours physiques ciblent cet ennemi, mais leurs
      * dégâts sont annulés au point d'impact (voir
      * WaveSimulationService.applyDamage) : rôle de LEURRE, il consomme la
      * cadence de la défense. Seule la passe prioritaire perce-blindage de la

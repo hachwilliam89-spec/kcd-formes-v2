@@ -443,26 +443,27 @@ class BalanceHarnessTest {
             Setup setup = new Setup(modele.name(), modele.placements().stream()
                     .filter(p -> cases.contains(new Position(p.x(), p.y()))).toList(), modele.targetLevel());
             assertThat(setup.placements()).allMatch(p -> cases.contains(new Position(p.x(), p.y())));
-            mesurerSolkar(setup, false);
-            mesurerSolkar(setup, true);
+            mesurerSolkar(setup, false, ProfilHeros.ZAHIR);
+            mesurerSolkar(setup, true, ProfilHeros.ZAHIR);
+            mesurerSolkar(setup, true, ProfilHeros.IDRISS);
         }
     }
 
-    private void mesurerSolkar(Setup setup, boolean sorties) {
+    private void mesurerSolkar(Setup setup, boolean sorties, ProfilHeros profil) {
         List<Integer> dernieres = new ArrayList<>();
         List<Integer> bilans = new ArrayList<>();
         for (long seed = 0; seed < RUNS_PER_SETUP; seed++) {
             GameMap carte = MapCatalog.buildMap("desert");
             Castle palais = new Castle(UUID.randomUUID(), "Solkar");
             int or = Game.STARTING_GOLD;
-            Recrue recrue = Recrue.nouvelle(ProfilHeros.ZAHIR);
+            Recrue recrue = Recrue.nouvelle(profil);
             for (int numero = 1; numero <= 10 && !palais.isDestroyed(); numero++) {
                 or = buyAndUpgrade(setup, carte, or);
                 Wave vague = waveFactory.createWave(numero, List.of(carte.getPathStart()), seed,
                         Game.ModePartie.HISTOIRE);
                 vague.start();
                 Ordre ordre = sorties && recrue.indisponibilite() == 0 ? Ordre.DEPLOYER : Ordre.RESTER_AU_PALAIS;
-                var bilan = simulationService.simulerCampagne(carte, vague, palais, ProfilHeros.ZAHIR,
+                var bilan = simulationService.simulerCampagne(carte, vague, palais, profil,
                         ordre, recrue, Difficulte.NORMAL);
                 or += bilan.vague().goldEarned();
                 recrue = bilan.recrue();
@@ -473,7 +474,7 @@ class BalanceHarnessTest {
             bilans.add(palais.getHp());
         }
         System.out.printf("Solkar %s %s : %d/%d palais debout, PV %s, dernières vagues %s%n", setup.name(),
-                sorties ? "Zahir" : "palais",
+                sorties ? profil.id() : "palais",
                 bilans.stream().filter(pv -> pv > 0).count(), RUNS_PER_SETUP, bilans, dernieres);
         assertThat(bilans).allMatch(pv -> pv >= 0 && pv <= Castle.MAX_HP);
     }

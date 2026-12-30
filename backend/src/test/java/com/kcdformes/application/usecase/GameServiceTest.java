@@ -240,7 +240,7 @@ class GameServiceTest {
     }
 
     @Test
-    @DisplayName("Idriss rejoint la route sous son propre nom avec la frappe simple du prototype")
+    @DisplayName("Idriss rejoint la route sous son propre nom et conserve la cadence de Zahir")
     void deployerIdriss() {
         var resultat = gameService.jouerMission(gameId, ownerId, Ordre.DEPLOYER, "idriss");
 

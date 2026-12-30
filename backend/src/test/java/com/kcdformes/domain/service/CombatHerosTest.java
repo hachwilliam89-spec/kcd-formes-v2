@@ -190,4 +190,23 @@ class CombatHerosTest {
         assertThat(bilan.recrue().xp()).isEqualTo(3);
         assertThat(bilan.recrue().progression()).isLessThan(depart.progression());
     }
+
+    @Test
+    @DisplayName("Seule la magie d’Idriss traverse l’armure du Chevalier noir parmi les trois recrues")
+    void armureEnchantee() {
+        for (var profil : List.of(ProfilHeros.ZAHIR, ProfilHeros.NAYLA, ProfilHeros.IDRISS)) {
+            var carte = MapCatalog.buildMap("desert");
+            var chevalier = creerEnnemi(carte, EnemyType.DARK_KNIGHT, 0);
+            var vague = new Wave(6, List.of(chevalier));
+            var bilan = simulation.simulerCampagne(carte, vague, palais(), profil, CombatHeros.Ordre.DEPLOYER);
+            var impacts = bilan.heros().stream().filter(t -> t.impact() != null).toList();
+            assertThat(impacts).as(profil.id()).isNotEmpty();
+            if (profil == ProfilHeros.IDRISS) {
+                assertThat(impacts.getFirst().impact().degatsInfliges()).isEqualTo(profil.degats());
+                assertThat(chevalier.isDead()).isTrue();
+            } else {
+                assertThat(impacts).allMatch(t -> t.impact().degatsInfliges() == 0);
+            }
+        }
+    }
 }

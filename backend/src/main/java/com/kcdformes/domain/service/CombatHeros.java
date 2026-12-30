@@ -95,7 +95,8 @@ public final class CombatHeros {
     }
 
     private Impact frapper(int tick, Enemy ennemi, SeasonalTerrain terrain) {
-        int degats = ennemi.getType().magicArmor ? 0 : (int) Math.round(profil.degats() * terrain.damageTakenFactor());
+        boolean ricochet = ennemi.getType().magicArmor && profil.technique() != ProfilHeros.Technique.FRAPPE_MAGIQUE;
+        int degats = ricochet ? 0 : (int) Math.round(profil.degats() * terrain.damageTakenFactor());
         int degatsInfliges = Math.min(ennemi.getCurrentHp(), degats);
         ennemi.takeDamage(degatsInfliges);
         boolean ennemiElimine = ennemi.isDead();
