@@ -1,5 +1,6 @@
 package com.kcdformes.balance;
 
+import com.kcdformes.domain.model.SeuilSolkar;
 import com.kcdformes.domain.model.Castle;
 import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Game;
@@ -447,6 +448,9 @@ class BalanceHarnessTest {
             assertThat(setup.placements()).allMatch(p -> cases.contains(new Position(p.x(), p.y())));
             for (var difficulte : List.of(Difficulte.FACILE, Difficulte.NORMAL)) {
                 mesurerEscouade(setup, false, difficulte);
+                if (setup.name().equals("archers-et-mages")) {
+                    for (int masque = 1; masque < 8; masque++) mesurerBlessures(setup, difficulte, masque);
+                }
                 if (setup.name().equals("archers-et-mages")) mesurerEscouade(setup, true, difficulte);
             }
             mesurerSolkar(setup, false, ProfilHeros.ZAHIR);
@@ -490,10 +494,12 @@ class BalanceHarnessTest {
         int[] disponibles = new int[10];
         int eclipses = 0;
         int triosComplets = 0;
+        int[] fermetures = new int[10];
         for (long seed = 0; seed < RUNS_PER_SETUP; seed++) {
             GameMap carte = MapCatalog.buildMap("desert");
             Castle palais = new Castle(UUID.randomUUID(), "Solkar");
             int or = Game.STARTING_GOLD;
+            var seuil = SeuilSolkar.INTACT;
             var equipe = MembreSolkar.PROFILS.stream()
                     .map(p -> new MembreSolkar(Recrue.nouvelle(p), Ordre.DEPLOYER)).toList();
             for (int i = 0; i < 10 && !palais.isDestroyed(); i++) {
@@ -504,17 +510,22 @@ class BalanceHarnessTest {
                 }).toList();
                 var vague = waveFactory.createWave(i + 1, List.of(carte.getPathStart()), seed, Game.ModePartie.HISTOIRE, difficulte);
                 vague.start();
-                var resultat = simulationService.simulerEscouade(carte, vague, palais, ordres, difficulte);
+                var resultat = simulationService.simulerEscouade(carte, vague, palais, ordres, difficulte, seuil);
                 or += resultat.vague().goldEarned();
                 equipe = resultat.membres();
+                seuil = resultat.seuil();
                 if (resultat.heros().stream().anyMatch(t -> t.eclipse() != null
                         && t.eclipse().phase() == CombatHeros.Phase.LAMES)) {
                     eclipses++;
                 }
                 if (!palais.isDestroyed()) palaisDebout[i]++;
                 disponibles[i] += (int) equipe.stream().filter(m -> m.etat().pv() > 0).count();
-                if (i == 9 && !palais.isDestroyed() && equipe.stream().allMatch(m -> m.etat().pv() > 0)) {
+                if (seuil.ferme() && !palais.isDestroyed() && equipe.stream().allMatch(m -> m.etat().pv() > 0)) {
                     triosComplets++;
+                }
+                if (seuil.ferme() && !palais.isDestroyed()) {
+                    fermetures[i]++;
+                    break;
                 }
                 if (i < 2) {
                     assertThat(palais.getHp()).isEqualTo(Castle.MAX_HP);
@@ -522,8 +533,62 @@ class BalanceHarnessTest {
                 }
             }
         }
-        System.out.printf("Escouade %s : palais %s, disponibles %s, éclipses %d, trios complets %d%n",
+        System.out.printf("Escouade %s : palais %s, disponibles %s, éclipses %d, trios complets %d, fermetures %s%n",
                 difficulte + " " + setup.name() + (tenir ? " tenir" : " avancer"),
-                java.util.Arrays.toString(palaisDebout), java.util.Arrays.toString(disponibles), eclipses, triosComplets);
+                java.util.Arrays.toString(palaisDebout), java.util.Arrays.toString(disponibles), eclipses, triosComplets, java.util.Arrays.toString(fermetures));
+    }
+
+    // Cohorte commune : même palais, mêmes tours, mêmes PV et même première borne brisée.
+    // Les seules différences sont les chutes imposées au bilan 8 et leur convalescence.
+    private void mesurerBlessures(Setup setup, Difficulte difficulte, int masque) {
+        int victoires = 0;
+        int palaisDebout = 0;
+        int essais = 0;
+        int[] vie = new int[3];
+        for (long seed = 0; seed < RUNS_PER_SETUP * 4 && essais < RUNS_PER_SETUP; seed++) {
+            var carte = MapCatalog.buildMap("desert");
+            var palais = new Castle(UUID.randomUUID(), "Solkar");
+            int or = Game.STARTING_GOLD;
+            var equipe = MembreSolkar.PROFILS.stream()
+                    .map(p -> new MembreSolkar(Recrue.nouvelle(p), Ordre.DEPLOYER)).toList();
+            var seuil = SeuilSolkar.INTACT;
+            for (int numero = 1; numero <= 10 && !palais.isDestroyed(); numero++) {
+                if (numero == 9) {
+                    if (seuil.frappes() != 2 || equipe.stream().anyMatch(m -> m.etat().pv() == 0)) break;
+                    essais++;
+                    var survivants = new ArrayList<MembreSolkar>();
+                    for (int i = 0; i < equipe.size(); i++) {
+                        var membre = equipe.get(i);
+                        vie[i] += membre.etat().pv();
+                        if ((masque & (1 << i)) == 0) {
+                            var blessure = new Recrue(membre.profil().id(), 0, null,
+                                    membre.etat().xp() - 1, difficulte.vaguesAbsence(), true);
+                            membre = membre.apresVague(blessure);
+                        }
+                        survivants.add(membre);
+                    }
+                    equipe = survivants;
+                }
+                or = buyAndUpgrade(setup, carte, or);
+                var ordres = equipe.stream().map(m -> m.commander(m.etat().indisponibilite() == 0
+                        ? Ordre.DEPLOYER : Ordre.RESTER_AU_PALAIS)).toList();
+                var vague = waveFactory.createWave(numero, List.of(carte.getPathStart()), seed,
+                        Game.ModePartie.HISTOIRE, difficulte);
+                vague.start();
+                var resultat = simulationService.simulerEscouade(carte, vague, palais, ordres, difficulte, seuil);
+                equipe = resultat.membres();
+                seuil = resultat.seuil();
+                or += resultat.vague().goldEarned();
+                if (numero == 10 && !palais.isDestroyed()) {
+                    palaisDebout++;
+                    if (seuil.ferme()) victoires++;
+                }
+            }
+        }
+        assertThat(essais).isEqualTo(RUNS_PER_SETUP);
+        System.out.printf("Seconde borne %s %s : %d/%d, palais %d, PV cumulés %s%n", difficulte,
+                MembreSolkar.PROFILS.stream().filter(p -> (masque & (1 << MembreSolkar.PROFILS.indexOf(p))) != 0)
+                        .map(ProfilHeros::id).toList(),
+                victoires, RUNS_PER_SETUP, palaisDebout, java.util.Arrays.toString(vie));
     }
 }

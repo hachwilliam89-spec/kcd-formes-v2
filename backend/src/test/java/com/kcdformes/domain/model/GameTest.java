@@ -167,4 +167,22 @@ class GameTest {
             assertThat(partie.getEndedAt()).isEqualTo(NOW);
         }
     }
+
+    @Test
+    @DisplayName("En escouade, la fermeture gagne même avant la dixième vague et la chute du palais prime")
+    void fermetureSolkar() {
+        for (int frappes : List.of(3, 4)) {
+            var partie = new Game(UUID.randomUUID(), playerId, castle, "desert", 42L, Game.ModePartie.HISTOIRE,
+                    new Game.Progress(GameStatus.IN_PROGRESS, frappes == 3 ? 9 : 8, 250, 0, false, null));
+            partie.terminerEscouade(0, NOW, partie.effectif(), new SeuilSolkar(frappes));
+            assertThat(partie.getStatus()).isEqualTo(frappes == 3 ? GameStatus.DEFEAT : GameStatus.MISSION_ACCOMPLIE);
+            assertThat(partie.getEndedAt()).isEqualTo(NOW);
+            assertThat(partie.isAwaitingBonusChoice()).isFalse();
+        }
+        var perdue = new Game(UUID.randomUUID(), playerId, castle, "desert", 42L, Game.ModePartie.HISTOIRE,
+                new Game.Progress(GameStatus.IN_PROGRESS, 9, 250, 0, false, null));
+        castle.takeDamage(Castle.MAX_HP);
+        perdue.terminerEscouade(0, NOW, perdue.effectif(), new SeuilSolkar(4));
+        assertThat(perdue.getStatus()).isEqualTo(GameStatus.DEFEAT);
+    }
 }

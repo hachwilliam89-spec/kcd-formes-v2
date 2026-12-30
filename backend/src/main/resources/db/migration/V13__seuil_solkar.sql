@@ -1,0 +1,2 @@
+ALTER TABLE games ADD COLUMN frappes_seuil INTEGER NOT NULL DEFAULT 0
+    CHECK (frappes_seuil BETWEEN 0 AND 4);

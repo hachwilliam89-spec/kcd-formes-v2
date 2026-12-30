@@ -10,6 +10,7 @@ import com.kcdformes.domain.model.MembreSolkar;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.ProfilHeros;
 import com.kcdformes.domain.model.Recrue;
+import com.kcdformes.domain.model.SeuilSolkar;
 import com.kcdformes.domain.model.Wave;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -364,5 +365,70 @@ class CombatHerosTest {
             }
             assertThat(bilan.vague().ticks().stream().flatMap(t -> t.deaths().stream())).doesNotHaveDuplicates();
         }
+    }
+
+    @Test
+    @DisplayName("Chaque héros peut fermer seul et le rappel retire les ennemis présents sans or ni mort")
+    void fermerSansTuer() {
+        for (var profil : MembreSolkar.PROFILS) {
+            var carte = MapCatalog.buildMap("desert");
+            var heros = enLigne(profil.id(), 8, 1).commander(CombatHeros.Ordre.DEPLOYER);
+            var ennemi = new Enemy(EnemyType.TROLL, 0, 3, 0, 5000);
+            var vague = new Wave(10, List.of(ennemi, creerEnnemi(carte, EnemyType.ORC, 50)));
+            var resultat = simulation.simulerEscouade(carte, vague, palais(), List.of(heros), Difficulte.FACILE,
+                    new SeuilSolkar(3));
+            assertThat(resultat.seuil().ferme()).isTrue();
+            assertThat(resultat.dragon()).extracting(DragonSolaire.Evenement::phase)
+                    .containsExactly(DragonSolaire.Phase.ALERTE, DragonSolaire.Phase.SOUFFLE, DragonSolaire.Phase.FERMETURE);
+            assertThat(resultat.dragon()).allMatch(e -> e.seuil().position().equals(carte.getPathStart()));
+            assertThat(resultat.vague().ticks()).hasSize(25);
+            assertThat(resultat.vague().ticks().getLast().enemies()).isEmpty();
+            assertThat(resultat.vague().ticks()).allMatch(t -> t.deaths().isEmpty() && t.reachedCastle().isEmpty());
+            assertThat(resultat.vague().goldEarned()).isZero();
+            assertThat(vague.getStatus()).isEqualTo(Wave.WaveStatus.VICTORY);
+        }
+    }
+
+    @Test
+    @DisplayName("Tenir seul ne touche pas aux bornes, mais couvre Nayla quand elle attaque")
+    void couvrirAuSeuil() {
+        var carte = MapCatalog.buildMap("desert");
+        var garde = enLigne("zahir", 8, 1);
+        var seule = simulation.simulerEscouade(carte, new Wave(7, List.of(creerEnnemi(carte, EnemyType.ORC, 30))),
+                palais(), List.of(garde), Difficulte.FACILE);
+        assertThat(seule.dragon()).isEmpty();
+        var nayla = enLigne("nayla", 8, 1).commander(CombatHeros.Ordre.DEPLOYER);
+        var duo = simulation.simulerEscouade(carte, new Wave(7, List.of(creerEnnemi(carte, EnemyType.ORC, 30))),
+                palais(), List.of(nayla, garde), Difficulte.FACILE, new SeuilSolkar(1));
+        assertThat(duo.dragon()).extracting(DragonSolaire.Evenement::heros).containsExactly("zahir", "zahir", "nayla");
+        assertThat(duo.dragon().getLast().phase()).isEqualTo(DragonSolaire.Phase.RUPTURE);
+        assertThat(duo.seuil().frappes()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Un assaillant tombé sous le souffle ne frappe pas et conserve son XP")
+    void souffleFatal() {
+        var carte = MapCatalog.buildMap("desert");
+        var fragile = new MembreSolkar(new Recrue("zahir", 10, 1.0, 7, 0, true), CombatHeros.Ordre.DEPLOYER);
+        var vague = new Wave(9, List.of(creerEnnemi(carte, EnemyType.GOBLIN, 30)));
+        var bilan = simulation.simulerEscouade(carte, vague, palais(), List.of(fragile), Difficulte.NORMAL,
+                new SeuilSolkar(3));
+        assertThat(bilan.seuil().frappes()).isEqualTo(3);
+        assertThat(bilan.membres().getFirst().etat()).isEqualTo(new Recrue("zahir", 0, null, 7, 3, true));
+    }
+
+    @Test
+    @DisplayName("Après la frappe, le héros tient la borne et laisse les renforts à la défense du palais")
+    void maintienBorne() {
+        var carte = MapCatalog.buildMap("desert");
+        var heros = enLigne("zahir", 8, 1).commander(CombatHeros.Ordre.DEPLOYER);
+        var renfort = creerEnnemi(carte, EnemyType.DARK_KNIGHT, 32);
+        var assaut = new Wave(9, List.of(renfort));
+        var resultat = simulation.simulerEscouade(carte, assaut, palais(), List.of(heros), Difficulte.NORMAL,
+                new SeuilSolkar(2));
+        assertThat(resultat.seuil().frappes()).isEqualTo(3);
+        assertThat(resultat.membres().getFirst().etat().pv()).isEqualTo(40);
+        assertThat(resultat.heros()).allMatch(t -> t.impact() == null);
+        assertThat(resultat.vague().castleDamageTaken()).isPositive();
     }
 }

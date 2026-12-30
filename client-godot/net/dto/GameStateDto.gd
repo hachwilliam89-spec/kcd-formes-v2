@@ -10,6 +10,7 @@ var difficulte: String = ""
 var wave_number: int = 0
 var tours_disponibles: Array[String] = []
 var dernier_bilan: Array[String] = []
+var seuil: Dictionary = {}
 var escouade: Array[FicheHeros] = []
 var positions: Array[TickHerosDto] = []
 var gold: int = 0
@@ -25,6 +26,7 @@ static func from_variant(value: Variant) -> GameStateDto:
 	if not body.has("gameId"):
 		return null
 	var dto: GameStateDto = GameStateDto.new()
+	dto.seuil = DtoParse.dict(body.get("seuil"))
 	dto.game_id = str(body["gameId"])
 	dto.status = str(body.get("status", ""))
 	if body.get("difficulte") != null:

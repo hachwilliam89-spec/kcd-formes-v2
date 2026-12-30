@@ -62,6 +62,10 @@ var _impacts: Array[Dictionary] = []
 var _dimmed: Dictionary = {}
 var _dim_color: Color = Color.WHITE
 var _time: float = 0.0
+var _seuil: Dictionary = {}
+var _phase_dragon: String = ""
+var _cible_dragon: String = ""
+var _instant_dragon: float = -INF
 var _phase_solaire: String = ""
 var _debut_phase: float = -INF
 var _zone_solaire: Array[Vector2] = []
@@ -92,6 +96,8 @@ func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 
 func montrer_escouade(etat: GameStateDto) -> void:
 	_phase_solaire = ""
+	_phase_dragon = ""
+	_seuil = etat.seuil if etat != null else {}
 	_positions_heros = []
 	_animations.clear()
 	_poses.clear()
@@ -155,6 +161,16 @@ func _on_tick(tick: TickDto) -> void:
 
 func _replay_tick(tick: TickDto) -> void:
 	var acteur: String = ""
+	if not tick.dragon.is_empty():
+		_seuil = tick.dragon["seuil"]
+		_phase_dragon = str(tick.dragon["phase"])
+		_cible_dragon = str(tick.dragon["heros"])
+		_instant_dragon = _time
+		if _phase_dragon == "SOUFFLE":
+			_spawn_impact("fireball", tick.heros[_cible_dragon].position, 1.4, 0)
+		elif _phase_dragon != "ALERTE":
+			acteur = _cible_dragon
+			_spawn_impact("explosion", _entree(), 1.25, 0)
 	var zahir: TickHerosDto = tick.heros.get("zahir")
 	if zahir != null and not zahir.phase.is_empty():
 		_phase_solaire = zahir.phase
@@ -429,6 +445,7 @@ func _render() -> void:
 			_draw_leaving(item["dying"])
 	for rayon: Dictionary in _rayons:
 		_dessiner_rayon(rayon)
+	_dessiner_seuil()
 	_dessiner_eclipse()
 	for bar: Dictionary in bars:
 		_draw_bar(bar)
@@ -439,6 +456,58 @@ func _render() -> void:
 		var size: float = fx["size"]
 		_draw_region(effect.texture(), TextureCache.frame_rect(effect.texture(), effect.frame_size,
 			effect.frame_at(_time - float(fx["since"]))), fx["at"], Vector2(size, size), Vector2(0.5, 0.5), fx["angle"])
+
+
+func _entree() -> Vector2:
+	var cellule: Dictionary = _seuil["position"]
+	return Vector2(float(cellule["x"]), float(cellule["y"]))
+
+
+func _dessiner_seuil() -> void:
+	if _seuil.is_empty() or bool(_seuil["ferme"]):
+		return
+	var entree := Grid.grid_to_local(_entree())
+	var age := _time - _instant_dragon
+	var alerte := _phase_dragon == "ALERTE"
+	var souffle := _phase_dragon == "SOUFFLE" and age < 0.42
+	var or_solaire := Color("ffcb68")
+	var dragon := catalog.combattant("BOSS_WARLORD", "dragon_solkar", _carte)
+	# Le passage est en bord de carte. Recentrer la silhouette vers l’intérieur.
+	var centre := entree + Vector2(30, -54)
+	var texture := dragon.texture()
+	if texture != null:
+		var cadre := dragon.walk_frames.x
+		if souffle or alerte:
+			cadre = EnemyVisual.anim_frame(dragon.attack_frames, dragon.attack_fps, age, true)
+		var cote := dragon.display_cells * Grid.CELL_SIZE
+		_draw_region(texture, dragon.frame_rect(cadre), centre, Vector2(cote, cote), Vector2(0.5, 0.5), 0)
+	else:
+		draw_circle(centre, 19, or_solaire)
+	for i: int in 2:
+		var base := entree + Vector2(0, -27 if i == 0 else 40)
+		var pv := int(_seuil["premiere" if i == 0 else "seconde"])
+		draw_rect(Rect2(base + Vector2(-11, 0), Vector2(22, 6)), Color("674634"))
+		if pv <= 0:
+			continue
+		var pointe := base + Vector2.UP * 30
+		var pierre := PackedVector2Array([base + Vector2(-7, 0), pointe + Vector2(-6, 8),
+			pointe, pointe + Vector2(6, 8), base + Vector2(7, 0)])
+		draw_colored_polygon(pierre, Color("422a24"))
+		draw_polyline(pierre, or_solaire, 1.5, true)
+		for point: int in pv:
+			draw_circle(base + Vector2(0, -7 - point * 9), 3, or_solaire)
+	if not (alerte or souffle) or _player == null or _player.current == null:
+		return
+	var cible: TickHerosDto = _player.current.heros.get(_cible_dragon)
+	if cible == null or cible.pv == 0:
+		return
+	var visee := Grid.grid_to_local(cible.position)
+	if alerte:
+		draw_arc(visee, 19 + 3 * sin(age * 14), 0, TAU, 32, Color("ff633a"), 3, true)
+		draw_dashed_line(centre, visee, or_solaire, 2, 5)
+	else:
+		draw_line(centre, visee, Color("e44921"), 14, true)
+		draw_line(centre, visee, or_solaire, 6, true)
 
 
 func _temps_phase() -> float:

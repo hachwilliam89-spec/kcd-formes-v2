@@ -54,6 +54,7 @@ var _restart_armed: bool = false
 @onready var _tower_bar: TowerBar = %TowerBar
 @onready var _escouade: VBoxContainer = %Escouade
 var _ordres: Dictionary = {}
+var _heros_a_la_borne: String = ""
 var _difficulte: String = ""
 var _boutons_heros: Dictionary[String, Button] = {}
 const ORDRES: Dictionary = {"DEPLOYER": "Avancer", "TENIR": "Tenir", "RESTER_AU_PALAIS": "Palais"}
@@ -160,7 +161,8 @@ func _afficher_ordre(fiche: GameStateDto.FicheHeros, pv: int) -> void:
 
 func _preparer_sortie() -> void:
 	_hud.phase("PRÉPARATION")
-	_info.text = "%s · Touchez chaque héros pour changer son ordre." % _state.difficulte.capitalize()
+	_info.text = "%s · Avancez pour briser les deux bornes avant la fin de la vague %d. Tenir couvre l’assaut." % [
+		_state.difficulte.capitalize(), int(_state.seuil["limite"])]
 	_escouade.show()
 	for enfant: Node in _escouade.get_children():
 		_escouade.remove_child(enfant)
@@ -461,6 +463,7 @@ func _on_wave_pressed() -> void:
 	_wave_button.hide()
 	if mission:
 		_interventions(0)
+	_heros_a_la_borne = ""
 	_ticks.play(wave.ticks)
 
 
@@ -468,12 +471,17 @@ func _on_tick(tick: TickDto) -> void:
 	_season.render(tick.terrain)
 	if _wave != null and _wave.interventions.has(tick.tick):
 		_interventions(tick.tick)
+	if tick.dragon.get("phase") in ["FRAPPE", "RUPTURE"]:
+		_heros_a_la_borne = str(tick.dragon["heros"])
 	if not tick.heros.is_empty():
 		for fiche: GameStateDto.FicheHeros in _state.escouade:
 			if tick.heros.has(fiche.id):
 				var etat: TickHerosDto = tick.heros[fiche.id]
 				_afficher_ordre(fiche, etat.pv)
-				if etat.charge >= 0:
+				if fiche.id == _heros_a_la_borne:
+					_boutons_heros[fiche.id].text = "%s · Borne\n%d/%d PV · %d XP" % [
+						NomsHeros.libelle(fiche.id), etat.pv, etat.pv_max, fiche.xp]
+				elif etat.charge >= 0:
 					_boutons_heros[fiche.id].text = "Éclipse · %d %%\n%d/%d PV · %d XP" % [
 						etat.charge, etat.pv, etat.pv_max, fiche.xp]
 	# PV du château en direct (siège) ; le reste du bandeau ne bouge qu'en fin de vague.
@@ -534,9 +542,11 @@ func _afficher_bilan_mission(or_gagne: int) -> void:
 	if _state.status == "MISSION_ACCOMPLIE":
 		Sound.play("victory")
 		_info.text = "Solkar tient ! Palais à %d/%d PV." % [_state.castle_hp, _state.castle_max_hp]
+		if bool(_state.seuil.get("ferme", false)):
+			_info.text = "Brèche fermée · " + _info.text
 	else:
 		Sound.play("defeat")
-		_info.text = "Le palais est tombé."
+		_info.text = "Le palais est tombé." if _state.castle_hp == 0 else "La brèche est restée ouverte."
 	_wave = null
 
 

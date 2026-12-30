@@ -48,6 +48,7 @@ public final class CombatHeros {
     private UUID ciblePreparee;
     private int tickImpact;
     private int repriseAuTick;
+    private boolean maintienBorne;
     private boolean secondeLame;
     private boolean esquiveDisponible = true;
 
@@ -85,6 +86,16 @@ public final class CombatHeros {
     boolean vivant() { return pv > 0; }
     double progression() { return progression; }
 
+    void maintenirBorne() { maintienBorne = true; }
+
+    boolean auSeuil() {
+        return vivant() && progression <= 1.5 + portee;
+    }
+
+    void subirSouffle(int degats) {
+        pv = Math.max(0, pv - degats);
+    }
+
     boolean auContact(double cible) {
         return progression >= cible && progression - cible <= DISTANCE_CONTACT + TOLERANCE_CONTACT;
     }
@@ -94,7 +105,7 @@ public final class CombatHeros {
     }
 
     double limiterAvanceEnnemie(double avant, double souhaitee) {
-        if (pv == 0 || avant > progression) {
+        if (maintienBorne || pv == 0 || avant > progression) {
             return souhaitee;
         }
         // Un ennemi déjà au contact garde son point d’appui au lieu de reculer.
@@ -106,13 +117,13 @@ public final class CombatHeros {
         synergies = groupe;
         ouverture = 0;
         magie = 0;
-        if (pv == 0) {
+        if (maintienBorne || pv == 0) {
             return instantane(tick, false, null);
         }
 
         Enemy ennemi = ennemiDeTete(tick, ennemis, progressions, sortis, horsVoie);
         double progressionEnnemie = ennemi == null ? 0 : progressions.get(ennemi.getId());
-        // L’expédition reste devant le portail tant que la fermeture n’est pas jouable.
+        // Les héros restent sur la route, même au contact des bornes.
         if (progression > limiteMarche) {
             double limite = Math.max(limiteMarche, progressionEnnemie + portee);
             progression = Math.min(progression, Math.max(limite, progression - profil.vitesse()));

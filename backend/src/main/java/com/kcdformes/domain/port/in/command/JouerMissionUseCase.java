@@ -3,6 +3,7 @@ package com.kcdformes.domain.port.in.command;
 import com.kcdformes.domain.port.in.command.StartWaveUseCase.StartWaveResult;
 import com.kcdformes.domain.port.in.query.GetGameStateUseCase.GameStateResult;
 import com.kcdformes.domain.service.CombatHeros.Ordre;
+import com.kcdformes.domain.service.DragonSolaire;
 import com.kcdformes.domain.service.DialoguesSolkar.Intervention;
 import com.kcdformes.domain.service.CombatHeros.TickHeros;
 
@@ -11,7 +12,8 @@ import java.util.UUID;
 import java.util.Map;
 
 public interface JouerMissionUseCase {
-    record ResultatMission(StartWaveResult vague, List<TickHeros> heros, GameStateResult partie, List<Intervention> dialogues) {}
+    record ResultatMission(StartWaveResult vague, List<TickHeros> heros, GameStateResult partie, List<Intervention> dialogues,
+                           List<DragonSolaire.Evenement> dragon) {}
 
     ResultatMission jouerEscouade(UUID partie, UUID joueur, Map<String, Ordre> ordres, int vague);
 

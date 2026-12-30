@@ -105,6 +105,11 @@ final class SynergiesSolkar {
 
     Eclipse eclipse() { return eclipse; }
 
+    void interrompreEclipse() {
+        eclipse = null;
+        immobilises = List.of();
+    }
+
     boolean immobilise(Enemy ennemi) {
         return immobilises.contains(ennemi);
     }

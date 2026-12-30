@@ -1,5 +1,6 @@
 package com.kcdformes.infrastructure.web.dto;
 
+import com.kcdformes.domain.model.SeuilSolkar;
 import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Recrue;
 import com.kcdformes.domain.model.TowerType;
@@ -20,6 +21,7 @@ public record GameResponse(
         TickHeros positionHeros,
         List<String> dernierBilan,
         List<FicheHeros> escouade,
+        SeuilSolkar.Vue seuil,
         List<TowerType> toursDisponibles,
         int waveNumber,
         int gold,
@@ -46,7 +48,7 @@ public record GameResponse(
 
         return new GameResponse(
                 state.gameId(), state.castleId(), state.status(), state.mode().name(),
-                state.difficulte(), state.recrue(), state.positionHeros(), state.dernierBilan(), state.escouade(),
+                state.difficulte(), state.recrue(), state.positionHeros(), state.dernierBilan(), state.escouade(), state.seuil(),
                 state.toursDisponibles(), state.waveNumber(),
                 state.gold(), state.castleHp(), state.castleMaxHp(),
                 new MapResponse(state.map().getWidth(), state.map().getHeight(), towers),

@@ -61,6 +61,12 @@ static func lire_mission(value: Variant) -> WaveResultDto:
 	var par_instant: Dictionary[int, TickDto] = {}
 	for instantane: TickDto in vague.ticks:
 		par_instant[instantane.tick] = instantane
+	for element: Variant in DtoParse.array(reponse.get("dragon")):
+		var action: Dictionary = DtoParse.dict(element)
+		var instantane: TickDto = par_instant.get(int(action.get("tick", -1)))
+		if instantane == null or not instantane.dragon.is_empty():
+			return null
+		instantane.dragon = action
 	for element: Variant in DtoParse.array(reponse["heros"]):
 		var etat: Dictionary = DtoParse.dict(element)
 		var tick: TickDto = par_instant.get(int(etat.get("tick", -1)))

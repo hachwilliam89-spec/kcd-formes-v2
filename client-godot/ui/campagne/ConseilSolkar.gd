@@ -14,7 +14,7 @@ const PORTRAIT_REACTION: Texture2D = preload("res://ui/dialogue/portraits/solkar
 const REPLIQUES: Array[String] = [
 	"Maréchal, vous arrivez juste à temps. J’allais demander à nos marchands combien ils paieraient pour une route en flammes.",
 	"Les assaillants sont passés devant douze maisons ouvertes sans rien prendre. Ils creusaient sous mon palais. Je suis presque vexé.",
-	"Dix assauts à tenir. Qui prend la route ? Touchez les portraits pour garder certains de vos héros au palais."
+	"Deux bornes retiennent la brèche. Brisez-les en dix assauts. Touchez les portraits de ceux que vous gardez au palais."
 ]
 
 ## Une liste vide ouvre le conseil avec les trois ordres de départ.

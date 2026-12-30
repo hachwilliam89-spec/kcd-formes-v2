@@ -66,6 +66,7 @@ public class Game {
     private Difficulte difficulte;
     private Recrue recrue;
     private List<MembreSolkar> escouade;
+    private SeuilSolkar seuil;
     private final Set<String> repliques;
     private List<String> dernierBilan;
     private GameStatus status;
@@ -82,6 +83,14 @@ public class Game {
 
     public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, ModePartie mode, Progress progress,
                 Difficulte difficulte, Recrue recrue, Set<String> repliques, List<String> dernierBilan, List<MembreSolkar> escouade) {
+        this(id, playerId, castle, mapId, seed, mode, progress, difficulte, recrue, repliques, dernierBilan,
+                escouade, SeuilSolkar.INTACT);
+    }
+
+    public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, ModePartie mode, Progress progress,
+                Difficulte difficulte, Recrue recrue, Set<String> repliques, List<String> dernierBilan,
+                List<MembreSolkar> escouade, SeuilSolkar seuil) {
+        this.seuil = seuil;
         this.escouade = List.copyOf(escouade);
         this.dernierBilan = List.copyOf(dernierBilan);
         this.repliques = new HashSet<>(repliques);
@@ -193,10 +202,19 @@ public class Game {
         return effectif().stream().map(m -> m.commander(ordres.get(m.etat().heros()))).toList();
     }
 
-    public void terminerEscouade(int or, OffsetDateTime fin, List<MembreSolkar> bilan) {
+    public void terminerEscouade(int or, OffsetDateTime fin, List<MembreSolkar> bilan, SeuilSolkar resultat) {
+        requireInProgress();
         escouade = List.copyOf(bilan);
-        terminerVagueMission(or, fin, null);
+        recrue = null;
+        seuil = resultat;
+        completeWave(or, fin);
+        if (!castle.isDestroyed() && (seuil.ferme() || waveNumber >= SeuilSolkar.DERNIERE_VAGUE)) {
+            status = seuil.ferme() ? GameStatus.MISSION_ACCOMPLIE : GameStatus.DEFEAT;
+            endedAt = fin;
+        }
     }
+
+    public SeuilSolkar getSeuil() { return seuil; }
 
     public List<MembreSolkar> getEscouade() { return escouade; }
 
@@ -249,7 +267,7 @@ public class Game {
         mode = ModePartie.HISTOIRE;
         recrue = bilan;
         completeWave(or, fin);
-        // Le scellement remplacera cette victoire provisoire à la vague 10.
+        // Compatibilité avec les anciens clients sans ordres d’escouade.
         if (!castle.isDestroyed() && (ancienPrototype || waveNumber == 10)) {
             status = GameStatus.MISSION_ACCOMPLIE;
             endedAt = fin;

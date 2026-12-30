@@ -32,6 +32,10 @@ public class Wave {
         this.status = allEnemiesDead() ? WaveStatus.VICTORY : WaveStatus.DEFEAT;
     }
 
+    public void fermerBreche() {
+        status = WaveStatus.VICTORY;
+    }
+
     public boolean allEnemiesDead() {
         return enemies.stream().allMatch(Enemy::isDead);
     }

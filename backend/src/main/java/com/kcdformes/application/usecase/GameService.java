@@ -201,7 +201,7 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
         var dialogues = new DialoguesSolkar(game).composer(map, profil, ordre, resultat);
         game.terminerVagueMission(resultat.vague().goldEarned(), OffsetDateTime.now(), resultat.recrue());
         enregistrerVague(game, map);
-        return new ResultatMission(bilan(game, wave, resultat.vague()), resultat.heros(), etatPartie(game, map), dialogues);
+        return new ResultatMission(bilan(game, wave, resultat.vague()), resultat.heros(), etatPartie(game, map), dialogues, List.of());
     }
 
     @Override
@@ -211,11 +211,11 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
         var membres = game.preparerEscouade(ordres, vague);
         GameMap carte = requireMap(partie);
         Wave assaut = preparerVague(game, carte);
-        var resultat = waveSimulationService.simulerEscouade(carte, assaut, game.getCastle(), membres, game.getDifficulte());
+        var resultat = waveSimulationService.simulerEscouade(carte, assaut, game.getCastle(), membres, game.getDifficulte(), game.getSeuil());
         var dialogues = new DialoguesSolkar(game).composer(carte, membres, resultat);
-        game.terminerEscouade(resultat.vague().goldEarned(), OffsetDateTime.now(), resultat.membres());
+        game.terminerEscouade(resultat.vague().goldEarned(), OffsetDateTime.now(), resultat.membres(), resultat.seuil());
         enregistrerVague(game, carte);
-        return new ResultatMission(bilan(game, assaut, resultat.vague()), resultat.heros(), etatPartie(game, carte), dialogues);
+        return new ResultatMission(bilan(game, assaut, resultat.vague()), resultat.heros(), etatPartie(game, carte), dialogues, resultat.dragon());
     }
 
     private Wave preparerVague(Game game, GameMap map) {
@@ -311,6 +311,7 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
                 game.getGold(),
                 game.getStatus().name(),
                 game.getMode(), game.getDifficulte(), game.getRecrue(), position, game.getDernierBilan(), fiches,
+                game.getMode() == ModePartie.HISTOIRE ? game.getSeuil().vue(map.getPathStart()) : null,
                 game.toursDisponibles(recordSurvie(game)),
                 castle.getHp(),
                 castle.getMaxHp(),

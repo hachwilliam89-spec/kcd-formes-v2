@@ -1,5 +1,6 @@
 package com.kcdformes.domain.service;
 
+import com.kcdformes.domain.model.SeuilSolkar;
 import com.kcdformes.domain.model.Castle;
 import com.kcdformes.domain.model.DamageType;
 import com.kcdformes.domain.model.Difficulte;
@@ -109,7 +110,7 @@ public class WaveSimulationService {
     public record ResultatVagueCampagne(SimulationResult vague, List<CombatHeros.TickHeros> heros, Recrue recrue) {}
 
     public SimulationResult simulate(GameMap map, Wave wave, Castle castle) {
-        return simuler(map, wave, castle, chemins(map), List.of(), List.of());
+        return simuler(map, wave, castle, chemins(map), List.of(), List.of(), null);
     }
 
     public ResultatVagueCampagne simulerCampagne(GameMap map, Wave wave, Castle castle,
@@ -129,16 +130,22 @@ public class WaveSimulationService {
         }
         CombatHeros combat = new CombatHeros(profil, voies.getFirst(), recrue);
         List<CombatHeros.TickHeros> ticksHeros = new ArrayList<>();
-        SimulationResult vague = simuler(map, wave, castle, voies, List.of(combat), ticksHeros);
+        SimulationResult vague = simuler(map, wave, castle, voies, List.of(combat), ticksHeros, null);
         return new ResultatVagueCampagne(vague, List.copyOf(ticksHeros), combat.bilan(recrue, difficulte));
     }
 
     public record ResultatEscouade(SimulationResult vague, List<CombatHeros.TickHeros> heros,
-                                    List<MembreSolkar> membres) {}
+                                    List<MembreSolkar> membres, SeuilSolkar seuil, List<DragonSolaire.Evenement> dragon) {}
 
     public ResultatEscouade simulerEscouade(GameMap carte, Wave vague, Castle palais,
                                            List<MembreSolkar> ordres, Difficulte difficulte) {
+        return simulerEscouade(carte, vague, palais, ordres, difficulte, SeuilSolkar.INTACT);
+    }
+
+    public ResultatEscouade simulerEscouade(GameMap carte, Wave vague, Castle palais,
+                                           List<MembreSolkar> ordres, Difficulte difficulte, SeuilSolkar seuil) {
         var voies = chemins(carte);
+        var dragon = new DragonSolaire(carte.getPathStart(), seuil, ordres, difficulte);
         // Ordre stable même si le client a envoyé les trois clés dans un ordre différent.
         Map<String, CombatHeros> combattants = new LinkedHashMap<>();
         for (var membre : ordres) {
@@ -147,14 +154,14 @@ public class WaveSimulationService {
             }
         }
         List<CombatHeros.TickHeros> journal = new ArrayList<>();
-        var resultat = simuler(carte, vague, palais, voies, List.copyOf(combattants.values()), journal);
+        var resultat = simuler(carte, vague, palais, voies, List.copyOf(combattants.values()), journal, dragon);
         var bilan = ordres.stream().map(membre -> {
             var combat = combattants.get(membre.etat().heros());
             Recrue etat = combat == null ? membre.etat().auPalais(membre.profil())
                     : combat.bilan(membre.etat(), difficulte);
             return membre.apresVague(etat);
         }).toList();
-        return new ResultatEscouade(resultat, List.copyOf(journal), bilan);
+        return new ResultatEscouade(resultat, List.copyOf(journal), bilan, dragon.seuil(), dragon.journal());
     }
 
     private List<List<Position>> chemins(GameMap map) {
@@ -171,7 +178,8 @@ public class WaveSimulationService {
     }
 
     private SimulationResult simuler(GameMap map, Wave wave, Castle castle, List<List<Position>> lanePaths,
-                                     List<CombatHeros> combattants, List<CombatHeros.TickHeros> ticksHeros) {
+                                     List<CombatHeros> combattants, List<CombatHeros.TickHeros> ticksHeros,
+                                     DragonSolaire dragon) {
         SeasonalTerrain terrain = new SeasonalTerrain(map.getTerrain(), wave.getNumber());
         List<Tower> towers = map.getTowers();
         List<Enemy> ennemis = wave.getEnemies();
@@ -324,7 +332,15 @@ public class WaveSimulationService {
                 }
             }
 
-            synergies.avancerEclipse(tick, ennemis, progress, escaped, ennemisHorsVoie, deaths);
+            if (dragon != null && !castle.isDestroyed()) dragon.jouer(tick, combattants);
+            boolean ferme = dragon != null && dragon.seuil().ferme();
+            // La pierre rappelle tous les marqués sans mort ni récompense.
+            if (ferme) {
+                synergies.interrompreEclipse();
+                for (Enemy ennemi : ennemis) escaped.add(ennemi.getId());
+            } else {
+                synergies.avancerEclipse(tick, ennemis, progress, escaped, ennemisHorsVoie, deaths);
+            }
             for (CombatHeros combatHeros : combattants) {
                 CombatHeros.TickHeros tickHeros = combatHeros.jouerTick(tick, ennemis, progress, escaped,
                         ennemisHorsVoie, terrain, synergies);
@@ -515,7 +531,8 @@ public class WaveSimulationService {
 
             boolean allResolved = wave.getEnemies().stream()
                     .allMatch(enemy -> enemy.isDead() || escaped.contains(enemy.getId()));
-            if (allResolved || castle.isDestroyed()) {
+            boolean actionEnCours = dragon != null && dragon.enCours();
+            if ((allResolved && !actionEnCours) || castle.isDestroyed()) {
                 break;
             }
         }
@@ -523,7 +540,8 @@ public class WaveSimulationService {
         // Une vague avec des ennemis échappés n'est jamais une victoire, même si
         // Wave.allEnemiesDead() ne distingue pas explicitement ce cas (un ennemi
         // échappé reste "alive" puisqu'il n'a pas été tué).
-        wave.complete();
+        if (dragon != null && dragon.seuil().ferme()) wave.fermerBreche();
+        else wave.complete();
 
         return new SimulationResult(ticks, wave.getGoldEarned(), castleDamageTaken);
     }

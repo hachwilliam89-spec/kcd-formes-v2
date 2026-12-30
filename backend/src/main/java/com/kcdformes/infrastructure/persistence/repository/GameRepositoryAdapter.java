@@ -2,6 +2,7 @@ package com.kcdformes.infrastructure.persistence.repository;
 
 import com.kcdformes.domain.model.Castle;
 import com.kcdformes.domain.model.Difficulte;
+import com.kcdformes.domain.model.SeuilSolkar;
 import com.kcdformes.domain.model.Game.ModePartie;
 import com.kcdformes.domain.model.Game;
 import com.kcdformes.domain.model.GameMap;
@@ -84,6 +85,7 @@ public class GameRepositoryAdapter implements GameRepository {
         entity.setDifficulte(game.getDifficulte());
         entity.setRecrue(game.getRecrue());
         entity.setEscouade(game.getEscouade());
+        entity.setFrappesSeuil(game.getSeuil().frappes());
         entity.setRepliques(game.getRepliques());
         entity.setDernierBilan(game.getDernierBilan());
         entity.setWaveNumber(game.getWaveNumber());
@@ -126,6 +128,7 @@ public class GameRepositoryAdapter implements GameRepository {
                 ModePartie.valueOf(entity.getMode()),
                 new Game.Progress(GameStatus.valueOf(entity.getStatus()), entity.getWaveNumber(), entity.getGold(),
                         entity.getGoldEarned(), entity.isAwaitingBonusChoice(), entity.getEndedAt()),
-                entity.getDifficulte(), entity.getRecrue(), entity.getRepliques(), entity.getDernierBilan(), entity.getEscouade());
+                entity.getDifficulte(), entity.getRecrue(), entity.getRepliques(), entity.getDernierBilan(), entity.getEscouade(),
+                new SeuilSolkar(entity.getFrappesSeuil()));
     }
 }

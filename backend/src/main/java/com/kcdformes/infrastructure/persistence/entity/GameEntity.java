@@ -45,6 +45,9 @@ public class GameEntity {
     @Column(columnDefinition = "jsonb", nullable = false)
     private List<MembreSolkar> escouade = List.of();
 
+    @Column(name = "frappes_seuil", nullable = false)
+    private int frappesSeuil;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", nullable = false)
     private Set<String> repliques = Set.of();
@@ -124,6 +127,8 @@ public class GameEntity {
     public void setDernierBilan(List<String> dernierBilan) { this.dernierBilan = dernierBilan; }
     public Set<String> getRepliques() { return repliques; }
     public void setRepliques(Set<String> repliques) { this.repliques = repliques; }
+    public int getFrappesSeuil() { return frappesSeuil; }
+    public void setFrappesSeuil(int frappesSeuil) { this.frappesSeuil = frappesSeuil; }
     public List<MembreSolkar> getEscouade() { return escouade; }
     public void setEscouade(List<MembreSolkar> escouade) { this.escouade = escouade; }
     public Recrue getRecrue() { return recrue; }

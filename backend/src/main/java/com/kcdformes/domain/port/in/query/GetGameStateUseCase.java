@@ -1,5 +1,6 @@
 package com.kcdformes.domain.port.in.query;
 
+import com.kcdformes.domain.model.SeuilSolkar;
 import com.kcdformes.domain.model.BonusType;
 import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Game.ModePartie;
@@ -26,6 +27,7 @@ public interface GetGameStateUseCase {
 
     record GameStateResult(UUID gameId, UUID castleId, GameMap map, int waveNumber, int gold, String status,
                             ModePartie mode, Difficulte difficulte, Recrue recrue, TickHeros positionHeros, List<String> dernierBilan, List<FicheHeros> escouade,
+                            SeuilSolkar.Vue seuil,
                             List<TowerType> toursDisponibles, int castleHp, int castleMaxHp, boolean awaitingBonusChoice,
                             List<BonusType> availableBonuses) {}
 

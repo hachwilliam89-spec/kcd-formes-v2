@@ -2,6 +2,7 @@ package com.kcdformes.infrastructure.web.controller;
 
 import com.kcdformes.domain.port.in.command.JouerMissionUseCase;
 import com.kcdformes.domain.service.CombatHeros.Ordre;
+import com.kcdformes.domain.service.DragonSolaire;
 import com.kcdformes.domain.service.DialoguesSolkar.Intervention;
 import com.kcdformes.domain.service.CombatHeros.TickHeros;
 import com.kcdformes.infrastructure.web.dto.GameResponse;
@@ -24,7 +25,8 @@ public class MissionController {
     }
 
     public record Commande(Ordre ordre, String heros, Integer vague, Map<String, Ordre> ordres) {}
-    public record Reponse(WaveResponse vague, List<TickHeros> heros, GameResponse partie, List<Intervention> dialogues) {}
+    public record Reponse(WaveResponse vague, List<TickHeros> heros, GameResponse partie, List<Intervention> dialogues,
+                           List<DragonSolaire.Evenement> dragon) {}
 
     @PostMapping("/mission")
     public Reponse jouer(@PathVariable UUID gameId, Authentication auth, @Valid @RequestBody Commande commande) {
@@ -38,6 +40,6 @@ public class MissionController {
                 : missions.jouerMission(gameId, joueur, commande.ordre(), commande.heros(),
                         commande.vague() == null ? 1 : commande.vague());
         return new Reponse(WaveResponse.from(resultat.vague()), resultat.heros(), GameResponse.from(resultat.partie()),
-                resultat.dialogues());
+                resultat.dialogues(), resultat.dragon());
     }
 }

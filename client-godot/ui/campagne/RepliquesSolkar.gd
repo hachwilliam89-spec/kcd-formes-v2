@@ -132,6 +132,32 @@ const SCENES: Dictionary = {
 		["Kaïran", "La garde du roi est morte depuis des siècles."],
 		["Le garde", "C’est ce que j’ai dit à la relève. Ils m’ont envoyé vous chercher."],
 	],
+	"dragon": [
+		["Kaïran", "Je connais cette silhouette. Elle est gravée au-dessus de ma porte."],
+	],
+	"borne": [
+		["Kaïran", "Une borne à terre. Il essaie de barrer la route à leurs soldats… Vous avez vu les chaînes de lumière ?"],
+	],
+	"seuil_ouvert": [
+		["Le garde", "Une autre colonne sur la route, Monseigneur. Nos portes ne tiendront plus."],
+		["Kaïran", "Ouvrez les puits du sud. Faites sortir les familles par les galeries."],
+	],
+	"fermeture": [
+		["Le garde", "La pierre sous le palais… Elle s’est éclairée quand la dernière borne a cédé."],
+		["Kaïran", "La brèche se referme. Et le Dragon… il nous laisse passer."],
+		["L’éclaireur", "Avant de disparaître, un chevalier m’a laissé un message pour votre maison."],
+		["L’éclaireur", "« Demandez à votre maison pourquoi elle a rappelé ses cavaliers. »"],
+		["Kaïran", "Qu’on m’apporte les ordres de marche. Les originaux."],
+		["Idriss", "Sur cet éclat de borne… Cette empreinte, où l’ai-je vue ?"],
+		["L’éclaireur", "Sur l’étendard."],
+		["Le Dragon solaire", "Il portait ce sceau quand il escortait les chariots."],
+		["Le garde", "Le prisonnier… Je tenais encore la corde. La boucle est toujours nouée."],
+		["Idriss", "Qu’as-tu vu sur lui ? N’importe quoi."],
+		["Le garde", "Rien. Sa brûlure, sous la corde."],
+		["Idriss", "J’avais mal lu. Je cherchais « fermer ». C’est écrit « rappeler »."],
+		["Kaïran", "Rappeler où ?"],
+		["Idriss", "Je ne sais pas encore."],
+	],
 	"bilan_10": [
 		["Zahir", "Ils se replient."],
 		["Kaïran", "Dix assauts. Le palais est debout, à quelques fenêtres près."],

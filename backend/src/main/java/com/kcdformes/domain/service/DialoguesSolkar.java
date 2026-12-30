@@ -5,6 +5,7 @@ import com.kcdformes.domain.model.Game;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.ProfilHeros;
 import com.kcdformes.domain.model.Recrue;
+import com.kcdformes.domain.model.SeuilSolkar;
 import com.kcdformes.domain.service.CombatHeros.Ordre;
 import com.kcdformes.domain.service.WaveSimulationService.ResultatVagueCampagne;
 
@@ -30,7 +31,7 @@ public final class DialoguesSolkar {
     public List<Intervention> composer(GameMap carte, ProfilHeros profil, Ordre ordre, ResultatVagueCampagne resultat) {
         var membre = new MembreSolkar(partie.getRecrue(), ordre);
         return composer(carte, List.of(membre), new ResultatEscouade(resultat.vague(), resultat.heros(),
-                List.of(membre.apresVague(resultat.recrue()))));
+                List.of(membre.apresVague(resultat.recrue())), null, List.of()));
     }
 
     public List<Intervention> composer(GameMap carte, List<MembreSolkar> ordres, ResultatEscouade resultat) {
@@ -98,7 +99,18 @@ public final class DialoguesSolkar {
             if (vague == 3 && blesse(resultat, "idriss")) proposer("infirmerie_idriss", null);
             if (vague == 5 && blesse(resultat, "zahir")) proposer("civiere_zahir", null);
             boolean naylaBlessee = blesse(resultat, "nayla");
-            switch (vague) {
+            for (var evenement : resultat.dragon()) {
+                switch (evenement.phase()) {
+                    case ALERTE -> proposer("dragon", evenement.tick());
+                    case RUPTURE -> proposer("borne", evenement.tick());
+                    default -> { }
+                }
+            }
+            if (resultat.seuil() != null && resultat.seuil().ferme()) {
+                proposer("fermeture", null);
+            } else if (resultat.seuil() != null && vague == SeuilSolkar.DERNIERE_VAGUE) {
+                proposer("seuil_ouvert", null);
+            } else switch (vague) {
                 case 1, 3, 7, 10 -> proposer("bilan_" + vague, null);
                 case 5, 9 -> proposer("bilan_" + vague + (naylaBlessee ? "_garde" : ""), null);
             }

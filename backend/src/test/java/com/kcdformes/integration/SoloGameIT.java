@@ -414,4 +414,43 @@ class SoloGameIT extends IntegrationTest {
             assertThat(call(HttpMethod.POST, "/games", joueur, invalide).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
     }
+
+    @Test
+    @DisplayName("Le seuil résiste entre deux vagues et la dernière borne clôt une seule fois la mission")
+    @SuppressWarnings("unchecked")
+    void fermerSolkar() {
+        var joueur = register();
+        var creation = call(HttpMethod.POST, "/games", joueur,
+                Map.of("castleName", "Solkar", "mode", "HISTOIRE", "difficulte", "FACILE")).getBody();
+        String id = creation.get("gameId").toString();
+        String mission = "/games/" + id + "/campagne/mission";
+        var ordres = Map.of("zahir", "DEPLOYER", "nayla", "DEPLOYER", "idriss", "DEPLOYER");
+        jdbc.update("UPDATE games SET seed = 6 WHERE id = ?::uuid", id);
+        for (int numero = 1; numero <= 6; numero++) {
+            var retour = call(HttpMethod.POST, mission, joueur, Map.of("ordres", ordres, "vague", numero));
+            assertThat(retour.getStatusCode()).isEqualTo(HttpStatus.OK);
+        }
+        var reprise = call(HttpMethod.GET, "/games/solkar", joueur, null).getBody();
+        assertThat(reprise).containsKey("seuil");
+        if (((Map<String, Object>) reprise.get("seuil")).get("premiere").equals(2)) {
+            var suite = call(HttpMethod.POST, mission, joueur, Map.of("ordres", ordres, "vague", 7));
+            assertThat(suite.getStatusCode()).isEqualTo(HttpStatus.OK);
+            reprise = call(HttpMethod.GET, "/games/solkar", joueur, null).getBody();
+        }
+        int numeroRepris = (int) reprise.get("waveNumber");
+        assertThat((Map<String, Object>) reprise.get("seuil")).containsEntry("premiere", 1);
+        assertThat(call(HttpMethod.POST, mission, joueur, Map.of("ordres", ordres, "vague", 6))
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.GET, "/games/solkar", joueur, null).getBody()).isEqualTo(reprise);
+        jdbc.update("UPDATE games SET frappes_seuil = 3 WHERE id = ?::uuid", id);
+        var fin = call(HttpMethod.POST, mission, joueur, Map.of("ordres", ordres, "vague", numeroRepris + 1)).getBody();
+        var bilan = call(HttpMethod.GET, "/games/solkar", joueur, null).getBody();
+        assertThat(bilan).isEqualTo(fin.get("partie")).containsEntry("status", "MISSION_ACCOMPLIE");
+        assertThat((List<String>) bilan.get("dernierBilan")).containsOnlyOnce("fermeture");
+        assertThat(call(HttpMethod.POST, mission, joueur, Map.of("ordres", ordres, "vague", numeroRepris + 2))
+                .getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.GET, "/games/solkar", joueur, null).getBody()).isEqualTo(bilan);
+        var phases = (List<Map<String, Object>>) fin.get("dragon");
+        assertThat(phases).extracting(e -> e.get("phase")).containsExactly("ALERTE", "SOUFFLE", "FERMETURE");
+    }
 }
