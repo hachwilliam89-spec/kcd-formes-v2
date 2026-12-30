@@ -89,7 +89,7 @@ Suivre la progression **le long de l’itinéraire**, en particulier dans les la
 
 ### Deux étapes pour le scellement
 
-1. **Prototype.** Lorsqu’un survivant atteint l’entrée assignée, signaler la fermeture une seule fois. La prochaine vague ne peut plus apparaître à cette entrée. Résoudre explicitement le cas des ennemis déjà présents.
+1. **Prototype.** Lorsque les héros contiennent le Gardien et brisent la dernière borne, signaler la fermeture une seule fois. N’importe quel héros déployé peut briser les bornes. Idriss examine ensuite un éclat, qu’il ait combattu ou non. La prochaine vague ne peut plus apparaître à cette entrée. Résoudre explicitement le cas des ennemis déjà présents.
 2. **Version à éprouver.** Un héros canalise le rituel, les autres le défendent contre une dernière sortie et le commandant ennemi. Définir comment le rituel est interrompu, repris et annoncé. Jouer l’effondrement du portail à la confirmation serveur.
 
 Au printemps, deux entrées donnent quatre routes. Afficher l’entrée visée et la branche choisie. Fermer une entrée neutralise ses routes associées. Une autre entrée ouverte suffit à poursuivre la bataille. Tester d’abord une expédition réaffectée après la première fermeture. Plusieurs expéditions simultanées restent une extension possible.
@@ -103,7 +103,7 @@ Au printemps, deux entrées donnent quatre routes. Afficher l’entrée visée e
 | Blessure du porteur du rituel | Signaler l’interruption et permettre une nouvelle tentative selon une règle à valider |
 | Groupe vaincu, palais vivant | Continuer la défense, permettre la reconstitution de l’équipe |
 | Aucun ennemi présent | Borner la progression par vague, éviter de parcourir tout le chemin gratuitement en fin de vague |
-| Reconnexion ou commande répétée | Restaurer la position et les blessures, attribuer XP, or, victoire et fragment une seule fois |
+| Reconnexion ou commande répétée | Restaurer la position et les blessures, attribuer XP, or, victoire et relevé des inscriptions une seule fois |
 | Vague rejouée visuellement | Reproduire les événements sans recalcul ni deuxième gain |
 | Retraite et nouvelle crue | Respecter l’état réel des berges et des tours pendant le retour |
 
@@ -143,7 +143,7 @@ Ne pas importer automatiquement les bonus de progression solo dans la compétiti
 ## 7. Contraintes pour le futur développement
 
 - **Serveur Java autoritaire.** Il valide les ordres, calcule trajets, contacts, dégâts, soins, expérience, ressources et issues. Les clients envoient les intentions et affichent les résultats. Garder les règles dans le domaine et respecter les ports de l’[architecture hexagonale](BACKEND_ARCHITECTURE.md).
-- **Solo actuel.** La vague est simulée avant sa lecture par le client. Le prototype peut enregistrer un ordre, une route et le déclenchement conditionnel du pouvoir avant le lancement. Un bouton de retraite ou de sort libre pendant la relecture demanderait un changement de simulation. Ne pas promettre cette interaction sans arbitrage.
+- **Prototype solo de Solkar.** Le joueur donne les ordres entre les vagues et avant le lancement de la première. Le serveur fixe les ordres, l’itinéraire et, s’il est disponible, le déclenchement prévu du pouvoir avant de simuler la vague. Godot rejoue le résultat. Un ordre de repli donné au bilan s’applique à la vague suivante.
 - **Multijoueur.** Utiliser les états et événements autoritaires en temps réel. Distinguer une intention acceptée d’un effet effectivement résolu. Vérifier propriétaire, phase, ressources et droits sur chaque commande.
 - **Données à représenter.** Camp, héros, état de santé, XP, ordre courant, itinéraire, progression, cibles, portail et phase de scellement. Réutiliser les mécanismes de combat et d’événements existants quand ils conviennent. Reporter le modèle complet des formations et du siège jusqu’à un besoin démontré.
 - **Client.** Relire [CLIENT_GODOT.md](CLIENT_GODOT.md), [l’ADR Godot](adr/0001-client-de-jeu-godot.md) et [AGENTS.md](../AGENTS.md) avant de choisir la surface du prototype. Vérifier l’état du portage et le gel éventuel de Phaser. Éviter de créer un second moteur ou de dupliquer les règles.
@@ -152,10 +152,12 @@ Ne pas importer automatiquement les bonus de progression solo dans la compétiti
 
 ## 8. Premier prototype jouable
 
-**Terrain proposé pour l’essai technique.** Les Terres désolées, pour éprouver un trajet unique à lacets. L’ouverture narrative peut rester à Valfleur. Si Kim choisit directement le printemps, fixer pour l’essai une entrée et un itinéraire et expliciter cette limitation.
+**Terrain du prototype et ouverture narrative.** Solkar, sur les Terres désolées. Une entrée et un trajet unique à lacets permettent d’éprouver la progression des héros et la couverture des tours jusqu’au seuil. Le palais est le seul objectif à défendre.
 
-**Contenu minimal.** Un palais interactif, un souverain, un pouvoir, trois héros locaux, deux sens de marche, les quatre ordres, le contact avec les ennemis, un bilan de survie et d’XP, une position conservée et un portail refermable. Tester séparément la version avec rituel. Reporter la forge, le recrutement des douze héros, les armées de siège et le réseau asymétrique.
+**Deux adversaires, deux positions.** Le Dragon solaire reste au seuil. Les héros le rencontrent en avançant vers les bornes, même s’ils atteignent la brèche avant la vague 10. À la vague 10, si la brèche tient, le Briseur de remparts conduit l’assaut vers le palais. Le joueur prépare sa réponse avant de lancer la vague.
+
+**Contenu minimal.** Un palais interactif, un souverain, un pouvoir, trois héros locaux, deux sens de marche, les quatre ordres, le contact avec les ennemis, un bilan de survie et d’XP, une position conservée, le Dragon solaire fixe au seuil, le Briseur en attaque à la vague 10 et les bornes de la brèche à briser avant de fermer le portail. Tester séparément la version avec rituel. Reporter la forge, le recrutement des douze héros, les armées de siège et le réseau asymétrique.
 
 **Critères de sortie.** Un joueur comprend où ira son groupe, quel chemin il couvrira et ce qu’il risque. Il peut volontairement renoncer à progresser, reprendre après une blessure et gagner par fermeture du portail. Une autre stratégie de placement des tours change sensiblement ses chances. La partie survit à une reconnexion sans duplication de récompense. Les modes historiques restent jouables et leurs règles inchangées.
 
-**Questions prioritaires pour Kim.** Quelle carte essayer en premier ? Quel degré de contrôle pendant une vague ? Quel coût pour une défaite des héros ? L’XP suit-elle le héros entre chapitres ? Fermer la brèche immédiatement ou défendre un rituel ? Répondre aux questions nécessaires à la prochaine itération avant de figer les autres.
+**Questions encore ouvertes pour le prototype de Solkar.** Quel coût pour une défaite des héros ? Quels paramètres employer pour le Briseur et le Dragon ? Quel rythme permet de fermer le portail avant la vague 10 si l’expédition avance vite ? Comment jouer la défense du sceau avec les seuls ordres donnés entre les vagues ?

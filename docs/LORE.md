@@ -175,7 +175,7 @@ Les héros reprennent leurs propres engagements une fois que le Maréchal rend l
 
 ## Le prisonnier et sa fille
 
-Zahir capture l’orc près des fondations de Solkar pour savoir qui a commandé l’attaque. La fermeture de la brèche le ramène blessé au débarcadère. Sur l’île, il reconnaît Zahir et lui barre l’accès au dortoir. Sa fille était trop malade pour descendre à pied au milieu d’une sortie militaire. Il a voulu briser les pierres parce que le roi lui avait promis qu’elle pourrait partir couchée dans un chariot. Il a vu les maisons qu’il mettait en danger en attaquant Solkar et a poursuivi.
+Zahir capture l’orc près des fondations de Solkar pour savoir qui a commandé l’attaque. En lui liant les poignets, un garde prend sa marque pour une brûlure. Il en parle à Idriss après la fermeture de la brèche, qui a ramené le prisonnier blessé au débarcadère. Sur l’île, l’orc reconnaît Zahir et lui barre l’accès au dortoir. Sa fille était trop malade pour descendre à pied au milieu d’une sortie militaire. Il a voulu briser les pierres parce que le roi lui avait promis qu’elle pourrait partir couchée dans un chariot. Il a vu les maisons qu’il mettait en danger en attaquant Solkar et a poursuivi.
 
 Quand le premier convoi a prouvé qu’on pouvait rester au col, il fait descendre sa fille. Il lui promet de prendre le suivant, alors qu’elle l’a vu retirer ses affaires du chariot. Il craint d’être reconnu en bas et reste sur l’île. Zahir tient l’accès au nom des duchés. L’orc accepte la place pour sa fille et garde ses distances avec les soldats qui l’ont capturé.
 

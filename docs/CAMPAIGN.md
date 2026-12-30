@@ -22,7 +22,7 @@ La main tendue du roi devient un détail peint sur une fresque. Le dernier panne
 
 « Ajoutez leurs noms au registre. »
 
-Un éclaireur déplie une page des anciennes chroniques. Il y a reconnu les silhouettes qui descendent de la brèche ouverte sur la route. Avant l’aube, il a vu quelques hommes sortir près d’un ancien seuil et planter des bornes autour de l’ouverture. C’est après leur départ que les premières colonnes sont apparues.
+Un éclaireur déplie une page des anciennes chroniques. Il y a reconnu les créatures qui descendent de la brèche ouverte sur la route. Avant l’aube, il a vu des silhouettes en armure, trop loin pour distinguer un visage. Elles sont sorties près d’un ancien seuil et ont planté des bornes autour de l’ouverture. C’est après leur départ que les premières colonnes sont apparues.
 
 ## I — Solkar · La parole donnée
 
@@ -36,7 +36,7 @@ Zahir fait réarmer les postes d’escorte qui couvraient autrefois les caravane
 
 Kaïran y entend d’abord une accusation faite pour humilier sa cour. Il fait quand même chercher les ordres dans ses archives. Il trouve celui qui mobilise les cavaliers pour les derniers convois, puis celui qui les rappelle aux puits. Il manque le message qui aurait dû parvenir aux chariots.
 
-Près des fondations, les hommes de Zahir capturent un orc blessé. Un garde lui passe une corde aux poignets.
+Près des fondations, les hommes de Zahir capturent un orc blessé. Un garde lui passe une corde aux poignets. Sous la corde, une marque sombre. Le garde croit à une brûlure.
 
 « Gardez-le en vie. Il était avec ceux qui cherchaient à entrer sous le palais. Je veux savoir qui leur a donné l’ordre. »
 
@@ -44,11 +44,11 @@ Le **Dragon solaire** attend les héros au seuil. Il souffle sur les premières 
 
 Des soldats du Briseur sortent pendant le combat. Quand leur chef leur ordonne de gagner le palais, le Dragon abandonne un instant Nayla et se jette en travers de la route. Ses griffes labourent le sable. Les bornes luisent sous la poussière et il recule d’un coup jusqu’au seuil. Le Briseur passe devant lui sans ralentir. Dès que Nayla s’approche d’une borne, le Dragon l’attaque de nouveau.
 
-Les héros le tiennent à distance le temps qu’Idriss puisse briser les bornes. Sur un éclat, il reconnaît la même empreinte que sur l’écu du Briseur. Le Dragon cherche le chevalier des yeux.
+Les héros le tiennent à distance le temps que l’un d’eux brise les bornes. Idriss examine ensuite un éclat et y reconnaît la même empreinte que sur l’écu du Briseur. Le Dragon cherche le chevalier des yeux.
 
-« Il portait cette marque quand il escortait les chariots. »
+« Il portait ce sceau quand il escortait les chariots. »
 
-Idriss ferme la brèche. Le Dragon prend la direction du vieux temple. Un officier lui fait signe de les accompagner au palais. Le Dragon poursuit son chemin. Près des fondations, le garde qui tenait le prisonnier se retrouve au même instant avec une corde vide entre les mains. Zahir lui fait fouiller les abords avant de demander à Idriss si la fermeture a pu renvoyer l’orc quelque part.
+Idriss ferme la brèche. Le Dragon prend la direction du vieux temple. Un officier lui fait signe de les accompagner au palais. Le Dragon poursuit son chemin. Près des fondations, le garde qui tenait le prisonnier se retrouve au même instant avec une corde vide entre les mains. Zahir lui fait fouiller les abords, puis demande à Idriss si la fermeture a pu renvoyer l’orc quelque part. Idriss demande au garde de lui décrire ce qu’il a vu. Le garde lui parle de la marque sous la corde.
 
 **Ce que le joueur emporte.** L’ennemi vise la pierre du palais et connaît une promesse oubliée à Solkar. Idriss relève la clause de **rappel**. La fermeture d’une brèche ramène ceux que le sceau retient à leur point d’attache. Il ignore encore où le prisonnier a été ramené.
 
@@ -165,7 +165,7 @@ Au conseil qui suit, Eirik veut refermer. Il vient de voir combien de temps une 
 
 Éléonore pose le registre de Valfleur sur la table. Elle demande qu’on prévoie autant de chariots pour la descente que pour la montée. Kaede regarde les listes, puis demande à Idriss ce qu’il sait faire et ce qu’il espère faire.
 
-Idriss expose une hypothèse après avoir comparé les marques des gens qui sortaient des brèches avec les relevés des palais. « Ces brèches ne portent que ceux qui ont la marque. Plus de marque, plus de brèche. » Il peut expliquer comment délier un premier convoi. Il doit atteindre les ancrages pour vérifier que sa lecture est juste. Les quatre souverains décident d’engager leurs forces pour **prendre le débarcadère, atteindre les ancrages et tenir une route d’évacuation**. Le joueur choisit ses héros et ses régiments avant de monter.
+Idriss revient sur la marque du prisonnier de Solkar. Les éclaireurs ont vu la même sur d’autres combattants qui franchissaient les brèches. Il compare leurs descriptions avec les relevés des palais et avance une hypothèse. « Ces brèches ne portent que ceux qui ont la marque. Plus de marque, plus de brèche. » Il peut expliquer comment délier un premier convoi. Il doit atteindre les ancrages pour vérifier que sa lecture est juste. Les quatre souverains décident d’engager leurs forces pour **prendre le débarcadère, atteindre les ancrages et tenir une route d’évacuation**. Le joueur choisit ses héros et ses régiments avant de monter.
 
 ## VI — L’Ascension · Le château dans le ciel
 
@@ -323,7 +323,7 @@ Plus tard, le greffier demande au Maréchal d’apporter ses bilans de campagne.
 
 ## Continuité en jeu
 
-- Les lieutenants menacent le palais toutes les dix vagues tant que le siège se poursuit. Une mission terminée tôt garde ses révélations. À Solkar, un éclaireur rapporte la sommation et un porte-étendard prend la route du palais devant le Dragon si le Briseur est absent. À Nordheim, les feux éteints et le message de Runa font partie des premiers rapports du col. À Akagane, la copie de Sayo arrive même si sa colonne n’atteint pas le gué. À Valfleur, Lysandre relève le signal du bac pendant sa reconnaissance et le registre reste dans la cache. La capture du prisonnier suit la défense de Solkar.
+- Les lieutenants menacent le palais toutes les dix vagues tant que le siège se poursuit. Une mission terminée tôt garde ses révélations. À Solkar, un éclaireur rapporte la sommation et un porte-étendard prend la route du palais devant le Dragon si le Briseur est absent. À Nordheim, les feux éteints et le message de Runa font partie des premiers rapports du col. À Akagane, la copie de Sayo arrive même si sa colonne n’atteint pas le gué. À Valfleur, Lysandre relève le signal du bac pendant sa reconnaissance et le registre reste dans la cache. La capture du prisonnier a lieu au plus tard au bilan qui précède la fermeture de la brèche, même si la mission se termine avant la vague 10.
 - Présenter les Gardiens comme des boss hostiles dans les annonces et les premières scènes. Les gestes qui contredisent leur attaque restent visibles pendant le combat. L’interprétation du serment arrive après le Titan. Les répliques indiquent ce que les héros peuvent savoir à ce moment-là.
 - Chaque indice répond d’abord à une question locale. Idriss enquête sur une disparition à Solkar, suit le tracé des secours à Nordheim, vérifie le risque d’une rupture à Akagane et utilise le registre à Valfleur pour identifier les gens retenus. La solution complète n’apparaît qu’une fois les relevés réunis.
 - Garder les scènes longues au conseil, à la fermeture des brèches et aux bilans. Pendant la bataille, employer des répliques brèves liées à ce que le joueur vient de voir. Adapter la prise de parole si un héros ne peut pas être présent, particulièrement après une blessure.
