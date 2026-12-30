@@ -55,6 +55,13 @@ func refresh() -> void:
 			button.text = "%s\n%d · %d/%d" % [TowerNames.short(spec.type), spec.cost, count_of(spec.type), spec.max_count]
 		else:
 			button.text = "%s\n%d or" % [TowerNames.short(spec.type), spec.cost]
+		if button.has_node("Libelle"):
+			var libelle: Label = button.get_node("Libelle")
+			libelle.text = TowerNames.label(spec.type)
+			var prix: Label = button.get_node("Prix")
+			prix.text = "Vague %d" % spec.unlock_wave if _locked(spec) else "●  %d" % spec.cost
+			button.text = ""
+			libelle.modulate = Color("acb3c2") if _locked(spec) else Color.WHITE
 		button.tooltip_text = describe(spec)
 		button.disabled = busy or not unavailable_reason(spec).is_empty()
 
@@ -122,3 +129,41 @@ func _locked(spec: TowerSpecDto) -> bool:
 func _on_toggled(pressed: bool, spec: TowerSpecDto) -> void:
 	if pressed:
 		tower_selected.emit(spec)
+
+
+## La colonne solo garde les mêmes boutons et signaux que la grille multijoueur.
+func illustrer(atlas: Fortifications, visuels: VisualCatalog) -> void:
+	if atlas.texture == null:
+		return
+	for enfant: Node in get_children():
+		var bouton: Button = enfant as Button
+		bouton.theme_type_variation = &"CommandeBataille"
+		bouton.custom_minimum_size.y = 60
+		bouton.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var portrait: PortraitTour = PortraitTour.new()
+		portrait.type = str(bouton.get_meta("tower_type"))
+		portrait.atlas = atlas
+		portrait.mur = visuels.tower("WALL").base_texture()
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bouton.add_child(portrait)
+		portrait.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+		portrait.scale = Vector2.ONE * 1.65
+		portrait.position = Vector2(15, bouton.size.y * 0.5 - 26)
+		var libelle: Label = Label.new()
+		libelle.name = "Libelle"
+		libelle.theme_type_variation = &"TitreBataille"
+		libelle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		libelle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bouton.add_child(libelle)
+		libelle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		libelle.offset_left = 65
+		libelle.offset_bottom = -18
+		var prix: Label = Label.new()
+		prix.name = "Prix"
+		prix.theme_type_variation = &"Rubrique"
+		prix.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		bouton.add_child(prix)
+		prix.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		prix.offset_top = 23
+		prix.offset_left = 65
+	refresh()

@@ -6,11 +6,13 @@ const LOGIN: String = "res://ui/login/Login.tscn"
 const HOME: String = "res://ui/home/Home.tscn"
 const GAME: String = "res://game/Game.tscn"
 const BENCH: String = "res://game/bench/Bench.tscn"
+const CONSEIL_SOLKAR: String = "res://ui/campagne/ConseilSolkar.tscn"
 const COOP: String = "res://game/multi/Coop.tscn"
 const VERSUS: String = "res://game/multi/Versus.tscn"
 
 ## Carte à ouvrir par l'écran de jeu, ou à proposer à la création d'une partie
 ## multijoueur (posée par goto_game / goto_coop / goto_versus avant le changement de scène).
+var ordre_mission: String = ""
 var current_map_id: String = "desert"
 
 
@@ -26,7 +28,8 @@ func goto_home() -> void:
 	_goto(HOME)
 
 
-func goto_game(map_id: String) -> void:
+func goto_game(map_id: String, ordre: String = "") -> void:
+	ordre_mission = ordre
 	current_map_id = map_id
 	_goto(GAME)
 
@@ -45,6 +48,10 @@ func goto_versus(map_id: String) -> void:
 
 func goto_bench() -> void:
 	_goto(BENCH)
+
+
+func goto_conseil_solkar() -> void:
+	_goto(CONSEIL_SOLKAR)
 
 
 ## Banc demandé au lancement : `godot --path client-godot -- --bench` (desktop/Android)

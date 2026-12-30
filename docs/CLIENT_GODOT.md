@@ -108,22 +108,23 @@ client-godot/
 
 - Pixel art : filtre Nearest (réglage projet), rendu GL Compatibility (web + mobile).
 - Les animations originales de Zahir, Nayla et Idriss sont dans `client-godot/visuals/heros/solkar/`. Pour chaque héros, les ressources Godot `recrue.tres`, `rare.tres`, `legendaire.tres` et `divin.tres` regroupent six séquences de six poses. Seuls le repos et le déplacement bouclent.
-- Les poses sont orientées à gauche. Chaque cadre mesure 80 × 76 pixels et son point d’ancrage au sol est à (40, 62) depuis le coin supérieur gauche. Les durées sont celles de la prévisualisation. Le jeu synchronisera les impacts avec les événements du serveur. Aucun niveau de déblocage n’est fixé par ces ressources.
-- **Le rendu reproduit le jeu web, il ne le réinvente pas.** Source unique des visuels : le web.
+- Les poses sont orientées à gauche. Chaque cadre mesure 80 × 76 pixels et son point d’ancrage au sol est à (40, 62) depuis le coin supérieur gauche. Les événements du serveur déclenchent les attaques et les réactions. Les ressources d’animation définissent seulement les poses et leur cadence.
+- **Le rendu reproduit le client web local.**
   - Sol et décor (terrain, emplacements, ruines, arbres, châteaux et portails peints par code) : **exportés du vrai `GameScene`** par `scripts/visual-export` (Chrome headless) — rien n'est redessiné à la main.
-  - Tours, ennemis, tirs : mêmes fichiers et mêmes paramètres que `GameScene.ts` (`ROT_WEAPON`, `TOWER_ANIM`, `ENEMY_SCALE`, `PROJECTILES`, `TOWER_IMPACT`, `drawEnemies`, `placeTowerParts`, `drawEffects`), stockés dans `visual_catalog.tres`.
+  - Tours et ennemis reprennent les planches et les métadonnées de `fortifications.json` et `bestiary.json`. Les paramètres des tirs et des impacts de `GameScene.ts` sont repris dans `visual_catalog.tres`.
+  - Le HUD solo reprend `frontend-web/app/battle.css`. Le conseil de Solkar réutilise ses cadres, couleurs, polices et états de boutons. Les variantes sont déclarées dans le thème commun.
   - Profondeur : même règle que le web (`1 + pied / 100`), barres de vie au-dessus des unités, puis projectiles et impacts.
   - `Grid.CELL_SIZE = 40`, comme le web : tailles et positions en pixels reprises telles quelles.
-- **Vérification** : `npm run export -- --reference` capture le web pendant une vague déterministe ; la même vague rejouée par Godot est comparée image par image (écart moyen mesuré le 2026-10-09 : 0,6 à 3,6 / 255 sur les 4 cartes, hors météo).
-- **Pas encore reproduit** : météo (neige, pluie, grêle, brume, mirage), terrain saisonnier dynamique (crue, boue), tirs du château, effets de boss et de siège, son.
+- `node scripts/visual-export/verifier.mjs` contrôle les décors et leurs données après synchronisation. Les vérifications automatisées se limitent à la ligne de commande. Kim vérifie le rendu de l’application.
 - **Assets sous licence (CraftPix) jamais versionnés**, comme côté web : `client-godot/assets/` est ignoré par git. Les visuels référencent les fichiers par **chemin texte** : sans eux (clone frais, CI, Codex), le jeu tourne avec des formes colorées au lieu de planter.
 - Conséquence : un export qui doit contenir les vrais visuels se fait sur une machine qui a les assets (le Mac), ou en CI après restauration du bundle depuis un stockage privé.
 - Les portraits originaux des quatre souverains sont versionnés dans `client-godot/ui/dialogue/portraits/`. Chaque duché (`valfleur`, `solkar`, `akagane`, `nordheim`) dispose d’une expression d’écoute et d’une expression de réaction. Les deux ressources par duché pointent vers une même planche.
-- Une scène de campagne pourra instancier `res://ui/dialogue/DialogueSouverain.tscn` et appeler `afficher_replique(nom, replique, portrait)`. Le portrait occupe 96 × 96 pixels dans la résolution de base. La boîte affiche une réplique à la fois. L’écran de campagne pilotera la succession des répliques.
+- Le bouton « Conseil de Solkar » ouvre trois répliques, puis crée une partie de mission sur les Terres désolées. Le joueur choisit de déployer Zahir en recrue ou de le garder au palais. L’API joue une vague et renvoie ses ticks ainsi que le résultat de la mission. Le replay affiche le héros si le serveur fournit son journal.
+- La scène instancie `res://ui/dialogue/DialogueSouverain.tscn` et appelle `afficher_replique(nom, replique, portrait)`. Le portrait occupe 96 × 96 pixels dans la résolution de base.
 - **Provisoire (spike)** : résolution de base 640×360, étirement `canvas_items`, aspect `expand`, paysage forcé (capteur). À confirmer à la fin du spike.
 - Taille des cibles tactiles : portée par les marges des StyleBox du Theme, pas par des tailles posées nœud par nœud.
-- Polices : MedievalSharp, Pixelify Sans (comme le web).
-- Audio : bus SFX et musique séparés, réglages persistés dans `user://`.
+- Le HUD et le conseil utilisent Grenze et Geist issus de la compilation Next. Compiler `frontend-web` avant la synchronisation pour obtenir les polices.
+- Les effets et les morceaux sont copiés depuis `frontend-web/public/sounds/`. La musique du conseil et les transitions en combat reprennent les pistes du web. Les bus conservent leurs volumes séparés et les réglages sont persistés dans `user://`.
 
 ## 7. Tests, CI, distribution
 

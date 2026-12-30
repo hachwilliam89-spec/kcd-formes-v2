@@ -6,6 +6,9 @@ import com.kcdformes.domain.model.Game;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.MapCatalog;
 import com.kcdformes.domain.model.Position;
+import com.kcdformes.domain.model.ProfilHeros;
+import com.kcdformes.domain.port.in.command.JouerMissionUseCase;
+import com.kcdformes.domain.service.CombatHeros.Ordre;
 import com.kcdformes.domain.model.SeasonalTerrain;
 import com.kcdformes.domain.model.Tower;
 import com.kcdformes.domain.model.TowerType;
@@ -42,7 +45,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * (Game, PlaceTowerService, WaveSimulationService…) et enregistre le résultat.
  */
 @Service
-public class GameService implements PlaceTowerUseCase, StartWaveUseCase, GetGameStateUseCase,
+public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, StartWaveUseCase, GetGameStateUseCase,
         GetWavePreviewUseCase, UpgradeTowerUseCase, ChooseBonusUseCase, SetTargetingModeUseCase {
 
     private final GameRepository gameRepository;
@@ -138,20 +141,42 @@ public class GameService implements PlaceTowerUseCase, StartWaveUseCase, GetGame
         game.requireNoPendingBonus();
 
         GameMap map = requireMap(command.gameId());
-        // Les ennemis se répartissent entre les départs de voie de la carte.
-        List<Position> laneStarts = map.getLanes().stream().map(List::getFirst).toList();
-        Wave wave = waveFactory.createWave(game.nextWaveNumber(), laneStarts, game.getSeed());
-        wave.start();
-
-        Castle castle = game.getCastle();
-        WaveSimulationService.SimulationResult result = waveSimulationService.simulate(map, wave, castle);
+        Wave wave = preparerVague(game, map);
+        var result = waveSimulationService.simulate(map, wave, game.getCastle());
         game.completeWave(result.goldEarned(), OffsetDateTime.now());
-
-        // La carte aussi : la simulation a pu endommager ou détruire des tours.
-        gameRepository.saveMap(command.gameId(), map);
-        gameRepository.save(game);
+        enregistrerVague(game, map);
         recordBestWave(game);
+        return bilan(game, wave, result);
+    }
 
+    @Override
+    @Transactional
+    public ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre) {
+        Game game = loadOwnedGame(partie, joueur);
+        ProfilHeros profil = game.herosDeMission();
+        GameMap map = requireMap(partie);
+        Wave wave = preparerVague(game, map);
+        var resultat = waveSimulationService.simulerCampagne(map, wave, game.getCastle(), profil, ordre);
+        game.terminerMission(resultat.vague().goldEarned(), OffsetDateTime.now());
+        enregistrerVague(game, map);
+        return new ResultatMission(bilan(game, wave, resultat.vague()), resultat.heros(), etatPartie(game, map));
+    }
+
+    private Wave preparerVague(Game game, GameMap map) {
+        List<Position> departs = map.getLanes().stream().map(List::getFirst).toList();
+        Wave wave = waveFactory.createWave(game.nextWaveNumber(), departs, game.getSeed());
+        wave.start();
+        return wave;
+    }
+
+    private void enregistrerVague(Game game, GameMap map) {
+        // La simulation peut aussi endommager ou détruire des tours.
+        gameRepository.saveMap(game.getId(), map);
+        gameRepository.save(game);
+    }
+
+    private StartWaveResult bilan(Game game, Wave wave, WaveSimulationService.SimulationResult result) {
+        Castle castle = game.getCastle();
         return new StartWaveResult(
                 wave,
                 result.ticks(),
@@ -196,11 +221,15 @@ public class GameService implements PlaceTowerUseCase, StartWaveUseCase, GetGame
     @Transactional(readOnly = true)
     public GameStateResult getGameState(UUID gameId, UUID playerId) {
         Game game = loadOwnedGame(gameId, playerId);
+        return etatPartie(game, requireMap(gameId));
+    }
+
+    private GameStateResult etatPartie(Game game, GameMap map) {
         Castle castle = game.getCastle();
         return new GameStateResult(
                 game.getId(),
                 castle.getId(),
-                requireMap(gameId),
+                map,
                 game.getWaveNumber(),
                 game.getGold(),
                 game.getStatus().name(),

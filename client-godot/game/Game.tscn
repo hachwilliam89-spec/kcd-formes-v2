@@ -19,138 +19,244 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"Screen"
 script = ExtResource("1_game")
+theme_type_variation = &"EcranBataille"
 
 [node name="TickPlayer" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("6_ticks")
 
-[node name="Layout" type="HBoxContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 0
+theme_type_variation = &"ColonneBataille"
 
-[node name="Main" type="VBoxContainer" parent="Layout"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 2
-
-[node name="Hud" type="PanelContainer" parent="Layout/Main"]
+[node name="Hud" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("21_hud")
+theme_type_variation = &"EnteteBataille"
 
-[node name="MapArea" type="Control" parent="Layout/Main"]
+[node name="Milieu" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+theme_type_variation = &"LigneBataille"
+size_flags_vertical = 3
+
+[node name="Gauche" type="VBoxContainer" parent="Layout/Milieu"]
+layout_mode = 2
+theme_type_variation = &"ColonneBataille"
+custom_minimum_size = Vector2(220, 0)
+
+[node name="Duche" type="PanelContainer" parent="Layout/Milieu/Gauche"]
+layout_mode = 2
+theme_type_variation = &"PanneauBataille"
+
+[node name="Paysage" type="VBoxContainer" parent="Layout/Milieu/Gauche/Duche"]
+layout_mode = 2
+theme_type_variation = &"ColonneBataille"
+
+[node name="Panorama" type="TextureRect" parent="Layout/Milieu/Gauche/Duche/Paysage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+expand_mode = 1
+
+[node name="Saison" type="Label" parent="Layout/Milieu/Gauche/Duche/Paysage"]
+unique_name_in_owner = true
+theme_type_variation = &"Rubrique"
+horizontal_alignment = 1
+
+[node name="MapTitle" type="Label" parent="Layout/Milieu/Gauche/Duche/Paysage"]
+unique_name_in_owner = true
+theme_type_variation = &"TitreBataille"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Description" type="Label" parent="Layout/Milieu/Gauche/Duche/Paysage"]
+unique_name_in_owner = true
+theme_type_variation = &"DetailsBataille"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Livre" type="PanelContainer" parent="Layout/Milieu/Gauche"]
+theme_type_variation = &"PanneauBataille"
+size_flags_vertical = 3
+
+[node name="Defilement" type="ScrollContainer" parent="Layout/Milieu/Gauche/Livre"]
+horizontal_scroll_mode = 0
+
+[node name="Bestiaire" type="VBoxContainer" parent="Layout/Milieu/Gauche/Livre/Defilement"]
+theme_type_variation = &"ColonneBataille"
+unique_name_in_owner = true
+size_flags_horizontal = 3
+
+[node name="MapArea" type="Control" parent="Layout/Milieu"]
 unique_name_in_owner = true
 clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
+size_flags_horizontal = 3
 
-[node name="MapView" type="Node2D" parent="Layout/Main/MapArea"]
+[node name="MapView" type="Node2D" parent="Layout/Milieu/MapArea"]
 unique_name_in_owner = true
 script = ExtResource("2_mapview")
 palette = ExtResource("3_palette")
 
-[node name="SeasonView" type="Node2D" parent="Layout/Main/MapArea/MapView"]
+[node name="SeasonView" type="Node2D" parent="Layout/Milieu/MapArea/MapView"]
 unique_name_in_owner = true
 script = ExtResource("20_season")
 
-[node name="BattleView" type="Node2D" parent="Layout/Main/MapArea/MapView"]
+[node name="BattleView" type="Node2D" parent="Layout/Milieu/MapArea/MapView"]
 unique_name_in_owner = true
 script = ExtResource("4_battle")
 catalog = ExtResource("5_catalog")
 
-[node name="Fps" type="Label" parent="Layout/Main/MapArea"]
+[node name="CadreCarte" type="NinePatchRect" parent="Layout/Milieu/MapArea"]
+unique_name_in_owner = true
+mouse_filter = 2
+draw_center = false
+patch_margin_left = 18
+patch_margin_top = 18
+patch_margin_right = 18
+patch_margin_bottom = 18
+
+[node name="Fps" type="Label" parent="Layout/Milieu/MapArea"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 4.0
 offset_top = 2.0
 theme_type_variation = &"FpsLabel"
 
-[node name="Side" type="PanelContainer" parent="Layout"]
-custom_minimum_size = Vector2(200, 0)
+[node name="Droite" type="PanelContainer" parent="Layout/Milieu"]
 layout_mode = 2
+theme_type_variation = &"PanneauBataille"
+custom_minimum_size = Vector2(220, 0)
 
-[node name="Scroll" type="ScrollContainer" parent="Layout/Side"]
+[node name="Defilement" type="ScrollContainer" parent="Layout/Milieu/Droite"]
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="Box" type="VBoxContainer" parent="Layout/Side/Scroll"]
+[node name="Contenu" type="VBoxContainer" parent="Layout/Milieu/Droite/Defilement"]
 layout_mode = 2
+theme_type_variation = &"ColonneBataille"
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="MapTitle" type="Label" parent="Layout/Side/Scroll/Box"]
+[node name="Defenses" type="Label" parent="Layout/Milieu/Droite/Defilement/Contenu"]
+layout_mode = 2
+theme_type_variation = &"TitreBataille"
+visible = false
+text = "DÉFENSES"
+horizontal_alignment = 1
+
+[node name="TowerBar" type="GridContainer" parent="Layout/Milieu/Droite/Defilement/Contenu"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HeadingLabel"
+columns = 1
+script = ExtResource("7_towerbar")
+size_flags_vertical = 3
+
+[node name="Role" type="Label" parent="Layout/Milieu/Droite/Defilement/Contenu"]
+unique_name_in_owner = true
+theme_type_variation = &"TitreBataille"
+horizontal_alignment = 1
+
+[node name="Conseil" type="Label" parent="Layout/Milieu/Droite/Defilement/Contenu"]
+unique_name_in_owner = true
+theme_type_variation = &"DetailsBataille"
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="TowerBar" type="GridContainer" parent="Layout/Side/Scroll/Box"]
+[node name="BonusBox" type="VBoxContainer" parent="Layout/Milieu/Droite/Defilement/Contenu"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ColonneBataille"
+
+[node name="TowerCard" type="VBoxContainer" parent="Layout/Milieu/Droite/Defilement/Contenu"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ColonneBataille"
+
+[node name="Pied" type="PanelContainer" parent="Layout"]
+layout_mode = 2
+theme_type_variation = &"PanneauBataille"
+custom_minimum_size = Vector2(0, 60)
+
+[node name="Barre" type="HBoxContainer" parent="Layout/Pied"]
+layout_mode = 2
+theme_type_variation = &"LigneBataille"
+
+[node name="Resume" type="Label" parent="Layout/Pied/Barre"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(185, 0)
+theme_type_variation = &"DetailsBataille"
+vertical_alignment = 1
+clip_text = true
+
+[node name="Apercu" type="HBoxContainer" parent="Layout/Pied/Barre"]
+layout_mode = 2
+theme_type_variation = &"LigneBataille"
+unique_name_in_owner = true
+
+[node name="Info" type="Label" parent="Layout/Pied/Barre"]
 unique_name_in_owner = true
 layout_mode = 2
-columns = 3
-script = ExtResource("7_towerbar")
+size_flags_vertical = 3
+autowrap_mode = 3
+theme_type_variation = &"DetailsBataille"
+size_flags_horizontal = 3
+vertical_alignment = 1
 
-[node name="WaveButton" type="Button" parent="Layout/Side/Scroll/Box"]
+[node name="WaveButton" type="Button" parent="Layout/Pied/Barre"]
 unique_name_in_owner = true
 layout_mode = 2
 disabled = true
 text = "Lancer la vague"
 clip_text = true
+theme_type_variation = &"LancementBataille"
+custom_minimum_size = Vector2(225, 40)
 
-[node name="BonusBox" type="VBoxContainer" parent="Layout/Side/Scroll/Box"]
+[node name="Menu" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
-layout_mode = 2
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -212.0
+offset_right = -4.0
+offset_top = 34.0
+theme_type_variation = &"PanneauBataille"
 
-[node name="TowerCard" type="VBoxContainer" parent="Layout/Side/Scroll/Box"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
+[node name="Actions" type="VBoxContainer" parent="Menu"]
+custom_minimum_size = Vector2(180, 0)
 
-[node name="Info" type="Label" parent="Layout/Side/Scroll/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-autowrap_mode = 3
-
-[node name="Actions" type="HBoxContainer" parent="Layout/Side/Scroll/Box"]
-layout_mode = 2
-
-[node name="Board" type="Button" parent="Layout/Side/Scroll/Box/Actions"]
+[node name="Board" type="Button" parent="Menu/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"SmallButton"
 text = "Classement"
+theme_type_variation = &"CommandeBataille"
 
-[node name="Restart" type="Button" parent="Layout/Side/Scroll/Box/Actions"]
+[node name="Restart" type="Button" parent="Menu/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"SmallButton"
 text = "Recommencer"
+theme_type_variation = &"CommandeBataille"
 
-[node name="Footer" type="HBoxContainer" parent="Layout/Side/Scroll/Box"]
-layout_mode = 2
-
-[node name="Audio" type="Button" parent="Layout/Side/Scroll/Box/Footer"]
+[node name="Audio" type="Button" parent="Menu/Actions"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Son"
 script = ExtResource("30_audio")
+theme_type_variation = &"CommandeBataille"
 
-[node name="Back" type="Button" parent="Layout/Side/Scroll/Box/Footer"]
+[node name="Back" type="Button" parent="Menu/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"FlatButton"
 text = "Quitter"
+theme_type_variation = &"CommandeBataille"
 
 [node name="Leaderboard" type="Control" parent="."]
 unique_name_in_owner = true

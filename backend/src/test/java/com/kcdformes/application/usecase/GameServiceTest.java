@@ -17,6 +17,7 @@ import com.kcdformes.domain.port.in.command.StartWaveUseCase.StartWaveResult;
 import com.kcdformes.domain.port.in.command.UpgradeTowerUseCase.UpgradeTowerCommand;
 import com.kcdformes.domain.port.in.query.GetGameStateUseCase.GameStateResult;
 import com.kcdformes.domain.port.out.MapScoreRepository.MapScore;
+import com.kcdformes.domain.service.CombatHeros.Ordre;
 import com.kcdformes.domain.service.PathfindingService;
 import com.kcdformes.domain.service.WaveFactory;
 import com.kcdformes.domain.service.WaveSimulationService;
@@ -71,6 +72,7 @@ class GameServiceTest {
                 () -> gameService.setTargetingMode(
                         new SetTargetingModeCommand(gameId, playerId, towerId, TargetingMode.FIRST)),
                 () -> gameService.startWave(new StartWaveCommand(gameId, playerId)),
+                () -> gameService.jouerMission(gameId, playerId, Ordre.DEPLOYER),
                 () -> gameService.chooseBonus(new ChooseBonusCommand(gameId, playerId, BonusType.GOLD_INJECTION)));
     }
 
@@ -218,5 +220,30 @@ class GameServiceTest {
 
         assertThat(result.castleHp()).isEqualTo(Castle.MAX_HP);
         assertThat(gameService.getGameState(gameId, ownerId).availableBonuses()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Zahir au palais, la vague se joue avec les tours seules et clôt la mission")
+    void garderAuPalais() {
+        placeArcher();
+        var resultat = gameService.jouerMission(gameId, ownerId, Ordre.RESTER_AU_PALAIS);
+        assertThat(resultat.heros()).isEmpty();
+        assertThat(resultat.vague().ticks()).isNotEmpty();
+        assertThat(game().getWaveNumber()).isOne();
+        assertThat(game().getEndedAt()).isNotNull();
+        assertThat(players.mapScores().find(ownerId, "desert")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Une autre carte et une survie déjà commencée refusent la mission")
+    void refuserHorsMission() {
+        UUID autre = gameService.createGame(ownerId, "Test", "fourche");
+        assertThatThrownBy(() -> gameService.jouerMission(autre, ownerId, Ordre.DEPLOYER))
+                .isInstanceOf(IllegalArgumentException.class);
+        placeArcher();
+        gameService.startWave(new StartWaveCommand(gameId, ownerId));
+        assertThatThrownBy(() -> gameService.jouerMission(gameId, ownerId, Ordre.DEPLOYER))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(game().getWaveNumber()).isOne();
     }
 }

@@ -6,11 +6,8 @@ extends PanelContainer
 ##
 ## Affichage seulement : l'écran lui passe l'état reçu du serveur.
 
-const ICON_GOLD: String = "res://assets/sprites/ui/icon_gold.png"
-const ICON_HEART: String = "res://assets/sprites/ui/icon_heart.png"
 ## Sous ce ratio de PV, la barre du château passe au rouge.
 const LOW_HP: float = 0.3
-const NEW_RING: Color = Color("f2c94c")
 
 
 ## Barre de PV du château (fond sombre, bord, remplissage).
@@ -21,8 +18,10 @@ class CastleBar:
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("120a06"))
 		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color("2a1810"))
-		var fill: Color = Color("5bbd3a") if ratio > Hud.LOW_HP else Color("d64545")
+		var fill: Color = Color("59cca9") if ratio > Hud.LOW_HP else Color("d64545")
 		draw_rect(Rect2(Vector2(2, 2), Vector2((size.x - 4.0) * clampf(ratio, 0.0, 1.0), size.y - 4.0)), fill)
+		for i: int in range(1, 10):
+			draw_line(Vector2(size.x * i / 10, 2), Vector2(size.x * i / 10, size.y - 2), Color("183137"))
 
 
 ## Ennemi de l'aperçu : première image de sa planche (pose de marche), comme
@@ -30,7 +29,6 @@ class CastleBar:
 class EnemyIcon:
 	extends Control
 	var visual: EnemyVisual
-	var ring: bool = false
 
 	func _draw() -> void:
 		var texture: Texture2D = visual.texture() if visual != null else null
@@ -38,8 +36,6 @@ class EnemyIcon:
 			draw_texture_rect_region(texture, Rect2(Vector2.ZERO, size), visual.frame_rect(0))
 		elif visual != null:
 			draw_circle(size * 0.5, size.x * 0.32, visual.color)
-		if ring:
-			draw_arc(size * 0.5, size.x * 0.5 - 1.0, 0.0, TAU, 24, Hud.NEW_RING, 2.0)
 
 
 var _catalog: VisualCatalog
@@ -50,29 +46,136 @@ var _wave: Label
 var _preview: HBoxContainer
 
 
-func _ready() -> void:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	add_child(row)
-	row.add_child(_icon(ICON_GOLD, "Or"))
-	_gold = _label(row, Color("fde047"))
-	row.add_child(_icon(ICON_HEART, "PV"))
-	_bar = CastleBar.new()
-	_bar.custom_minimum_size = Vector2(56, 10)
-	_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_bar)
-	_hp = _label(row, Color("f0e2c4"))
-	row.add_child(_spacer())
-	_wave = _label(row, Color("fde047"))
-	row.add_child(_spacer())
-	_preview = HBoxContainer.new()
-	_preview.add_theme_constant_override("separation", 2)
-	row.add_child(_preview)
+var _phase: Label
+var _presentation: Dictionary
+var _carte: String
+var _fiche: VBoxContainer
+
+const DUCHES: Array[String] = ["DUCHÉ DU PRINTEMPS", "DUCHÉ DE L’ÉTÉ", "DUCHÉ DE L’AUTOMNE", "DUCHÉ DE L’HIVER"]
+const CADRAGES: Array[Vector2] = [Vector2(0.1, 0.7), Vector2(0.42, 0.7), Vector2(0.78, 0.7), Vector2(1, 0.68)]
+const ROLES: Dictionary = {"ARCHER": "Tir rapide", "MAGE": "Rayon continu", "CATAPULT": "Dégâts de zone",
+	"BALLISTA": "Longue portée", "WALL": "Barrage"}
 
 
-## Icônes des ennemis de l'aperçu (VisualCatalog du plateau).
-func setup(catalog: VisualCatalog) -> void:
+func setup(catalog: VisualCatalog, carte: String) -> void:
 	_catalog = catalog
+	_carte = carte
+	HabillageBataille.charger(catalog.habillage)
+	_preview = %Apercu
+	var entete: HBoxContainer = HBoxContainer.new()
+	entete.theme_type_variation = &"LigneBataille"
+	add_child(entete)
+	var gauche: HBoxContainer = HBoxContainer.new()
+	gauche.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gauche.theme_type_variation = &"LigneBataille"
+	entete.add_child(gauche)
+	var indice: int = maxi(0, catalog.duches.find(carte))
+	%Saison.text = DUCHES[indice]
+	var panorama: Texture2D = _texture("duches")
+	if panorama != null:
+		var paysage: AtlasTexture = AtlasTexture.new()
+		paysage.atlas = panorama
+		var taille: Vector2 = Vector2(1, 0.17) * panorama.get_width() / 4.8
+		paysage.region = Rect2((panorama.get_size() - taille) * CADRAGES[indice], taille)
+		%Panorama.texture = paysage
+	var blasons: Texture2D = _texture("crests")
+	if blasons != null:
+		var blason: AtlasTexture = AtlasTexture.new()
+		blason.atlas = blasons
+		var taille: Vector2 = blasons.get_size() / Vector2(catalog.duches.size(), 1)
+		blason.region = Rect2(Vector2(taille.x * indice, 0), taille)
+		gauche.add_child(_icone(blason, Vector2(42, 42)))
+	var vie: VBoxContainer = VBoxContainer.new()
+	vie.theme_type_variation = &"ColonneBataille"
+	vie.custom_minimum_size.x = 205
+	gauche.add_child(vie)
+	var ligne: HBoxContainer = HBoxContainer.new()
+	vie.add_child(ligne)
+	_texte(ligne, "Château")
+	ligne.add_child(_spacer())
+	_hp = _texte(ligne, "", &"DetailsBataille")
+	_bar = CastleBar.new()
+	_bar.custom_minimum_size.y = 12
+	vie.add_child(_bar)
+	_texte(gauche, "Survie solo" if Router.ordre_mission.is_empty() else "Campagne", &"ModeBataille")
+	var banniere: TextureRect = _icone(_texture("banner"), Vector2(292, 59))
+	banniere.stretch_mode = TextureRect.STRETCH_SCALE
+	entete.add_child(banniere)
+	var titres: VBoxContainer = VBoxContainer.new()
+	titres.theme_type_variation = &"BanniereBataille"
+	titres.alignment = BoxContainer.ALIGNMENT_CENTER
+	banniere.add_child(titres)
+	titres.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	titres.offset_bottom = -8
+	_wave = _texte(titres, "", &"VagueBataille")
+	_phase = _texte(titres, "PRÉPARATION", &"PhaseBataille")
+	var droite: HBoxContainer = HBoxContainer.new()
+	droite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	droite.theme_type_variation = &"LigneBataille"
+	entete.add_child(droite)
+	droite.add_child(_icone(_texture("coin"), Vector2(46, 40)))
+	_gold = _texte(droite, "", &"OrBataille")
+	droite.add_child(_spacer())
+	var volume: HSlider = HSlider.new()
+	volume.custom_minimum_size.x = 86
+	volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	volume.tooltip_text = "Volume général"
+	volume.value = Sound.volume * 100
+	volume.value_changed.connect(func(valeur: float) -> void: Sound.set_volume(valeur / 100))
+	droite.add_child(volume)
+	var son: Button = _commande(droite, "Son")
+	son.tooltip_text = "Couper ou réactiver le son"
+	son.pressed.connect(func() -> void: Sound.set_muted(not Sound.muted))
+	Sound.changed.connect(_actualiser_son.bind(son))
+	_actualiser_son(son)
+	var menu: Button = _commande(droite, "☰")
+	menu.tooltip_text = "Menu de partie"
+	menu.pressed.connect(func() -> void: %Menu.visible = not %Menu.visible)
+
+
+func _actualiser_son(bouton: Button) -> void:
+	bouton.text = "Muet" if Sound.muted else "Son"
+
+
+func _commande(parent: Control, texte: String) -> Button:
+	var bouton: Button = Button.new()
+	bouton.theme_type_variation = &"CommandeBataille"
+	bouton.custom_minimum_size = Vector2(44, 36)
+	bouton.text = texte
+	parent.add_child(bouton)
+	return bouton
+
+
+func _texte(parent: Control, texte: String, style: StringName = &"TitreBataille") -> Label:
+	var nom: Label = Label.new()
+	nom.theme_type_variation = style
+	nom.text = texte
+	nom.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nom.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if parent is VBoxContainer and style == &"DetailsBataille":
+		nom.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(nom)
+	return nom
+
+
+func phase(texte: String) -> void:
+	_phase.text = texte
+
+
+func presenter_carte(decor: DecorSet) -> void:
+	_presentation = decor.presentation if decor != null else {}
+	%MapTitle.text = _presentation.get("nom", MapNames.label(_carte))
+	%Description.text = _presentation.get("description", "")
+
+
+func presenter_tour(spec: TowerSpecDto) -> void:
+	%Role.text = ROLES.get(spec.type, "")
+	%Conseil.text = _presentation.get("tours", {}).get(spec.type, "")
+
+
+func _texture(nom: String) -> Texture2D:
+	return TextureCache.get_texture(_catalog.habillage.path_join(nom + ".png"))
 
 
 func show_state(gold: int, castle_hp: int, castle_max_hp: int, wave: int) -> void:
@@ -85,7 +188,7 @@ func show_state(gold: int, castle_hp: int, castle_max_hp: int, wave: int) -> voi
 func set_castle(hp: int, max_hp: int) -> void:
 	_bar.ratio = float(hp) / max_hp if max_hp > 0 else 0.0
 	_bar.queue_redraw()
-	_hp.text = "%d/%d" % [maxi(hp, 0), max_hp]
+	_hp.text = "%d / %d" % [maxi(hp, 0), max_hp]
 
 
 func set_wave(wave: int) -> void:
@@ -94,72 +197,83 @@ func set_wave(wave: int) -> void:
 
 ## Prochaine vague (null : rien à annoncer, pendant une vague ou partie finie).
 func show_preview(preview: WavePreviewDto) -> void:
+	for child: Node in %Bestiaire.get_children():
+		child.queue_free()
 	for child: Node in _preview.get_children():
 		_preview.remove_child(child)
 		child.queue_free()
+	%Resume.text = ""
 	if preview == null or preview.enemy_types.is_empty():
 		return
-	var names: PackedStringArray = []
+	var noms: PackedStringArray = []
+	var groupe: ButtonGroup = ButtonGroup.new()
+	var selection: String = preview.enemy_types[0]
+	if preview.enemy_types.has("BOSS_WARLORD"):
+		selection = "BOSS_WARLORD"
+	_texte(%Bestiaire, "BESTIAIRE", &"Rubrique")
 	for type: String in preview.enemy_types:
-		var icon: EnemyIcon = EnemyIcon.new()
-		icon.visual = _catalog.enemy(type) if _catalog != null else null
-		icon.ring = preview.is_new(type)
-		var side: float = 20.0 if type == "BOSS_WARLORD" else 16.0
-		icon.custom_minimum_size = Vector2(side, side)
-		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		icon.tooltip_text = "%s — nouveau !" % EnemyNames.label(type) if icon.ring else EnemyNames.label(type)
-		icon.mouse_filter = Control.MOUSE_FILTER_PASS
-		_preview.add_child(icon)
-		names.append(EnemyNames.label(type))
-	_preview.tooltip_text = "Prochaine vague (%d) : %s" % [preview.wave_number, ", ".join(names)]
-	if preview.boss_wave:
-		_preview.add_child(_badge("☠ Boss", Color("b91c1c"), Color.WHITE))
-	elif preview.enemy_types.any(func(t: String) -> bool: return preview.is_new(t)):
-		_preview.add_child(_badge("Nouveau", NEW_RING, Color("3a2a10")))
+		var fiche: Dictionary = _presentation.get("bestiaire", {}).get(type, {})
+		var nom: String = fiche.get("title", EnemyNames.label(type))
+		noms.append(nom)
+		var visuel: EnemyVisual = _catalog.combattant(type, "", _carte)
+		var icone: EnemyIcon = _portrait(_preview, visuel, 38)
+		icone.tooltip_text = nom
+		var bouton: Button = _commande(%Bestiaire, "")
+		bouton.toggle_mode = true
+		bouton.button_group = groupe
+		bouton.button_pressed = type == selection
+		var ligne: HBoxContainer = HBoxContainer.new()
+		bouton.add_child(ligne)
+		ligne.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ligne.offset_left = 10
+		ligne.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_portrait(ligne, visuel, 38)
+		var libelle: Label = _texte(ligne, nom)
+		libelle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if preview.wave_number > 1 and preview.is_new(type):
+			bouton.tooltip_text = "Nouveau"
+			_texte(ligne, "✦", &"Rubrique")
+		bouton.pressed.connect(_decrire.bind(type))
+	%Bestiaire.add_child(_icone(_texture("rune"), Vector2(140, 16)))
+	_fiche = VBoxContainer.new()
+	_fiche.theme_type_variation = &"ColonneBataille"
+	%Bestiaire.add_child(_fiche)
+	_decrire(selection)
+	%Resume.text = "Vague %d\n%s" % [preview.wave_number, " · ".join(noms)]
+	%Resume.tooltip_text = %Resume.text
 
 
-func _icon(path: String, fallback: String) -> Control:
-	var texture: Texture2D = TextureCache.get_texture(path)
-	if texture == null:
-		var label: Label = Label.new()
-		label.theme_type_variation = &"SmallLabel"
-		label.text = fallback
-		return label
+func _portrait(parent: Control, visuel: EnemyVisual, cote: int) -> EnemyIcon:
+	var portrait: EnemyIcon = EnemyIcon.new()
+	portrait.visual = visuel
+	portrait.custom_minimum_size = Vector2.ONE * cote
+	portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(portrait)
+	return portrait
+
+
+func _decrire(type: String) -> void:
+	for enfant: Node in _fiche.get_children():
+		enfant.queue_free()
+	var fiche: Dictionary = _presentation.get("bestiaire", {}).get(type, {})
+	_portrait(_fiche, _catalog.combattant(type, "", _carte), 76)
+	_fiche.add_child(_icone(_texture("base"), Vector2(130, 9)))
+	_texte(_fiche, fiche.get("title", EnemyNames.label(type)))
+	_texte(_fiche, fiche.get("body", ""), &"DetailsBataille")
+
+
+func _icone(texture: Texture2D, dimensions: Vector2) -> TextureRect:
 	var rect: TextureRect = TextureRect.new()
 	rect.texture = texture
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rect.custom_minimum_size = Vector2(12, 12)
+	rect.custom_minimum_size = dimensions
 	rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return rect
-
-
-func _label(row: HBoxContainer, color: Color) -> Label:
-	var label: Label = Label.new()
-	label.theme_type_variation = &"HudLabel"
-	label.add_theme_color_override("font_color", color)
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(label)
-	return label
 
 
 func _spacer() -> Control:
 	var spacer: Control = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return spacer
-
-
-func _badge(text: String, background: Color, color: Color) -> Label:
-	var label: Label = Label.new()
-	label.text = text
-	label.theme_type_variation = &"FpsLabel"
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_constant_override("outline_size", 0)
-	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.bg_color = background
-	box.set_corner_radius_all(2)
-	box.content_margin_left = 3
-	box.content_margin_right = 3
-	label.add_theme_stylebox_override("normal", box)
-	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return label

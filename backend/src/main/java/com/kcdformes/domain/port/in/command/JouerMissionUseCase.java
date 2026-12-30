@@ -1,0 +1,15 @@
+package com.kcdformes.domain.port.in.command;
+
+import com.kcdformes.domain.port.in.command.StartWaveUseCase.StartWaveResult;
+import com.kcdformes.domain.port.in.query.GetGameStateUseCase.GameStateResult;
+import com.kcdformes.domain.service.CombatHeros.Ordre;
+import com.kcdformes.domain.service.CombatHeros.TickHeros;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface JouerMissionUseCase {
+    record ResultatMission(StartWaveResult vague, List<TickHeros> heros, GameStateResult partie) {}
+
+    ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre);
+}

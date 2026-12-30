@@ -26,6 +26,8 @@ if [ ! -d "$SRC" ]; then
   exit 1
 fi
 
+# Les planches et leurs métadonnées doivent évoluer ensemble.
+./scripts/visual-export/copier-planches.sh
 rm -rf "$DST"
 mkdir -p "$DST/enemies" "$DST/towers" "$DST/effects" "$DST/projectiles" "$DST/ui"
 cp "$SRC"/enemies/*.png "$DST/enemies/"
@@ -49,6 +51,6 @@ if [ ! -d scripts/visual-export/node_modules ] || [ ! -d frontend-web/node_modul
   echo "Export du décor ignoré : lance d'abord 'cd frontend-web && npm ci' et 'cd scripts/visual-export && npm install'." >&2
   exit 0
 fi
-rm -rf client-godot/assets/baked
 (cd scripts/visual-export && node export.mjs && node export.mjs --bench --maps desert)
+node scripts/visual-export/verifier.mjs
 echo "Étape suivante : godot --headless --path client-godot --import"

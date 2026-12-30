@@ -18,7 +18,8 @@ var _sfx: HSlider
 
 
 func _ready() -> void:
-	theme_type_variation = &"SmallButton"
+	if theme_type_variation.is_empty():
+		theme_type_variation = &"SmallButton"
 	# Calque au-dessus de tout l'écran (plateau, météo, panneaux).
 	_layer = CanvasLayer.new()
 	_layer.layer = 100

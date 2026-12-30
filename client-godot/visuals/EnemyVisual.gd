@@ -51,3 +51,17 @@ static func anim_frame(range: Vector2i, fps: float, elapsed: float, loop: bool) 
 
 func die_duration() -> float:
 	return float(die_frames.y - die_frames.x + 1) / die_fps
+
+
+func appliquer_fiche(chemin: String, fiche: Dictionary) -> void:
+	sheet_path = chemin
+	frame_size = Vector2i.ONE * int(fiche["size"])
+	walk_frames = Vector2i(0, int(fiche["walk"]) - 1)
+	die_frames = Vector2i(walk_frames.y + 1, walk_frames.y + int(fiche["death"]))
+	attack_frames = Vector2i(die_frames.y + 1, die_frames.y + int(fiche["attack"]))
+	walk_fps = float(fiche["walkFps"])
+	attack_fps = float(fiche["attackFps"])
+	display_cells = float(fiche["display"]) / Grid.CELL_SIZE
+	var pied: float = display_cells * float(fiche["foot"]) / frame_size.y
+	offset_cells = 0.2 - pied + display_cells * 0.5
+	bar_radius_cells = pied - 0.3

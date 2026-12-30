@@ -15,6 +15,9 @@
 //   bench : publie seulement la vague du banc de charge (mêmes paramètres que
 //           scripts/perf-bench : 200 ennemis, 32 tours, graine 1), rejouée par Godot.
 import Phaser from 'phaser'
+import { enemyEntry, ENEMY_TUTORIAL } from '@/components/game/tutorial'
+import { TOWER_ROLE } from '@/components/game/towerNames'
+import { MAP_THEMES } from '@/components/game/seasons'
 import { GameScene } from '@/components/game/GameScene'
 import { getMapDef, useCatalogStore, type CatalogData } from '@/store/catalogStore'
 import { buildBenchWave } from '../perf-bench/wave'
@@ -104,6 +107,10 @@ async function exportMap() {
     win.__export = {
         map: MAP.id, cellSize: 40, width: 800, height: 640,
         ground, textures, items, kinds, groundCoversDepth0,
+        presentation: {
+            nom: MAP.name, description: MAP_THEMES[MAP.id]?.challenge, tours: TOWER_ROLE,
+            bestiaire: Object.fromEntries(Object.keys(ENEMY_TUTORIAL).map(type => [type, enemyEntry(type, MAP.id)])),
+        },
     }
     win.__done = true
 }

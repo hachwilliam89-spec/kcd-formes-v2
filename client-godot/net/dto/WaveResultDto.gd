@@ -2,6 +2,7 @@ class_name WaveResultDto
 extends RefCounted
 ## Miroir de backend/.../web/dto/WaveResponse.java : la vague entière, déjà jouée par le serveur.
 
+var partie_finale: GameStateDto
 var number: int = 0
 ## VICTORY si aucun ennemi n'a atteint le château (WaveStatus).
 var status: String = ""
@@ -37,3 +38,28 @@ static func from_variant(value: Variant) -> WaveResultDto:
 	dto.awaiting_bonus_choice = bool(body.get("awaitingBonusChoice", false))
 	dto.available_bonuses = BonusOptionDto.list_from(body.get("availableBonuses"))
 	return dto
+
+
+## Les deux journaux partagent la même horloge. Au palais, le journal du héros est vide.
+static func lire_mission(value: Variant) -> WaveResultDto:
+	var reponse: Dictionary = DtoParse.dict(value)
+	var vague: WaveResultDto = from_variant(reponse.get("vague"))
+	if vague == null or vague.ticks.is_empty() or not reponse.get("heros") is Array:
+		return null
+	vague.partie_finale = GameStateDto.from_variant(reponse.get("partie"))
+	if vague.partie_finale == null:
+		return null
+	var journal: Array = reponse["heros"]
+	if journal.is_empty():
+		return vague
+	if journal.size() != vague.ticks.size():
+		return null
+	for i: int in journal.size():
+		var etat: Dictionary = DtoParse.dict(journal[i])
+		var tick: TickDto = vague.ticks[i]
+		if int(etat.get("tick", -1)) != tick.tick:
+			return null
+		tick.heros = TickHerosDto.lire(etat)
+		if tick.heros.blessure:
+			tick.attackers.append(tick.heros.cible)
+	return vague

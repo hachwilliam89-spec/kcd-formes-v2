@@ -67,7 +67,7 @@ const server = http.createServer((req, res) => {
     }
     const file = url === '/' ? path.join(here, 'index.html')
         : url === '/phaser.js' ? PHASER_DIST
-        : /^\/(sprites|sounds)\//.test(url) ? path.join(front, 'public', url)
+        : /^\/(sprites|sounds|duchies|fortifications|bestiary)\//.test(url) ? path.join(front, 'public', url)
         : path.join(here, 'dist', url)
     fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404); res.end(); return }
@@ -90,11 +90,15 @@ for (const map of opt.maps.split(',')) {
     const page = await browser.newPage({ viewport: { width: 800, height: 640 } })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
+    page.on('response', r => {
+        if (r.status() >= 400 && r.request().resourceType() === 'image') errors.push(r.url())
+    })
     const mode = opt.bench ? 'bench' : opt.reference ? 'wave' : 'export'
     await page.goto(`http://localhost:${port}/?map=${map}&mode=${mode}`)
     await page.waitForFunction(() => window.__done, null, { timeout: 5 * 60_000, polling: 200 })
     const err = await page.evaluate(() => window.__error)
     if (err) throw new Error(`${map} : ${err}`)
+    if (errors.length) throw new Error(map + ' : ' + errors.join(', '))
     const dir = path.join(opt.out, map)
     fs.mkdirSync(path.join(dir, 'textures'), { recursive: true })
     if (opt.bench) {
@@ -119,12 +123,11 @@ for (const map of opt.maps.split(',')) {
         const unsupported = items.filter((it) => it.unsupported)
         fs.writeFileSync(path.join(dir, 'decor.json'), JSON.stringify({
             map: data.map, cellSize: data.cellSize, width: data.width, height: data.height,
-            ground: 'ground.png', groundCoversDepth0: data.groundCoversDepth0, items: items.filter((it) => it.texture),
+            ground: 'ground.png', presentation: data.presentation, groundCoversDepth0: data.groundCoversDepth0, items: items.filter((it) => it.texture),
         }, null, 1))
         console.log(`${map} : sol + ${items.length - unsupported.length} éléments de décor, ${Object.keys(files).length} textures`
             + (unsupported.length ? ` — ${unsupported.length} non exportables : ${JSON.stringify(unsupported)}` : ''))
     }
-    if (errors.length) console.log(`  erreurs de la page (${map}) :`, errors)
     await page.close()
 }
 await browser.close()
