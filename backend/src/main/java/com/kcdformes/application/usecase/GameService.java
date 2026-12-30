@@ -253,7 +253,7 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
     @Transactional(readOnly = true)
     public Optional<GameStateResult> reprendreSolkar(UUID joueur) {
         return gameRepository.derniereMission(joueur)
-                .filter(game -> game.getStatus() == GameStatus.IN_PROGRESS)
+                .filter(game -> game.getStatus() == GameStatus.IN_PROGRESS || !game.getDernierBilan().isEmpty())
                 .map(game -> etatPartie(game, requireMap(game.getId())));
     }
 
@@ -271,7 +271,7 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
                 game.getWaveNumber(),
                 game.getGold(),
                 game.getStatus().name(),
-                game.getMode(), game.getDifficulte(), game.getRecrue(), position,
+                game.getMode(), game.getDifficulte(), game.getRecrue(), position, game.getDernierBilan(),
                 game.toursDisponibles(recordSurvie(game)),
                 castle.getHp(),
                 castle.getMaxHp(),

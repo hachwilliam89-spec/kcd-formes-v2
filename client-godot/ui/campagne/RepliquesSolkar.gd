@@ -81,6 +81,12 @@ const SCENES: Dictionary = {
 		["Kaïran", "C’est donc ça, une victoire. J’imaginais moins de poussière."],
 		["Zahir", "Ils ont testé nos tours. Demain, ils en viseront une."],
 	],
+	"infirmerie_idriss": [
+		["À l’infirmerie", "Idriss a étalé les plans du palais sur sa couverture."],
+	],
+	"civiere_zahir": [
+		["Sur une civière", "Zahir a refusé qu’on l’emmène plus loin."],
+	],
 	"bilan_3": [
 		["Idriss", "Il y a une pierre sous la salle du trône. Vous le saviez ?"],
 		["Kaïran", "C’est un palais. Il y a des pierres partout."],
@@ -139,4 +145,6 @@ const SCENES: Dictionary = {
 
 
 static func lire(id: String) -> Array:
+	if not SCENES.has(id):
+		push_error("Réplique de Solkar inconnue : " + id)
 	return SCENES.get(id, [])

@@ -135,8 +135,8 @@ func _reprendre_ou_ouvrir_conseil() -> void:
 	Router.heros_mission = _state.recrue
 	Router.ordre_mission = "RESTER_AU_PALAIS" if _state.position_heros == null else "DEPLOYER"
 	Sound.music("game")
-	_preparer_sortie()
-	await _refresh_preview()
+	_set_busy(true)
+	await _afficher_bilan_mission(0)
 
 
 func _changer_ordre() -> void:
@@ -211,7 +211,8 @@ func _lire_intervention() -> void:
 		return
 	var ligne: Array = lignes[0]
 	_info.text = "%s — %s" % [ligne[0], ligne[1]]
-	_lecture_restante = clampf(_info.text.length() / 17.0, 2.0, 6.0)
+	# À 17 caractères par seconde, la phrase du Chevalier disparaissait avant la fin de la lecture.
+	_lecture_restante = clampf(_info.text.length() / 14.0, 2.5, 7.0)
 
 
 func _dialogues_bilan() -> void:
@@ -223,9 +224,9 @@ func _dialogues_bilan() -> void:
 		lignes.append_array(REPLIQUES_SOLKAR.lire(id))
 	_file_repliques.clear()
 	_lecture_restante = 0.0
-	for id: String in _wave.bilan:
+	for id: String in _state.dernier_bilan:
 		lignes.append_array(REPLIQUES_SOLKAR.lire(id))
-	await _dialogue_solkar("Solkar · Vague %d" % _wave.number, lignes)
+	await _dialogue_solkar("Solkar · Vague %d" % _state.wave_number, lignes)
 
 
 ## Le HUD web mesure 665 pixels de haut sur la capture de référence.
@@ -381,7 +382,7 @@ func _place_tower(cell: Vector2i, spec: TowerSpecDto) -> void:
 func _on_wave_pressed() -> void:
 	if _state != null and _state.is_over():
 		if not Router.ordre_mission.is_empty():
-			Router.goto_conseil_solkar()
+			_nouveau_conseil()
 			return
 		await _new_game()
 		return
@@ -444,9 +445,6 @@ func _on_wave_finished() -> void:
 	_wave_button.show()
 	if not Router.ordre_mission.is_empty():
 		_state = _wave.partie_finale
-		_hud.phase("BILAN")
-		_battle.montrer_recrue(_state.position_heros)
-		await _dialogues_bilan()
 		await _afficher_bilan_mission(_wave.gold_earned)
 		return
 	var disponibles: Array[String] = _state.tours_disponibles
@@ -477,7 +475,9 @@ func _on_wave_finished() -> void:
 
 func _afficher_bilan_mission(or_gagne: int) -> void:
 	_hud.phase("BILAN")
+	_battle.montrer_recrue(_state.position_heros)
 	_battle.show_towers(_state.towers)
+	await _dialogues_bilan()
 	_rebuild_tower_card()
 	if not _state.is_over():
 		_preparer_sortie()
@@ -525,13 +525,20 @@ func _on_restart_pressed() -> void:
 		return
 	_disarm_restart()
 	if Router.est_campagne_solkar():
-		_state = null
-		_preview = null
-		_ordre.hide()
-		Router.preparer_mission_solkar = true
-		_ouvrir_conseil_solkar()
+		_nouveau_conseil()
 		return
 	await _new_game()
+
+
+## Un retour explicite au conseil ne doit pas redemander le bilan final au serveur.
+func _nouveau_conseil() -> void:
+	_state = null
+	_preview = null
+	_ordre.hide()
+	_battle.montrer_recrue(null)
+	_battle.show_towers([] as Array[TowerDto])
+	Router.preparer_mission_solkar = true
+	_ouvrir_conseil_solkar()
 
 
 func _disarm_restart() -> void:

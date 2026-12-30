@@ -17,6 +17,7 @@ public record GameResponse(
         Difficulte difficulte,
         Recrue recrue,
         TickHeros positionHeros,
+        List<String> dernierBilan,
         List<TowerType> toursDisponibles,
         int waveNumber,
         int gold,
@@ -43,7 +44,8 @@ public record GameResponse(
 
         return new GameResponse(
                 state.gameId(), state.castleId(), state.status(), state.mode().name(),
-                state.difficulte(), state.recrue(), state.positionHeros(), state.toursDisponibles(), state.waveNumber(),
+                state.difficulte(), state.recrue(), state.positionHeros(), state.dernierBilan(),
+                state.toursDisponibles(), state.waveNumber(),
                 state.gold(), state.castleHp(), state.castleMaxHp(),
                 new MapResponse(state.map().getWidth(), state.map().getHeight(), towers),
                 state.awaitingBonusChoice(),

@@ -65,6 +65,7 @@ public class Game {
     private Difficulte difficulte;
     private Recrue recrue;
     private final Set<String> repliques;
+    private List<String> dernierBilan;
     private GameStatus status;
     private int waveNumber;
     private int gold;
@@ -74,11 +75,12 @@ public class Game {
 
     public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, ModePartie mode, Progress progress) {
         this(id, playerId, castle, mapId, seed, mode, progress,
-                mode == ModePartie.HISTOIRE ? Difficulte.NORMAL : null, null, Set.of());
+                mode == ModePartie.HISTOIRE ? Difficulte.NORMAL : null, null, Set.of(), List.of());
     }
 
     public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, ModePartie mode, Progress progress,
-                Difficulte difficulte, Recrue recrue, Set<String> repliques) {
+                Difficulte difficulte, Recrue recrue, Set<String> repliques, List<String> dernierBilan) {
+        this.dernierBilan = List.copyOf(dernierBilan);
         this.repliques = new HashSet<>(repliques);
         this.difficulte = difficulte;
         this.recrue = recrue;
@@ -220,6 +222,9 @@ public class Game {
     public ProfilHeros profilRecrue() {
         return profilSolkar(recrue.heros());
     }
+
+    public void memoriserBilan(List<String> scenes) { dernierBilan = List.copyOf(scenes); }
+    public List<String> getDernierBilan() { return dernierBilan; }
 
     public boolean premiereReplique(String id) { return repliques.add(id); }
     public Set<String> getRepliques() { return Set.copyOf(repliques); }

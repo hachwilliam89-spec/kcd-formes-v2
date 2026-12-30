@@ -1,5 +1,6 @@
 package com.kcdformes.integration;
 
+import com.kcdformes.domain.model.TowerType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -276,6 +277,11 @@ class SoloGameIT extends IntegrationTest {
             }
             var bilan = call(HttpMethod.GET, partie, joueur, null).getBody();
             assertThat(bilan).containsEntry("awaitingBonusChoice", false);
+            if (vague == 5) {
+                assertThat(bilan).containsEntry("dernierBilan", List.of("civiere_zahir", "bilan_5"));
+            } else if (vague == 6) {
+                assertThat(bilan).containsEntry("dernierBilan", List.of());
+            }
             assertThat(call(HttpMethod.POST, mission, joueur, repos).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(call(HttpMethod.GET, "/games/solkar", joueur, null).getBody()).isEqualTo(bilan);
         }
@@ -302,5 +308,55 @@ class SoloGameIT extends IntegrationTest {
         var second = call(HttpMethod.POST, mission, joueur, Map.of("ordre", "RESTER_AU_PALAIS", "vague", 2));
         var suite = (List<Map<String, Object>>) second.getBody().get("dialogues");
         assertThat(suite).extracting(ligne -> ligne.get("id")).doesNotContain("palais_nayla", "palais_touche", "bilan_1");
+    }
+
+    @Test
+    @DisplayName("Reprendre les dix bilans par HTTP, y compris le prisonnier et la victoire finale")
+    @SuppressWarnings("unchecked")
+    void parcoursSolkar() {
+        Account joueur = register();
+        var etat = call(HttpMethod.POST, "/games", joueur,
+                Map.of("castleName", "Solkar", "mode", "HISTOIRE", "heros", "idriss")).getBody();
+        String id = (String) etat.get("gameId");
+        String partie = "/games/" + id;
+        jdbc.update("UPDATE games SET seed = 6 WHERE id = ?::uuid", id);
+        for (int numero = 1; numero <= 10; numero++) {
+            renforcerSolkar(joueur, partie, etat);
+            var recrue = (Map<String, Object>) etat.get("recrue");
+            String ordre = recrue.get("indisponibilite").equals(0) ? "DEPLOYER" : "RESTER_AU_PALAIS";
+            var reponse = call(HttpMethod.POST, partie + "/campagne/mission", joueur,
+                    Map.of("ordre", ordre, "vague", numero));
+            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+            var resultat = reponse.getBody();
+            etat = call(HttpMethod.GET, "/games/solkar", joueur, null).getBody();
+            assertThat(etat).isEqualTo(resultat.get("partie"));
+            assertThat(etat).containsEntry("waveNumber", numero);
+            System.out.printf("Parcours %d %s PV=%s %s%n", numero, ordre, etat.get("castleHp"), resultat.get("dialogues"));
+            if (numero == 5) {
+                assertThat(etat).containsEntry("dernierBilan", List.of("chute_idriss", "bilan_5"));
+            }
+        }
+        assertThat(etat).containsEntry("status", "MISSION_ACCOMPLIE").containsEntry("dernierBilan", List.of("bilan_10"));
+        assertThat(call(HttpMethod.GET, "/games/solkar", joueur, null).getBody()).isEqualTo(etat);
+        assertThat(call(HttpMethod.GET, "/games/solkar", register(), null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+    }
+
+    private void renforcerSolkar(Account joueur, String partie, Map<String, Object> etat) {
+        int or = (int) etat.get("gold");
+        var tours = towersOf(etat);
+        for (int y : List.of(5, 6, 10, 11)) {
+            for (int x = 5; x <= 14; x++) {
+                int colonne = x;
+                if (tours.stream().anyMatch(t -> t.get("x").equals(colonne) && t.get("y").equals(y))) {
+                    continue;
+                }
+                var type = x % 3 == 0 ? TowerType.MAGE : TowerType.ARCHER;
+                if (or < type.baseCost) return;
+                var pose = call(HttpMethod.POST, partie + "/towers", joueur,
+                        Map.of("towerType", type.name(), "x", x, "y", y));
+                assertThat(pose.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+                or -= type.baseCost;
+            }
+        }
     }
 }

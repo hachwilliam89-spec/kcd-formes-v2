@@ -20,7 +20,7 @@ public interface GetGameStateUseCase {
     // rechargement pendant un palier rouvrait une modale de choix VIDE (la liste
     // n'arrivait auparavant que dans la réponse de vague), bloquant la partie.
     record GameStateResult(UUID gameId, UUID castleId, GameMap map, int waveNumber, int gold, String status,
-                            ModePartie mode, Difficulte difficulte, Recrue recrue, TickHeros positionHeros,
+                            ModePartie mode, Difficulte difficulte, Recrue recrue, TickHeros positionHeros, List<String> dernierBilan,
                             List<TowerType> toursDisponibles, int castleHp, int castleMaxHp, boolean awaitingBonusChoice,
                             List<BonusType> availableBonuses) {}
 

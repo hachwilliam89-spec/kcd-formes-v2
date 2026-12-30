@@ -330,7 +330,11 @@ class GameServiceTest {
         }
         assertThat(dialogues).doesNotHaveDuplicates().containsSubsequence("bilan_1", "bilan_3", "bilan_5",
                 "bilan_7", "bilan_9", "bilan_10").contains("sapeur", "chevalier").doesNotContain("defaite");
-        assertThat(gameService.reprendreSolkar(ownerId)).isEmpty();
+        assertThat(gameService.reprendreSolkar(ownerId)).hasValueSatisfying(fin -> {
+            assertThat(fin.status()).isEqualTo("MISSION_ACCOMPLIE");
+            assertThat(fin.waveNumber()).isEqualTo(10);
+            assertThat(fin.dernierBilan()).containsExactly("bilan_10");
+        });
         assertThat(players.findById(ownerId).orElseThrow().bestWave()).isZero();
         assertThat(players.mapScores().find(ownerId, "desert")).isEmpty();
     }
