@@ -12,7 +12,6 @@ import com.kcdformes.domain.port.in.command.JouerMissionUseCase;
 import com.kcdformes.domain.service.CombatHeros.Ordre;
 import com.kcdformes.domain.model.SeasonalTerrain;
 import com.kcdformes.domain.model.Tower;
-import com.kcdformes.domain.model.TowerType;
 import com.kcdformes.domain.model.Wave;
 import com.kcdformes.domain.model.WavePreview;
 import com.kcdformes.domain.port.in.command.ChooseBonusUseCase;
@@ -98,7 +97,10 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
     public Tower placeTower(PlaceTowerCommand command) {
         Game game = loadOwnedGame(command.gameId(), command.playerId());
         game.requireInProgress();
-        requireUnlocked(command.towerType(), command.playerId());
+        int record = recordSurvie(game);
+        if (!game.toursDisponibles(record).contains(command.towerType())) {
+            throw new TowerNotUnlockedException(command.towerType(), game.progressionTours(record));
+        }
 
         int cost = command.towerType().baseCost;
         game.requireGold(cost);
@@ -173,7 +175,7 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
 
     private Wave preparerVague(Game game, GameMap map) {
         List<Position> departs = map.getLanes().stream().map(List::getFirst).toList();
-        Wave wave = waveFactory.createWave(game.nextWaveNumber(), departs, game.getSeed());
+        Wave wave = waveFactory.createWave(game.nextWaveNumber(), departs, game.getSeed(), game.getMode());
         wave.start();
         return wave;
     }
@@ -221,7 +223,7 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
     @Transactional(readOnly = true)
     public WavePreview getNextWavePreview(UUID gameId, UUID playerId) {
         Game game = loadOwnedGame(gameId, playerId);
-        WavePreview preview = waveFactory.previewWave(game.nextWaveNumber(), game.getSeed());
+        WavePreview preview = waveFactory.previewWave(game.nextWaveNumber(), game.getSeed(), game.getMode());
         return new WavePreview(preview.waveNumber(), preview.enemyTypes(), preview.newEnemyTypes(), preview.bossWave(),
                 SeasonalTerrain.forecast(MapCatalog.terrain(game.getMapId()), preview.waveNumber()));
     }
@@ -243,6 +245,7 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
                 game.getGold(),
                 game.getStatus().name(),
                 game.getMode(),
+                game.toursDisponibles(recordSurvie(game)),
                 castle.getHp(),
                 castle.getMaxHp(),
                 game.isAwaitingBonusChoice(),
@@ -279,12 +282,8 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
                 .orElseThrow(() -> new IllegalArgumentException("Tower not found: " + towerId));
     }
 
-    /** Déblocage par progression de compte (meilleure vague atteinte), indépendant de l'or de la partie. */
-    private void requireUnlocked(TowerType type, UUID playerId) {
-        int bestWave = requirePlayer(playerId).bestWave();
-        if (type.unlockWave > bestWave) {
-            throw new TowerNotUnlockedException(type, bestWave);
-        }
+    private int recordSurvie(Game game) {
+        return game.getMode() == ModePartie.SURVIE ? requirePlayer(game.getPlayerId()).bestWave() : 0;
     }
 
     /**

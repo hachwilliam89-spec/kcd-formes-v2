@@ -6,6 +6,7 @@ import com.kcdformes.domain.exception.TowerNotUnlockedException;
 import com.kcdformes.domain.model.BonusType;
 import com.kcdformes.domain.model.Castle;
 import com.kcdformes.domain.model.Game;
+import com.kcdformes.domain.model.EnemyType;
 import com.kcdformes.domain.model.ProfilHeros;
 import com.kcdformes.domain.model.TargetingMode;
 import com.kcdformes.domain.model.Tower;
@@ -261,5 +262,37 @@ class GameServiceTest {
         assertThatThrownBy(() -> gameService.jouerMission(gameId, ownerId, Ordre.DEPLOYER))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(game().getWaveNumber()).isOne();
+    }
+
+    @Test
+    @DisplayName("Solkar ignore le record et ouvre le mur à la préparation 6 et la baliste à la 10")
+    void verrousSolkar() {
+        players.updateBestWave(ownerId, 99);
+        gameId = gameService.createGame(ownerId, "Solkar", "desert", Game.ModePartie.HISTOIRE);
+        for (TowerType type : List.of(TowerType.WALL, TowerType.BALLISTA)) {
+            while (game().nextWaveNumber() < type.unlockWave - 1) {
+                game().completeWave(100, OffsetDateTime.now());
+            }
+            var pose = new PlaceTowerCommand(gameId, ownerId, type, type == TowerType.WALL ? 4 : 5,
+                    type == TowerType.WALL ? 3 : 5);
+            assertThat(gameService.getGameState(gameId, ownerId).toursDisponibles()).doesNotContain(type);
+            assertThatThrownBy(() -> gameService.placeTower(pose)).isInstanceOf(TowerNotUnlockedException.class);
+            game().completeWave(100, OffsetDateTime.now());
+            assertThat(gameService.getGameState(gameId, ownerId).toursDisponibles()).contains(type);
+            assertThat(gameService.placeTower(pose).getType()).isEqualTo(type);
+        }
+    }
+
+    @Test
+    @DisplayName("Dix préparations à Solkar sans palier, démon de givre ni boss")
+    void preparationsSolkar() {
+        gameId = gameService.createGame(ownerId, "Solkar", "desert", Game.ModePartie.HISTOIRE);
+        for (int vague = 1; vague <= 10; vague++) {
+            var apercu = gameService.getNextWavePreview(gameId, ownerId);
+            assertThat(apercu.enemyTypes()).doesNotContain(EnemyType.CHARIOT,
+                    EnemyType.BOSS_WARLORD);
+            game().completeWave(0, OffsetDateTime.now());
+            assertThat(game().availableBonuses()).isEmpty();
+        }
     }
 }

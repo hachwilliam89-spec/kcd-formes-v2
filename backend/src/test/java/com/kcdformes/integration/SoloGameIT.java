@@ -101,7 +101,8 @@ class SoloGameIT extends IntegrationTest {
                 Map.of("castleName", "Solkar", "mapId", "desert", "mode", "HISTOIRE"));
 
         assertThat(creation.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(creation.getBody()).containsEntry("mode", "HISTOIRE");
+        assertThat(creation.getBody()).containsEntry("mode", "HISTOIRE")
+                .containsEntry("toursDisponibles", List.of("ARCHER", "MAGE", "CATAPULT"));
         String partie = "/games/" + creation.getBody().get("gameId");
         assertThat(call(HttpMethod.GET, partie, joueur, null).getBody()).containsEntry("mode", "HISTOIRE");
         assertThat(call(HttpMethod.POST, partie + "/waves/start", joueur, null)

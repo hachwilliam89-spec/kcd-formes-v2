@@ -1,5 +1,7 @@
 package com.kcdformes.domain.service;
 
+import com.kcdformes.domain.model.Game.ModePartie;
+
 import com.kcdformes.domain.model.*;
 
 import java.util.ArrayList;
@@ -178,7 +180,11 @@ public class WaveFactory {
      * mono-voie historique (répartition en files décalées sur un couloir large).
      */
     public Wave createWave(int waveNumber, List<Position> laneStarts, long gameSeed) {
-        List<Enemy> enemies = generateEnemies(waveNumber, laneStarts, gameSeed);
+        return createWave(waveNumber, laneStarts, gameSeed, ModePartie.SURVIE);
+    }
+
+    public Wave createWave(int waveNumber, List<Position> laneStarts, long gameSeed, ModePartie mode) {
+        List<Enemy> enemies = generateEnemies(waveNumber, laneStarts, gameSeed, mode);
         return new Wave(waveNumber, enemies);
     }
 
@@ -191,10 +197,14 @@ public class WaveFactory {
      * linéaire en waveNumber, négligeable aux profondeurs atteintes en jeu.
      */
     public WavePreview previewWave(int waveNumber, long gameSeed) {
-        EnumSet<EnemyType> present = typesOf(waveNumber, gameSeed);
+        return previewWave(waveNumber, gameSeed, ModePartie.SURVIE);
+    }
+
+    public WavePreview previewWave(int waveNumber, long gameSeed, ModePartie mode) {
+        EnumSet<EnemyType> present = typesOf(waveNumber, gameSeed, mode);
         EnumSet<EnemyType> seenBefore = EnumSet.noneOf(EnemyType.class);
         for (int w = 1; w < waveNumber && !seenBefore.containsAll(present); w++) {
-            seenBefore.addAll(typesOf(w, gameSeed));
+            seenBefore.addAll(typesOf(w, gameSeed, mode));
         }
         EnumSet<EnemyType> fresh = EnumSet.copyOf(present);
         fresh.removeAll(seenBefore);
@@ -202,22 +212,22 @@ public class WaveFactory {
         return new WavePreview(waveNumber, List.copyOf(present), List.copyOf(fresh), bossWave);
     }
 
-    private EnumSet<EnemyType> typesOf(int waveNumber, long gameSeed) {
+    private EnumSet<EnemyType> typesOf(int waveNumber, long gameSeed, ModePartie mode) {
         EnumSet<EnemyType> types = EnumSet.noneOf(EnemyType.class);
-        types.addAll(composeOrder(waveNumber, new Random(mixSeed(gameSeed, waveNumber))));
+        types.addAll(composeOrder(waveNumber, new Random(mixSeed(gameSeed, waveNumber)), mode));
         return types;
     }
 
-    private List<Enemy> generateEnemies(int waveNumber, List<Position> laneStarts, long gameSeed) {
+    private List<Enemy> generateEnemies(int waveNumber, List<Position> laneStarts, long gameSeed, ModePartie mode) {
         Random waveRng = new Random(mixSeed(gameSeed, waveNumber));
         // Composition puis cadence d'apparition, tirées du MÊME générateur et dans
         // cet ordre : les séparer (pour previewWave) ne change aucun tirage.
-        List<EnemyType> order = composeOrder(waveNumber, waveRng);
+        List<EnemyType> order = composeOrder(waveNumber, waveRng, mode);
         return toEnemies(order, waveNumber, laneStarts, waveRng);
     }
 
     /** Types de la vague dans leur ordre d'apparition (Boss en tête), sans positions ni cadence. */
-    private List<EnemyType> composeOrder(int waveNumber, Random waveRng) {
+    private List<EnemyType> composeOrder(int waveNumber, Random waveRng, ModePartie mode) {
         List<EnemyType> order = new ArrayList<>();
 
         // Goblin : toujours présent (chair à canon), léger jitter +-1 autour du
@@ -232,7 +242,7 @@ public class WaveFactory {
         // (voir orcMin...) ; le budget aléatoire distribue le surplus entre les
         // types débloqués (poids : Orc courant, Sapeur/Chariot modérés, Troll
         // rare, Chevalier noir exceptionnel), dans le respect des plafonds.
-        boolean bossWave = waveNumber % BOSS_MILESTONE_INTERVAL == 0;
+        boolean bossWave = mode == ModePartie.SURVIE && waveNumber % BOSS_MILESTONE_INTERVAL == 0;
         if (waveNumber >= ORC_THRESHOLD) {
             List<ThreatBudgetMix.Entry> mixEntries = new ArrayList<>();
             mixEntries.add(new ThreatBudgetMix.Entry(EnemyType.ORC, EnemyType.ORC.goldReward,
@@ -247,7 +257,7 @@ public class WaveFactory {
                 mixEntries.add(new ThreatBudgetMix.Entry(EnemyType.SAPEUR, EnemyType.SAPEUR.goldReward,
                         3, sapeurMin(waveNumber), sapeurWaveCap(waveNumber)));
             }
-            if (waveNumber >= CHARIOT_THRESHOLD) {
+            if (mode == ModePartie.SURVIE && waveNumber >= CHARIOT_THRESHOLD) {
                 mixEntries.add(new ThreatBudgetMix.Entry(EnemyType.CHARIOT, EnemyType.CHARIOT.goldReward,
                         3, chariotMin(waveNumber), CHARIOT_WAVE_CAP));
             }

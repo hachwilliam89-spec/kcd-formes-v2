@@ -1,6 +1,8 @@
 package com.kcdformes.balance;
 
 import com.kcdformes.domain.model.Castle;
+import com.kcdformes.domain.model.Game;
+import com.kcdformes.domain.model.MapCatalog;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.Tower;
@@ -419,5 +421,41 @@ class BalanceHarnessTest {
     private String pctSurvived(List<Integer> deaths, int wave) {
         long survived = deaths.stream().filter(d -> d > wave).count();
         return Math.round(100.0 * survived / deaths.size()) + "%";
+    }
+
+    @Test
+    @DisplayName("PV du palais après dix vagues à Solkar, recrue au palais et sans réparation")
+    void bilanSolkar() {
+        var cases = new PathfindingService().buildableCells(MapCatalog.buildMap("desert"));
+        Setup dense = new Setup("archers-denses", List.of(5, 6, 10, 11).stream()
+                .flatMap(y -> java.util.stream.IntStream.rangeClosed(5, 14)
+                        .mapToObj(x -> new Placement(TowerType.ARCHER, x, y))).toList(), 5);
+        for (Setup modele : List.of(BASELINE, ECO_ARCHERS, MIXTE, dense)) {
+            // Les anciens plans du harnais précèdent les zones réservées autour des entrées.
+            Setup setup = new Setup(modele.name(), modele.placements().stream()
+                    .filter(p -> cases.contains(new Position(p.x(), p.y()))).toList(), modele.targetLevel());
+            assertThat(setup.placements()).allMatch(p -> cases.contains(new Position(p.x(), p.y())));
+            List<Integer> dernieres = new ArrayList<>();
+            List<Integer> bilans = new ArrayList<>();
+            for (long seed = 0; seed < RUNS_PER_SETUP; seed++) {
+                GameMap carte = MapCatalog.buildMap("desert");
+                Castle palais = new Castle(UUID.randomUUID(), "Solkar");
+                int or = Game.STARTING_GOLD;
+                for (int numero = 1; numero <= 10 && !palais.isDestroyed(); numero++) {
+                    or = buyAndUpgrade(setup, carte, or);
+                    Wave vague = waveFactory.createWave(numero, List.of(carte.getPathStart()), seed,
+                            Game.ModePartie.HISTOIRE);
+                    vague.start();
+                    or += simulationService.simulate(carte, vague, palais).goldEarned();
+                    if (palais.isDestroyed() || numero == 10) {
+                        dernieres.add(numero);
+                    }
+                }
+                bilans.add(palais.getHp());
+            }
+            System.out.printf("Solkar %s : %d/%d palais debout, PV %s, dernières vagues %s%n", setup.name(),
+                    bilans.stream().filter(pv -> pv > 0).count(), RUNS_PER_SETUP, bilans, dernieres);
+            assertThat(bilans).allMatch(pv -> pv >= 0 && pv <= Castle.MAX_HP);
+        }
     }
 }

@@ -9,10 +9,10 @@ extends GridContainer
 signal tower_selected(spec: TowerSpecDto)
 
 var catalog: Array[TowerSpecDto] = []
-## Déblocages par meilleure vague du compte : vérifiés en solo ; le multijoueur
+## Disponibilités transmises par le serveur en solo, le multijoueur
 ## ne les applique pas (MatchService), l'écran le désactive alors.
 var check_unlocks: bool = true
-var best_wave: int = 0
+var tours_disponibles: Array[String] = []
 var gold: int = 0
 ## Tours posées sur la carte (plafond simultané, ex. 6 murs).
 var placed: Array[TowerDto] = []
@@ -139,7 +139,7 @@ static func fits_cell(spec: TowerSpecDto, layout: MapLayoutDto, cell: Vector2i) 
 
 
 func _locked(spec: TowerSpecDto) -> bool:
-	return check_unlocks and not spec.is_unlocked(best_wave)
+	return check_unlocks and not tours_disponibles.has(spec.type)
 
 
 func _on_toggled(pressed: bool, spec: TowerSpecDto) -> void:

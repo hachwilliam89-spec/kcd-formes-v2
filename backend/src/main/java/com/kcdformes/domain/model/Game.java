@@ -126,6 +126,15 @@ public class Game {
         gold -= cost;
     }
 
+    public int progressionTours(int recordSurvie) {
+        return mode == ModePartie.HISTOIRE ? nextWaveNumber() : recordSurvie;
+    }
+
+    public List<TowerType> toursDisponibles(int recordSurvie) {
+        int progression = progressionTours(recordSurvie);
+        return List.of(TowerType.values()).stream().filter(type -> type.unlockWave <= progression).toList();
+    }
+
     public int nextWaveNumber() {
         return waveNumber + 1;
     }
@@ -141,7 +150,7 @@ public class Game {
         if (castle.isDestroyed()) {
             status = GameStatus.DEFEAT;
             endedAt = completedAt;
-        } else if (waveNumber % BONUS_MILESTONE_INTERVAL == 0) {
+        } else if (mode == ModePartie.SURVIE && waveNumber % BONUS_MILESTONE_INTERVAL == 0) {
             awaitingBonusChoice = true;
         }
     }

@@ -8,6 +8,7 @@ Dernière mise à jour : 2026-10-09 (portage mobile : client de jeu unique Godot
 
 - **Parties courtes** : pas de grind, une session se joue en quelques minutes.
 - **Survie** : la difficulté monte sans fin, pas de "victoire" figée — l'objectif est d'aller le plus loin possible.
+- **Règles Histoire**. Le mur et la baliste deviennent disponibles dès la préparation des vagues 6 et 10, quel que soit le record du compte. Aucun bonus de palier. Le démon de givre et le boss de Survie sont exclus des vagues de Solkar et de leurs aperçus.
 - **Campagne de Solkar**. Le prototype commence au conseil, puis demande de tenir une vague sur les Terres désolées. Le joueur choisit Zahir, Nayla ou Idriss, puis peut déployer sa recrue ou la garder au palais et défendre avec ses tours. Idriss reprend provisoirement le profil de référence de Zahir et sa frappe simple.
 - **Compétitif** : comparer ses performances aux autres joueurs (classement, défi, puis duel direct).
 

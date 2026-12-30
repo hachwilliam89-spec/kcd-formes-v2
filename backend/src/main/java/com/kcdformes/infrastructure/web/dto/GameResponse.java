@@ -2,6 +2,7 @@ package com.kcdformes.infrastructure.web.dto;
 
 import com.kcdformes.domain.port.in.query.GetGameStateUseCase.GameStateResult;
 
+import com.kcdformes.domain.model.TowerType;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,6 +11,7 @@ public record GameResponse(
         UUID castleId,
         String status,
         String mode,
+        List<TowerType> toursDisponibles,
         int waveNumber,
         int gold,
         int castleHp,
@@ -34,7 +36,7 @@ public record GameResponse(
                 .toList();
 
         return new GameResponse(
-                state.gameId(), state.castleId(), state.status(), state.mode().name(), state.waveNumber(),
+                state.gameId(), state.castleId(), state.status(), state.mode().name(), state.toursDisponibles(), state.waveNumber(),
                 state.gold(), state.castleHp(), state.castleMaxHp(),
                 new MapResponse(state.map().getWidth(), state.map().getHeight(), towers),
                 state.awaitingBonusChoice(),

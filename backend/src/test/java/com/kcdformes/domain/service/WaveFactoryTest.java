@@ -381,4 +381,19 @@ class WaveFactoryTest {
 
         assertThat(bossCountWave30).isGreaterThanOrEqualTo(bossCountWave10);
     }
+
+    @Test
+    @DisplayName("Solkar annonce et produit dix vagues sans démon de givre ni boss de Survie")
+    void compositionSolkar() {
+        for (long seed : List.of(0L, 1L, 42L, -7L)) {
+            for (int numero = 1; numero <= 10; numero++) {
+                var vague = waveFactory.createWave(numero, List.of(spawn), seed, Game.ModePartie.HISTOIRE);
+                var apercu = waveFactory.previewWave(numero, seed, Game.ModePartie.HISTOIRE);
+                assertThat(vague.getEnemies()).extracting(Enemy::getType)
+                        .doesNotContain(EnemyType.CHARIOT, EnemyType.BOSS_WARLORD)
+                        .containsOnlyElementsOf(apercu.enemyTypes()).containsAll(apercu.enemyTypes());
+                assertThat(apercu.bossWave()).isFalse();
+            }
+        }
+    }
 }

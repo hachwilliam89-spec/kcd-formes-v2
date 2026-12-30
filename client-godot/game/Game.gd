@@ -28,7 +28,6 @@ const CELL_LABELS: Dictionary = {
 var _layout: MapLayoutDto
 var _state: GameStateDto
 ## Meilleure vague du compte (GET /players/me) : déblocage des tours.
-var _best_wave: int = 0
 var _busy: bool = false
 ## Tour posée sélectionnée (fiche : amélioration, priorité de tir) ; "" = aucune.
 var _selected_tower_id: String = ""
@@ -106,7 +105,6 @@ func _ready() -> void:
 	if catalog.is_empty():
 		_info.text = "Catalogue des tours illisible"
 		return
-	await _refresh_best_wave()
 	_tower_bar.tower_selected.connect(_on_tower_selected)
 	_tower_bar.setup(catalog)
 	_tower_bar.illustrer(_battle.defenses, _battle.catalog)
@@ -340,9 +338,8 @@ func _on_wave_finished() -> void:
 	if not Router.ordre_mission.is_empty():
 		_terminer_mission()
 		return
+	var disponibles: Array[String] = _state.tours_disponibles
 	_apply_state_result(await Api.get_game(_state.game_id))
-	var previous_best: int = _best_wave
-	await _refresh_best_wave()
 	_set_busy(false)
 	# Bilan de la vague (mêmes messages que le web).
 	var number: int = _wave.number if _wave != null else _state.wave_number
@@ -361,7 +358,7 @@ func _on_wave_finished() -> void:
 	if _state.awaiting_bonus_choice:
 		_info.text += "\nPalier atteint : choisis un bonus."
 	for spec: TowerSpecDto in _tower_bar.catalog:
-		if not spec.is_unlocked(previous_best) and spec.is_unlocked(_best_wave):
+		if not disponibles.has(spec.type) and _state.tours_disponibles.has(spec.type):
 			_info.text += "\nNouvelle tour : %s !" % TowerNames.label(spec.type)
 	_wave = null
 	await _refresh_preview()
@@ -451,13 +448,6 @@ func _apply_state_result(result: ApiResult) -> bool:
 	_rebuild_tower_card()
 	_refresh_hud()
 	return true
-
-
-## Relit la meilleure vague du compte ; garde la valeur connue si l'appel échoue.
-func _refresh_best_wave() -> void:
-	var result: ApiResult = await Api.me()
-	if result.ok:
-		_best_wave = int(DtoParse.dict(result.data).get("bestWave", _best_wave))
 
 
 func _refresh_hud() -> void:
@@ -648,7 +638,8 @@ func _on_targeting_pressed(mode: String, label: String) -> void:
 
 ## Transmet l'état de la partie à la barre (or, tours posées, déblocages, occupation).
 func _sync_tower_bar() -> void:
-	_tower_bar.best_wave = _best_wave
+	if _state != null:
+		_tower_bar.tours_disponibles = _state.tours_disponibles
 	_tower_bar.gold = _state.gold if _state != null else 0
 	_tower_bar.placed = _state.towers if _state != null else ([] as Array[TowerDto])
 	_tower_bar.busy = _busy or _state == null or _state.is_over()

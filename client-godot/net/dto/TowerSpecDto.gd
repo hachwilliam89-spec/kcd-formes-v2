@@ -72,8 +72,3 @@ func level(n: int) -> Level:
 	if levels.is_empty():
 		return null
 	return levels[clampi(n - 1, 0, levels.size() - 1)]
-
-
-## Lecture du déblocage renvoyé par le serveur (qui refuse de toute façon une tour verrouillée).
-func is_unlocked(best_wave: int) -> bool:
-	return best_wave >= unlock_wave
