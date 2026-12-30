@@ -18,7 +18,7 @@ Version de travail, à relire avec [CAMPAIGN.md](CAMPAIGN.md), [LORE.md](LORE.md
 - Une réplique tient dans une bulle : 140 caractères au maximum.
 - Scènes longues au conseil et aux bilans. En vague, une seule réplique à la fois, liée à ce que l’écran montre.
 - Une réplique de vague ne se rejoue pas dans la même mission. Une scène déjà vue peut être passée.
-- `[recrue]` : le héros choisi. Les deux autres restent au palais et parlent aux bilans.
+- `[recrue]` : le héros concerné par la réplique. Les trois peuvent combattre dès la première vague.
 - `[geste]` : jeu de scène, à montrer sans texte quand l’animation existe.
 - **Jouable** : utilisable avec la mission actuelle de dix vagues. **Plus tard** : attend le Briseur, le Dragon ou les bornes.
 
@@ -62,13 +62,15 @@ Version de travail, à relire avec [CAMPAIGN.md](CAMPAIGN.md), [LORE.md](LORE.md
 const REPLIQUES: Array[String] = [
 	"Maréchal, vous arrivez juste à temps. J’allais demander à nos marchands combien ils paieraient pour une route en flammes.",
 	"Les assaillants sont passés devant douze maisons ouvertes sans rien prendre. Ils creusaient sous mon palais. Je suis presque vexé.",
-	"Dix assauts à tenir. Choisissez votre recrue. Avant chacun, envoyez-la sur la route ou gardez-la au palais."
+	"Dix assauts à tenir. Qui prend la route ? Touchez les portraits pour garder certains de vos héros au palais."
 ]
 ```
 
 La réplique sur les « mêmes signes » disparaît du conseil. Idriss fait cette découverte après la rupture des bornes.
 
-## 2. Le choix de la recrue · Jouable
+## 2. Les ordres de départ · Jouable
+
+Jouer les échanges des héros envoyés sur la route, dans l’ordre du tableau. Si tous restent au palais, passer à la préparation.
 
 | Recrue | Réplique | Réponse de Kaïran |
 |---|---|---|

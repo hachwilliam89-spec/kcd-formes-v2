@@ -27,11 +27,10 @@ Le palais devient sélectionnable. Conserver un moyen de revenir au plateau sans
 | Ordre avant la vague | Comportement | Contrepartie |
 |---|---|---|
 | Avancer | Remonter le chemin, s’arrêter au contact et repartir si le passage se libère | Risque de dépasser la couverture des tours |
-| Tenir | Rester sur le terrain acquis et protéger la route avec un avantage défensif à tester | Pas de progression cette vague |
-| Battre en retraite | Revenir en suivant la route vers un refuge ou le palais | Abandon d’une partie du terrain gagné |
-| Rester au palais | Récupérer des PV au palais | Aucun soutien sur le chemin |
+| Tenir | Garder la position acquise et combattre sous la couverture des tours | Aucun terrain gagné |
+| Palais | Rappeler ce héros ou le garder à l’abri entre deux vagues | Terrain perdu, aucun soin ni XP |
 
-**Distinction importante.** Une troupe déjà en campagne ne doit pas se téléporter au palais en choisissant le repos. Tester une retraite jusqu’au château avant d’autoriser le repos. Décider si le joueur commande le groupe entier ou peut en détacher un blessé.
+**Solkar.** Les trois ordres sont indépendants. Chacun peut avancer de dix cases au maximum par vague. Seul un héros déjà sur la route peut tenir. Le rappel s’effectue au bilan. Une retraite jouée sur la route reste à étudier.
 
 ### Une vague type
 
@@ -46,7 +45,7 @@ Proposition commune : une jauge se charge pendant les combats. Lorsqu’elle est
 | Souverain | Pouvoir | Effet envisagé | Réplique de travail |
 |---|---|---|---|
 | Éléonore de Valfleur | Bénédiction sylvestre | Soigner les héros et réparer les tours endommagées | « Tenez le pont. Je ramène les blessés. » |
-| Kaïran al-Sahir | Colère du soleil | Embraser une portion du chemin | « Voyons combien de temps leurs boucliers restent froids. » |
+| Kaïran al-Sahir | Levée de mercenaires | Les marchands financent une escorte pour une vague, à commander avant le départ | « Ils tenaient à rouvrir la route. Je leur ai envoyé la facture. » |
 | Dame Kaede | Les Mille Lames | Faire traverser une zone par une pluie de lames | « Au troisième battement. Ensemble. » |
 | Eirik le Blanc | L’Hiver éternel | Geler les assaillants et fragiliser leur armure | « Frappez. La glace fera le reste. » |
 
@@ -76,8 +75,16 @@ Ces identités sont des propositions. Les compétences indiquent une intention t
 ### Expérience et blessures
 
 - **Intention retenue.** Les personnages engagés qui survivent progressent. Valoriser aussi le soin, la protection et la présence au front. Réserver toute l’XP au dernier coup condamnerait les soutiens à rester en retard.
-- **Hypothèse de départ.** Attribuer une récompense commune de sortie aux survivants ayant participé. Aucun gain pour le repos. Tester l’ordre Tenir pour éviter une progression gratuite sur une voie vide.
-- **Paliers proposés.** Niveau 1, attaque de base. Niveau 3, première compétence. Niveau 5, choix entre deux spécialisations. Niveau 7, équipement visiblement amélioré. Niveau 10, compétence ultime.
+- **Solkar, réglage provisoire sur dix vagues.** Chaque héros qui survit sur la route gagne 1 XP, y compris en tenant sa position. Les paliers prennent effet au bilan sans rendre de PV. Les héros ne coûtent aucun or.
+
+| Grade | XP | Frappe de Zahir ou Idriss | Par lame de Nayla | PV perdus par riposte au contact, Zahir / autres |
+|---|---:|---:|---:|---:|
+| Recrue | 0 | 72 | 36 | 4 / 5 |
+| Rare | 3 | 84 | 42 | 3 / 4 |
+| Légendaire | 6 | 96 | 48 | 2 / 3 |
+| Divin | 9 | 108 | 54 | 1 / 2 |
+
+Nayla esquive une riposte sur deux. Idriss vise les armures enchantées en priorité à 2,8 cases et peut frapper hors de portée des ripostes. Ces valeurs concernent la mission en escouade. Le pouvoir de Kaïran reste une proposition.
 
 **Règle validée.** À zéro PV, le héros perd le terrain gagné et conserve son XP antérieure. La vague de sa chute ne lui rapporte rien. Seules les vagues suivantes terminées par le serveur comptent pour sa convalescence. Il revient gratuitement au palais avec tous ses PV.
 
@@ -90,7 +97,7 @@ Ces identités sont des propositions. Les compétences indiquent une intention t
 
 En Normal, une chute à la vague 4 interdit les sorties aux vagues 5, 6 et 7. Le héros peut repartir à la préparation de la vague 8. La défense continue même si tous les héros sont blessés. En Infernal, la chute du troisième héros entraîne immédiatement la défaite, car personne ne pourra briser les bornes. Recharger la partie ou renvoyer le même ordre conserve le délai, les PV, la position et l’XP enregistrés.
 
-**Étape jouable avant le scellement.** La partie enregistre Normal sans écran de choix. Une recrue reçoit un ordre avant chaque vague. Pour mesurer la progression, compter provisoirement 1 XP par sortie survécue. Les tours se débloquent selon la vague préparée, indépendamment du record de Survie (mur à la 6, baliste à la 10). Aucun bonus de palier ni réparation automatique. Solkar exclut le démon de givre et le boss de Survie. En attendant le Dragon, les bornes et le Briseur, tenir le palais jusqu’au bilan de la vague 10 donne `MISSION_ACCOMPLIE`. La destruction du palais reste prioritaire.
+**Étape jouable avant le scellement.** La partie enregistre Normal sans écran de choix. Dès la première vague, le joueur peut envoyer de zéro à trois héros et revoit leurs ordres à chaque préparation. Les tours se débloquent selon la vague préparée, indépendamment du record de Survie (mur à la 6, baliste à la 10). Aucun bonus de palier ni réparation automatique. Solkar exclut le démon de givre et le boss de Survie. En attendant le Dragon, les bornes et le Briseur, tenir le palais jusqu’au bilan de la vague 10 donne `MISSION_ACCOMPLIE`. La destruction du palais reste prioritaire.
 
 ## 4. Progression sur les routes et fermeture
 
