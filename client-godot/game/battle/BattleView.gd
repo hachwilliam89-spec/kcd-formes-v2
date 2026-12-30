@@ -132,9 +132,6 @@ func _replay_tick(tick: TickDto) -> void:
 	if tick.heros != null:
 		var precedent: TickHerosDto = _player.previous.heros if _player.previous != null else null
 		_heros.suivre(tick.heros, precedent, catalog.heros.get(tick.heros.id), _time)
-		# Une cible éliminée a déjà disparu de la liste des ennemis vivants.
-		if _last_pos.has(tick.heros.cible):
-			_spawn_impact("heavy", _last_pos[tick.heros.cible], 0.85, 0)
 	var attacking: Dictionary = {}
 	for enemy_id: String in tick.attackers:
 		attacking[enemy_id] = true
@@ -154,6 +151,13 @@ func _replay_tick(tick: TickDto) -> void:
 		for precedent: EnemyStateDto in _player.previous.enemies:
 			if tick.deaths.has(precedent.id):
 				by_id[precedent.id] = precedent
+	if tick.heros != null and not tick.heros.cible.is_empty():
+		# À l'instant de l'impact, l'interpolation part encore de la pose précédente.
+		var cible: EnemyStateDto = by_id.get(tick.heros.cible)
+		if _last_pos.has(tick.heros.cible):
+			_spawn_impact("heavy", _last_pos[tick.heros.cible], 0.85, 0)
+		elif cible != null:
+			_spawn_impact("heavy", cible.pos, 0.85, 0)
 	_jouer_sons_siege(tick)
 	# Morts : animation de mort sur place. Arrivés au château : brève attaque puis disparition.
 	for enemy_id: String in tick.deaths:
@@ -341,7 +345,9 @@ func _render() -> void:
 			var lieu: Vector2 = heros.position
 			if _player.previous != null and _player.previous.heros != null:
 				lieu = _player.previous.heros.position.lerp(lieu, _player.alpha())
-			items.append({"depth": _unit_depth(lieu.y + 0.76), "heros": heros, "pos": lieu})
+			var decalage: Vector2 = _heros.decalage_esquive(_time)
+			var profondeur: float = _unit_depth(lieu.y + 0.76 + decalage.y / Grid.CELL_SIZE)
+			items.append({"depth": profondeur, "heros": heros, "centre": Grid.grid_to_local(lieu) + decalage})
 		for enemy: EnemyStateDto in _player.current.enemies:
 			var pos: Vector2 = positions.get(enemy.id, enemy.pos)
 			items.append({"depth": _unit_depth(pos.y + 0.75), "enemy": enemy, "pos": pos})
@@ -370,7 +376,7 @@ func _render() -> void:
 				var x: float = Grid.cell_center(tower.cell).x
 				bars.append({"x": x, "y": top - BAR_GAP, "w": Grid.CELL_SIZE * 0.8, "ratio": float(tower.hp) / tower.max_hp})
 		elif item.has("heros"):
-			_dessiner_heros(item["heros"], Grid.grid_to_local(item["pos"]), bars)
+			_dessiner_heros(item["heros"], item["centre"], bars)
 		elif item.has("enemy"):
 			var enemy: EnemyStateDto = item["enemy"]
 			var visual: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)

@@ -13,6 +13,7 @@ const VERSUS: String = "res://game/multi/Versus.tscn"
 ## Carte à ouvrir par l'écran de jeu, ou à proposer à la création d'une partie
 ## multijoueur (posée par goto_game / goto_coop / goto_versus avant le changement de scène).
 var ordre_mission: String = ""
+var heros_mission: String = ""
 var current_map_id: String = "desert"
 
 
@@ -28,8 +29,9 @@ func goto_home() -> void:
 	_goto(HOME)
 
 
-func goto_game(map_id: String, ordre: String = "") -> void:
+func goto_game(map_id: String, ordre: String = "", heros: String = "") -> void:
 	ordre_mission = ordre
+	heros_mission = heros
 	current_map_id = map_id
 	_goto(GAME)
 
