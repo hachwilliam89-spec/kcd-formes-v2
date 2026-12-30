@@ -9,6 +9,7 @@ public record GameResponse(
         UUID gameId,
         UUID castleId,
         String status,
+        String mode,
         int waveNumber,
         int gold,
         int castleHp,
@@ -33,7 +34,7 @@ public record GameResponse(
                 .toList();
 
         return new GameResponse(
-                state.gameId(), state.castleId(), state.status(), state.waveNumber(),
+                state.gameId(), state.castleId(), state.status(), state.mode().name(), state.waveNumber(),
                 state.gold(), state.castleHp(), state.castleMaxHp(),
                 new MapResponse(state.map().getWidth(), state.map().getHeight(), towers),
                 state.awaitingBonusChoice(),

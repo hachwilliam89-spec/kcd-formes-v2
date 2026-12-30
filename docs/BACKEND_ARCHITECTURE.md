@@ -65,6 +65,8 @@ public class DomainConfig {
 
 #### Prototype de combat des héros
 
+À la création d’une partie, le champ optionnel `mode` distingue `SURVIE` et `HISTOIRE`. La Survie reste le défaut. Une partie Histoire commence à Solkar, conserve son mode en base et accepte les ordres du point d’entrée de campagne. Le lancement d’une vague de Survie y est refusé pour préserver le classement. Les clients du premier prototype peuvent encore engager la campagne par leur premier ordre de mission. La réponse d’état indique le mode enregistré.
+
 `WaveSimulationService.simulerCampagne` réutilise le simulateur de vague et son chemin rasterisé. L’ordre `DEPLOYER` crée un `CombatHeros` pour la durée de la vague. L’ordre `RESTER_AU_PALAIS` laisse la défense du palais agir seule. Le domaine sélectionne le `ProfilHeros` à partir du champ `heros` de la requête. Il accepte `zahir` (par défaut si le champ est absent), `nayla` et `idriss`. Idriss a son propre identifiant dans le journal et reprend provisoirement les paramètres et la frappe simple du profil de référence de Zahir. Le prototype accepte une seule voie.
 
 Le résultat associe à chaque tick de déploiement les coordonnées du héros, ses PV et, selon le tick, le début de l’attaque ou son impact. Les morts ennemies rejoignent les événements habituels de la vague. Le point d’entrée `POST /api/v1/games/{gameId}/campagne/mission` reçoit l’ordre, vérifie le propriétaire de la partie et renvoie `vague`, `heros` et `partie`. Le prototype accepte uniquement la première vague sur les Terres désolées. La partie se termine en `MISSION_ACCOMPLIE` si le château survit ou en `DEFEAT` s’il tombe. Le record de survie est indépendant de la mission.

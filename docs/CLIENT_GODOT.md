@@ -76,7 +76,7 @@ client-godot/
 **REST** (même API que le web, JWT en `Authorization: Bearer …`) :
 - `POST /api/v1/auth/register`, `POST /api/v1/auth/login`
 - `GET /api/v1/maps` (ids) · `GET /api/v1/maps/{mapId}` (disposition : château, entrées, points de passage et chemin case par case de chaque voie, demi-largeur du couloir, aires élargies, couloir, cases constructibles, eau) · `GET /api/v1/maps/{mapId}/forecast?wave=N` (prévision saisonnière d'une vague) · `GET /api/v1/towers` (catalogue des tours) · `GET /api/v1/versus/sends` (envois du versus : coût, revenu passif) — **sources de vérité**, publiques en lecture (aucun token), partagées avec le web
-- `POST /api/v1/games` · `GET /api/v1/games/{id}`
+- `POST /api/v1/games` · `GET /api/v1/games/{id}` · La création depuis le conseil de Solkar envoie `mode: HISTOIRE`. La Survie utilise `mode: SURVIE`. L’état renvoyé contient le mode enregistré.
 - `POST /api/v1/games/{id}/towers` · `…/towers/{towerId}/upgrade` · `…/towers/{towerId}/targeting`
 - `POST /api/v1/games/{id}/waves/start` · `GET /api/v1/games/{id}/waves/next`
 - `POST /api/v1/games/{id}/campagne/mission` reçoit le héros choisi (`heros`) et son ordre (`ordre`). La réponse contient la vague, le journal du héros et l’état final de la partie.

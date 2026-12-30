@@ -3,6 +3,7 @@ package com.kcdformes.application.usecase;
 import com.kcdformes.domain.exception.TowerNotUnlockedException;
 import com.kcdformes.domain.model.Castle;
 import com.kcdformes.domain.model.Game;
+import com.kcdformes.domain.model.Game.ModePartie;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.MapCatalog;
 import com.kcdformes.domain.model.Position;
@@ -72,14 +73,23 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
     /** Crée une partie sur la carte choisie (désert par défaut). @return l'id de la partie. */
     @Transactional
     public UUID createGame(UUID playerId, String castleName, String mapId) {
+        return createGame(playerId, castleName, mapId, ModePartie.SURVIE);
+    }
+
+    @Transactional
+    public UUID createGame(UUID playerId, String castleName, String mapId, ModePartie mode) {
         requirePlayer(playerId);
+        String carte = MapCatalog.normalize(mapId);
+        ModePartie modePartie = mode == null ? ModePartie.SURVIE : mode;
+        modePartie.verifierCarte(carte);
         Game game = gameRepository.create(new NewGame(
                 playerId,
                 castleName,
-                MapCatalog.normalize(mapId),
+                carte,
                 ThreadLocalRandom.current().nextLong(),
                 Game.STARTING_GOLD,
-                MapCatalog.buildMap(mapId)));
+                MapCatalog.buildMap(carte),
+                modePartie));
         return game.getId();
     }
 
@@ -137,8 +147,7 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
     @Transactional
     public StartWaveResult startWave(StartWaveCommand command) {
         Game game = loadOwnedGame(command.gameId(), command.playerId());
-        game.requireInProgress();
-        game.requireNoPendingBonus();
+        game.verifierVagueSurvie();
 
         GameMap map = requireMap(command.gameId());
         Wave wave = preparerVague(game, map);
@@ -233,6 +242,7 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
                 game.getWaveNumber(),
                 game.getGold(),
                 game.getStatus().name(),
+                game.getMode(),
                 castle.getHp(),
                 castle.getMaxHp(),
                 game.isAwaitingBonusChoice(),

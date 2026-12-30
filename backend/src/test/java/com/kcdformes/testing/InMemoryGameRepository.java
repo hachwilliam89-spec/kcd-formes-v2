@@ -20,7 +20,7 @@ public class InMemoryGameRepository implements GameRepository {
     @Override
     public Game create(NewGame newGame) {
         Game game = new Game(UUID.randomUUID(), newGame.playerId(),
-                new Castle(newGame.playerId(), newGame.castleName()), newGame.mapId(), newGame.seed(),
+                new Castle(newGame.playerId(), newGame.castleName()), newGame.mapId(), newGame.seed(), newGame.mode(),
                 new Game.Progress(GameStatus.IN_PROGRESS, 0, newGame.gold(), 0, false, null));
         save(game);
         saveMap(game.getId(), newGame.map());

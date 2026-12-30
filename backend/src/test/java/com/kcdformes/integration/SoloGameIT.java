@@ -94,6 +94,40 @@ class SoloGameIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Une partie Histoire créée à Solkar reste hors des vagues de Survie")
+    void creerPartieHistoire() {
+        Account joueur = register();
+        var creation = call(HttpMethod.POST, "/games", joueur,
+                Map.of("castleName", "Solkar", "mapId", "desert", "mode", "HISTOIRE"));
+
+        assertThat(creation.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(creation.getBody()).containsEntry("mode", "HISTOIRE");
+        String partie = "/games/" + creation.getBody().get("gameId");
+        assertThat(call(HttpMethod.GET, partie, joueur, null).getBody()).containsEntry("mode", "HISTOIRE");
+        assertThat(call(HttpMethod.POST, partie + "/waves/start", joueur, null)
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.POST, partie + "/campagne/mission", register(),
+                Map.of("ordre", "RESTER_AU_PALAIS")).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.GET, partie, joueur, null).getBody()).containsEntry("waveNumber", 0);
+        assertThat(call(HttpMethod.POST, partie + "/campagne/mission", joueur,
+                Map.of("ordre", "RESTER_AU_PALAIS")).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(jdbc.queryForObject("SELECT best_wave FROM players WHERE username = ?",
+                Integer.class, joueur.username())).isZero();
+    }
+
+    @Test
+    @DisplayName("La Survie reste le mode par défaut et l’Histoire commence uniquement à Solkar")
+    void limiterHistoireASolkar() {
+        Account joueur = register();
+        assertThat(call(HttpMethod.POST, "/games", joueur,
+                Map.of("castleName", "La Fourche", "mapId", "fourche", "mode", "HISTOIRE"))
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.POST, "/games", joueur,
+                Map.of("castleName", "La Fourche", "mapId", "fourche")).getBody())
+                .containsEntry("mode", "SURVIE");
+    }
+
+    @Test
     @DisplayName("Le propriétaire peut déployer Nayla à Solkar après le refus d’un héros inconnu")
     void deployerNayla() {
         Account joueur = register();

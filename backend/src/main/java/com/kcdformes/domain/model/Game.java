@@ -15,6 +15,16 @@ import java.util.UUID;
  */
 public class Game {
 
+    public enum ModePartie {
+        SURVIE, HISTOIRE;
+
+        public void verifierCarte(String carte) {
+            if (this == HISTOIRE && !MapCatalog.DEFAULT_MAP_ID.equals(carte)) {
+                throw new IllegalArgumentException("La campagne commence à Solkar");
+            }
+        }
+    }
+
     private static final Map<String, ProfilHeros> HEROS_SOLKAR = Map.of(
             ProfilHeros.ZAHIR.id(), ProfilHeros.ZAHIR,
             ProfilHeros.NAYLA.id(), ProfilHeros.NAYLA,
@@ -49,6 +59,7 @@ public class Game {
     private final String mapId;
     /** Fixe la composition des vagues : variée d'une partie à l'autre, reproductible au sein d'une partie. */
     private final long seed;
+    private ModePartie mode;
     private GameStatus status;
     private int waveNumber;
     private int gold;
@@ -56,12 +67,13 @@ public class Game {
     private boolean awaitingBonusChoice;
     private OffsetDateTime endedAt;
 
-    public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, Progress progress) {
+    public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, ModePartie mode, Progress progress) {
         this.id = id;
         this.playerId = playerId;
         this.castle = castle;
         this.mapId = mapId;
         this.seed = seed;
+        this.mode = mode;
         this.status = progress.status();
         this.waveNumber = progress.waveNumber();
         this.gold = progress.gold();
@@ -89,6 +101,14 @@ public class Game {
      * Un palier de bonus en attente bloque la vague suivante jusqu'au choix du
      * joueur, plutôt que de laisser le palier passer inaperçu.
      */
+    public void verifierVagueSurvie() {
+        requireInProgress();
+        if (mode == ModePartie.HISTOIRE) {
+            throw new IllegalArgumentException("Une partie Histoire se joue avec les ordres de mission");
+        }
+        requireNoPendingBonus();
+    }
+
     public void requireNoPendingBonus() {
         if (awaitingBonusChoice) {
             throw new BonusChoicePendingException(id);
@@ -141,7 +161,7 @@ public class Game {
 
     private void verifierDebutMission() {
         requireInProgress();
-        if (waveNumber != 0 || !"desert".equals(mapId)) {
+        if (waveNumber != 0 || !MapCatalog.DEFAULT_MAP_ID.equals(mapId)) {
             throw new IllegalArgumentException("La mission exige une nouvelle partie à Solkar");
         }
     }
@@ -149,6 +169,8 @@ public class Game {
     /** Pour cette première défense, tenir une vague suffit même si le palais a subi des dégâts. */
     public void terminerMission(int or, OffsetDateTime fin) {
         verifierDebutMission();
+        // Les anciens clients engagent la campagne par le premier ordre de mission.
+        mode = ModePartie.HISTOIRE;
         completeWave(or, fin);
         if (!castle.isDestroyed()) {
             status = GameStatus.MISSION_ACCOMPLIE;
@@ -181,6 +203,7 @@ public class Game {
     public UUID getPlayerId() { return playerId; }
     public Castle getCastle() { return castle; }
     public String getMapId() { return mapId; }
+    public ModePartie getMode() { return mode; }
     public long getSeed() { return seed; }
     public GameStatus getStatus() { return status; }
     public int getWaveNumber() { return waveNumber; }

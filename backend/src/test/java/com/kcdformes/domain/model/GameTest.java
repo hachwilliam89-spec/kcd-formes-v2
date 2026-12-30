@@ -22,7 +22,7 @@ class GameTest {
     private final GameMap map = MapCatalog.buildMap("desert");
 
     private Game gameAtWave(int waveNumber) {
-        return new Game(UUID.randomUUID(), playerId, castle, "desert", 42L,
+        return new Game(UUID.randomUUID(), playerId, castle, "desert", 42L, Game.ModePartie.SURVIE,
                 new Game.Progress(GameStatus.IN_PROGRESS, waveNumber, 250, 0, false, null));
     }
 

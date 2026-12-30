@@ -1,6 +1,7 @@
 package com.kcdformes.domain.port.out;
 
 import com.kcdformes.domain.model.Game;
+import com.kcdformes.domain.model.Game.ModePartie;
 import com.kcdformes.domain.model.GameMap;
 
 import java.util.Optional;
@@ -10,7 +11,7 @@ import java.util.UUID;
 public interface GameRepository {
 
     /** Partie à créer ; l'identifiant est attribué par le stockage. */
-    record NewGame(UUID playerId, String castleName, String mapId, long seed, int gold, GameMap map) {}
+    record NewGame(UUID playerId, String castleName, String mapId, long seed, int gold, GameMap map, ModePartie mode) {}
 
     Game create(NewGame newGame);
 

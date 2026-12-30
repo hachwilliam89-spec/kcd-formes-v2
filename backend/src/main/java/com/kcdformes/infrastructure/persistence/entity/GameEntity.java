@@ -23,6 +23,9 @@ public class GameEntity {
     @Column(nullable = false, length = 20)
     private String status = "IN_PROGRESS";
 
+    @Column(nullable = false, length = 20)
+    private String mode = "SURVIE";
+
     // Carte de la partie (id du catalogue) : sert au classement par carte.
     @Column(name = "map_id", nullable = false, length = 30)
     private String mapId = "desert";
@@ -86,6 +89,8 @@ public class GameEntity {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getMode() { return mode; }
+    public void setMode(String mode) { this.mode = mode; }
     public String getMapId() { return mapId; }
     public void setMapId(String mapId) { this.mapId = mapId; }
 

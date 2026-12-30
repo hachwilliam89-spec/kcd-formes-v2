@@ -34,7 +34,7 @@ public class GameController {
             @Valid @RequestBody CreateGameRequest request,
             Authentication auth) {
         UUID playerId = extractPlayerId(auth);
-        UUID gameId = gameService.createGame(playerId, request.castleName(), request.mapId());
+        UUID gameId = gameService.createGame(playerId, request.castleName(), request.mapId(), request.mode());
         GameStateResult state = gameService.getGameState(gameId, playerId);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(GameResponse.from(state));

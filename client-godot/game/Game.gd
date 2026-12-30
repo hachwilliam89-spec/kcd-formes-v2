@@ -167,7 +167,8 @@ func _new_game() -> void:
 	_preview = null
 	_hud.show_preview(null)
 	_info.text = "Création de la partie…"
-	var result: ApiResult = await Api.create_game("Château de %s" % Session.username, _layout.id)
+	var mode: String = "HISTOIRE" if Router.est_campagne_solkar() else "SURVIE"
+	var result: ApiResult = await Api.create_game("Château de %s" % Session.username, _layout.id, mode)
 	if not _apply_state_result(result):
 		return
 	if Router.ordre_mission.is_empty():

@@ -2,6 +2,7 @@ package com.kcdformes.infrastructure.persistence.repository;
 
 import com.kcdformes.domain.model.Castle;
 import com.kcdformes.domain.model.Game;
+import com.kcdformes.domain.model.Game.ModePartie;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.GameStatus;
 import com.kcdformes.domain.port.out.GameRepository;
@@ -54,6 +55,7 @@ public class GameRepositoryAdapter implements GameRepository {
         game.setCastle(castleJpaRepository.save(castle));
         game.setStatus(GameStatus.IN_PROGRESS.name());
         game.setMapId(newGame.mapId());
+        game.setMode(newGame.mode().name());
         game.setGold(newGame.gold());
         game.setSeed(newGame.seed());
         return toDomain(gameJpaRepository.save(game));
@@ -68,6 +70,7 @@ public class GameRepositoryAdapter implements GameRepository {
     public void save(Game game) {
         GameEntity entity = requireEntity(game.getId());
         entity.setStatus(game.getStatus().name());
+        entity.setMode(game.getMode().name());
         entity.setWaveNumber(game.getWaveNumber());
         entity.setGold(game.getGold());
         entity.setGoldEarned(game.getGoldEarned());
@@ -105,6 +108,7 @@ public class GameRepositoryAdapter implements GameRepository {
                 new Castle(castle.getId(), playerId, castle.getName(), castle.getHp(), Castle.MAX_HP, castle.getLevel()),
                 entity.getMapId(),
                 entity.getSeed(),
+                ModePartie.valueOf(entity.getMode()),
                 new Game.Progress(GameStatus.valueOf(entity.getStatus()), entity.getWaveNumber(), entity.getGold(),
                         entity.getGoldEarned(), entity.isAwaitingBonusChoice(), entity.getEndedAt()));
     }
