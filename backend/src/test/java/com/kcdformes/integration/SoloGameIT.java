@@ -205,4 +205,76 @@ class SoloGameIT extends IntegrationTest {
         assertThat(call(HttpMethod.POST, partie + "/waves/start", joueur, null)
                 .getStatusCode().is4xxClientError()).isTrue();
     }
+
+    @Test
+    @DisplayName("Reprise privée de Solkar, ordre unique et conservation de la recrue après reconnexion")
+    @SuppressWarnings("unchecked")
+    void reprendreSolkar() {
+        Account joueur = register();
+        var creation = call(HttpMethod.POST, "/games", joueur,
+                Map.of("castleName", "Solkar", "mode", "HISTOIRE", "heros", "nayla")).getBody();
+        String partie = "/games/" + creation.get("gameId");
+        String mission = partie + "/campagne/mission";
+        var ordre = Map.of("ordre", "DEPLOYER", "heros", "nayla", "vague", 1);
+        assertThat(call(HttpMethod.POST, mission, joueur, ordre).getStatusCode()).isEqualTo(HttpStatus.OK);
+        var etat = call(HttpMethod.GET, partie, joueur, null).getBody();
+        assertThat(etat).containsEntry("status", "IN_PROGRESS").containsEntry("difficulte", "NORMAL");
+        var recrue = (Map<String, Object>) etat.get("recrue");
+        assertThat(recrue).containsEntry("heros", "nayla").containsEntry("xp", 1).containsKey("progression");
+        assertThat(recrue.get("progression")).isNotNull();
+        assertThat(etat.get("positionHeros")).isNotNull();
+        assertThat(call(HttpMethod.POST, mission, joueur,
+                Map.of("ordre", "DEPLOYER", "heros", "zahir", "vague", 2)).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.POST, mission, joueur, ordre).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.GET, "/games/solkar", null, null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(call(HttpMethod.GET, "/games/solkar", register(), null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(call(HttpMethod.GET, "/games/solkar", joueur, null).getBody()).isEqualTo(etat);
+        assertThat(call(HttpMethod.POST, mission, joueur,
+                Map.of("ordre", "DEPLOYER", "heros", "nayla", "vague", 2)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.GET, partie, joueur, null).getBody()).containsEntry("waveNumber", 2);
+    }
+
+    @Test
+    @DisplayName("Une chute en quatrième vague persiste trois bilans, même si le client répète son ordre")
+    @SuppressWarnings("unchecked")
+    void convalescenceSolkar() {
+        Account joueur = register();
+        var creation = call(HttpMethod.POST, "/games", joueur,
+                Map.of("castleName", "Solkar", "mode", "HISTOIRE", "heros", "zahir")).getBody();
+        String id = (String) creation.get("gameId");
+        String partie = "/games/" + id;
+        String mission = partie + "/campagne/mission";
+        // Préparer une sortie à un PV et à portée de la première riposte, avant les tirs des tours.
+        jdbc.update("""
+                UPDATE games SET wave_number = 3, seed = 6, gold = 4000,
+                  recrue = recrue || '{"pv":1,"xp":3,"progression":1.0}'::jsonb WHERE id = ?::uuid
+                """, id);
+        for (int x = 5; x <= 14; x++) {
+            for (int y : List.of(5, 6, 10, 11)) {
+                assertThat(call(HttpMethod.POST, partie + "/towers", joueur,
+                        Map.of("towerType", "ARCHER", "x", x, "y", y)).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+            }
+        }
+        var chute = call(HttpMethod.POST, mission, joueur, Map.of("ordre", "DEPLOYER", "vague", 4));
+        assertThat(chute.getStatusCode()).isEqualTo(HttpStatus.OK);
+        for (int vague = 5; vague <= 7; vague++) {
+            var etat = call(HttpMethod.GET, "/games/solkar", joueur, null).getBody();
+            var recrue = (Map<String, Object>) etat.get("recrue");
+            assertThat(recrue).containsEntry("indisponibilite", 8 - vague).containsEntry("xp", 3);
+            assertThat(call(HttpMethod.POST, mission, joueur, Map.of("ordre", "DEPLOYER", "vague", vague))
+                    .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            var repos = Map.of("ordre", "RESTER_AU_PALAIS", "vague", vague);
+            assertThat(call(HttpMethod.POST, mission, joueur, repos).getStatusCode()).isEqualTo(HttpStatus.OK);
+            var bilan = call(HttpMethod.GET, partie, joueur, null).getBody();
+            assertThat(bilan).containsEntry("awaitingBonusChoice", false);
+            assertThat(call(HttpMethod.POST, mission, joueur, repos).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(call(HttpMethod.GET, "/games/solkar", joueur, null).getBody()).isEqualTo(bilan);
+        }
+        var retour = (Map<String, Object>) call(HttpMethod.GET, partie, joueur, null).getBody().get("recrue");
+        assertThat(retour).containsEntry("pv", 84).containsEntry("xp", 3).containsEntry("indisponibilite", 0);
+        assertThat(retour.get("progression")).isNull();
+        assertThat(call(HttpMethod.POST, mission, joueur, Map.of("ordre", "DEPLOYER", "vague", 8))
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
 }

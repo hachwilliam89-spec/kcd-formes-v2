@@ -1,14 +1,16 @@
 package com.kcdformes.domain.service;
 
 import com.kcdformes.domain.model.Castle;
-import com.kcdformes.domain.model.SeasonalTerrain;
-import com.kcdformes.domain.model.SiegeTrace;
 import com.kcdformes.domain.model.DamageType;
+import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Enemy;
 import com.kcdformes.domain.model.EnemyType;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.ProfilHeros;
+import com.kcdformes.domain.model.Recrue;
+import com.kcdformes.domain.model.SeasonalTerrain;
+import com.kcdformes.domain.model.SiegeTrace;
 import com.kcdformes.domain.model.Tower;
 import com.kcdformes.domain.model.TowerType;
 import com.kcdformes.domain.model.Wave;
@@ -18,7 +20,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -103,25 +104,34 @@ public class WaveSimulationService {
 
     public record SimulationResult(List<TickSnapshot> ticks, int goldEarned, int castleDamageTaken) {}
 
-    public record ResultatVagueCampagne(SimulationResult vague, List<CombatHeros.TickHeros> heros) {}
+    public record ResultatVagueCampagne(SimulationResult vague, List<CombatHeros.TickHeros> heros, Recrue recrue) {}
 
     public SimulationResult simulate(GameMap map, Wave wave, Castle castle) {
-        return simuler(map, wave, castle, Optional.empty(), List.of());
+        return simuler(map, wave, castle, chemins(map), null, List.of());
     }
 
     public ResultatVagueCampagne simulerCampagne(GameMap map, Wave wave, Castle castle,
                                                ProfilHeros profil, CombatHeros.Ordre ordre) {
-        Optional<ProfilHeros> deploiement = switch (ordre) {
-            case DEPLOYER -> Optional.of(profil);
-            case RESTER_AU_PALAIS -> Optional.empty();
-        };
-        List<CombatHeros.TickHeros> ticksHeros = new ArrayList<>();
-        SimulationResult vague = simuler(map, wave, castle, deploiement, ticksHeros);
-        return new ResultatVagueCampagne(vague, List.copyOf(ticksHeros));
+        return simulerCampagne(map, wave, castle, profil, ordre, Recrue.nouvelle(profil), Difficulte.NORMAL);
     }
 
-    private SimulationResult simuler(GameMap map, Wave wave, Castle castle,
-                                     Optional<ProfilHeros> deploiement, List<CombatHeros.TickHeros> ticksHeros) {
+    public ResultatVagueCampagne simulerCampagne(GameMap map, Wave wave, Castle castle,
+                                               ProfilHeros profil, CombatHeros.Ordre ordre,
+                                               Recrue recrue, Difficulte difficulte) {
+        if (ordre == CombatHeros.Ordre.RESTER_AU_PALAIS) {
+            return new ResultatVagueCampagne(simulate(map, wave, castle), List.of(), recrue.auPalais(profil));
+        }
+        List<List<Position>> voies = chemins(map);
+        if (voies.size() != 1) {
+            throw new IllegalArgumentException("Le prototype de campagne utilise une seule voie");
+        }
+        CombatHeros combat = new CombatHeros(profil, voies.getFirst(), recrue);
+        List<CombatHeros.TickHeros> ticksHeros = new ArrayList<>();
+        SimulationResult vague = simuler(map, wave, castle, voies, combat, ticksHeros);
+        return new ResultatVagueCampagne(vague, List.copyOf(ticksHeros), combat.bilan(recrue, difficulte));
+    }
+
+    private List<List<Position>> chemins(GameMap map) {
         // Couloir strict : le chemin ignore les tours (elles ne peuvent de toute
         // façon pas être posées dessus, voir PlaceTowerService) — il est donc
         // stable d'une vague à l'autre, quelles que soient les tours posées.
@@ -131,11 +141,11 @@ public class WaveSimulationService {
         if (lanePaths == null || lanePaths.isEmpty() || lanePaths.get(0).isEmpty()) {
             throw new IllegalStateException("Aucun chemin disponible sur la map");
         }
-        if (deploiement.isPresent() && lanePaths.size() != 1) {
-            throw new IllegalArgumentException("Le prototype de campagne utilise une seule voie");
-        }
-        CombatHeros combatHeros = deploiement.map(profil -> new CombatHeros(profil, lanePaths.getFirst())).orElse(null);
+        return lanePaths;
+    }
 
+    private SimulationResult simuler(GameMap map, Wave wave, Castle castle, List<List<Position>> lanePaths,
+                                     CombatHeros combatHeros, List<CombatHeros.TickHeros> ticksHeros) {
         SeasonalTerrain terrain = new SeasonalTerrain(map.getTerrain(), wave.getNumber());
         List<Tower> towers = map.getTowers();
         List<Enemy> ennemis = wave.getEnemies();

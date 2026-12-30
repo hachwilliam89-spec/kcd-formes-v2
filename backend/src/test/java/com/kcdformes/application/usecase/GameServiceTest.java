@@ -5,8 +5,9 @@ import com.kcdformes.domain.exception.InsufficientGoldException;
 import com.kcdformes.domain.exception.TowerNotUnlockedException;
 import com.kcdformes.domain.model.BonusType;
 import com.kcdformes.domain.model.Castle;
-import com.kcdformes.domain.model.Game;
 import com.kcdformes.domain.model.EnemyType;
+import com.kcdformes.domain.model.Game;
+import com.kcdformes.domain.model.MapCatalog;
 import com.kcdformes.domain.model.ProfilHeros;
 import com.kcdformes.domain.model.TargetingMode;
 import com.kcdformes.domain.model.Tower;
@@ -18,9 +19,10 @@ import com.kcdformes.domain.port.in.command.StartWaveUseCase.StartWaveCommand;
 import com.kcdformes.domain.port.in.command.StartWaveUseCase.StartWaveResult;
 import com.kcdformes.domain.port.in.command.UpgradeTowerUseCase.UpgradeTowerCommand;
 import com.kcdformes.domain.port.in.query.GetGameStateUseCase.GameStateResult;
+import com.kcdformes.domain.port.out.GameRepository.NewGame;
 import com.kcdformes.domain.port.out.MapScoreRepository.MapScore;
-import com.kcdformes.domain.service.CombatHeros.TickHeros;
 import com.kcdformes.domain.service.CombatHeros.Ordre;
+import com.kcdformes.domain.service.CombatHeros.TickHeros;
 import com.kcdformes.domain.service.PathfindingService;
 import com.kcdformes.domain.service.WaveFactory;
 import com.kcdformes.domain.service.WaveSimulationService;
@@ -294,5 +296,38 @@ class GameServiceTest {
             game().completeWave(0, OffsetDateTime.now());
             assertThat(game().availableBonuses()).isEmpty();
         }
+    }
+
+    @Test
+    @DisplayName("La défense de Solkar continue après la première vague")
+    void plusieursVaguesSolkar() {
+        gameId = gameService.createGame(ownerId, "Solkar", "desert", Game.ModePartie.HISTOIRE);
+        gameService.jouerMission(gameId, ownerId, Ordre.DEPLOYER, "zahir");
+        assertThat(game().getEndedAt()).isNull();
+        assertThat(game().getWaveNumber()).isOne();
+    }
+
+    @Test
+    @DisplayName("Dix ordres distincts terminent Solkar sans bonus ni record de Survie")
+    void tenirDixVagues() {
+        var carte = MapCatalog.buildMap("desert");
+        gameId = games.create(new NewGame(ownerId, "Solkar", "desert", 6L, Game.STARTING_GOLD,
+                carte, Game.ModePartie.HISTOIRE)).getId();
+        // Isoler la condition de victoire de la stratégie d’achat.
+        for (var position : pathfinding.buildableCells(carte)) {
+            var tour = new Tower(TowerType.ARCHER, position.x(), position.y());
+            tour.upgrade();
+            carte.placeTower(tour);
+        }
+        for (int numero = 1; numero <= 10; numero++) {
+            var bilan = gameService.jouerMission(gameId, ownerId, Ordre.RESTER_AU_PALAIS, "zahir", numero);
+            assertThat(bilan.partie().waveNumber()).isEqualTo(numero);
+            assertThat(bilan.partie().status()).isEqualTo(numero == 10 ? "MISSION_ACCOMPLIE" : "IN_PROGRESS");
+            assertThat(bilan.partie().awaitingBonusChoice()).isFalse();
+            assertThat(bilan.partie().recrue().xp()).isZero();
+        }
+        assertThat(gameService.reprendreSolkar(ownerId)).isEmpty();
+        assertThat(players.findById(ownerId).orElseThrow().bestWave()).isZero();
+        assertThat(players.mapScores().find(ownerId, "desert")).isEmpty();
     }
 }

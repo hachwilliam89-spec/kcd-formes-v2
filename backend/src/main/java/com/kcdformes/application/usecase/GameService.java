@@ -2,31 +2,33 @@ package com.kcdformes.application.usecase;
 
 import com.kcdformes.domain.exception.TowerNotUnlockedException;
 import com.kcdformes.domain.model.Castle;
-import com.kcdformes.domain.model.Game;
 import com.kcdformes.domain.model.Game.ModePartie;
+import com.kcdformes.domain.model.Game;
 import com.kcdformes.domain.model.GameMap;
+import com.kcdformes.domain.model.GameStatus;
 import com.kcdformes.domain.model.MapCatalog;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.ProfilHeros;
-import com.kcdformes.domain.port.in.command.JouerMissionUseCase;
-import com.kcdformes.domain.service.CombatHeros.Ordre;
 import com.kcdformes.domain.model.SeasonalTerrain;
 import com.kcdformes.domain.model.Tower;
 import com.kcdformes.domain.model.Wave;
 import com.kcdformes.domain.model.WavePreview;
 import com.kcdformes.domain.port.in.command.ChooseBonusUseCase;
+import com.kcdformes.domain.port.in.command.JouerMissionUseCase;
 import com.kcdformes.domain.port.in.command.PlaceTowerUseCase;
 import com.kcdformes.domain.port.in.command.SetTargetingModeUseCase;
 import com.kcdformes.domain.port.in.command.StartWaveUseCase;
 import com.kcdformes.domain.port.in.command.UpgradeTowerUseCase;
 import com.kcdformes.domain.port.in.query.GetGameStateUseCase;
 import com.kcdformes.domain.port.in.query.GetWavePreviewUseCase;
-import com.kcdformes.domain.port.out.GameRepository;
 import com.kcdformes.domain.port.out.GameRepository.NewGame;
-import com.kcdformes.domain.port.out.MapScoreRepository;
+import com.kcdformes.domain.port.out.GameRepository;
 import com.kcdformes.domain.port.out.MapScoreRepository.MapScore;
-import com.kcdformes.domain.port.out.PlayerRepository;
+import com.kcdformes.domain.port.out.MapScoreRepository;
 import com.kcdformes.domain.port.out.PlayerRepository.PlayerData;
+import com.kcdformes.domain.port.out.PlayerRepository;
+import com.kcdformes.domain.service.CombatHeros.Ordre;
+import com.kcdformes.domain.service.CombatHeros;
 import com.kcdformes.domain.service.PathfindingService;
 import com.kcdformes.domain.service.PlaceTowerService;
 import com.kcdformes.domain.service.UpgradeTowerService;
@@ -37,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -77,6 +80,11 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
 
     @Transactional
     public UUID createGame(UUID playerId, String castleName, String mapId, ModePartie mode) {
+        return createGame(playerId, castleName, mapId, mode, null);
+    }
+
+    @Transactional
+    public UUID createGame(UUID playerId, String castleName, String mapId, ModePartie mode, String heros) {
         requirePlayer(playerId);
         String carte = MapCatalog.normalize(mapId);
         ModePartie modePartie = mode == null ? ModePartie.SURVIE : mode;
@@ -89,6 +97,10 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
                 Game.STARTING_GOLD,
                 MapCatalog.buildMap(carte),
                 modePartie));
+        if (heros != null) {
+            game.choisirRecrue(heros);
+            gameRepository.save(game);
+        }
         return game.getId();
     }
 
@@ -162,13 +174,14 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
 
     @Override
     @Transactional
-    public ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre, String heros) {
+    public ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre, String heros, int vague) {
         Game game = loadOwnedGame(partie, joueur);
-        ProfilHeros profil = game.herosDeMission(heros);
+        ProfilHeros profil = game.preparerMission(heros, vague, ordre == Ordre.DEPLOYER);
         GameMap map = requireMap(partie);
         Wave wave = preparerVague(game, map);
-        var resultat = waveSimulationService.simulerCampagne(map, wave, game.getCastle(), profil, ordre);
-        game.terminerMission(resultat.vague().goldEarned(), OffsetDateTime.now());
+        var resultat = waveSimulationService.simulerCampagne(map, wave, game.getCastle(), profil, ordre,
+                game.getRecrue(), game.getDifficulte());
+        game.terminerVagueMission(resultat.vague().goldEarned(), OffsetDateTime.now(), resultat.recrue());
         enregistrerVague(game, map);
         return new ResultatMission(bilan(game, wave, resultat.vague()), resultat.heros(), etatPartie(game, map));
     }
@@ -235,8 +248,20 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
         return etatPartie(game, requireMap(gameId));
     }
 
+    @Transactional(readOnly = true)
+    public Optional<GameStateResult> reprendreSolkar(UUID joueur) {
+        return gameRepository.derniereMission(joueur)
+                .filter(game -> game.getStatus() == GameStatus.IN_PROGRESS)
+                .map(game -> etatPartie(game, requireMap(game.getId())));
+    }
+
     private GameStateResult etatPartie(Game game, GameMap map) {
         Castle castle = game.getCastle();
+        CombatHeros.TickHeros position = null;
+        if (game.getRecrue() != null && game.getRecrue().progression() != null) {
+            position = CombatHeros.positionReprise(game.profilRecrue(),
+                    pathfindingService.findLanePaths(map).getFirst(), game.getRecrue());
+        }
         return new GameStateResult(
                 game.getId(),
                 castle.getId(),
@@ -244,7 +269,7 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
                 game.getWaveNumber(),
                 game.getGold(),
                 game.getStatus().name(),
-                game.getMode(),
+                game.getMode(), game.getDifficulte(), game.getRecrue(), position,
                 game.toursDisponibles(recordSurvie(game)),
                 castle.getHp(),
                 castle.getMaxHp(),

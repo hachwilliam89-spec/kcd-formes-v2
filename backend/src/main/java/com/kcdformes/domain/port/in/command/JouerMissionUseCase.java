@@ -15,5 +15,9 @@ public interface JouerMissionUseCase {
         return jouerMission(partie, joueur, ordre, null);
     }
 
-    ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre, String heros);
+    default ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre, String heros) {
+        return jouerMission(partie, joueur, ordre, heros, 1);
+    }
+
+    ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre, String heros, int vague);
 }

@@ -15,6 +15,8 @@ public interface GameRepository {
 
     Game create(NewGame newGame);
 
+    Optional<Game> derniereMission(UUID joueur);
+
     Optional<Game> findById(UUID gameId);
 
     /** Enregistre la progression et le château, sans toucher à la carte (voir saveMap). */

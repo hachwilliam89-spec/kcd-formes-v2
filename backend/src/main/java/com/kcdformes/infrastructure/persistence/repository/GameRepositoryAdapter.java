@@ -1,8 +1,9 @@
 package com.kcdformes.infrastructure.persistence.repository;
 
 import com.kcdformes.domain.model.Castle;
-import com.kcdformes.domain.model.Game;
+import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Game.ModePartie;
+import com.kcdformes.domain.model.Game;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.GameStatus;
 import com.kcdformes.domain.port.out.GameRepository;
@@ -56,9 +57,18 @@ public class GameRepositoryAdapter implements GameRepository {
         game.setStatus(GameStatus.IN_PROGRESS.name());
         game.setMapId(newGame.mapId());
         game.setMode(newGame.mode().name());
+        if (newGame.mode() == ModePartie.HISTOIRE) {
+            game.setDifficulte(Difficulte.NORMAL);
+        }
         game.setGold(newGame.gold());
         game.setSeed(newGame.seed());
         return toDomain(gameJpaRepository.save(game));
+    }
+
+    @Override
+    public Optional<Game> derniereMission(UUID joueur) {
+        return gameJpaRepository.findFirstByPlayerIdAndModeOrderByStartedAtDesc(joueur, ModePartie.HISTOIRE.name())
+                .map(this::toDomain);
     }
 
     @Override
@@ -71,6 +81,8 @@ public class GameRepositoryAdapter implements GameRepository {
         GameEntity entity = requireEntity(game.getId());
         entity.setStatus(game.getStatus().name());
         entity.setMode(game.getMode().name());
+        entity.setDifficulte(game.getDifficulte());
+        entity.setRecrue(game.getRecrue());
         entity.setWaveNumber(game.getWaveNumber());
         entity.setGold(game.getGold());
         entity.setGoldEarned(game.getGoldEarned());
@@ -110,6 +122,7 @@ public class GameRepositoryAdapter implements GameRepository {
                 entity.getSeed(),
                 ModePartie.valueOf(entity.getMode()),
                 new Game.Progress(GameStatus.valueOf(entity.getStatus()), entity.getWaveNumber(), entity.getGold(),
-                        entity.getGoldEarned(), entity.isAwaitingBonusChoice(), entity.getEndedAt()));
+                        entity.getGoldEarned(), entity.isAwaitingBonusChoice(), entity.getEndedAt()),
+                entity.getDifficulte(), entity.getRecrue());
     }
 }

@@ -1,8 +1,10 @@
 package com.kcdformes.domain.service;
 
+import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Enemy;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.ProfilHeros;
+import com.kcdformes.domain.model.Recrue;
 import com.kcdformes.domain.model.SeasonalTerrain;
 
 import java.util.List;
@@ -35,11 +37,20 @@ public final class CombatHeros {
     private boolean secondeLame;
     private boolean esquiveDisponible = true;
 
-    CombatHeros(ProfilHeros profil, List<Position> voie) {
+    CombatHeros(ProfilHeros profil, List<Position> voie, Recrue recrue) {
         this.profil = profil;
         this.voie = voie;
-        this.progression = voie.size() - 1;
-        this.pv = profil.pvMax();
+        this.progression = recrue.progression() == null ? voie.size() - 1 : recrue.progression();
+        this.pv = recrue.pv();
+        this.esquiveDisponible = recrue.esquiveDisponible();
+    }
+
+    public static TickHeros positionReprise(ProfilHeros profil, List<Position> voie, Recrue recrue) {
+        return new CombatHeros(profil, voie, recrue).instantane(0, false, null);
+    }
+
+    Recrue bilan(Recrue recrue, Difficulte difficulte) {
+        return recrue.apresSortie(pv, progression, esquiveDisponible, difficulte);
     }
 
     double limiterAvanceEnnemie(double avant, double souhaitee) {

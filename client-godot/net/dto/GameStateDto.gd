@@ -8,6 +8,11 @@ var game_id: String = ""
 var status: String = ""
 var wave_number: int = 0
 var tours_disponibles: Array[String] = []
+var recrue: String = ""
+var pv_recrue: int = 0
+var xp: int = 0
+var indisponibilite: int = 0
+var position_heros: TickHerosDto
 var gold: int = 0
 var castle_hp: int = 0
 var castle_max_hp: int = 0
@@ -26,6 +31,13 @@ static func from_variant(value: Variant) -> GameStateDto:
 	dto.wave_number = int(body.get("waveNumber", 0))
 	for type: Variant in DtoParse.array(body.get("toursDisponibles")):
 		dto.tours_disponibles.append(str(type))
+	var recrue: Dictionary = DtoParse.dict(body.get("recrue"))
+	dto.recrue = str(recrue.get("heros", ""))
+	dto.pv_recrue = int(recrue.get("pv", 0))
+	dto.xp = int(recrue.get("xp", 0))
+	dto.indisponibilite = int(recrue.get("indisponibilite", 0))
+	if body.get("positionHeros") is Dictionary:
+		dto.position_heros = TickHerosDto.lire(body["positionHeros"])
 	dto.gold = int(body.get("gold", 0))
 	dto.castle_hp = int(body.get("castleHp", 0))
 	dto.castle_max_hp = int(body.get("castleMaxHp", 0))

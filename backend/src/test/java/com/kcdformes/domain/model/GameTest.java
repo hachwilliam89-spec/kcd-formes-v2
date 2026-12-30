@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -126,5 +127,44 @@ class GameTest {
 
         gameWithPendingBonus().chooseBonus(BonusType.TOWER_REPAIR, map);
         assertThat(tower.getHp()).isEqualTo(tower.getMaxHp());
+    }
+
+    @Test
+    @DisplayName("Chute à la vague 4, trois vagues au palais, puis retour avec l’XP antérieure")
+    void blessureNormale() {
+        var partie = new Game(UUID.randomUUID(), playerId, castle, "desert", 42L, Game.ModePartie.HISTOIRE,
+                new Game.Progress(GameStatus.IN_PROGRESS, 3, 250, 0, false, null));
+        var profil = partie.preparerMission("zahir", 4, true);
+        var recrue = new Recrue("zahir", 7, 12.5, 3, 0, true);
+        partie.terminerVagueMission(0, NOW, recrue.apresSortie(0, 10, true, partie.getDifficulte()));
+        for (int numero = 5; numero <= 7; numero++) {
+            int vague = numero;
+            assertThatThrownBy(() -> partie.preparerMission("zahir", vague, true))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> partie.preparerMission("zahir", vague - 1, false))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThat(partie.getRecrue().indisponibilite()).isEqualTo(8 - numero);
+            assertThat(partie.getRecrue().xp()).isEqualTo(3);
+            partie.preparerMission("zahir", vague, false);
+            partie.terminerVagueMission(0, NOW, partie.getRecrue().auPalais(profil));
+        }
+        assertThat(partie.preparerMission("zahir", 8, true)).isEqualTo(profil);
+        assertThat(partie.getRecrue()).isEqualTo(new Recrue("zahir", profil.pvMax(), null, 3, 0, true));
+    }
+
+    @Test
+    @DisplayName("Le palais doit survivre à la dixième vague pour gagner, sans palier")
+    void bilanSolkar() {
+        for (boolean detruit : List.of(false, true)) {
+            var partie = new Game(UUID.randomUUID(), playerId, castle, "desert", 42L, Game.ModePartie.HISTOIRE,
+                    new Game.Progress(GameStatus.IN_PROGRESS, 9, 250, 0, false, null));
+            if (detruit) {
+                castle.takeDamage(Castle.MAX_HP);
+            }
+            partie.terminerVagueMission(0, NOW, Recrue.nouvelle(ProfilHeros.ZAHIR));
+            assertThat(partie.getStatus()).isEqualTo(detruit ? GameStatus.DEFEAT : GameStatus.MISSION_ACCOMPLIE);
+            assertThat(partie.isAwaitingBonusChoice()).isFalse();
+            assertThat(partie.getEndedAt()).isEqualTo(NOW);
+        }
     }
 }

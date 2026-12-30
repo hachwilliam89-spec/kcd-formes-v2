@@ -207,6 +207,13 @@ theme_type_variation = &"DetailsBataille"
 size_flags_horizontal = 3
 vertical_alignment = 1
 
+[node name="Ordre" type="Button" parent="Layout/Pied/Barre"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+theme_type_variation = &"CommandeBataille"
+custom_minimum_size = Vector2(130, 40)
+
 [node name="WaveButton" type="Button" parent="Layout/Pied/Barre"]
 unique_name_in_owner = true
 layout_mode = 2

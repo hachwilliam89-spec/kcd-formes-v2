@@ -7,6 +7,7 @@ import com.kcdformes.domain.model.GameStatus;
 import com.kcdformes.domain.port.out.GameRepository;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,7 +15,7 @@ import java.util.UUID;
 /** Doublure en mémoire du port GameRepository, partagée par les tests du domaine et des use cases. */
 public class InMemoryGameRepository implements GameRepository {
 
-    private final Map<UUID, Game> games = new HashMap<>();
+    private final Map<UUID, Game> games = new LinkedHashMap<>();
     private final Map<UUID, GameMap> maps = new HashMap<>();
 
     @Override
@@ -25,6 +26,12 @@ public class InMemoryGameRepository implements GameRepository {
         save(game);
         saveMap(game.getId(), newGame.map());
         return game;
+    }
+
+    @Override
+    public Optional<Game> derniereMission(UUID joueur) {
+        return games.values().stream().filter(game -> game.belongsTo(joueur) && game.getMode() == Game.ModePartie.HISTOIRE)
+                .reduce((avant, derniere) -> derniere);
     }
 
     @Override

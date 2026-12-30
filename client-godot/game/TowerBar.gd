@@ -3,7 +3,7 @@ extends GridContainer
 ## Barre de construction : un bouton par tour du catalogue serveur (GET /api/v1/towers),
 ## partagée par le solo et le multijoueur.
 ##
-## L'écran renseigne l'état (or, tours posées, meilleure vague, occupation) puis
+## L'écran renseigne l'état (or, tours posées, types disponibles, occupation) puis
 ## appelle refresh(). Affichage seulement : le serveur revalide tout à la pose.
 
 signal tower_selected(spec: TowerSpecDto)

@@ -42,6 +42,7 @@ const DEATH_PITCH: Dictionary = {
 var defenses: Fortifications = Fortifications.new()
 var _carte: String
 var _gauche: Dictionary = {}
+var _recrue: TickHerosDto
 var _heros: AnimationHeros = AnimationHeros.new()
 var _player: TickPlayer
 var _usure: int = 0
@@ -81,6 +82,13 @@ func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 		for i: int in range(lane.size() - 1):
 			var cell: Vector2i = lane[i]
 			_road_dir[cell] = (lane[i + 1] as Vector2i) - cell
+	queue_redraw()
+
+
+func montrer_recrue(etat: TickHerosDto) -> void:
+	_recrue = etat
+	if etat != null:
+		_heros.suivre(etat, null, catalog.heros.get(etat.id), _time)
 	queue_redraw()
 
 
@@ -351,6 +359,9 @@ func _render() -> void:
 		for enemy: EnemyStateDto in _player.current.enemies:
 			var pos: Vector2 = positions.get(enemy.id, enemy.pos)
 			items.append({"depth": _unit_depth(pos.y + 0.75), "enemy": enemy, "pos": pos})
+	elif _recrue != null:
+		items.append({"depth": _unit_depth(_recrue.position.y + 0.76), "heros": _recrue,
+			"centre": Grid.grid_to_local(_recrue.position)})
 	for fx: Dictionary in _dying:
 		items.append({"depth": _unit_depth((fx["pos"] as Vector2).y + 0.75), "dying": fx})
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["depth"]) < float(b["depth"]))

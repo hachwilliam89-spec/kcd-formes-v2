@@ -22,12 +22,13 @@ public class MissionController {
         this.missions = missions;
     }
 
-    public record Commande(@NotNull Ordre ordre, String heros) {}
+    public record Commande(@NotNull Ordre ordre, String heros, Integer vague) {}
     public record Reponse(WaveResponse vague, List<TickHeros> heros, GameResponse partie) {}
 
     @PostMapping("/mission")
     public Reponse jouer(@PathVariable UUID gameId, Authentication auth, @Valid @RequestBody Commande commande) {
-        var resultat = missions.jouerMission(gameId, UUID.fromString(auth.getName()), commande.ordre(), commande.heros());
+        var resultat = missions.jouerMission(gameId, UUID.fromString(auth.getName()), commande.ordre(),
+                commande.heros(), commande.vague() == null ? 1 : commande.vague());
         return new Reponse(WaveResponse.from(resultat.vague()), resultat.heros(), GameResponse.from(resultat.partie()));
     }
 }

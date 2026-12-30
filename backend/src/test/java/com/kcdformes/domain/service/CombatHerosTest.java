@@ -1,12 +1,14 @@
 package com.kcdformes.domain.service;
 
 import com.kcdformes.domain.model.Castle;
+import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Enemy;
 import com.kcdformes.domain.model.EnemyType;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.MapCatalog;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.ProfilHeros;
+import com.kcdformes.domain.model.Recrue;
 import com.kcdformes.domain.model.Wave;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -168,5 +170,24 @@ class CombatHerosTest {
 
     private Castle palais() {
         return new Castle(UUID.randomUUID(), "Solkar");
+    }
+
+    @Test
+    @DisplayName("La sortie suivante reprend les PV et la position sur la voie, sans repartir du palais")
+    void poursuivreSortie() {
+        var carte = MapCatalog.buildMap("desert");
+        var profil = ProfilHeros.ZAHIR;
+        var depart = new Recrue(profil.id(), 49, 8.0, 2, 0, true);
+        var vague = new Wave(2, List.of(creerEnnemi(carte, EnemyType.GOBLIN, 0)));
+        var bilan = simulation.simulerCampagne(carte, vague, palais(), profil, CombatHeros.Ordre.DEPLOYER,
+                depart, Difficulte.NORMAL);
+
+        var premier = bilan.heros().getFirst();
+        assertThat(premier.pv()).isEqualTo(49);
+        assertThat(premier.x()).isEqualTo(8.0 - profil.vitesse());
+        assertThat(premier.y()).isEqualTo(3.0);
+        assertThat(bilan.recrue().pv()).isEqualTo(bilan.heros().getLast().pv());
+        assertThat(bilan.recrue().xp()).isEqualTo(3);
+        assertThat(bilan.recrue().progression()).isLessThan(depart.progression());
     }
 }

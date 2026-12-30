@@ -60,6 +60,8 @@ public class Game {
     /** Fixe la composition des vagues : variée d'une partie à l'autre, reproductible au sein d'une partie. */
     private final long seed;
     private ModePartie mode;
+    private Difficulte difficulte;
+    private Recrue recrue;
     private GameStatus status;
     private int waveNumber;
     private int gold;
@@ -68,6 +70,14 @@ public class Game {
     private OffsetDateTime endedAt;
 
     public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, ModePartie mode, Progress progress) {
+        this(id, playerId, castle, mapId, seed, mode, progress,
+                mode == ModePartie.HISTOIRE ? Difficulte.NORMAL : null, null);
+    }
+
+    public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, ModePartie mode, Progress progress,
+                Difficulte difficulte, Recrue recrue) {
+        this.difficulte = difficulte;
+        this.recrue = recrue;
         this.id = id;
         this.playerId = playerId;
         this.castle = castle;
@@ -155,12 +165,14 @@ public class Game {
         }
     }
 
-    /** Le choix de campagne engage la partie dès la première vague. */
-    public ProfilHeros herosDeMission(String heros) {
-        verifierDebutMission();
-        if (heros == null) {
-            return ProfilHeros.ZAHIR;
+    public void choisirRecrue(String heros) {
+        if (mode != ModePartie.HISTOIRE || recrue != null) {
+            throw new IllegalArgumentException("La recrue se choisit au conseil de Solkar");
         }
+        recrue = Recrue.nouvelle(profilSolkar(heros));
+    }
+
+    private ProfilHeros profilSolkar(String heros) {
         ProfilHeros profil = HEROS_SOLKAR.get(heros);
         if (profil == null) {
             throw new IllegalArgumentException("Héros indisponible à Solkar");
@@ -168,24 +180,45 @@ public class Game {
         return profil;
     }
 
-    private void verifierDebutMission() {
+    public ProfilHeros preparerMission(String heros, int vague, boolean deployer) {
         requireInProgress();
-        if (waveNumber != 0 || !MapCatalog.DEFAULT_MAP_ID.equals(mapId)) {
-            throw new IllegalArgumentException("La mission exige une nouvelle partie à Solkar");
+        if (vague != nextWaveNumber() || !MapCatalog.DEFAULT_MAP_ID.equals(mapId)
+                || (mode == ModePartie.SURVIE && waveNumber != 0)) {
+            throw new IllegalArgumentException("Ordre incompatible avec la vague en préparation à Solkar");
         }
+        if (recrue == null) {
+            ProfilHeros profil = heros == null ? ProfilHeros.ZAHIR : profilSolkar(heros);
+            recrue = Recrue.nouvelle(profil);
+            difficulte = Difficulte.NORMAL;
+        }
+        if (heros != null && !recrue.heros().equals(heros)) {
+            throw new IllegalArgumentException("La recrue ne peut pas changer en cours de mission");
+        }
+        if (deployer && recrue.indisponibilite() != 0) {
+            throw new IllegalArgumentException("La recrue est encore blessée");
+        }
+        return profilSolkar(recrue.heros());
     }
 
-    /** Pour cette première défense, tenir une vague suffit même si le palais a subi des dégâts. */
-    public void terminerMission(int or, OffsetDateTime fin) {
-        verifierDebutMission();
-        // Les anciens clients engagent la campagne par le premier ordre de mission.
+    public void terminerVagueMission(int or, OffsetDateTime fin, Recrue bilan) {
+        // Un ancien client ayant créé une partie sans mode attend une mission d’une vague.
+        boolean ancienPrototype = mode == ModePartie.SURVIE;
         mode = ModePartie.HISTOIRE;
+        recrue = bilan;
         completeWave(or, fin);
-        if (!castle.isDestroyed()) {
+        // Le scellement remplacera cette victoire provisoire à la vague 10.
+        if (!castle.isDestroyed() && (ancienPrototype || waveNumber == 10)) {
             status = GameStatus.MISSION_ACCOMPLIE;
             endedAt = fin;
         }
     }
+
+    public ProfilHeros profilRecrue() {
+        return profilSolkar(recrue.heros());
+    }
+
+    public Recrue getRecrue() { return recrue; }
+    public Difficulte getDifficulte() { return difficulte; }
 
     /** Applique le bonus choisi. La réparation des tours agit sur la carte de la partie. */
     public void chooseBonus(BonusType bonus, GameMap map) {

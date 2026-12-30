@@ -79,7 +79,8 @@ client-godot/
 - `POST /api/v1/games` · `GET /api/v1/games/{id}` · La création depuis le conseil de Solkar envoie `mode: HISTOIRE`. La Survie utilise `mode: SURVIE`. L’état renvoyé contient le mode enregistré et la liste des types de tours débloqués (`toursDisponibles`). La barre solo utilise cette liste pour la pose.
 - `POST /api/v1/games/{id}/towers` · `…/towers/{towerId}/upgrade` · `…/towers/{towerId}/targeting`
 - `POST /api/v1/games/{id}/waves/start` · `GET /api/v1/games/{id}/waves/next`
-- `POST /api/v1/games/{id}/campagne/mission` reçoit le héros choisi (`heros`) et son ordre (`ordre`). La réponse contient la vague, le journal du héros et l’état final de la partie.
+- `POST /api/v1/games/{id}/campagne/mission` reçoit la recrue choisie au conseil (`heros`), son ordre (`ordre`) et le numéro attendu (`vague`). Le bouton de lancement confirme l’ordre affiché. Le bouton voisin le change. Le client rejoue le journal et affiche le bilan enregistré.
+- `GET /api/v1/games/solkar` reprend la dernière mission du compte si elle est en cours. Sinon le serveur répond 204 et le conseil s’ouvre. Le plateau affiche la position `positionHeros` calculée par le serveur, les PV, l’XP et l’indisponibilité de la recrue. Le menu Recommencer permet un nouveau choix au conseil.
 - `POST /api/v1/games/{id}/bonus/choose`
 - Contrat de référence : OpenAPI exposé par springdoc (`/swagger-ui/index.html`).
 

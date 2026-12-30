@@ -8,5 +8,6 @@ public record CreateGameRequest(
         @NotBlank @Size(max = 100) String castleName,
         // Map choisie (id du catalogue) — optionnel, désert par défaut (voir MapCatalog).
         String mapId,
-        ModePartie mode
+        ModePartie mode,
+        String heros
 ) {}

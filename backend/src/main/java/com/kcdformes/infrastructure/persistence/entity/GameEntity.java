@@ -1,6 +1,10 @@
 package com.kcdformes.infrastructure.persistence.entity;
 
+import com.kcdformes.domain.model.Difficulte;
+import com.kcdformes.domain.model.Recrue;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -25,6 +29,14 @@ public class GameEntity {
 
     @Column(nullable = false, length = 20)
     private String mode = "SURVIE";
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Difficulte difficulte;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Recrue recrue;
 
     // Carte de la partie (id du catalogue) : sert au classement par carte.
     @Column(name = "map_id", nullable = false, length = 30)
@@ -91,6 +103,10 @@ public class GameEntity {
     public void setStatus(String status) { this.status = status; }
     public String getMode() { return mode; }
     public void setMode(String mode) { this.mode = mode; }
+    public Difficulte getDifficulte() { return difficulte; }
+    public void setDifficulte(Difficulte difficulte) { this.difficulte = difficulte; }
+    public Recrue getRecrue() { return recrue; }
+    public void setRecrue(Recrue recrue) { this.recrue = recrue; }
     public String getMapId() { return mapId; }
     public void setMapId(String mapId) { this.mapId = mapId; }
 

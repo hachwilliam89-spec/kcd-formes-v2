@@ -34,10 +34,17 @@ public class GameController {
             @Valid @RequestBody CreateGameRequest request,
             Authentication auth) {
         UUID playerId = extractPlayerId(auth);
-        UUID gameId = gameService.createGame(playerId, request.castleName(), request.mapId(), request.mode());
+        UUID gameId = gameService.createGame(playerId, request.castleName(), request.mapId(), request.mode(), request.heros());
         GameStateResult state = gameService.getGameState(gameId, playerId);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(GameResponse.from(state));
+    }
+
+    @GetMapping("/solkar")
+    public ResponseEntity<GameResponse> reprendreSolkar(Authentication auth) {
+        return gameService.reprendreSolkar(extractPlayerId(auth))
+                .map(GameResponse::from).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @GetMapping("/{gameId}")
