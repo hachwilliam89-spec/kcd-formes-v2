@@ -121,17 +121,27 @@ public class Game {
     }
 
     /** Le choix de campagne engage la partie dès la première vague. */
-    public ProfilHeros herosDeMission() {
+    public ProfilHeros herosDeMission(String heros) {
+        verifierDebutMission();
+        if (heros == null || ProfilHeros.ZAHIR.id().equals(heros)) {
+            return ProfilHeros.ZAHIR;
+        }
+        if (ProfilHeros.NAYLA.id().equals(heros)) {
+            return ProfilHeros.NAYLA;
+        }
+        throw new IllegalArgumentException("Héros indisponible à Solkar");
+    }
+
+    private void verifierDebutMission() {
         requireInProgress();
         if (waveNumber != 0 || !"desert".equals(mapId)) {
             throw new IllegalArgumentException("La mission exige une nouvelle partie à Solkar");
         }
-        return ProfilHeros.ZAHIR;
     }
 
     /** Pour cette première défense, tenir une vague suffit même si le palais a subi des dégâts. */
     public void terminerMission(int or, OffsetDateTime fin) {
-        herosDeMission();
+        verifierDebutMission();
         completeWave(or, fin);
         if (!castle.isDestroyed()) {
             status = GameStatus.MISSION_ACCOMPLIE;

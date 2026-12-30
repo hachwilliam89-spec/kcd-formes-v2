@@ -35,6 +35,8 @@ class CombatHerosTest {
         assertThat(impact.x()).isEqualTo(preparation.x());
         assertThat(impact.y()).isEqualTo(preparation.y());
         assertThat(impact.impact().ennemi()).isEqualTo(ennemi.getId());
+        assertThat(impact.impact().degatsSubis()).isEqualTo(7);
+        assertThat(impact.impact().riposteEsquivee()).isFalse();
         int pvAvant = resultat.vague().ticks().get(impact.tick() - 2).enemies().getFirst().hp();
         int pvApres = resultat.vague().ticks().get(impact.tick() - 1).enemies().getFirst().hp();
         assertThat(pvAvant - pvApres).isEqualTo(impact.impact().degatsInfliges());
@@ -116,6 +118,47 @@ class CombatHerosTest {
             assertThat(tick.pv()).isEqualTo(garde.pvMax());
             assertThat(resultat.vague().ticks().get(tick.tick() - 1).deaths()).containsExactly(ennemi.getId());
         });
+    }
+
+    @Test
+    @DisplayName("Nayla frappe deux fois par attaque et esquive la première riposte puis une sur deux")
+    void naylaEnchaineLesLamesEtAlterneLesEsquives() {
+        GameMap carte = MapCatalog.buildMap("desert");
+        Enemy orc = creerEnnemi(carte, EnemyType.ORC, 0);
+        var ticks = simulation.simulerCampagne(carte, new Wave(1, List.of(orc)), palais(),
+                ProfilHeros.NAYLA, CombatHeros.Ordre.DEPLOYER).heros();
+
+        assertThat(ticks.getFirst().pv()).isEqualTo(56);
+        var attaques = ticks.stream().filter(CombatHeros.TickHeros::debutAttaque).toList();
+        int debut = attaques.getFirst().tick();
+        assertThat(attaques).extracting(CombatHeros.TickHeros::tick).startsWith(debut, debut + 7);
+        var impacts = ticks.stream().filter(tick -> tick.impact() != null).toList();
+        assertThat(impacts).extracting(CombatHeros.TickHeros::tick)
+                .startsWith(debut + 2, debut + 4, debut + 9, debut + 11);
+        assertThat(impacts).extracting(tick -> tick.impact().degatsInfliges())
+                .containsExactly(12, 12, 12, 12, 12, 12, 12, 12, 4);
+        assertThat(impacts).extracting(tick -> tick.impact().degatsSubis())
+                .containsExactly(0, 0, 0, 7, 0, 0, 0, 7, 0);
+        assertThat(impacts).filteredOn(tick -> tick.impact().riposteEsquivee())
+                .extracting(CombatHeros.TickHeros::tick).containsExactly(debut + 4, debut + 18);
+        assertThat(impacts.getLast().pv()).isEqualTo(42);
+    }
+
+    @Test
+    @DisplayName("Une première lame fatale annule la seconde sans transférer le coup ni consommer l’esquive")
+    void naylaPrepareUneNouvelleAttaqueApresUneElimination() {
+        GameMap carte = MapCatalog.buildMap("desert");
+        Enemy blesse = creerEnnemi(carte, EnemyType.GOBLIN, 0);
+        blesse.takeDamage(blesse.getMaxHp() - 10);
+        Enemy suivant = creerEnnemi(carte, EnemyType.GOBLIN, 0);
+        var resultat = simulation.simulerCampagne(carte, new Wave(1, List.of(blesse, suivant)), palais(),
+                ProfilHeros.NAYLA, CombatHeros.Ordre.DEPLOYER);
+        var impacts = resultat.heros().stream().filter(tick -> tick.impact() != null).toList();
+        int mort = impacts.getFirst().tick();
+        assertThat(resultat.vague().ticks().get(mort - 1).deaths()).containsExactly(blesse.getId());
+        assertThat(impacts.get(1).tick()).isEqualTo(mort + 5);
+        assertThat(impacts.get(1).impact().ennemi()).isEqualTo(suivant.getId());
+        assertThat(impacts.getLast().pv()).isEqualTo(56);
     }
 
     private Enemy creerEnnemi(GameMap carte, EnemyType type, int attente) {

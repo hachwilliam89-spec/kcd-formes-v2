@@ -94,6 +94,21 @@ class SoloGameIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Le propriétaire peut déployer Nayla à Solkar après le refus d’un héros inconnu")
+    void deployerNayla() {
+        Account joueur = register();
+        String mission = "/games/" + createGame(joueur) + "/campagne/mission";
+        var ordre = Map.of("ordre", "DEPLOYER", "heros", "nayla");
+        assertThat(call(HttpMethod.POST, mission, register(), ordre).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.POST, mission, joueur, Map.of("ordre", "DEPLOYER", "heros", "inconnu"))
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        var reponse = call(HttpMethod.POST, mission, joueur, ordre);
+        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        var ticks = (List<?>) reponse.getBody().get("heros");
+        assertThat(((Map<?, ?>) ticks.getFirst()).get("heros")).isEqualTo("nayla");
+    }
+
+    @Test
     @DisplayName("Seul le propriétaire peut donner un ordre et la mission ne compte pas en survie")
     void missionSolkar() {
         Account joueur = register();
