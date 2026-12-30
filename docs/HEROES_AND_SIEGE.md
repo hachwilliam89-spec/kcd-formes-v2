@@ -104,7 +104,7 @@ Nayla esquive une riposte sur deux. Idriss vise les armures enchantées en prior
 
 En Normal, une chute à la vague 4 interdit les sorties aux vagues 5, 6 et 7. Le héros peut repartir à la préparation de la vague 8. La défense continue même si tous les héros sont blessés. En Infernal, la chute du troisième héros entraîne immédiatement la défaite, car personne ne pourra briser les bornes. Recharger la partie ou renvoyer le même ordre conserve le délai, les PV, la position et l’XP enregistrés.
 
-**Étape jouable avant le scellement.** Le conseil propose Facile et Normal. La partie conserve la difficulté choisie à la création. Dès la première vague, le joueur peut envoyer de zéro à trois héros et revoit leurs ordres à chaque préparation. Les tours se débloquent selon la vague préparée, indépendamment du record de Survie (mur à la 6, baliste à la 10). Aucun bonus de palier ni réparation automatique. Solkar exclut le démon de givre et le boss de Survie. En attendant le Dragon, les bornes et le Briseur, tenir le palais jusqu’au bilan de la vague 10 donne `MISSION_ACCOMPLIE`. La destruction du palais reste prioritaire.
+**Étape jouable au seuil.** Le conseil propose Facile et Normal. La partie conserve la difficulté choisie à la création. Dès la première vague, le joueur peut envoyer de zéro à trois héros et revoit leurs ordres à chaque préparation. Les tours se débloquent selon la vague préparée, indépendamment du record de Survie (mur à la 6, baliste à la 10). Aucun bonus de palier ni réparation automatique. Solkar exclut le démon de givre et le boss de Survie. En escouade, la victoire exige de fermer la brèche.
 
 ## 4. Progression sur les routes et fermeture
 
@@ -112,9 +112,15 @@ Les ennemis vont de leur entrée au palais. Les héros empruntent un itinéraire
 
 Suivre la progression **le long de l’itinéraire**, en particulier dans les lacets du désert. La proximité à vol d’oiseau avec le portail ne vaut pas arrivée. Conserver l’identité du chemin, la progression et le sens de marche entre les vagues. Interdire les raccourcis à travers l’eau, les murs ou une voie voisine. Déterminer le comportement si un mur ou une cible disparaît.
 
+### Règles jouables du seuil de Solkar
+
+- **Dragon solaire**. Le Gardien reste à la brèche. Avancer engage une attaque à portée de la borne, située à 1,5 case de l’entrée sur la route. Tenir seul n’engage rien. Quand un allié avance, un défenseur qui tient au seuil attire le souffle en priorité. À égalité, l’ordre est Zahir, Nayla, Idriss. Le Dragon annonce sa cible, puis frappe 12 ticks plus tard pour 5 PV en Facile ou 10 en Normal. Il garde sa cible même si elle tombe avant le souffle.
+- **Bornes**. Au 24e tick après l’alerte, un assaillant vivant à portée frappe, en priorité un autre héros que la cible. Un héros seul peut encaisser et frapper. Une seule ouverture par vague. Le héros qui frappe maintient la borne et laisse les renforts aux autres héros et aux tours jusqu’au bilan. Les dégâts sur les deux bornes persistent, à raison de deux frappes par borne.
+- **Fermeture**. Au quatrième coup, la pierre du palais rappelle les ennemis présents et interrompt les arrivées. Aucun or ni mort pour les rappelés. Le Dragon est libéré. Une chute du palais au même tick prime. En escouade, la brèche encore ouverte au bilan 10 entraîne une défaite même si le palais tient. Le Briseur reste prévu pour une étape ultérieure.
+
 ### Deux étapes pour le scellement
 
-1. **Prototype.** Lorsque les héros contiennent le Gardien et brisent la dernière borne, signaler la fermeture une seule fois. N’importe quel héros déployé peut briser les bornes. Idriss examine ensuite un éclat, qu’il ait combattu ou non. La prochaine vague ne peut plus apparaître à cette entrée. Résoudre explicitement le cas des ennemis déjà présents.
+1. **Prototype.** Lorsque les héros contiennent le Gardien et brisent la dernière borne, signaler la fermeture une seule fois. N’importe quel héros déployé peut briser les bornes. Idriss examine ensuite un éclat, qu’il ait combattu ou non. La prochaine vague ne peut plus apparaître à cette entrée. Les ennemis présents sont rappelés.
 2. **Version à éprouver.** Un héros canalise le rituel, les autres le défendent contre une dernière sortie et le commandant ennemi. Définir comment le rituel est interrompu, repris et annoncé. Jouer l’effondrement du portail à la confirmation serveur.
 
 Au printemps, deux entrées donnent quatre routes. Afficher l’entrée visée et la branche choisie. Fermer une entrée neutralise ses routes associées. Une autre entrée ouverte suffit à poursuivre la bataille. Tester d’abord une expédition réaffectée après la première fermeture. Plusieurs expéditions simultanées restent une extension possible.
@@ -123,8 +129,8 @@ Au printemps, deux entrées donnent quatre routes. Afficher l’entrée visée e
 
 | Situation | Résultat envisagé |
 |---|---|
-| Dernier portail fermé, ennemis encore sur la carte | Suspendre les nouveaux départs et terminer la défense avant d’accorder la victoire |
-| Palais détruit au tick de la fermeture | Proposer la priorité à la chute du palais et documenter ce choix |
+| Dernier portail fermé, ennemis encore sur la carte | Rappeler les marqués sans or ni morts et arrêter les départs |
+| Palais détruit au tick de la fermeture | Défaite prioritaire |
 | Blessure du porteur du rituel | Signaler l’interruption et permettre une nouvelle tentative selon une règle à valider |
 | Groupe vaincu, palais vivant | Continuer la défense, permettre la reconstitution de l’équipe |
 | Aucun ennemi présent | Borner la progression par vague, éviter de parcourir tout le chemin gratuitement en fin de vague |
@@ -185,4 +191,4 @@ Ne pas importer automatiquement les bonus de progression solo dans la compétiti
 
 **Critères de sortie.** Un joueur comprend où ira son groupe, quel chemin il couvrira et ce qu’il risque. Il peut volontairement renoncer à progresser, reprendre après une blessure et gagner par fermeture du portail. Une autre stratégie de placement des tours change sensiblement ses chances. La partie survit à une reconnexion sans duplication de récompense. Les modes historiques restent jouables et leurs règles inchangées.
 
-**Questions encore ouvertes pour le prototype de Solkar.** Quels paramètres employer pour le Briseur et le Dragon ? Quel rythme permet de fermer le portail avant la vague 10 si l’expédition avance vite ? Comment jouer la défense du sceau avec les seuls ordres donnés entre les vagues ?
+**Questions encore ouvertes pour le prototype de Solkar.** Comment équilibrer le Briseur avec le souffle du Dragon ? Quel rythme permet de fermer le portail avant la vague 10 si l’expédition avance vite ? Comment jouer la défense du sceau avec les seuls ordres donnés entre les vagues ?

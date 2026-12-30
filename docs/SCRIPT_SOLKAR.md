@@ -20,7 +20,7 @@ Version de travail, à relire avec [CAMPAIGN.md](CAMPAIGN.md), [LORE.md](LORE.md
 - Une réplique de vague ne se rejoue pas dans la même mission. Une scène déjà vue peut être passée.
 - `[recrue]` : le héros concerné par la réplique. Les trois peuvent combattre dès la première vague.
 - `[geste]` : jeu de scène, à montrer sans texte quand l’animation existe.
-- **Jouable** : utilisable avec la mission actuelle de dix vagues. **Plus tard** : attend le Briseur, le Dragon ou les bornes.
+- **Jouable** : utilisable avec la mission actuelle de dix vagues. **Plus tard** : attend le Briseur ou la mise en scène complète.
 
 ---
 
@@ -62,7 +62,7 @@ Version de travail, à relire avec [CAMPAIGN.md](CAMPAIGN.md), [LORE.md](LORE.md
 const REPLIQUES: Array[String] = [
 	"Maréchal, vous arrivez juste à temps. J’allais demander à nos marchands combien ils paieraient pour une route en flammes.",
 	"Les assaillants sont passés devant douze maisons ouvertes sans rien prendre. Ils creusaient sous mon palais. Je suis presque vexé.",
-	"Dix assauts à tenir. Qui prend la route ? Touchez les portraits pour garder certains de vos héros au palais."
+	"Deux bornes retiennent la brèche. Brisez-les en dix assauts. Touchez les portraits de ceux que vous gardez au palais."
 ]
 ```
 
@@ -221,7 +221,7 @@ Cette scène a lieu au plus tard au bilan qui précède la fermeture de la brèc
 >
 > **Kaïran** — Je cherche encore.
 
-### Fin provisoire, sans Briseur ni Dragon · Jouable
+### Fin historique du client à recrue unique
 
 À afficher avec `MISSION_ACCOMPLIE` tant que le scellement n’existe pas :
 
@@ -235,7 +235,15 @@ Cette scène a lieu au plus tard au bilan qui précède la fermeture de la brèc
 
 ---
 
-## 8. Le seuil — Le Dragon solaire · Plus tard
+## 8. Le seuil — Le Dragon solaire · Jouable en version courte
+
+En escouade, le Dragon annonce le souffle et la première rupture. La version courte de la fermeture emploie la variante de l’étendard tant que le Briseur n’est pas intégré. L’éclaireur rapporte sa sommation. Le garde et Kaïran assurent le dialogue si les combattants sont blessés. Les gestes et dialogues ci-dessous décrivent la version longue à venir.
+
+Si la brèche reste ouverte au bilan 10, remplacer la victoire historique par l’évacuation.
+
+> **Le garde** — Une autre colonne sur la route, Monseigneur. Nos portes ne tiendront plus.
+>
+> **Kaïran** — Ouvrez les puits du sud. Faites sortir les familles par les galeries.
 
 *Il attend devant la brèche. Il ne parle pas.*
 
@@ -259,7 +267,7 @@ Cette scène a lieu au plus tard au bilan qui précède la fermeture de la brèc
 | Première borne brisée | Zahir | « Une. » |
 | Dernière borne brisée | Nayla | « Il ne bouge plus. » |
 
-## 9. La fermeture · Plus tard
+## 9. La fermeture · Jouable en version courte
 
 *La dernière borne cède. Sous le palais, la pierre gravée s’éclaire et la brèche se referme aussitôt. Le bruit s’arrête d’un coup.*
 
@@ -277,7 +285,7 @@ La fermeture suit la rupture de la dernière borne, sans autre action du joueur.
 
 `[geste]` *Il part vers le vieux temple. Un officier lui fait signe de les suivre. Il ne se retourne pas.*
 
-## 10. La corde vide · Plus tard
+## 10. La corde vide · Jouable en version courte
 
 *Au palais, au même instant.*
 
