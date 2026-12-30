@@ -6,7 +6,7 @@
 
 Le scénario de référence enchaîne le prologue, **Solkar, Nordheim, Akagane et Valfleur**, puis **la défense commune à La Fourche** et **l’Ascension vers le château dans le ciel**. Chaque duché a son conseil, ses trois héros et son Gardien. Après les quatre défenses locales, le joueur compose une force avec les héros et régiments des quatre maisons.
 
-Sur `main`, la mission de Solkar permet déjà de choisir Zahir, Nayla ou Idriss, puis de jouer une vague avec la recrue déployée ou au palais. Les chapitres complets, la défense commune et le siège constituent la suite à réaliser. Les paramètres de combat, les conditions précises de reprise et les compositions de vagues restent à régler. Le document [HEROES_AND_SIEGE.md](HEROES_AND_SIEGE.md) reste une base de conception du gameplay. L’ordre narratif et les révélations de référence figurent ici.
+Sur `main`, la mission de Solkar permet déjà de choisir Zahir, Nayla ou Idriss, puis de jouer une vague avec la recrue déployée ou au palais. La prochaine étape jouable est Solkar de la première défense jusqu’au sceau, sur une route avec le palais comme seul objectif à défendre. Le Dragon solaire garde le seuil. À la vague 10, c’est le Briseur qui marche sur le palais. Les chapitres suivants, la défense commune et le siège constituent la suite à réaliser. Les paramètres de combat, les conditions précises de reprise et les compositions de vagues restent à régler. Le document [HEROES_AND_SIEGE.md](HEROES_AND_SIEGE.md) reste une base de conception du gameplay. L’ordre narratif et les révélations de référence figurent ici.
 
 ## Prologue — Le dernier chariot
 
@@ -22,13 +22,13 @@ La main tendue du roi devient un détail peint sur une fresque. Le dernier panne
 
 « Ajoutez leurs noms au registre. »
 
-Un éclaireur déplie une page des anciennes chroniques. Il y a reconnu les silhouettes qui descendent de la brèche ouverte sur la route.
+Un éclaireur déplie une page des anciennes chroniques. Il y a reconnu les silhouettes qui descendent de la brèche ouverte sur la route. Avant l’aube, il a vu quelques hommes sortir près d’un ancien seuil et planter des bornes autour de l’ouverture. C’est après leur départ que les premières colonnes sont apparues.
 
 ## I — Solkar · La parole donnée
 
 **Objectif.** Sur les Terres désolées, tenir le palais et remonter un seul couloir jusqu’au Dragon solaire. Les tours servent aussi d’appui à l’expédition. Le dernier virage donne au joueur un repère concret pour décider quand quitter leur couvert.
 
-Zahir veut tenir ce virage. Nayla accompagne les éclaireurs qui cherchent jusqu’où avancer sous le feu des tours. Idriss examine les fondations après qu’un groupe d’assaillants a ignoré les maisons ouvertes pour chercher un accès sous le palais.
+Zahir fait réarmer les postes d’escorte qui couvraient autrefois les caravanes. Il veut tenir le dernier virage. Nayla accompagne les éclaireurs qui cherchent jusqu’où avancer sous le feu des tours. Idriss examine les fondations après qu’un groupe d’assaillants a ignoré les maisons ouvertes pour chercher un accès sous le palais.
 
 À la vague 10, si le portail tient encore, le **Briseur de remparts** mène la garde royale vers Solkar. Un chariot de blessés lui barre la route. Le chevalier lève la main, attend que la dernière roue passe, puis fait abattre la tour qui couvre le chariot. Sous les murs, il exige la pierre du palais. Kaïran lui demande qui il est pour parler au nom de l’ancienne garde du roi.
 
@@ -58,7 +58,9 @@ Idriss ferme la brèche. Le Dragon prend la direction du vieux temple. Un offici
 
 Eirik le Blanc refuse de dégarnir les villages du bas pour couvrir le sanctuaire. Bjorn veut intercepter l’avant-garde au plus haut du col, avant qu’elle se disperse sur les chemins des villages. Astrid réclame une réserve au carrefour. Lors du dernier repli, ses hommes ont laissé des blessés derrière eux faute de bras pour les descendre. Solveig veut atteindre le sanctuaire. Les assaillants passent devant des provisions et des abris pour prendre tous la même direction.
 
-À la vague 10, **Runa, l’Éteigneuse**, fait abattre les feux qui relaient les alertes entre le carrefour et les villages. Une avant-garde descend par la branche des habitations. Quand les premiers ordres de renfort arrivent, Runa engage le gros de son escorte sur l’autre branche, vers le palais. Bjorn veut couper sa route. Astrid demande au Maréchal de garder une réserve au carrefour. Sans les feux, elle ignore combien d’hommes descendent vers les villages.
+À la vague 10, **Runa, l’Éteigneuse**, fait abattre les feux qui relaient les alertes entre le carrefour et les villages. La sentinelle entend descendre une colonne et revient au palais sans avoir vu par quelle branche elle passe. Runa descend avec son escorte. Bjorn veut aller la chercher. Astrid demande au Maréchal de garder des hommes au carrefour jusqu’à ce qu’on puisse de nouveau annoncer la route attaquée.
+
+**Règle envisagée pour La Fourche.** Avant chaque vague, les feux allumés permettent d’annoncer la branche qui recevra l’assaut. Si le signal a été coupé, l’annonce confirme l’arrivée d’une vague, et la branche reste inconnue pendant la préparation. Le joueur peut tenir le carrefour ou consacrer son effort de préparation à rétablir un signal. Ce choix se fait entre deux vagues. La perte d’un feu modifie l’information disponible, sans constituer une défaite.
 
 Runa adresse une sommation à Eirik. Elle était de faction sous la cloche du débarcadère, sur l’île, quand son frère devait monter avec les médecins. Elle a vu les feux de Nordheim s’éteindre sans que son convoi parte.
 
@@ -90,7 +92,9 @@ Le roi avait accepté la quarantaine et la fermeture de la brèche d’origine. 
 
 Les rapports donnent un autre sens aux paroles du Briseur. Solkar a rappelé son escorte quand ses puits ont été menacés et retenu le messager qui devait avertir le dernier convoi. Nordheim a fermé le pont avant le départ des médecins, de peur qu’un malade redescende avant les symptômes. Akagane a déclaré le convoi arrivé au débarcadère alors qu’une officière avait écrit que les chariots étaient seulement *en vue*. Le duc, qui avait garanti au conseil que le pont était dégagé, a maintenu son rapport. Dans le décompte joint à la décision, les derniers passagers figurent déjà dans la colonne « à bord ». En marge, la même officière a compté les chariots qu’elle voyait encore sur le pont.
 
-À la vague 10, les tambours de **Sayo, la Porte-Ordre**, battent dans le brouillard le signal qui faisait autrefois relever la garnison du gué. Une partie des défenseurs se replie avant que sa relève soit en vue. Sayo engage son escorte dans l’intervalle. Elle vise la route du palais. Renji veut reprendre la position au plus vite. Kaede lui demande d’attendre que Yuna confirme par où passe le gros de la colonne. Elle vient de lire ce qu’a coûté le dernier rapport déclaré certain trop tôt.
+À la vague 10, **Sayo, la Porte-Ordre**, engage sa première ligne sur le gué. Quand elle s’arrête sous les tirs, ses tambours font avancer la relève par la même route. Le premier rang recule avec ses blessés. Le suivant arrive avant que les hommes de Renji aient le temps de reprendre leurs positions.
+
+Au bilan, Yuna rapporte avoir vu un second détachement attendre dans la brume. Kaede doit donner son ordre **avant la prochaine vague**. Le Maréchal peut garder les héros sous la couverture du palais et céder l’appui du gué, ou les envoyer le contester alors que les tours portent moins loin. Si l’appui tombe, la défense continue avec une position de moins pour couvrir l’avance. La chute du palais reste la condition de défaite.
 
 Sayo fait parvenir à Kaede une copie de la page qu’elle avait portée cachetée pendant l’évacuation. C’est elle qui a relayé l’ordre annonçant le dernier convoi arrivé. Elle avait remarqué la correction en marge et l’avait remise telle quelle, sans insister. Elle veut maintenant que Kaede fasse lire l’ordre entier à ses officiers pendant qu’il reste des témoins pour l’entendre.
 
@@ -98,7 +102,7 @@ Sayo fait parvenir à Kaede une copie de la page qu’elle avait portée cachet�
 
 Au dernier gué, le **Seigneur écarlate** renverse d’un coup le fanion de relève de Renji. Kaede reconnaît l’armure du duc qui a signé le scellement. Elle lui demande à quel ordre il obéit. Le Seigneur regarde le fanion tomber dans l’eau. Derrière lui, l’escorte de Sayo présente son étendard. Elle franchit le gué. Le Seigneur abat de nouveau sa lame dès que Renji avance.
 
-Yuna rentre de reconnaissance. L’escorte est sur la route du palais. Kaede y maintient le détachement de Renji et fait avancer les autres vers le seuil. Après sa défaite et la rupture de la dernière borne, le Seigneur retire de sous son armure le rapport qu’il avait conservé. Kaede peut comparer l’original à la copie de Sayo.
+Yuna rentre de reconnaissance entre deux vagues. L’escorte est sur la route du palais. Kaede y maintient le détachement de Renji et envoie les autres vers le seuil. Le Seigneur écarlate continue de tenir le gué. Les héros le fixent pendant que l’expédition atteint les bornes par le côté. **La rencontre se gagne en rompant le passage. Le Seigneur reste debout quand la dernière borne cède.** Il range sa lame, retire de sous son armure le rapport qu’il avait conservé et le remet à Kaede.
 
 « L’officière qui a écrit ça. Elle avait un nom. »
 
@@ -155,17 +159,17 @@ Pour la première fois, le joueur choisit une escouade parmi les quatre groupes.
 - **Kaede** suspend sa contre-charge quand Yuna signale que le versant est silencieux sans avoir pu le reconnaître. Renji attend son retour.
 - **Eirik** conserve sa réserve côté villages. Quand Solveig lui montre que perdre le débouché donnerait à la garde royale un chemin direct vers les premières maisons, il accepte d’y détacher des hommes.
 
-**Objectif.** Tenir les accès de La Fourche, protéger les chariots et garder le point de départ du pont jusqu’au retour des éclaireurs. Ils confirment que le pont est praticable sans briser les pierres. Derrière les batteries du débarcadère, ils ont vu la garde charger des bornes neuves sur plusieurs chariots. Un éclaireur a rapporté le relevé d’une empreinte tracée sur le flanc d’une borne. Idriss y reconnaît le sceau des brèches qu’ils viennent de fermer.
+**Objectif.** Tenir les accès de La Fourche, protéger les chariots et garder le point de départ du pont jusqu’au retour des éclaireurs. Ils confirment que le pont est praticable sans briser les pierres. Les feux du col relaient de nouveau leurs annonces. Quand l’avant-garde du roi en éteint un, le conseil ne connaît plus la branche de sa prochaine attaque. Derrière les batteries du débarcadère, ils ont vu la garde charger des bornes neuves sur plusieurs chariots. Un éclaireur a rapporté le relevé d’une empreinte tracée sur le flanc d’une borne. Idriss y reconnaît le sceau des brèches qu’ils viennent de fermer.
 
 Au conseil qui suit, Eirik veut refermer. Il vient de voir combien de temps une troupe met à descendre. Kaïran lui demande ce qu’il fera des chariots déjà chargés sur l’île. Les anciennes brèches sont fermées. Si le roi peut arrimer de nouveaux passages avec ces bornes, condamner le pont lui laisse le temps de le faire.
 
 Éléonore pose le registre de Valfleur sur la table. Elle demande qu’on prévoie autant de chariots pour la descente que pour la montée. Kaede regarde les listes, puis demande à Idriss ce qu’il sait faire et ce qu’il espère faire.
 
-Il peut expliquer comment délier un premier convoi. Il doit atteindre les ancrages pour vérifier que sa lecture est juste. Les quatre souverains décident d’engager leurs forces pour **prendre le débarcadère, atteindre les ancrages et tenir une route d’évacuation**. Le joueur choisit ses héros et ses régiments avant de monter.
+Idriss expose une hypothèse après avoir comparé les marques des gens qui sortaient des brèches avec les relevés des palais. « Ces brèches ne portent que ceux qui ont la marque. Plus de marque, plus de brèche. » Il peut expliquer comment délier un premier convoi. Il doit atteindre les ancrages pour vérifier que sa lecture est juste. Les quatre souverains décident d’engager leurs forces pour **prendre le débarcadère, atteindre les ancrages et tenir une route d’évacuation**. Le joueur choisit ses héros et ses régiments avant de monter.
 
 ## VI — L’Ascension · Le château dans le ciel
 
-**Renversement.** Le joueur compose et lance ses propres vagues. Les unités des duchés avancent contre les fortifications du roi. Porte-boucliers, archers, sapeurs, béliers et engins de siège reprennent les rôles envisagés dans [HEROES_AND_SIEGE.md](HEROES_AND_SIEGE.md). La composition exacte et les réserves restent à équilibrer.
+**Renversement.** Le joueur compose et lance ses propres vagues. Les unités des duchés avancent contre les fortifications du roi. Porte-boucliers, archers, sapeurs, béliers et engins de siège reprennent les rôles envisagés dans [HEROES_AND_SIEGE.md](HEROES_AND_SIEGE.md). La composition exacte et les réserves restent à équilibrer. L’escouade choisie forme le groupe de combat. Idriss rejoint l’expédition pour le rituel même s’il n’est pas dans ce groupe. Zahir peut commander l’escorte du débarcadère et Lysandre transmettre le jeton aux gens du registre sans occuper une place dans l’escouade. Si un personnage est blessé, sa présence et ses répliques sont adaptées. Le rituel s’appuie sur les relevés qu’Idriss a transmis à Solveig.
 
 | Acte | Objectif jouable | Conséquence |
 |---|---|---|
@@ -266,7 +270,7 @@ Nordheim accueille les premiers convois au col même où les six volontaires ava
 
 Sur l’île, **le Briseur** reprend la garde du débarcadère avec les soldats qui ont choisi de rester. Il confie au premier passeur la liste des gens qui manquent à l’appel. Il demande que Solkar vérifie aussi ses prisons et ses fosses. Puis il regarde le passeur franchir le pont qu’il n’a pas traversé.
 
-À Akagane, **Sayo** arrive sous escorte et demande à être inscrite parmi les témoins. Hotaru a déjà posé sur la table l’ordre d’autrefois et sa correction. Sayo ajoute l’ordre de relève qu’elle a utilisé au gué pendant l’invasion. Elle attend que l’encre sèche avant de signer sa déclaration. Kaede fait lire le rapport corrigé devant la cour et prononcer le nom de l’officière. Le **Seigneur écarlate** confirme que la signature au bas de l’ordre est la sienne. Avant de quitter la salle, il demande à Hotaru de faire remettre son armure dans son caveau. Le soir, elle la trouve posée près de la porte des archives. La salle de garde est vide.
+À Akagane, **Sayo** arrive sous escorte et demande à être inscrite parmi les témoins. Hotaru a déjà posé sur la table l’ordre d’autrefois et sa correction. Sayo ajoute les ordres par lesquels elle a engagé ses relèves au gué pendant l’invasion. Elle attend que l’encre sèche avant de signer sa déclaration. Kaede fait lire le rapport corrigé devant la cour et prononcer le nom de l’officière. Le **Seigneur écarlate** confirme que la signature au bas de l’ordre est la sienne. Avant de quitter la salle, il demande à Hotaru de faire remettre son armure dans son caveau. Le soir, elle la trouve posée près de la porte des archives. La salle de garde est vide.
 
 À Valfleur, **Yselle** rouvre le bac avec des gens qu’elle a fait descendre. Avant la première traversée, elle demande à l’archiviste de recevoir les réclamations des familles. Un passeur lui tend sa propre liste. Elle y trouve le chargement qu’elle lui a pris pendant le siège. Elle ajoute la feuille à son dossier. Elle descend ensuite jusqu’au nouvel amarrage. Le **Titan des Racines** y tient le pieu pendant que les passeurs tendent la corde. Plus bas, l’eau passe toujours sur les dalles du vieux pont. Les familles de la rive basse attendent leur tour avec le peu qu’elles ont emporté de leurs maisons.
 
@@ -284,7 +288,7 @@ Les quatre souverains signent un même acte à la fin des audiences. Ils ont enc
 
 **Nordheim.** Au col, Eirik remet les clés du poste aux chefs des quatre détachements et fait payer les médecins sur les fonds de sa maison. Si l’un d’eux signale un danger, il peut suspendre les traversées. Pour sceller à nouveau le pont, il faudra désormais l’accord des quatre maisons et entendre les gens qui vivent de part et d’autre. Un intendant demande sur quel registre inscrire les médecins qui montent. Eirik lui tend celui des traversées. C’est le même qu’on utilise pour ceux qui descendent.
 
-### Les héros sur les routes du retour
+### Scènes facultatives — Les héros sur les routes du retour
 
 À **Solkar**, Zahir prend la tête d’un des premiers convois qui repartent du col pour Solkar. Au vieux temple, il attend que le cocher de queue ait vu la halte de repli avant de remettre la colonne en marche. Nayla n’a plus de place réservée à la table de Kaïran. Elle s’est engagée pour plusieurs traversées avec les passeurs. Elle emporte des copies du témoignage du roi vers l’île. Dans sa sacoche de retour, elle laisse la place pour les lettres de ceux qui voudront y répondre. Au col, Idriss fait vérifier le pont par un autre garde. L’homme s’arrête devant une inscription qu’il n’a jamais lue. Idriss lui passe le relevé que Solveig a préparé et le laisse reprendre au début.
 
@@ -294,9 +298,13 @@ Les quatre souverains signent un même acte à la fin des audiences. Ils ont enc
 
 À **Valfleur**, Aldric attend que le dernier chariot atteigne le bac avant de faire décrocher ses hommes du chemin bas. Il tend la corde au passeur et monte avec le dernier groupe. Maëlle les reçoit dans la salle de soins qu’elle a ouverte sur la rive haute. Un intendant vient reprendre des lits pour la garnison. Maëlle lui montre combien de voyageurs sont encore attendus. Il repart avec deux lits. Elle garde les autres pour les gens du convoi. Lysandre retrouve le départ du fils d’Ilyane sur un rôle de la garde. Son nom manque au retour. Elle remet à Ilyane le feuillet et le laisse ouvert au dernier renseignement qu’elle a pu vérifier.
 
+Les scènes de retour propres aux héros peuvent être consultées après l’épilogue principal. Le montage principal garde le registre des morts, le témoignage et la dernière arrivée d’Ilyane.
+
 Si un héros a manqué le siège pour une blessure, sa scène peut avoir lieu après son retour. Si la campagne autorise sa mort et qu’elle a été constatée, le jeu remplace sa scène par une trace de ce qu’il a laissé, comme un ordre, un relevé ou le témoignage d’un compagnon.
 
-Plus tard, un greffier apporte à l’ancien roi les listes des morts que les duchés n’ont pas pu identifier. À côté d’un soldat retrouvé près d’une tour, le rapport indique seulement « orc ». Le greffier lit la description de l’écu, puis celle d’un morceau de tissu noué à sa poignée. L’ancien roi lui donne le nom. Sur la ligne suivante, il reconnaît l’enseigne d’une compagnie. Il ne sait pas qui l’a portée ce jour-là. Le greffier laisse la case vide.
+Plus tard, le greffier demande au Maréchal d’apporter ses bilans de campagne. Il reporte leur total à côté de la liste des morts que les duchés n’ont pas pu identifier. **Le registre affiche le nombre réel d’ennemis tués par les forces du joueur pendant la campagne.** Ce chiffre vient des morts confirmées de la partie, y compris celles causées par ses tours. Les ennemis rappelés vivants sont exclus. Un rejeu visuel ou une tentative abandonnée ne gonfle pas le total.
+
+À côté d’un soldat retrouvé près d’une tour de Solkar, le rapport indique seulement « orc ». Le greffier lit la description de l’écu, puis celle d’un morceau de tissu noué à sa poignée. L’ancien roi lui donne un nom. Le Maréchal reconnaît le numéro de la tour qu’il avait fait poser et lui précise à quel virage elle se trouvait. Sur la ligne suivante, l’ancien roi reconnaît l’enseigne d’une compagnie. Il ignore qui l’a portée ce jour-là. Le greffier laisse la case vide.
 
 À la porte du palais, un garde pose la main sur sa lance en voyant le visage d’Ilyane. Elle lui présente son jeton. Il lit le nom au dos et ouvre le registre des arrivées.
 
@@ -308,10 +316,10 @@ Plus tard, un greffier apporte à l’ancien roi les listes des morts que les du
 
 1. **Conseil.** Le souverain présente la menace, les routes et les risques du terrain.
 2. **Préparation.** Le joueur place ses défenses et choisit les héros qu’il déploie, leur route et leurs ordres. Un héros déjà sur la route doit se replier pour rejoindre le palais.
-3. **Vague.** L’expédition progresse ou tient le terrain sous la couverture des tours à portée. Le joueur peut la rappeler avant qu’une menace annoncée coupe son repli.
+3. **Vague.** L’expédition progresse ou tient le terrain sous la couverture des tours à portée. Le serveur résout les ordres donnés à la préparation et Godot rejoue la vague. Le joueur décide d’un repli avant le lancement ou au bilan pour la vague suivante.
 4. **Bilan.** Montrer les survivants, l’expérience acquise, les blessures, la position conservée et les menaces de la vague suivante.
 5. **Scellement.** Accéder au seuil protégé par le Gardien, briser les bornes de la brèche et tenir le temps du rituel. À Valfleur, la fermeture d’une entrée neutralise ses routes associées. La bataille continue tant que l’autre entrée nourrit des vagues.
-6. **Libération.** Vérifier que le palais tient et que les entrées requises sont fermées. Donner la bannière, l’accès à l’armée locale et le fragment du sceau avec son relevé. La chute du palais entraîne la défaite.
+6. **Libération.** Vérifier que le palais tient et que les entrées requises sont fermées. Donner la bannière, l’accès à l’armée locale et le relevé des inscriptions de la pierre du palais. La chute du palais entraîne la défaite.
 
 ## Continuité en jeu
 
@@ -320,4 +328,4 @@ Plus tard, un greffier apporte à l’ancien roi les listes des morts que les du
 - Chaque indice répond d’abord à une question locale. Idriss enquête sur une disparition à Solkar, suit le tracé des secours à Nordheim, vérifie le risque d’une rupture à Akagane et utilise le registre à Valfleur pour identifier les gens retenus. La solution complète n’apparaît qu’une fois les relevés réunis.
 - Garder les scènes longues au conseil, à la fermeture des brèches et aux bilans. Pendant la bataille, employer des répliques brèves liées à ce que le joueur vient de voir. Adapter la prise de parole si un héros ne peut pas être présent, particulièrement après une blessure.
 - Les transformations de l’accueil suivent les duchés libérés. Les signes sous l’île se complètent au fil des relevés. Le pont devient accessible avec la mission de La Fourche, puis l’accès offensif à l’île s’ouvre après la décision du conseil.
-- Séparer la progression de campagne du classement de survie. Conserver les héros, leur expérience et les forces débloquées à la reprise de la campagne. Une libération ou un fragment ne doit être accordé qu’une fois par progression. Le siège de l’île appartient à l’Histoire. Le futur Siège asymétrique reste un mode distinct.
+- Séparer la progression de campagne du classement de survie. Conserver les héros, leur expérience et les forces débloquées à la reprise de la campagne. Une libération ou un relevé ne doit être accordé qu’une fois par progression. Le siège de l’île appartient à l’Histoire. Le futur Siège asymétrique reste un mode distinct.
