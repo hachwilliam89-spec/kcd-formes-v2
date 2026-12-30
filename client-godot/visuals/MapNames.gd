@@ -3,10 +3,10 @@ extends RefCounted
 ## Libellés affichés des cartes (présentation uniquement ; les ids viennent de l'API).
 
 const LABELS: Dictionary = {
-	"desert": "Le Désert",
+	"desert": "Terres désolées",
 	"fourche": "La Fourche",
-	"spring": "Les Jardins (printemps)",
-	"autumn": "Le Val (automne)",
+	"spring": "Les Jardins éveillés",
+	"autumn": "Le Val des feuilles",
 }
 
 

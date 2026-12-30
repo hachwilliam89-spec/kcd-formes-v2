@@ -11,6 +11,7 @@ extends Node2D
 var _layout: MapLayoutDto
 var _ground: Texture2D
 var _selected: Vector2i = Vector2i(-1, -1)
+var _voies_surlignees: bool = false
 
 
 ## `ground` : sol exporté du web (voir DecorSet) ; null = cases colorées.
@@ -23,6 +24,11 @@ func show_layout(layout: MapLayoutDto, ground: Texture2D = null) -> void:
 
 func set_selected(cell: Vector2i) -> void:
 	_selected = cell
+	queue_redraw()
+
+
+func surligner_voies(actif: bool) -> void:
+	_voies_surlignees = actif
 	queue_redraw()
 
 
@@ -44,7 +50,10 @@ func _draw() -> void:
 				var cell: Vector2i = Vector2i(x, y)
 				draw_rect(Grid.cell_rect(cell), _color_for(_layout.kind_at(cell)))
 		_draw_grid_lines()
+	if _ground == null or _voies_surlignees:
 		_draw_lanes()
+	if _voies_surlignees:
+		draw_circle(Grid.cell_center(_layout.castle), 11.0, Color("ffdb73"))
 	if _layout.contains(_selected):
 		draw_rect(Grid.cell_rect(_selected).grow(-1.0), palette.selection, false, 2.0)
 
@@ -66,7 +75,8 @@ func _draw_lanes() -> void:
 		var points: PackedVector2Array = PackedVector2Array()
 		for cell: Vector2i in lane:
 			points.append(Grid.cell_center(cell))
-		draw_polyline(points, palette.lane_line, 1.0)
+		draw_polyline(points, Color("ffd66e") if _voies_surlignees else palette.lane_line,
+			5.0 if _voies_surlignees else 1.0)
 
 
 func _color_for(kind: MapLayoutDto.CellKind) -> Color:

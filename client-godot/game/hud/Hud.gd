@@ -170,6 +170,10 @@ func presenter_carte(decor: DecorSet) -> void:
 
 
 func presenter_tour(spec: TowerSpecDto) -> void:
+	if spec == null:
+		%Role.text = ""
+		%Conseil.text = ""
+		return
 	%Role.text = ROLES.get(spec.type, "")
 	%Conseil.text = _presentation.get("tours", {}).get(spec.type, "")
 

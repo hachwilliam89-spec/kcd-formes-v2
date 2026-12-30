@@ -120,9 +120,12 @@ func _adapter_plateau() -> void:
 	if facteur <= 0:
 		return
 	$Layout.scale = Vector2.ONE * facteur
-	$Layout.position = Vector2.ONE * 5 * facteur
-	$Layout.size = size / facteur - Vector2.ONE * 10
-	var largeur: float = clampf($Layout.size.x * 0.152, 196, 264)
+	var taille: Vector2 = size / facteur - Vector2.ONE * 10
+	var largeur: float = clampf(taille.x * 0.152, 196, 264)
+	# Comme sur le web en grand paysage, les panneaux restent près du plateau.
+	taille.x = minf(taille.x, maxf(1100, taille.y * 1.1 + largeur * 2.0))
+	$Layout.position = Vector2((size.x - taille.x * facteur) * 0.5, 5 * facteur)
+	$Layout.size = taille
 	$Layout/Milieu/Gauche.custom_minimum_size.x = largeur
 	$Layout/Milieu/Droite.custom_minimum_size.x = largeur
 
@@ -159,6 +162,45 @@ func _process(delta: float) -> void:
 
 # --- Entrées du joueur -------------------------------------------------------
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	var touche: InputEventKey = event as InputEventKey
+	if touche == null or not touche.pressed or touche.echo:
+		return
+	if touche.ctrl_pressed or touche.meta_pressed or touche.alt_pressed:
+		return
+	if touche.is_action_pressed("ui_cancel"):
+		_revenir_en_arriere()
+		get_viewport().set_input_as_handled()
+		return
+	if _state == null or _state.is_over() or _busy or _ticks.playing or _leaderboard.visible:
+		return
+	if _state.awaiting_bonus_choice:
+		return
+	var code: Key = touche.physical_keycode
+	var index: int = code - KEY_1
+	if code >= KEY_KP_1 and code <= KEY_KP_9:
+		index = code - KEY_KP_1
+	if index < 0 or index >= _tower_bar.catalog.size():
+		return
+	var raison: String = _tower_bar.select_slot(index)
+	if not raison.is_empty():
+		_info.text = raison
+	get_viewport().set_input_as_handled()
+
+
+func _revenir_en_arriere() -> void:
+	if _leaderboard.visible:
+		_leaderboard.hide()
+	elif _restart_armed:
+		_disarm_restart()
+	elif not _selected_tower_id.is_empty():
+		_select_tower("")
+	else:
+		_tower_bar.clear_selection()
+		_hud.presenter_tour(null)
+		_map_view.set_selected(Vector2i(-1, -1))
+
+
 func _on_map_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
@@ -192,6 +234,8 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 
 
 func _on_tower_selected(spec: TowerSpecDto) -> void:
+	if not _selected_tower_id.is_empty():
+		_select_tower("")
 	_hud.presenter_tour(spec)
 	_info.text = "Choisis une défense, puis une case."
 

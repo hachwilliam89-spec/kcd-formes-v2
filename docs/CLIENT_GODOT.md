@@ -125,6 +125,8 @@ client-godot/
 - **Provisoire (spike)** : résolution de base 640×360, étirement `canvas_items`, aspect `expand`, paysage forcé (capteur). À confirmer à la fin du spike.
 - Taille des cibles tactiles : portée par les marges des StyleBox du Theme, pas par des tailles posées nœud par nœud.
 - Le HUD et le conseil utilisent Grenze et Geist issus de la compilation Next. Compiler `frontend-web` avant la synchronisation pour obtenir les polices.
+- Sur ordinateur, l’accueil solo reprend le panorama, le titre et les blasons du web. « Survie solo » ouvre l’atlas. Une fiche par terrain montre l’aperçu issu du décor exporté et permet d’afficher les voies renvoyées par l’API avant de choisir « Défendre le château ». Les cartes servies sans blason restent accessibles par un bouton dans l’atlas.
+- En bataille solo, les touches physiques de la rangée numérique et du pavé numérique sélectionnent les défenses dans l’ordre du catalogue. Échap ferme d’abord la boîte de classement, annule la confirmation de redémarrage ou ferme la fiche de la tour, puis efface la sélection de défense.
 - Les effets et les morceaux sont copiés depuis `frontend-web/public/sounds/`. La musique du conseil et les transitions en combat reprennent les pistes du web. Les bus conservent leurs volumes séparés et les réglages sont persistés dans `user://`.
 
 ## 7. Tests, CI, distribution

@@ -73,6 +73,22 @@ func selected_spec() -> TowerSpecDto:
 	return spec_of(str(pressed.get_meta("tower_type", "")))
 
 
+func select_slot(index: int) -> String:
+	if index < 0 or index >= get_child_count():
+		return ""
+	var button: Button = get_child(index) as Button
+	if button.disabled:
+		return unavailable_reason(catalog[index])
+	button.button_pressed = true
+	return ""
+
+
+func clear_selection() -> void:
+	var button: BaseButton = _group.get_pressed_button()
+	if button != null:
+		button.button_pressed = false
+
+
 func spec_of(type: String) -> TowerSpecDto:
 	for spec: TowerSpecDto in catalog:
 		if spec.type == type:
