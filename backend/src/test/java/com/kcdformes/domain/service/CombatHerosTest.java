@@ -6,6 +6,7 @@ import com.kcdformes.domain.model.Enemy;
 import com.kcdformes.domain.model.EnemyType;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.MapCatalog;
+import com.kcdformes.domain.model.MembreSolkar;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.ProfilHeros;
 import com.kcdformes.domain.model.Recrue;
@@ -207,6 +208,55 @@ class CombatHerosTest {
             } else {
                 assertThat(impacts).allMatch(t -> t.impact().degatsInfliges() == 0);
             }
+        }
+    }
+
+    @Test
+    @DisplayName("Zahir tombe seul, Nayla passe Rare et Idriss garde son XP au palais")
+    void blessuresEtGradesIndividuels() {
+        var carte = MapCatalog.buildMap("desert");
+        var equipe = List.of(
+                new MembreSolkar(new Recrue("zahir", 1, 4.0, 2, 0, true), CombatHeros.Ordre.TENIR),
+                new MembreSolkar(new Recrue("nayla", 56, null, 2, 0, true), CombatHeros.Ordre.DEPLOYER),
+                new MembreSolkar(new Recrue("idriss", 43, 9.0, 6, 0, true), CombatHeros.Ordre.RESTER_AU_PALAIS));
+        var vague = new Wave(4, List.of(creerEnnemi(carte, EnemyType.TROLL, 0)));
+        var bilan = simulation.simulerEscouade(carte, vague, palais(), equipe, Difficulte.NORMAL).membres();
+        var zahir = bilan.getFirst();
+        assertThat(zahir.etat()).isEqualTo(new Recrue("zahir", 0, null, 2, 3, true));
+        assertThatThrownBy(() -> zahir.commander(CombatHeros.Ordre.DEPLOYER))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(bilan.get(1).grade()).isEqualTo(MembreSolkar.Grade.RARE);
+        assertThat(bilan.get(1).etat().xp()).isEqualTo(3);
+        assertThat(bilan.get(2).etat()).isEqualTo(new Recrue("idriss", 43, null, 6, 0, true));
+        assertThat(bilan.get(2).grade()).isEqualTo(MembreSolkar.Grade.LEGENDAIRE);
+    }
+
+    @Test
+    @DisplayName("Chaque palier augmente les dégâts et réduit le coût d’une riposte sans soigner")
+    void quatrePaliers() {
+        var paliers = java.util.stream.IntStream.rangeClosed(0, 9)
+                .mapToObj(xp -> new MembreSolkar(new Recrue("zahir", 17, 7.0, xp, 0, true), CombatHeros.Ordre.TENIR))
+                .toList();
+        assertThat(paliers).extracting(MembreSolkar::degats).containsExactly(72, 72, 72, 84, 84, 84, 96, 96, 96, 108);
+        assertThat(paliers).extracting(MembreSolkar::riposte).containsExactly(4, 4, 4, 3, 3, 3, 2, 2, 2, 1);
+        assertThat(paliers.getLast().grade()).isEqualTo(MembreSolkar.Grade.DIVIN);
+        assertThat(paliers.getLast().etat().pv()).isEqualTo(17);
+    }
+
+    @Test
+    @DisplayName("Chaque recrue peut arrêter seule une colonne de gobelins et d’orcs sans tour")
+    void debutDeMissionSansTours() {
+        for (var profil : MembreSolkar.PROFILS) {
+            var carte = MapCatalog.buildMap("desert");
+            var colonne = java.util.stream.IntStream.range(0, 12)
+                    .mapToObj(i -> creerEnnemi(carte, i % 3 == 0 ? EnemyType.ORC : EnemyType.GOBLIN, 5 * i))
+                    .toList();
+            var combattant = new MembreSolkar(Recrue.nouvelle(profil), CombatHeros.Ordre.DEPLOYER);
+            var resultat = simulation.simulerEscouade(carte, new Wave(1, colonne), palais(),
+                    List.of(combattant), Difficulte.NORMAL);
+            assertThat(resultat.vague().castleDamageTaken()).as(profil.id()).isZero();
+            assertThat(resultat.membres().getFirst().etat().pv()).as(profil.id()).isPositive();
+            assertThat(colonne).allMatch(Enemy::isDead);
         }
     }
 }

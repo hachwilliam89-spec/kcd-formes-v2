@@ -5,6 +5,7 @@ import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Game;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.MapCatalog;
+import com.kcdformes.domain.model.MembreSolkar;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.ProfilHeros;
 import com.kcdformes.domain.model.Recrue;
@@ -443,6 +444,8 @@ class BalanceHarnessTest {
             Setup setup = new Setup(modele.name(), modele.placements().stream()
                     .filter(p -> cases.contains(new Position(p.x(), p.y()))).toList(), modele.targetLevel());
             assertThat(setup.placements()).allMatch(p -> cases.contains(new Position(p.x(), p.y())));
+            mesurerEscouade(setup, false);
+            if (setup.name().equals("archers-et-mages")) mesurerEscouade(setup, true);
             mesurerSolkar(setup, false, ProfilHeros.ZAHIR);
             mesurerSolkar(setup, true, ProfilHeros.ZAHIR);
             mesurerSolkar(setup, true, ProfilHeros.IDRISS);
@@ -477,5 +480,37 @@ class BalanceHarnessTest {
                 sorties ? profil.id() : "palais",
                 bilans.stream().filter(pv -> pv > 0).count(), RUNS_PER_SETUP, bilans, dernieres);
         assertThat(bilans).allMatch(pv -> pv >= 0 && pv <= Castle.MAX_HP);
+    }
+
+    private void mesurerEscouade(Setup setup, boolean tenir) {
+        int[] palaisDebout = new int[10];
+        int[] disponibles = new int[10];
+        for (long seed = 0; seed < RUNS_PER_SETUP; seed++) {
+            GameMap carte = MapCatalog.buildMap("desert");
+            Castle palais = new Castle(UUID.randomUUID(), "Solkar");
+            int or = Game.STARTING_GOLD;
+            var equipe = MembreSolkar.PROFILS.stream()
+                    .map(p -> new MembreSolkar(Recrue.nouvelle(p), Ordre.DEPLOYER)).toList();
+            for (int i = 0; i < 10 && !palais.isDestroyed(); i++) {
+                or = buyAndUpgrade(setup, carte, or);
+                var ordres = equipe.stream().map(m -> {
+                    if (m.etat().indisponibilite() != 0) return m.commander(Ordre.RESTER_AU_PALAIS);
+                    return m.commander(tenir && m.etat().progression() != null ? Ordre.TENIR : Ordre.DEPLOYER);
+                }).toList();
+                var vague = waveFactory.createWave(i + 1, List.of(carte.getPathStart()), seed, Game.ModePartie.HISTOIRE);
+                vague.start();
+                var resultat = simulationService.simulerEscouade(carte, vague, palais, ordres, Difficulte.NORMAL);
+                or += resultat.vague().goldEarned();
+                equipe = resultat.membres();
+                if (!palais.isDestroyed()) palaisDebout[i]++;
+                disponibles[i] += (int) equipe.stream().filter(m -> m.etat().pv() > 0).count();
+                if (i < 2) {
+                    assertThat(palais.getHp()).isEqualTo(Castle.MAX_HP);
+                    assertThat(equipe).allMatch(m -> m.etat().pv() > 0);
+                }
+            }
+        }
+        System.out.printf("Escouade %s : palais %s, disponibles %s%n", setup.name() + (tenir ? " tenir" : " avancer"),
+                java.util.Arrays.toString(palaisDebout), java.util.Arrays.toString(disponibles));
     }
 }

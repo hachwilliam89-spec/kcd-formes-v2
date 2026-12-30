@@ -1,0 +1,1 @@
+ALTER TABLE games ADD COLUMN escouade JSONB NOT NULL DEFAULT '[]'::jsonb;

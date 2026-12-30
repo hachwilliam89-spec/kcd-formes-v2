@@ -9,11 +9,8 @@ var status: String = ""
 var wave_number: int = 0
 var tours_disponibles: Array[String] = []
 var dernier_bilan: Array[String] = []
-var recrue: String = ""
-var pv_recrue: int = 0
-var xp: int = 0
-var indisponibilite: int = 0
-var position_heros: TickHerosDto
+var escouade: Array[FicheHeros] = []
+var positions: Array[TickHerosDto] = []
 var gold: int = 0
 var castle_hp: int = 0
 var castle_max_hp: int = 0
@@ -33,13 +30,11 @@ static func from_variant(value: Variant) -> GameStateDto:
 	dto.wave_number = int(body.get("waveNumber", 0))
 	for type: Variant in DtoParse.array(body.get("toursDisponibles")):
 		dto.tours_disponibles.append(str(type))
-	var recrue: Dictionary = DtoParse.dict(body.get("recrue"))
-	dto.recrue = str(recrue.get("heros", ""))
-	dto.pv_recrue = int(recrue.get("pv", 0))
-	dto.xp = int(recrue.get("xp", 0))
-	dto.indisponibilite = int(recrue.get("indisponibilite", 0))
-	if body.get("positionHeros") is Dictionary:
-		dto.position_heros = TickHerosDto.lire(body["positionHeros"])
+	for element: Variant in DtoParse.array(body.get("escouade")):
+		var fiche: Dictionary = DtoParse.dict(element)
+		dto.escouade.append(FicheHeros.new(fiche))
+		if fiche.get("position") is Dictionary:
+			dto.positions.append(TickHerosDto.lire(fiche["position"]))
 	dto.gold = int(body.get("gold", 0))
 	dto.castle_hp = int(body.get("castleHp", 0))
 	dto.castle_max_hp = int(body.get("castleMaxHp", 0))
@@ -61,3 +56,28 @@ func tower_at(cell: Vector2i) -> TowerDto:
 		if tower.cell == cell:
 			return tower
 	return null
+
+
+class FicheHeros:
+	var id: String
+	var pv: int
+	var pv_max: int
+	var xp: int
+	var grade: String
+	var riposte: int
+	var degats: int
+	var absence: int
+	var ordre: String
+	var possibles: Array[String]
+
+	func _init(fiche: Dictionary) -> void:
+		id = str(fiche["heros"])
+		pv = int(fiche["pv"])
+		pv_max = int(fiche["pvMax"])
+		xp = int(fiche["xp"])
+		grade = str(fiche["grade"])
+		riposte = int(fiche["riposte"])
+		degats = int(fiche["degats"])
+		absence = int(fiche["indisponibilite"])
+		ordre = str(fiche["ordre"])
+		possibles = DtoParse.strings(fiche["ordresPossibles"])

@@ -31,7 +31,7 @@ class DialoguesSolkarTest {
         var recrue = new Recrue(profil.id(), pv, null, 2, absence, true);
         return new Game(UUID.randomUUID(), joueur, new Castle(joueur, "Solkar"), "desert", 6,
                 Game.ModePartie.HISTOIRE, new Game.Progress(GameStatus.IN_PROGRESS, vague - 1, 250, 0, false, null),
-                Difficulte.NORMAL, recrue, Set.of(), List.of());
+                Difficulte.NORMAL, recrue, Set.of(), List.of(), List.of());
     }
 
     private List<Intervention> jouer(Game partie, Ordre ordre, int pv) {

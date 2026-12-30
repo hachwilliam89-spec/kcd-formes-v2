@@ -21,6 +21,10 @@ var _enemies: Dictionary = {}
 var _effects: Dictionary = {}
 
 
+func poses_heros(id: String, grade: String) -> SpriteFrames:
+	return heros.get(id + "_" + grade.to_lower(), heros.get(id))
+
+
 func tower(type: String) -> TowerVisual:
 	if _towers.is_empty():
 		for visual: TowerVisual in towers:

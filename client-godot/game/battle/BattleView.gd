@@ -42,8 +42,9 @@ const DEATH_PITCH: Dictionary = {
 var defenses: Fortifications = Fortifications.new()
 var _carte: String
 var _gauche: Dictionary = {}
-var _recrue: TickHerosDto
-var _heros: AnimationHeros = AnimationHeros.new()
+var _positions_heros: Array[TickHerosDto] = []
+var _animations: Dictionary[String, AnimationHeros] = {}
+var _poses: Dictionary[String, SpriteFrames] = {}
 var _player: TickPlayer
 var _usure: int = 0
 var _decor: DecorSet
@@ -85,11 +86,22 @@ func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 	queue_redraw()
 
 
-func montrer_recrue(etat: TickHerosDto) -> void:
-	_recrue = etat
+func montrer_escouade(etat: GameStateDto) -> void:
+	_positions_heros = []
+	_animations.clear()
+	_poses.clear()
 	if etat != null:
-		_heros.suivre(etat, null, catalog.heros.get(etat.id), _time)
+		_positions_heros = etat.positions
+		for fiche: GameStateDto.FicheHeros in etat.escouade:
+			_animations[fiche.id] = AnimationHeros.new()
+			_poses[fiche.id] = catalog.poses_heros(fiche.id, fiche.grade)
+		for membre: TickHerosDto in _positions_heros:
+			_animations[membre.id].suivre(membre, null, _poses[membre.id], _time)
 	queue_redraw()
+
+
+func _precedent(id: String) -> TickHerosDto:
+	return _player.previous.heros.get(id) if _player.previous != null else null
 
 
 func show_towers(towers: Array[TowerDto]) -> void:
@@ -137,9 +149,8 @@ func _on_tick(tick: TickDto) -> void:
 
 
 func _replay_tick(tick: TickDto) -> void:
-	if tick.heros != null:
-		var precedent: TickHerosDto = _player.previous.heros if _player.previous != null else null
-		_heros.suivre(tick.heros, precedent, catalog.heros.get(tick.heros.id), _time)
+	for heros: TickHerosDto in tick.heros.values():
+		_animations[heros.id].suivre(heros, _precedent(heros.id), _poses[heros.id], _time)
 	var attacking: Dictionary = {}
 	for enemy_id: String in tick.attackers:
 		attacking[enemy_id] = true
@@ -159,11 +170,13 @@ func _replay_tick(tick: TickDto) -> void:
 		for precedent: EnemyStateDto in _player.previous.enemies:
 			if tick.deaths.has(precedent.id):
 				by_id[precedent.id] = precedent
-	if tick.heros != null and not tick.heros.cible.is_empty():
+	for heros: TickHerosDto in tick.heros.values():
+		if heros.cible.is_empty():
+			continue
 		# À l'instant de l'impact, l'interpolation part encore de la pose précédente.
-		var cible: EnemyStateDto = by_id.get(tick.heros.cible)
-		if _last_pos.has(tick.heros.cible):
-			_spawn_impact("heavy", _last_pos[tick.heros.cible], 0.85, 0)
+		var cible: EnemyStateDto = by_id.get(heros.cible)
+		if _last_pos.has(heros.cible):
+			_spawn_impact("heavy", _last_pos[heros.cible], 0.85, 0)
 		elif cible != null:
 			_spawn_impact("heavy", cible.pos, 0.85, 0)
 	_jouer_sons_siege(tick)
@@ -348,20 +361,18 @@ func _render() -> void:
 	var positions: Dictionary = {}
 	if _player != null and _player.current != null and _player.playing:
 		positions = _player.enemy_positions()
-		var heros: TickHerosDto = _player.current.heros
-		if heros != null:
+		for heros: TickHerosDto in _player.current.heros.values():
 			var lieu: Vector2 = heros.position
-			if _player.previous != null and _player.previous.heros != null:
-				lieu = _player.previous.heros.position.lerp(lieu, _player.alpha())
-			var decalage: Vector2 = _heros.decalage_esquive(_time)
-			var profondeur: float = _unit_depth(lieu.y + 0.76 + decalage.y / Grid.CELL_SIZE)
-			items.append({"depth": profondeur, "heros": heros, "centre": Grid.grid_to_local(lieu) + decalage})
+			var precedent := _precedent(heros.id)
+			if precedent != null:
+				lieu = precedent.position.lerp(lieu, _player.alpha())
+			_ajouter_heros(items, heros, lieu)
 		for enemy: EnemyStateDto in _player.current.enemies:
 			var pos: Vector2 = positions.get(enemy.id, enemy.pos)
 			items.append({"depth": _unit_depth(pos.y + 0.75), "enemy": enemy, "pos": pos})
-	elif _recrue != null:
-		items.append({"depth": _unit_depth(_recrue.position.y + 0.76), "heros": _recrue,
-			"centre": Grid.grid_to_local(_recrue.position)})
+	else:
+		for heros: TickHerosDto in _positions_heros:
+			_ajouter_heros(items, heros, heros.position)
 	for fx: Dictionary in _dying:
 		items.append({"depth": _unit_depth((fx["pos"] as Vector2).y + 0.75), "dying": fx})
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["depth"]) < float(b["depth"]))
@@ -433,12 +444,23 @@ func _dessiner_niveau(niveau: int, centre: Vector2) -> void:
 		draw_polyline(etoile, Color("3a2a10"), 1)
 
 
+func _ajouter_heros(items: Array, etat: TickHerosDto, lieu: Vector2) -> void:
+	# Séparer les silhouettes qui occupent le même point de la route.
+	var decalage: Vector2 = _animations[etat.id].decalage_esquive(_time)
+	if etat.id == "zahir":
+		decalage += Vector2(-9, -12)
+	elif etat.id == "nayla":
+		decalage += Vector2(9, 12)
+	var profondeur := _unit_depth(lieu.y + 0.76 + decalage.y / Grid.CELL_SIZE)
+	items.append({"depth": profondeur, "heros": etat, "centre": Grid.grid_to_local(lieu) + decalage})
+
+
 func _dessiner_heros(etat: TickHerosDto, centre: Vector2, barres: Array[Dictionary]) -> void:
-	var pose: Texture2D = _heros.texture(_time)
+	var pose: Texture2D = _animations[etat.id].texture(_time)
 	if pose == null:
 		return
 	var pied: Vector2 = (centre + Vector2.DOWN * Grid.CELL_SIZE * 0.25).round()
-	draw_set_transform(pied, 0, Vector2(-1 if _heros.droite else 1, 1))
+	draw_set_transform(pied, 0, Vector2(-1 if _animations[etat.id].droite else 1, 1))
 	draw_texture(pose, Vector2(-40, -62))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if etat.pv > 0:

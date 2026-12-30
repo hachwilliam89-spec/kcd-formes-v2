@@ -3,6 +3,7 @@ package com.kcdformes.domain.service;
 import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Enemy;
 import com.kcdformes.domain.model.Position;
+import com.kcdformes.domain.model.MembreSolkar;
 import com.kcdformes.domain.model.ProfilHeros;
 import com.kcdformes.domain.model.Recrue;
 import com.kcdformes.domain.model.SeasonalTerrain;
@@ -19,7 +20,7 @@ public final class CombatHeros {
     private static final int DEGATS_RIPOSTE = 7;
     private static final int INTERVALLE_LAMES_TICKS = 2;
 
-    public enum Ordre { DEPLOYER, RESTER_AU_PALAIS }
+    public enum Ordre { DEPLOYER, TENIR, RESTER_AU_PALAIS }
 
     public record Impact(UUID ennemi, int degatsInfliges, int degatsSubis, boolean ennemiElimine,
                          boolean riposteEsquivee) {}
@@ -28,6 +29,10 @@ public final class CombatHeros {
                            boolean debutAttaque, Impact impact) {}
 
     private final ProfilHeros profil;
+    private final double limiteMarche;
+    private final int degats;
+    private final double portee;
+    private final int riposte;
     private final List<Position> voie;
     private double progression;
     private int pv;
@@ -38,9 +43,25 @@ public final class CombatHeros {
     private boolean esquiveDisponible = true;
 
     CombatHeros(ProfilHeros profil, List<Position> voie, Recrue recrue) {
+        this(profil, voie, recrue, Double.POSITIVE_INFINITY, profil.degats(), DISTANCE_CONTACT, DEGATS_RIPOSTE);
+    }
+
+    CombatHeros(MembreSolkar membre, List<Position> voie) {
+        this(membre.profil(), voie, membre.etat(), membre.ordre() == Ordre.TENIR ? 0 : 10, membre.degats(),
+                membre.profil() == ProfilHeros.IDRISS ? 2.8 : DISTANCE_CONTACT,
+                membre.riposte());
+    }
+
+    private CombatHeros(ProfilHeros profil, List<Position> voie, Recrue recrue, double marche,
+                        int degats, double portee, int riposte) {
+        this.degats = degats;
+        this.portee = portee;
+        this.riposte = riposte;
         this.profil = profil;
         this.voie = voie;
         this.progression = recrue.progression() == null ? voie.size() - 1 : recrue.progression();
+        // Une sortie franchit au plus un tronçon. Tenir permet de rester sous le feu des tours.
+        this.limiteMarche = Math.max(portee, progression - marche);
         this.pv = recrue.pv();
         this.esquiveDisponible = recrue.esquiveDisponible();
     }
@@ -70,10 +91,13 @@ public final class CombatHeros {
         Enemy ennemi = ennemiDeTete(tick, ennemis, progressions, sortis, horsVoie);
         double progressionEnnemie = ennemi == null ? 0 : progressions.get(ennemi.getId());
         // L’expédition reste devant le portail tant que la fermeture n’est pas jouable.
-        double limite = progressionEnnemie + DISTANCE_CONTACT;
-        progression = Math.min(progression, Math.max(limite, progression - profil.vitesse()));
+        if (progression > limiteMarche) {
+            double limite = Math.max(limiteMarche, progressionEnnemie + portee);
+            progression = Math.min(progression, Math.max(limite, progression - profil.vitesse()));
+        }
 
-        boolean auContact = ennemi != null && progression - progressionEnnemie <= DISTANCE_CONTACT + TOLERANCE_CONTACT;
+        double distance = progression - progressionEnnemie;
+        boolean auContact = ennemi != null && distance <= portee + TOLERANCE_CONTACT;
         if (!auContact || !ennemi.getId().equals(ciblePreparee)) {
             secondeLame = false;
             ciblePreparee = null;
@@ -90,13 +114,13 @@ public final class CombatHeros {
             return instantane(tick, false, null);
         }
 
-        Impact impact = frapper(tick, ennemi, terrain);
+        Impact impact = frapper(tick, ennemi, terrain, distance <= DISTANCE_CONTACT + TOLERANCE_CONTACT);
         return instantane(tick, false, impact);
     }
 
-    private Impact frapper(int tick, Enemy ennemi, SeasonalTerrain terrain) {
+    private Impact frapper(int tick, Enemy ennemi, SeasonalTerrain terrain, boolean expose) {
         boolean ricochet = ennemi.getType().magicArmor && profil.technique() != ProfilHeros.Technique.FRAPPE_MAGIQUE;
-        int degats = ricochet ? 0 : (int) Math.round(profil.degats() * terrain.damageTakenFactor());
+        int degats = ricochet ? 0 : (int) Math.round(this.degats * terrain.damageTakenFactor());
         int degatsInfliges = Math.min(ennemi.getCurrentHp(), degats);
         ennemi.takeDamage(degatsInfliges);
         boolean ennemiElimine = ennemi.isDead();
@@ -116,7 +140,7 @@ public final class CombatHeros {
             esquive = esquiveDisponible;
             esquiveDisponible = !esquiveDisponible;
         }
-        int degatsSubis = ennemiElimine || esquive ? 0 : Math.min(pv, DEGATS_RIPOSTE);
+        int degatsSubis = ennemiElimine || esquive || !expose ? 0 : Math.min(pv, riposte);
         pv -= degatsSubis;
         return new Impact(ennemi.getId(), degatsInfliges, degatsSubis, ennemiElimine, esquive);
     }
@@ -131,6 +155,11 @@ public final class CombatHeros {
                 continue;
             }
             double position = progressions.get(ennemi.getId());
+            // Idriss vise en priorité une armure enchantée à portée, sans traverser la ligne adverse.
+            if (portee > DISTANCE_CONTACT && ennemi.getType().magicArmor && position <= progression
+                    && progression - position <= portee + TOLERANCE_CONTACT) {
+                return ennemi;
+            }
             if (position <= progression && position > progressionPremier) {
                 premier = ennemi;
                 progressionPremier = position;

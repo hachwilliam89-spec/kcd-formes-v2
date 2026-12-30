@@ -6,6 +6,8 @@ import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Enemy;
 import com.kcdformes.domain.model.EnemyType;
 import com.kcdformes.domain.model.GameMap;
+import com.kcdformes.domain.model.MembreSolkar;
+import java.util.LinkedHashMap;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.ProfilHeros;
 import com.kcdformes.domain.model.Recrue;
@@ -107,7 +109,7 @@ public class WaveSimulationService {
     public record ResultatVagueCampagne(SimulationResult vague, List<CombatHeros.TickHeros> heros, Recrue recrue) {}
 
     public SimulationResult simulate(GameMap map, Wave wave, Castle castle) {
-        return simuler(map, wave, castle, chemins(map), null, List.of());
+        return simuler(map, wave, castle, chemins(map), List.of(), List.of());
     }
 
     public ResultatVagueCampagne simulerCampagne(GameMap map, Wave wave, Castle castle,
@@ -127,8 +129,32 @@ public class WaveSimulationService {
         }
         CombatHeros combat = new CombatHeros(profil, voies.getFirst(), recrue);
         List<CombatHeros.TickHeros> ticksHeros = new ArrayList<>();
-        SimulationResult vague = simuler(map, wave, castle, voies, combat, ticksHeros);
+        SimulationResult vague = simuler(map, wave, castle, voies, List.of(combat), ticksHeros);
         return new ResultatVagueCampagne(vague, List.copyOf(ticksHeros), combat.bilan(recrue, difficulte));
+    }
+
+    public record ResultatEscouade(SimulationResult vague, List<CombatHeros.TickHeros> heros,
+                                    List<MembreSolkar> membres) {}
+
+    public ResultatEscouade simulerEscouade(GameMap carte, Wave vague, Castle palais,
+                                           List<MembreSolkar> ordres, Difficulte difficulte) {
+        var voies = chemins(carte);
+        // Ordre stable même si le client a envoyé les trois clés dans un ordre différent.
+        Map<String, CombatHeros> combattants = new LinkedHashMap<>();
+        for (var membre : ordres) {
+            if (membre.ordre() != CombatHeros.Ordre.RESTER_AU_PALAIS) {
+                combattants.put(membre.etat().heros(), new CombatHeros(membre, voies.getFirst()));
+            }
+        }
+        List<CombatHeros.TickHeros> journal = new ArrayList<>();
+        var resultat = simuler(carte, vague, palais, voies, List.copyOf(combattants.values()), journal);
+        var bilan = ordres.stream().map(membre -> {
+            var combat = combattants.get(membre.etat().heros());
+            Recrue etat = combat == null ? membre.etat().auPalais(membre.profil())
+                    : combat.bilan(membre.etat(), difficulte);
+            return membre.apresVague(etat);
+        }).toList();
+        return new ResultatEscouade(resultat, List.copyOf(journal), bilan);
     }
 
     private List<List<Position>> chemins(GameMap map) {
@@ -145,7 +171,7 @@ public class WaveSimulationService {
     }
 
     private SimulationResult simuler(GameMap map, Wave wave, Castle castle, List<List<Position>> lanePaths,
-                                     CombatHeros combatHeros, List<CombatHeros.TickHeros> ticksHeros) {
+                                     List<CombatHeros> combattants, List<CombatHeros.TickHeros> ticksHeros) {
         SeasonalTerrain terrain = new SeasonalTerrain(map.getTerrain(), wave.getNumber());
         List<Tower> towers = map.getTowers();
         List<Enemy> ennemis = wave.getEnemies();
@@ -203,7 +229,7 @@ public class WaveSimulationService {
             List<UUID> reached = new ArrayList<>();
             List<UUID> destroyedTowers = new ArrayList<>();
             List<BossAbilityEvent> bossAbilityEvents = new ArrayList<>();
-            Set<UUID> ennemisHorsVoie = combatHeros == null ? Set.of() : new HashSet<>();
+            Set<UUID> ennemisHorsVoie = combattants.isEmpty() ? Set.of() : new HashSet<>();
 
             // 1. Déplacement des ennemis le long du chemin
             for (Enemy enemy : wave.getEnemies()) {
@@ -227,7 +253,7 @@ public class WaveSimulationService {
                     if (diverted) {
                         // Ce tick a été consommé par le déplacement hors-chemin ou
                         // l'attaque de la tour visée : pas de suivi de chemin normal.
-                        if (combatHeros != null) {
+                        if (!combattants.isEmpty()) {
                             ennemisHorsVoie.add(enemy.getId());
                         }
                         continue;
@@ -237,7 +263,7 @@ public class WaveSimulationService {
                 double prevP = progress.get(enemy.getId());
                 // Boue (automne) : l'ennemi y avance moins vite, sauf les géants (voir SeasonalTerrain).
                 double p = prevP + enemy.getType().speed * terrain.speedFactorAt(enemy.getType(), enemy.getX(), enemy.getY());
-                if (combatHeros != null) {
+                for (CombatHeros combatHeros : combattants) {
                     p = combatHeros.limiterAvanceEnnemie(prevP, p);
                 }
 
@@ -296,7 +322,7 @@ public class WaveSimulationService {
                 }
             }
 
-            if (combatHeros != null) {
+            for (CombatHeros combatHeros : combattants) {
                 CombatHeros.TickHeros tickHeros = combatHeros.jouerTick(tick, ennemis, progress, escaped,
                         ennemisHorsVoie, terrain);
                 ticksHeros.add(tickHeros);

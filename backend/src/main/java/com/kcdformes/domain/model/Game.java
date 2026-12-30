@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.List;
 import java.util.Map;
+import com.kcdformes.domain.service.CombatHeros.Ordre;
 import java.util.UUID;
 
 /**
@@ -64,6 +65,7 @@ public class Game {
     private ModePartie mode;
     private Difficulte difficulte;
     private Recrue recrue;
+    private List<MembreSolkar> escouade;
     private final Set<String> repliques;
     private List<String> dernierBilan;
     private GameStatus status;
@@ -75,11 +77,12 @@ public class Game {
 
     public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, ModePartie mode, Progress progress) {
         this(id, playerId, castle, mapId, seed, mode, progress,
-                mode == ModePartie.HISTOIRE ? Difficulte.NORMAL : null, null, Set.of(), List.of());
+                mode == ModePartie.HISTOIRE ? Difficulte.NORMAL : null, null, Set.of(), List.of(), List.of());
     }
 
     public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, ModePartie mode, Progress progress,
-                Difficulte difficulte, Recrue recrue, Set<String> repliques, List<String> dernierBilan) {
+                Difficulte difficulte, Recrue recrue, Set<String> repliques, List<String> dernierBilan, List<MembreSolkar> escouade) {
+        this.escouade = List.copyOf(escouade);
         this.dernierBilan = List.copyOf(dernierBilan);
         this.repliques = new HashSet<>(repliques);
         this.difficulte = difficulte;
@@ -171,6 +174,32 @@ public class Game {
         }
     }
 
+    /** Une sauvegarde antérieure garde la recrue choisie. Les deux autres commencent au palais. */
+    public List<MembreSolkar> effectif() {
+        if (mode != ModePartie.HISTOIRE || !escouade.isEmpty()) {
+            return escouade;
+        }
+        return MembreSolkar.PROFILS.stream().map(profil -> {
+            Recrue etat = recrue != null && recrue.heros().equals(profil.id()) ? recrue : Recrue.nouvelle(profil);
+            return new MembreSolkar(etat, etat.progression() == null ? Ordre.RESTER_AU_PALAIS : Ordre.DEPLOYER);
+        }).toList();
+    }
+
+    public List<MembreSolkar> preparerEscouade(Map<String, Ordre> ordres, int vague) {
+        requireInProgress();
+        if (mode != ModePartie.HISTOIRE || vague != nextWaveNumber() || !ordres.keySet().equals(HEROS_SOLKAR.keySet())) {
+            throw new IllegalArgumentException("Solkar exige un ordre par héros pour la prochaine vague");
+        }
+        return effectif().stream().map(m -> m.commander(ordres.get(m.etat().heros()))).toList();
+    }
+
+    public void terminerEscouade(int or, OffsetDateTime fin, List<MembreSolkar> bilan) {
+        escouade = List.copyOf(bilan);
+        terminerVagueMission(or, fin, null);
+    }
+
+    public List<MembreSolkar> getEscouade() { return escouade; }
+
     public void choisirRecrue(String heros) {
         if (mode != ModePartie.HISTOIRE || recrue != null) {
             throw new IllegalArgumentException("La recrue se choisit au conseil de Solkar");
@@ -188,7 +217,7 @@ public class Game {
 
     public ProfilHeros preparerMission(String heros, int vague, boolean deployer) {
         requireInProgress();
-        if (vague != nextWaveNumber() || !MapCatalog.DEFAULT_MAP_ID.equals(mapId)
+        if (!escouade.isEmpty() || vague != nextWaveNumber() || !MapCatalog.DEFAULT_MAP_ID.equals(mapId)
                 || (mode == ModePartie.SURVIE && waveNumber != 0)) {
             throw new IllegalArgumentException("Ordre incompatible avec la vague en préparation à Solkar");
         }

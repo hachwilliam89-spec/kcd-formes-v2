@@ -6,6 +6,7 @@ import com.kcdformes.domain.model.TowerType;
 import com.kcdformes.domain.port.in.query.GetGameStateUseCase.GameStateResult;
 import com.kcdformes.domain.service.CombatHeros.TickHeros;
 
+import com.kcdformes.domain.port.in.query.GetGameStateUseCase.FicheHeros;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,6 +19,7 @@ public record GameResponse(
         Recrue recrue,
         TickHeros positionHeros,
         List<String> dernierBilan,
+        List<FicheHeros> escouade,
         List<TowerType> toursDisponibles,
         int waveNumber,
         int gold,
@@ -44,7 +46,7 @@ public record GameResponse(
 
         return new GameResponse(
                 state.gameId(), state.castleId(), state.status(), state.mode().name(),
-                state.difficulte(), state.recrue(), state.positionHeros(), state.dernierBilan(),
+                state.difficulte(), state.recrue(), state.positionHeros(), state.dernierBilan(), state.escouade(),
                 state.toursDisponibles(), state.waveNumber(),
                 state.gold(), state.castleHp(), state.castleMaxHp(),
                 new MapResponse(state.map().getWidth(), state.map().getHeight(), towers),

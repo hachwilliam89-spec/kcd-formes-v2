@@ -1,7 +1,7 @@
 class_name ConseilSolkar
 extends ColorRect
 
-signal mission_choisie(ordre: String, heros: String)
+signal mission_choisie(ordres: Dictionary)
 signal annule
 signal termine
 
@@ -14,14 +14,14 @@ const PORTRAIT_REACTION: Texture2D = preload("res://ui/dialogue/portraits/solkar
 const REPLIQUES: Array[String] = [
 	"Maréchal, vous arrivez juste à temps. J’allais demander à nos marchands combien ils paieraient pour une route en flammes.",
 	"Les assaillants sont passés devant douze maisons ouvertes sans rien prendre. Ils creusaient sous mon palais. Je suis presque vexé.",
-	"Dix assauts à tenir. Choisissez votre recrue. Avant chacun, envoyez-la sur la route ou gardez-la au palais."
+	"Dix assauts à tenir. Qui prend la route ? Touchez les portraits pour garder certains de vos héros au palais."
 ]
 
-## Une liste vide ouvre le conseil avec sélection de recrue.
+## Une liste vide ouvre le conseil avec les trois ordres de départ.
 var lignes: Array = []
 var titre: String = "Conseil de Solkar"
 var _index_replique: int = 0
-var _heros: String = "zahir"
+var _cartes: Dictionary[String, Button] = {}
 
 @onready var _dialogue: DialogueSouverain = %DialogueSouverain
 @onready var _precedent: Button = %Precedent
@@ -91,7 +91,7 @@ func _afficher_replique() -> void:
 	_palais.visible = choisir_ordre
 	_suivant.text = "Suivant"
 	if choisir_ordre:
-		_actualiser_ordre(_heros)
+		_actualiser_ordre()
 
 
 func _portrait(nom: String) -> Texture2D:
@@ -104,19 +104,19 @@ func _portrait(nom: String) -> Texture2D:
 
 
 func _illustrer_recrues() -> void:
-	var groupe: ButtonGroup = ButtonGroup.new()
 	for id: String in NomsHeros.SOLKAR:
 		var carte: Button = Button.new()
 		carte.theme_type_variation = &"CommandeBataille"
-		carte.custom_minimum_size = Vector2(102, 72)
+		carte.custom_minimum_size = Vector2(125, 72)
 		carte.toggle_mode = true
-		carte.button_group = groupe
-		carte.button_pressed = id == _heros
-		carte.pressed.connect(_actualiser_ordre.bind(id))
+		_cartes[id] = carte
+		carte.button_pressed = true
+		carte.pressed.connect(_actualiser_ordre)
 		carte.accessibility_name = NomsHeros.libelle(id)
 		_choix_heros.add_child(carte)
 
 		var contenu: VBoxContainer = VBoxContainer.new()
+		contenu.name = "Contenu"
 		contenu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		contenu.alignment = BoxContainer.ALIGNMENT_CENTER
 		contenu.add_theme_constant_override("separation", 0)
@@ -134,16 +134,25 @@ func _illustrer_recrues() -> void:
 		contenu.add_child(portrait)
 
 		var nom: Label = Label.new()
+		nom.name = "Nom"
 		nom.text = NomsHeros.libelle(id)
 		nom.theme_type_variation = &"TitreBataille"
 		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		contenu.add_child(nom)
 
 
-func _actualiser_ordre(heros: String) -> void:
-	_heros = heros
-	_suivant.text = "Déployer %s" % NomsHeros.libelle(heros)
+func _actualiser_ordre() -> void:
+	for id: String in _cartes:
+		var carte: Button = _cartes[id]
+		var nom: Label = carte.get_node("Contenu/Nom") as Label
+		var poste: String = "Route" if carte.button_pressed else "Palais"
+		nom.text = "%s · %s" % [NomsHeros.libelle(id), poste]
+		carte.accessibility_name = nom.text
+	_suivant.text = "Préparer"
 
 
 func _lancer_mission(ordre: String) -> void:
-	mission_choisie.emit(ordre, _heros)
+	var ordres: Dictionary = {}
+	for id: String in _cartes:
+		ordres[id] = ordre if _cartes[id].button_pressed else "RESTER_AU_PALAIS"
+	mission_choisie.emit(ordres)

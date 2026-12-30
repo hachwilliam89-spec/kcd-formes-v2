@@ -56,7 +56,7 @@ theme_type_variation = &"ColonneBataille"
 
 [node name="Libelle" type="Label" parent="Centrage/Panneau/Contenu/SelectionHeros"]
 theme_type_variation = &"Rubrique"
-text = "Recrue"
+text = "Ordres de départ"
 horizontal_alignment = 1
 
 [node name="ChoixHeros" type="HBoxContainer" parent="Centrage/Panneau/Contenu/SelectionHeros"]
@@ -86,7 +86,7 @@ unique_name_in_owner = true
 visible = false
 theme_type_variation = &"CommandeBataille"
 custom_minimum_size = Vector2(0, 32)
-text = "Garder au palais"
+text = "Tous au palais"
 
 [node name="Suivant" type="Button" parent="Centrage/Panneau/Contenu/Navigation"]
 unique_name_in_owner = true

@@ -359,4 +359,41 @@ class SoloGameIT extends IntegrationTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("Les trois héros partent ensemble dès la première vague puis reçoivent des ordres distincts")
+    @SuppressWarnings("unchecked")
+    void ordresEscouade() {
+        Account joueur = register();
+        var creation = call(HttpMethod.POST, "/games", joueur,
+                Map.of("castleName", "Solkar", "mode", "HISTOIRE")).getBody();
+        String mission = "/games/" + creation.get("gameId") + "/campagne/mission";
+        var tous = Map.of("zahir", "DEPLOYER", "nayla", "DEPLOYER", "idriss", "DEPLOYER");
+        var depart = Map.of("ordres", tous, "vague", 1);
+        assertThat(call(HttpMethod.POST, mission, register(), depart).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.POST, mission, joueur, Map.of("ordres", Map.of("zahir", "DEPLOYER"), "vague", 1))
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        var reponse = call(HttpMethod.POST, mission, joueur, depart);
+        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        var journal = (List<Map<String, Object>>) reponse.getBody().get("heros");
+        assertThat(journal).extracting(t -> t.get("heros")).contains("zahir", "nayla", "idriss");
+        var bilan = call(HttpMethod.GET, "/games/solkar", joueur, null).getBody();
+        assertThat(bilan).containsEntry("castleHp", 100).isEqualTo(reponse.getBody().get("partie"));
+        var equipe = (List<Map<String, Object>>) bilan.get("escouade");
+        assertThat(equipe).hasSize(3).allSatisfy(h -> {
+            assertThat(h).containsEntry("xp", 1).containsEntry("indisponibilite", 0);
+            assertThat(h.get("position")).isNotNull();
+        });
+        assertThat(call(HttpMethod.POST, mission, joueur, depart).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        var ordres = Map.of("zahir", "TENIR", "nayla", "RESTER_AU_PALAIS", "idriss", "DEPLOYER");
+        var suite = call(HttpMethod.POST, mission, joueur, Map.of("ordres", ordres, "vague", 2));
+        assertThat(suite.getStatusCode()).isEqualTo(HttpStatus.OK);
+        var reprise = call(HttpMethod.GET, "/games/solkar", joueur, null).getBody();
+        assertThat(reprise).isEqualTo(suite.getBody().get("partie"));
+        var suivants = (List<Map<String, Object>>) reprise.get("escouade");
+        assertThat(suivants.get(0)).containsEntry("xp", 2).containsEntry("progression", equipe.get(0).get("progression"));
+        assertThat(suivants.get(1)).containsEntry("xp", 1).containsEntry("pv", equipe.get(1).get("pv"));
+        assertThat(suivants.get(1).get("position")).isNull();
+        assertThat(suivants.get(2)).containsEntry("xp", 2);
+    }
 }

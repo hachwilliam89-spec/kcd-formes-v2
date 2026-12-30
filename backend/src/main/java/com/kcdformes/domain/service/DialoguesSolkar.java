@@ -8,6 +8,10 @@ import com.kcdformes.domain.model.Recrue;
 import com.kcdformes.domain.service.CombatHeros.Ordre;
 import com.kcdformes.domain.service.WaveSimulationService.ResultatVagueCampagne;
 
+import com.kcdformes.domain.model.MembreSolkar;
+import com.kcdformes.domain.service.WaveSimulationService.ResultatEscouade;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,21 +28,36 @@ public final class DialoguesSolkar {
     }
 
     public List<Intervention> composer(GameMap carte, ProfilHeros profil, Ordre ordre, ResultatVagueCampagne resultat) {
-        Recrue avant = partie.getRecrue();
-        if (avant.indisponibilite() == 0) {
-            String situation = ordre == Ordre.DEPLOYER ? "sortie_" : "palais_";
-            if (ordre == Ordre.DEPLOYER && avant.pv() * 3 < profil.pvMax()) {
-                situation = "risque_";
+        var membre = new MembreSolkar(partie.getRecrue(), ordre);
+        return composer(carte, List.of(membre), new ResultatEscouade(resultat.vague(), resultat.heros(),
+                List.of(membre.apresVague(resultat.recrue()))));
+    }
+
+    public List<Intervention> composer(GameMap carte, List<MembreSolkar> ordres, ResultatEscouade resultat) {
+        Map<String, Integer> chutes = new HashMap<>();
+        for (var membre : ordres) {
+            Recrue avant = membre.etat();
+            if (avant.indisponibilite() != 0) {
+                chutes.put(avant.heros(), 0);
+                continue;
             }
-            proposer(situation + profil.id(), 0);
+            // Une seule voix au départ, même si les trois héros sortent ensemble.
+            if (interventions.isEmpty() && membre.ordre() != Ordre.TENIR) {
+                boolean sortir = membre.ordre() == Ordre.DEPLOYER;
+                String situation = sortir ? "sortie_" : "palais_";
+                if (sortir && avant.pv() * 3 < membre.profil().pvMax()) {
+                    situation = "risque_";
+                }
+                proposer(situation + avant.heros(), 0);
+            }
         }
-        int chute = resultat.heros().stream().filter(h -> h.pv() == 0)
-                .mapToInt(CombatHeros.TickHeros::tick).findFirst().orElse(Integer.MAX_VALUE);
+        for (var etat : resultat.heros()) {
+            if (etat.pv() == 0) chutes.putIfAbsent(etat.heros(), etat.tick());
+        }
         for (var instant : resultat.vague().ticks()) {
             int tick = instant.tick();
-            boolean blesse = avant.indisponibilite() != 0 || tick >= chute;
-            boolean zahirDisponible = profil != ProfilHeros.ZAHIR || !blesse;
-            boolean idrissDisponible = profil != ProfilHeros.IDRISS || !blesse;
+            boolean zahirDisponible = tick < chutes.getOrDefault("zahir", Integer.MAX_VALUE);
+            boolean idrissDisponible = tick < chutes.getOrDefault("idriss", Integer.MAX_VALUE);
             for (var ennemi : instant.enemies()) {
                 switch (ennemi.enemyType()) {
                     case "SAPEUR" -> {
@@ -59,30 +78,26 @@ public final class DialoguesSolkar {
                 proposer("palais_critique", tick);
             }
         }
-        if (profil == ProfilHeros.NAYLA) {
-            // Le dernier virage de Solkar en remontant la route débouche sur la ligne de la brèche.
-            var virage = carte.getWaypoints().get(1);
-            resultat.heros().stream().filter(h -> h.pv() > 0 && h.y() == virage.y() && h.x() < virage.x())
-                    .findFirst().ifPresent(h -> proposer("virage", h.tick()));
-        }
+        var virage = carte.getWaypoints().get(1);
+        resultat.heros().stream().filter(h -> h.heros().equals("nayla") && h.pv() > 0
+                        && h.y() == virage.y() && h.x() < virage.x())
+                .findFirst().ifPresent(h -> proposer("virage", h.tick()));
         if (partie.getCastle().isDestroyed()) {
             proposer("defaite", null);
         } else {
-            if (avant.pv() > 0 && resultat.recrue().pv() == 0) {
-                proposer("chute_" + profil.id(), null);
-            } else if (avant.pv() == 0 && resultat.recrue().pv() > 0) {
-                proposer("retour_" + profil.id(), null);
+            for (int i = 0; i < ordres.size(); i++) {
+                var avant = ordres.get(i).etat();
+                var apres = resultat.membres().get(i).etat();
+                if (avant.pv() > 0 && apres.pv() == 0) {
+                    proposer("chute_" + avant.heros(), null);
+                } else if (avant.pv() == 0 && apres.pv() > 0) {
+                    proposer("retour_" + avant.heros(), null);
+                }
             }
             int vague = partie.nextWaveNumber();
-            if (resultat.recrue().pv() == 0) {
-                if (profil == ProfilHeros.IDRISS && vague == 3) {
-                    proposer("infirmerie_idriss", null);
-                }
-                if (profil == ProfilHeros.ZAHIR && vague == 5) {
-                    proposer("civiere_zahir", null);
-                }
-            }
-            boolean naylaBlessee = profil == ProfilHeros.NAYLA && resultat.recrue().pv() == 0;
+            if (vague == 3 && blesse(resultat, "idriss")) proposer("infirmerie_idriss", null);
+            if (vague == 5 && blesse(resultat, "zahir")) proposer("civiere_zahir", null);
+            boolean naylaBlessee = blesse(resultat, "nayla");
             switch (vague) {
                 case 1, 3, 7, 10 -> proposer("bilan_" + vague, null);
                 case 5, 9 -> proposer("bilan_" + vague + (naylaBlessee ? "_garde" : ""), null);
@@ -90,6 +105,10 @@ public final class DialoguesSolkar {
         }
         partie.memoriserBilan(interventions.stream().filter(i -> i.tick() == null).map(Intervention::id).toList());
         return List.copyOf(interventions);
+    }
+
+    private boolean blesse(ResultatEscouade resultat, String heros) {
+        return resultat.membres().stream().anyMatch(m -> m.etat().heros().equals(heros) && m.etat().pv() == 0);
     }
 
     private void proposer(String id, Integer tick) {

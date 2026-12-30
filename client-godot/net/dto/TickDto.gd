@@ -4,7 +4,7 @@ extends RefCounted
 ## Champs pas encore exploités par le client (siège, boss…) : à ajouter ici quand
 ## une vue en aura besoin.
 
-var heros: TickHerosDto
+var heros: Dictionary[String, TickHerosDto] = {}
 var tick: int = 0
 var enemies: Array[EnemyStateDto] = []
 var hits: Array[HitDto] = []

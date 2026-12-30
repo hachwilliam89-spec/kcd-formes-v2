@@ -2,6 +2,7 @@ package com.kcdformes.infrastructure.persistence.entity;
 
 import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Recrue;
+import com.kcdformes.domain.model.MembreSolkar;
 import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -39,6 +40,10 @@ public class GameEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private Recrue recrue;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", nullable = false)
+    private List<MembreSolkar> escouade = List.of();
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", nullable = false)
@@ -119,6 +124,8 @@ public class GameEntity {
     public void setDernierBilan(List<String> dernierBilan) { this.dernierBilan = dernierBilan; }
     public Set<String> getRepliques() { return repliques; }
     public void setRepliques(Set<String> repliques) { this.repliques = repliques; }
+    public List<MembreSolkar> getEscouade() { return escouade; }
+    public void setEscouade(List<MembreSolkar> escouade) { this.escouade = escouade; }
     public Recrue getRecrue() { return recrue; }
     public void setRecrue(Recrue recrue) { this.recrue = recrue; }
     public String getMapId() { return mapId; }

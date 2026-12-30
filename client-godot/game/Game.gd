@@ -52,7 +52,11 @@ var _restart_armed: bool = false
 @onready var _title: Label = %MapTitle
 @onready var _hud: Hud = %Hud
 @onready var _tower_bar: TowerBar = %TowerBar
-@onready var _ordre: Button = %Ordre
+@onready var _escouade: VBoxContainer = %Escouade
+var _ordres: Dictionary = {}
+var _boutons_heros: Dictionary[String, Button] = {}
+const ORDRES: Dictionary = {"DEPLOYER": "Avancer", "TENIR": "Tenir", "RESTER_AU_PALAIS": "Palais"}
+const GRADES: Dictionary = {"RECRUE": "Recrue", "RARE": "Rare", "LEGENDAIRE": "Légendaire", "DIVIN": "Divin"}
 @onready var _wave_button: Button = %WaveButton
 @onready var _bonus_box: VBoxContainer = %BonusBox
 @onready var _tower_card: VBoxContainer = %TowerCard
@@ -72,7 +76,6 @@ func _ready() -> void:
 	_back.pressed.connect(_on_quit)
 	_board_button.visible = not Router.est_campagne_solkar()
 	_board_button.pressed.connect(func() -> void: _leaderboard.open(Router.current_map_id))
-	_ordre.pressed.connect(_changer_ordre)
 	_restart.pressed.connect(_on_restart_pressed)
 	_hud.setup(_battle.catalog, Router.current_map_id)
 	_wave_button.pressed.connect(_on_wave_pressed)
@@ -128,30 +131,58 @@ func _reprendre_ou_ouvrir_conseil() -> void:
 		return
 	if not _apply_state_result(resultat):
 		return
-	if _state.recrue.is_empty():
-		_ouvrir_conseil_solkar()
-		return
 	Router.preparer_mission_solkar = false
-	Router.heros_mission = _state.recrue
-	Router.ordre_mission = "RESTER_AU_PALAIS" if _state.position_heros == null else "DEPLOYER"
 	Sound.music("game")
 	_set_busy(true)
 	await _afficher_bilan_mission(0)
 
 
-func _changer_ordre() -> void:
-	Router.ordre_mission = "RESTER_AU_PALAIS" if Router.ordre_mission == "DEPLOYER" else "DEPLOYER"
-	_refresh_hud()
+func _changer_ordre(fiche: GameStateDto.FicheHeros) -> void:
+	var index: int = fiche.possibles.find(_ordres[fiche.id])
+	_ordres[fiche.id] = fiche.possibles[(index + 1) % fiche.possibles.size()]
+	_afficher_ordre(fiche, fiche.pv)
+	_info.text = "%s · %s · %d dégâts · Riposte subie : %d PV" % [
+		NomsHeros.libelle(fiche.id), GRADES[fiche.grade], fiche.degats, fiche.riposte]
+	if _ordres[fiche.id] == "RESTER_AU_PALAIS":
+		_info.text += " · Retour sans soin, terrain perdu."
+
+
+func _afficher_ordre(fiche: GameStateDto.FicheHeros, pv: int) -> void:
+	var bouton: Button = _boutons_heros[fiche.id]
+	var ordre: String = ORDRES[_ordres[fiche.id]]
+	if fiche.absence > 0:
+		ordre = "Repos %d" % fiche.absence
+	bouton.text = "%s · %s\n%d/%d PV · %d XP" % [
+		NomsHeros.libelle(fiche.id), ordre, pv, fiche.pv_max, fiche.xp]
+	bouton.tooltip_text = "%s · %d dégâts · −%d PV par riposte" % [GRADES[fiche.grade], fiche.degats, fiche.riposte]
 
 
 func _preparer_sortie() -> void:
-	if _state.indisponibilite != 0:
-		Router.ordre_mission = "RESTER_AU_PALAIS"
 	_hud.phase("PRÉPARATION")
-	_info.text = "%s · %d PV · %d XP" % [NomsHeros.libelle(_state.recrue), _state.pv_recrue, _state.xp]
-	if _state.indisponibilite != 0:
-		_info.text += " · Blessure, vagues restantes : %d" % _state.indisponibilite
-	_battle.montrer_recrue(_state.position_heros)
+	_info.text = "Touchez chaque héros pour changer son ordre."
+	_escouade.show()
+	for enfant: Node in _escouade.get_children():
+		_escouade.remove_child(enfant)
+		enfant.queue_free()
+	_boutons_heros.clear()
+	for fiche: GameStateDto.FicheHeros in _state.escouade:
+		if not fiche.possibles.has(_ordres.get(fiche.id, "")):
+			_ordres[fiche.id] = fiche.ordre
+		var bouton: Button = Button.new()
+		bouton.theme_type_variation = &"CommandeBataille"
+		bouton.custom_minimum_size = Vector2(0, 52)
+		bouton.add_theme_font_size_override("font_size", 14)
+		bouton.expand_icon = true
+		bouton.add_theme_constant_override("icon_max_width", 42)
+		var poses: SpriteFrames = _battle.catalog.poses_heros(fiche.id, fiche.grade)
+		if poses != null:
+			bouton.icon = poses.get_frame_texture(&"repos", 0)
+		bouton.pressed.connect(_changer_ordre.bind(fiche))
+		bouton.set_meta("modifiable", fiche.possibles.size() > 1)
+		_boutons_heros[fiche.id] = bouton
+		_escouade.add_child(bouton)
+		_afficher_ordre(fiche, fiche.pv)
+	_battle.montrer_escouade(_state)
 	_refresh_hud()
 	_set_busy(false)
 
@@ -165,18 +196,23 @@ func _ouvrir_conseil_solkar() -> void:
 	conseil.mission_choisie.connect(_engager_mission.bind(conseil))
 	conseil.annule.connect(Router.goto_atlas)
 	add_child(conseil)
-	# Le clavier reste dans le conseil durant le choix de recrue.
+	# Le clavier reste dans le conseil pendant la composition de l’escouade.
 	$Layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	%Menu.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 
 
-func _engager_mission(ordre: String, heros: String, conseil: ConseilSolkar) -> void:
+func _engager_mission(ordres: Dictionary, conseil: ConseilSolkar) -> void:
 	Router.preparer_mission_solkar = false
-	Router.ordre_mission = ordre
-	Router.heros_mission = heros
+	_ordres = ordres
 	conseil.hide()
 	conseil.queue_free()
-	await _dialogue_solkar("La recrue", REPLIQUES_SOLKAR.lire("choix_" + heros))
+	var lignes: Array = []
+	for id: String in ordres:
+		if ordres[id] == "DEPLOYER":
+			lignes.append_array(REPLIQUES_SOLKAR.lire("choix_" + id))
+	await _dialogue_solkar("L’escouade", lignes)
+	$Layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	%Menu.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	await _new_game()
 
 
@@ -249,16 +285,16 @@ func _new_game() -> void:
 	_selected_tower_id = ""
 	_hud.phase("PRÉPARATION")
 	_ticks.reset()
-	_battle.montrer_recrue(null)
+	_battle.montrer_escouade(null)
 	Sound.music("game")
 	_preview = null
 	_hud.show_preview(null)
 	_info.text = "Création de la partie…"
 	var mode: String = "HISTOIRE" if Router.est_campagne_solkar() else "SURVIE"
-	var result: ApiResult = await Api.create_game("Château de %s" % Session.username, _layout.id, mode, Router.heros_mission)
+	var result: ApiResult = await Api.create_game("Château de %s" % Session.username, _layout.id, mode)
 	if not _apply_state_result(result):
 		return
-	if Router.ordre_mission.is_empty():
+	if not Router.est_campagne_solkar():
 		_info.text = "Choisis une défense, puis une case."
 	else:
 		_preparer_sortie()
@@ -381,7 +417,7 @@ func _place_tower(cell: Vector2i, spec: TowerSpecDto) -> void:
 
 func _on_wave_pressed() -> void:
 	if _state != null and _state.is_over():
-		if not Router.ordre_mission.is_empty():
+		if Router.est_campagne_solkar():
 			_nouveau_conseil()
 			return
 		await _new_game()
@@ -392,9 +428,9 @@ func _on_wave_pressed() -> void:
 	Sound.play("wave_start")
 	Sound.music("game")
 	var result: ApiResult
-	var mission: bool = not Router.ordre_mission.is_empty()
+	var mission: bool = Router.est_campagne_solkar()
 	if mission:
-		result = await Api.jouer_mission(_state.game_id, Router.ordre_mission, Router.heros_mission, _state.wave_number + 1)
+		result = await Api.jouer_mission(_state.game_id, _ordres, _state.wave_number + 1)
 	else:
 		result = await Api.start_wave(_state.game_id)
 	if not result.ok:
@@ -417,12 +453,9 @@ func _on_wave_pressed() -> void:
 		return
 	_wave = wave
 	_info.text = "Vague %d en cours…" % wave.number
-	if mission and Router.ordre_mission == "RESTER_AU_PALAIS":
-		_info.text += " · %s au palais" % NomsHeros.libelle(Router.heros_mission)
 	_hud.set_wave(wave.number)
 	_preview = null
 	_hud.phase("COMBAT")
-	_ordre.hide()
 	_wave_button.hide()
 	if mission:
 		_interventions(0)
@@ -433,8 +466,10 @@ func _on_tick(tick: TickDto) -> void:
 	_season.render(tick.terrain)
 	if _wave != null and _wave.interventions.has(tick.tick):
 		_interventions(tick.tick)
-	if tick.heros != null and _lecture_restante <= 0.0:
-		_info.text = "%s · %d/%d PV" % [NomsHeros.libelle(tick.heros.id), tick.heros.pv, tick.heros.pv_max]
+	if not tick.heros.is_empty():
+		for fiche: GameStateDto.FicheHeros in _state.escouade:
+			if tick.heros.has(fiche.id):
+				_afficher_ordre(fiche, tick.heros[fiche.id].pv)
 	# PV du château en direct (siège) ; le reste du bandeau ne bouge qu'en fin de vague.
 	_battle.afficher_etat_chateau(tick.castle_hp, _state.castle_max_hp)
 	_hud.set_castle(tick.castle_hp, _state.castle_max_hp)
@@ -443,7 +478,7 @@ func _on_tick(tick: TickDto) -> void:
 func _on_wave_finished() -> void:
 	_hud.phase("PRÉPARATION")
 	_wave_button.show()
-	if not Router.ordre_mission.is_empty():
+	if Router.est_campagne_solkar():
 		_state = _wave.partie_finale
 		await _afficher_bilan_mission(_wave.gold_earned)
 		return
@@ -475,7 +510,7 @@ func _on_wave_finished() -> void:
 
 func _afficher_bilan_mission(or_gagne: int) -> void:
 	_hud.phase("BILAN")
-	_battle.montrer_recrue(_state.position_heros)
+	_battle.montrer_escouade(_state)
 	_battle.show_towers(_state.towers)
 	await _dialogues_bilan()
 	_rebuild_tower_card()
@@ -486,7 +521,7 @@ func _afficher_bilan_mission(or_gagne: int) -> void:
 		_wave = null
 		await _refresh_preview()
 		return
-	_battle.montrer_recrue(null)
+	_battle.montrer_escouade(null)
 	_refresh_hud()
 	_set_busy(false)
 	Sound.music("")
@@ -534,8 +569,9 @@ func _on_restart_pressed() -> void:
 func _nouveau_conseil() -> void:
 	_state = null
 	_preview = null
-	_ordre.hide()
-	_battle.montrer_recrue(null)
+	_ordres.clear()
+	_escouade.hide()
+	_battle.montrer_escouade(null)
 	_battle.show_towers([] as Array[TowerDto])
 	Router.preparer_mission_solkar = true
 	_ouvrir_conseil_solkar()
@@ -589,16 +625,9 @@ func _refresh_hud() -> void:
 	var affichee: int = _preview.wave_number if _preview != null else _state.wave_number
 	_hud.show_state(_state.gold, _state.castle_hp, _state.castle_max_hp, affichee)
 	var next: int = _preview.wave_number if _preview != null else _state.wave_number + 1
-	_ordre.visible = not _state.recrue.is_empty() and not _state.is_over()
 	if _state.is_over():
-		_wave_button.text = "Nouvelle partie" if Router.ordre_mission.is_empty() else "Retour au conseil"
-	elif _ordre.visible:
-		var sortir: bool = Router.ordre_mission == "DEPLOYER"
-		_ordre.text = "Rappeler" if sortir else "Déployer"
-		_ordre.tooltip_text = "Retour au palais et perte du terrain gagné" if sortir else "Combattre sur la route"
-		if _state.indisponibilite != 0:
-			_ordre.text = "Blessé · %d" % _state.indisponibilite
-		_wave_button.text = "Vague %d · %s" % [next, "En route" if sortir else "Au palais"]
+		_escouade.hide()
+		_wave_button.text = "Nouvelle partie" if not Router.est_campagne_solkar() else "Retour au conseil"
 	elif _state.awaiting_bonus_choice:
 		_wave_button.text = "★ Choisis un bonus"
 	else:
@@ -624,7 +653,8 @@ func _rebuild_bonus_box() -> void:
 func _set_busy(busy: bool) -> void:
 	_busy = busy
 	var waiting_bonus: bool = _state != null and _state.awaiting_bonus_choice
-	_ordre.disabled = busy or _state == null or _state.indisponibilite != 0
+	for bouton: Button in _boutons_heros.values():
+		bouton.disabled = busy or not bool(bouton.get_meta("modifiable"))
 	_wave_button.disabled = busy or _state == null or waiting_bonus
 	# Recommencer : pas pendant une vague ni un appel, inutile une fois la partie finie
 	# (le bouton de vague propose alors une nouvelle partie).

@@ -46,10 +46,8 @@ func get_send_catalog() -> ApiResult:
 
 
 ## Nouvelle partie solo sur la carte donnée → GameResponse.
-func create_game(castle_name: String, map_id: String, mode: String = "SURVIE", heros: String = "") -> ApiResult:
+func create_game(castle_name: String, map_id: String, mode: String = "SURVIE") -> ApiResult:
 	var corps: Dictionary = {"castleName": castle_name, "mapId": map_id, "mode": mode}
-	if not heros.is_empty():
-		corps["heros"] = heros
 	return await _request(HTTPClient.METHOD_POST, "/api/v1/games", corps)
 
 
@@ -140,6 +138,6 @@ func _request(method: HTTPClient.Method, path: String, body: Variant = null,
 	return ApiResult.from_response(status, data)
 
 
-func jouer_mission(partie: String, ordre: String, heros: String, vague: int) -> ApiResult:
+func jouer_mission(partie: String, ordres: Dictionary, vague: int) -> ApiResult:
 	return await _request(HTTPClient.METHOD_POST, "/api/v1/games/%s/campagne/mission" % partie,
-		{"ordre": ordre, "heros": heros, "vague": vague})
+		{"ordres": ordres, "vague": vague})

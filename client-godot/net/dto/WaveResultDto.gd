@@ -58,17 +58,19 @@ static func lire_mission(value: Variant) -> WaveResultDto:
 			if not vague.interventions.has(instant):
 				vague.interventions[instant] = []
 			vague.interventions[instant].append(id)
-	var journal: Array = reponse["heros"]
-	if journal.is_empty():
-		return vague
-	if journal.size() != vague.ticks.size():
-		return null
-	for i: int in journal.size():
-		var etat: Dictionary = DtoParse.dict(journal[i])
-		var tick: TickDto = vague.ticks[i]
-		if int(etat.get("tick", -1)) != tick.tick:
+	var par_instant: Dictionary[int, TickDto] = {}
+	for instantane: TickDto in vague.ticks:
+		par_instant[instantane.tick] = instantane
+	for element: Variant in DtoParse.array(reponse["heros"]):
+		var etat: Dictionary = DtoParse.dict(element)
+		var tick: TickDto = par_instant.get(int(etat.get("tick", -1)))
+		var heros: TickHerosDto = TickHerosDto.lire(etat)
+		if tick == null or heros.id.is_empty() or tick.heros.has(heros.id):
 			return null
-		tick.heros = TickHerosDto.lire(etat)
-		if tick.heros.blessure or tick.heros.riposte_esquivee:
-			tick.attackers.append(tick.heros.cible)
+		tick.heros[heros.id] = heros
+		if heros.blessure or heros.riposte_esquivee:
+			tick.attackers.append(heros.cible)
+	for instantane: TickDto in vague.ticks:
+		if instantane.heros.size() != vague.ticks[0].heros.size():
+			return null
 	return vague

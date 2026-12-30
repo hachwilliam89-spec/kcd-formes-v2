@@ -12,8 +12,7 @@ const CARTE_SOLKAR: String = "desert"
 
 ## Carte à ouvrir par l'écran de jeu, ou à proposer à la création d'une partie
 ## multijoueur (posée par goto_game / goto_coop / goto_versus avant le changement de scène).
-var ordre_mission: String = ""
-var heros_mission: String = ""
+var mission_solkar: bool = false
 var current_map_id: String = "desert"
 var preparer_mission_solkar: bool = false
 var retour_atlas: bool = false
@@ -32,8 +31,7 @@ func goto_home() -> void:
 
 
 func goto_game(map_id: String) -> void:
-	ordre_mission = ""
-	heros_mission = ""
+	mission_solkar = false
 	preparer_mission_solkar = false
 	current_map_id = map_id
 	_goto(GAME)
@@ -45,7 +43,7 @@ func goto_atlas() -> void:
 
 
 func est_campagne_solkar() -> bool:
-	return preparer_mission_solkar or not ordre_mission.is_empty()
+	return mission_solkar
 
 
 ## Lobby coop ; une partie créée depuis l'écran se joue sur `map_id`.
@@ -66,8 +64,7 @@ func goto_bench() -> void:
 
 func goto_conseil_solkar() -> void:
 	current_map_id = CARTE_SOLKAR
-	ordre_mission = ""
-	heros_mission = ""
+	mission_solkar = true
 	preparer_mission_solkar = true
 	_goto(GAME)
 

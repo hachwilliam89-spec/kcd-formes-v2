@@ -40,6 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -177,6 +178,9 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
     @Transactional
     public ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre, String heros, int vague) {
         Game game = loadOwnedGame(partie, joueur);
+        if (ordre == Ordre.TENIR) {
+            throw new IllegalArgumentException("Tenir exige des ordres individuels");
+        }
         ProfilHeros profil = game.preparerMission(heros, vague, ordre == Ordre.DEPLOYER);
         GameMap map = requireMap(partie);
         Wave wave = preparerVague(game, map);
@@ -186,6 +190,20 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
         game.terminerVagueMission(resultat.vague().goldEarned(), OffsetDateTime.now(), resultat.recrue());
         enregistrerVague(game, map);
         return new ResultatMission(bilan(game, wave, resultat.vague()), resultat.heros(), etatPartie(game, map), dialogues);
+    }
+
+    @Override
+    @Transactional
+    public ResultatMission jouerEscouade(UUID partie, UUID joueur, Map<String, Ordre> ordres, int vague) {
+        Game game = loadOwnedGame(partie, joueur);
+        var membres = game.preparerEscouade(ordres, vague);
+        GameMap carte = requireMap(partie);
+        Wave assaut = preparerVague(game, carte);
+        var resultat = waveSimulationService.simulerEscouade(carte, assaut, game.getCastle(), membres, game.getDifficulte());
+        var dialogues = new DialoguesSolkar(game).composer(carte, membres, resultat);
+        game.terminerEscouade(resultat.vague().goldEarned(), OffsetDateTime.now(), resultat.membres());
+        enregistrerVague(game, carte);
+        return new ResultatMission(bilan(game, assaut, resultat.vague()), resultat.heros(), etatPartie(game, carte), dialogues);
     }
 
     private Wave preparerVague(Game game, GameMap map) {
@@ -264,6 +282,14 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
             position = CombatHeros.positionReprise(game.profilRecrue(),
                     pathfindingService.findLanePaths(map).getFirst(), game.getRecrue());
         }
+        var effectif = game.effectif();
+        List<Position> voie = effectif.isEmpty() ? List.of() : pathfindingService.findLanePaths(map).getFirst();
+        var fiches = effectif.stream().map(membre -> {
+            var etat = membre.etat();
+            var lieu = etat.progression() == null ? null : CombatHeros.positionReprise(membre.profil(), voie, etat);
+            return new FicheHeros(etat.heros(), etat.pv(), membre.profil().pvMax(), etat.xp(), etat.indisponibilite(),
+                    membre.grade(), membre.degats(), membre.riposte(), etat.progression(), lieu, membre.ordre(), membre.ordresPossibles());
+        }).toList();
         return new GameStateResult(
                 game.getId(),
                 castle.getId(),
@@ -271,7 +297,7 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
                 game.getWaveNumber(),
                 game.getGold(),
                 game.getStatus().name(),
-                game.getMode(), game.getDifficulte(), game.getRecrue(), position, game.getDernierBilan(),
+                game.getMode(), game.getDifficulte(), game.getRecrue(), position, game.getDernierBilan(), fiches,
                 game.toursDisponibles(recordSurvie(game)),
                 castle.getHp(),
                 castle.getMaxHp(),

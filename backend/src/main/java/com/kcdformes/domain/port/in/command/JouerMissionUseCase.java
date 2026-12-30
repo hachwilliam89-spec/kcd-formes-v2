@@ -8,9 +8,12 @@ import com.kcdformes.domain.service.CombatHeros.TickHeros;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
 
 public interface JouerMissionUseCase {
     record ResultatMission(StartWaveResult vague, List<TickHeros> heros, GameStateResult partie, List<Intervention> dialogues) {}
+
+    ResultatMission jouerEscouade(UUID partie, UUID joueur, Map<String, Ordre> ordres, int vague);
 
     default ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre) {
         return jouerMission(partie, joueur, ordre, null);
