@@ -67,7 +67,7 @@ public class DomainConfig {
 
 `WaveSimulationService.simulerCampagne` réutilise le simulateur de vague et son chemin rasterisé. L’ordre `DEPLOYER` crée un `CombatHeros` pour la durée de la vague. L’ordre `RESTER_AU_PALAIS` laisse la défense du palais agir seule. La règle de contact s’applique aux données de `ProfilHeros`, dont Zahir fournit le premier exemple. Le prototype accepte une seule voie.
 
-Le résultat associe à chaque tick de déploiement les coordonnées du héros, ses PV et, selon le tick, le début de l’attaque ou son impact. Les morts ennemies rejoignent les événements habituels de la vague. Un futur cas d’usage de campagne exposera ce résultat après vérification du propriétaire de la partie. Les paramètres du prototype restent provisoires. Les modes existants utilisent leur entrée de simulation habituelle.
+Le résultat associe à chaque tick de déploiement les coordonnées du héros, ses PV et, selon le tick, le début de l’attaque ou son impact. Les morts ennemies rejoignent les événements habituels de la vague. Le point d’entrée `POST /api/v1/games/{gameId}/campagne/mission` reçoit l’ordre, vérifie le propriétaire de la partie et renvoie `vague`, `heros` et `partie`. Le prototype accepte uniquement la première vague sur les Terres désolées. La partie se termine en `MISSION_ACCOMPLIE` si le château survit ou en `DEFEAT` s’il tombe. Le record de survie est indépendant de la mission.
 
 ### 3.3 Les ports — les interfaces du domaine
 

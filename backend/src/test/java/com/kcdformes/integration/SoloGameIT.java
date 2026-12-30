@@ -92,4 +92,31 @@ class SoloGameIT extends IntegrationTest {
         assertThat(jdbc.queryForObject("SELECT best_wave FROM players WHERE username = ?",
                 Integer.class, player.username())).isEqualTo(1);
     }
+
+    @Test
+    @DisplayName("Seul le propriétaire peut donner un ordre et la mission ne compte pas en survie")
+    void missionSolkar() {
+        Account joueur = register();
+        String partie = "/games/" + createGame(joueur);
+        String mission = partie + "/campagne/mission";
+        var ordre = Map.of("ordre", "DEPLOYER");
+        assertThat(call(HttpMethod.POST, mission, register(), ordre).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.POST, mission, joueur, Map.of()).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        var reponse = call(HttpMethod.POST, mission, joueur, ordre);
+        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        var ticks = (List<?>) ((Map<?, ?>) reponse.getBody().get("vague")).get("ticks");
+        var heros = (List<?>) reponse.getBody().get("heros");
+        assertThat(heros).isNotEmpty().hasSize(ticks.size());
+        assertThat(((Map<?, ?>) heros.getFirst()).get("heros")).isEqualTo("zahir");
+        var etat = call(HttpMethod.GET, partie, joueur, null).getBody();
+        assertThat(reponse.getBody().get("partie")).isEqualTo(etat);
+        assertThat(etat)
+                .containsEntry("waveNumber", 1).containsEntry("status", "MISSION_ACCOMPLIE");
+        assertThat(jdbc.queryForObject("SELECT best_wave FROM players WHERE username = ?",
+                Integer.class, joueur.username())).isZero();
+        assertThat(call(HttpMethod.POST, mission, joueur, ordre).getStatusCode().is4xxClientError()).isTrue();
+        assertThat(call(HttpMethod.POST, partie + "/waves/start", joueur, null)
+                .getStatusCode().is4xxClientError()).isTrue();
+    }
 }

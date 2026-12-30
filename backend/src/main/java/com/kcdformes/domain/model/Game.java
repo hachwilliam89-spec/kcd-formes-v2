@@ -120,6 +120,25 @@ public class Game {
         }
     }
 
+    /** Le choix de campagne engage la partie dès la première vague. */
+    public ProfilHeros herosDeMission() {
+        requireInProgress();
+        if (waveNumber != 0 || !"desert".equals(mapId)) {
+            throw new IllegalArgumentException("La mission exige une nouvelle partie à Solkar");
+        }
+        return ProfilHeros.ZAHIR;
+    }
+
+    /** Pour cette première défense, tenir une vague suffit même si le palais a subi des dégâts. */
+    public void terminerMission(int or, OffsetDateTime fin) {
+        herosDeMission();
+        completeWave(or, fin);
+        if (!castle.isDestroyed()) {
+            status = GameStatus.MISSION_ACCOMPLIE;
+            endedAt = fin;
+        }
+    }
+
     /** Applique le bonus choisi. La réparation des tours agit sur la carte de la partie. */
     public void chooseBonus(BonusType bonus, GameMap map) {
         if (!awaitingBonusChoice) {
