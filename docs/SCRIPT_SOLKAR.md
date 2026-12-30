@@ -89,7 +89,7 @@ La réplique sur les « mêmes signes » disparaît du conseil. Idriss fait cett
 | Déclencheur | Qui | Réplique |
 |---|---|---|
 | Premier Sapeur | Zahir | « Celui-là ne regarde que les tours. Abattez-le d’abord. » |
-| Premier Chevalier noir | Idriss | « Les flèches glissent dessus. Pourquoi seulement les flèches ? » |
+| Premier Chevalier noir | Idriss | « Flèches, carreaux, boulets, tout rebondit. Et la magie, quelqu’un a essayé ? » |
 | Première tour perdue | Zahir | « Virage découvert. On recule d’un poste. » |
 | Palais touché pour la première fois | Kaïran | « Cette façade avait quatre cents ans. Elle ne les faisait pas. » |
 | Palais sous un tiers de ses PV | Kaïran | « Fermez les volets. Cela ne sert à rien, mais fermez-les. » |
@@ -161,7 +161,11 @@ Cette scène a lieu au plus tard au bilan qui précède la fermeture de la brèc
 
 ### Après la vague 9 — Le chevalier
 
-> **Nayla** — Une colonne se forme derrière la brèche. Rangée. Au pas.
+> **Nayla** — Tiens. Ceux-là marchent au pas. Depuis quand les monstres savent-ils défiler ?
+>
+> **Zahir** — Où ?
+>
+> **Nayla** — Derrière la brèche.
 >
 > **Zahir** — Combien ?
 >
@@ -253,9 +257,13 @@ Cette scène a lieu au plus tard au bilan qui précède la fermeture de la brèc
 | Première borne brisée | Zahir | « Une. » |
 | Dernière borne brisée | Nayla | « Il ne bouge plus. » |
 
-## 9. L’éclat · Plus tard
+## 9. La fermeture · Plus tard
 
-*Le Dragon est debout. Il n’attaque pas. Idriss ramasse un morceau de borne.*
+*La dernière borne cède. Sous le palais, la pierre gravée s’éclaire et la brèche se referme aussitôt. Le bruit s’arrête d’un coup.*
+
+La fermeture suit la rupture de la dernière borne, sans autre action du joueur. C’est la pierre du palais qui referme le passage : voilà pourquoi l’ennemi la voulait.
+
+*Le Dragon est debout. Il n’attaque pas. Idriss examine un éclat de borne.*
 
 > **Idriss** — Cette empreinte. Où l’ai-je vue ?
 >
@@ -267,9 +275,9 @@ Cette scène a lieu au plus tard au bilan qui précède la fermeture de la brèc
 
 `[geste]` *Il part vers le vieux temple. Un officier lui fait signe de les suivre. Il ne se retourne pas.*
 
-## 10. La fermeture · Plus tard
+## 10. La corde vide · Plus tard
 
-*Idriss pose l’éclat sur la pierre du palais. La brèche se referme. Le bruit s’arrête d’un coup.*
+*Au palais, au même instant.*
 
 > **Kaïran** — C’est fini ?
 
