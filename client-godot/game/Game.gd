@@ -54,6 +54,7 @@ var _restart_armed: bool = false
 @onready var _tower_bar: TowerBar = %TowerBar
 @onready var _escouade: VBoxContainer = %Escouade
 var _ordres: Dictionary = {}
+var _difficulte: String = ""
 var _boutons_heros: Dictionary[String, Button] = {}
 const ORDRES: Dictionary = {"DEPLOYER": "Avancer", "TENIR": "Tenir", "RESTER_AU_PALAIS": "Palais"}
 const GRADES: Dictionary = {"RECRUE": "Recrue", "RARE": "Rare", "LEGENDAIRE": "Légendaire", "DIVIN": "Divin"}
@@ -159,7 +160,7 @@ func _afficher_ordre(fiche: GameStateDto.FicheHeros, pv: int) -> void:
 
 func _preparer_sortie() -> void:
 	_hud.phase("PRÉPARATION")
-	_info.text = "Touchez chaque héros pour changer son ordre."
+	_info.text = "%s · Touchez chaque héros pour changer son ordre." % _state.difficulte.capitalize()
 	_escouade.show()
 	for enfant: Node in _escouade.get_children():
 		_escouade.remove_child(enfant)
@@ -201,8 +202,9 @@ func _ouvrir_conseil_solkar() -> void:
 	%Menu.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 
 
-func _engager_mission(ordres: Dictionary, conseil: ConseilSolkar) -> void:
+func _engager_mission(ordres: Dictionary, difficulte: String, conseil: ConseilSolkar) -> void:
 	Router.preparer_mission_solkar = false
+	_difficulte = difficulte
 	_ordres = ordres
 	conseil.hide()
 	conseil.queue_free()
@@ -291,7 +293,7 @@ func _new_game() -> void:
 	_hud.show_preview(null)
 	_info.text = "Création de la partie…"
 	var mode: String = "HISTOIRE" if Router.est_campagne_solkar() else "SURVIE"
-	var result: ApiResult = await Api.create_game("Château de %s" % Session.username, _layout.id, mode)
+	var result: ApiResult = await Api.create_game("Château de %s" % Session.username, _layout.id, mode, _difficulte)
 	if not _apply_state_result(result):
 		return
 	if not Router.est_campagne_solkar():
@@ -469,7 +471,11 @@ func _on_tick(tick: TickDto) -> void:
 	if not tick.heros.is_empty():
 		for fiche: GameStateDto.FicheHeros in _state.escouade:
 			if tick.heros.has(fiche.id):
-				_afficher_ordre(fiche, tick.heros[fiche.id].pv)
+				var etat: TickHerosDto = tick.heros[fiche.id]
+				_afficher_ordre(fiche, etat.pv)
+				if etat.charge >= 0:
+					_boutons_heros[fiche.id].text = "Éclipse · %d %%\n%d/%d PV · %d XP" % [
+						etat.charge, etat.pv, etat.pv_max, fiche.xp]
 	# PV du château en direct (siège) ; le reste du bandeau ne bouge qu'en fin de vague.
 	_battle.afficher_etat_chateau(tick.castle_hp, _state.castle_max_hp)
 	_hud.set_castle(tick.castle_hp, _state.castle_max_hp)
@@ -614,6 +620,7 @@ func _apply_state_result(result: ApiResult) -> bool:
 		_info.text = "État de partie illisible"
 		return false
 	_state = state
+	_difficulte = state.difficulte
 	_battle.show_towers(_state.towers)
 	_rebuild_tower_card()
 	_refresh_hud()

@@ -396,4 +396,22 @@ class SoloGameIT extends IntegrationTest {
         assertThat(suivants.get(1).get("position")).isNull();
         assertThat(suivants.get(2)).containsEntry("xp", 2);
     }
+
+    @Test
+    @DisplayName("Le conseil conserve Facile à la reprise et réserve ce choix à l’Histoire")
+    void difficulteSolkar() {
+        var joueur = register();
+        var facile = Map.of("castleName", "Solkar", "mode", "HISTOIRE", "difficulte", "FACILE");
+        var creation = call(HttpMethod.POST, "/games", joueur, facile);
+        assertThat(creation.getBody()).containsEntry("difficulte", "FACILE");
+        assertThat(call(HttpMethod.GET, "/games/solkar", joueur, null).getBody()).containsEntry("difficulte", "FACILE");
+        var mission = "/games/" + creation.getBody().get("gameId") + "/campagne/mission";
+        var ordre = Map.of("ordre", "DEPLOYER", "heros", "zahir", "vague", 1);
+        assertThat(call(HttpMethod.POST, mission, joueur, ordre).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.GET, "/games/solkar", joueur, null).getBody()).containsEntry("difficulte", "FACILE");
+        for (var invalide : List.of(Map.of("castleName", "Solkar", "mode", "SURVIE", "difficulte", "FACILE"),
+                Map.of("castleName", "Solkar", "mode", "HISTOIRE", "difficulte", "INFERNAL"))) {
+            assertThat(call(HttpMethod.POST, "/games", joueur, invalide).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+    }
 }

@@ -6,6 +6,7 @@ const STATUS_IN_PROGRESS: String = "IN_PROGRESS"
 
 var game_id: String = ""
 var status: String = ""
+var difficulte: String = ""
 var wave_number: int = 0
 var tours_disponibles: Array[String] = []
 var dernier_bilan: Array[String] = []
@@ -26,6 +27,8 @@ static func from_variant(value: Variant) -> GameStateDto:
 	var dto: GameStateDto = GameStateDto.new()
 	dto.game_id = str(body["gameId"])
 	dto.status = str(body.get("status", ""))
+	if body.get("difficulte") != null:
+		dto.difficulte = str(body["difficulte"])
 	dto.dernier_bilan = DtoParse.strings(body.get("dernierBilan"))
 	dto.wave_number = int(body.get("waveNumber", 0))
 	for type: Variant in DtoParse.array(body.get("toursDisponibles")):

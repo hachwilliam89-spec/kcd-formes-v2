@@ -1,7 +1,7 @@
 class_name ConseilSolkar
 extends ColorRect
 
-signal mission_choisie(ordres: Dictionary)
+signal mission_choisie(ordres: Dictionary, difficulte: String)
 signal annule
 signal termine
 
@@ -38,6 +38,8 @@ func _ready() -> void:
 	if lignes.is_empty():
 		Sound.music("menu")
 		_illustrer_recrues()
+		%Facile.toggled.connect(func(facile: bool) -> void:
+			%Facile.text = "Difficulté · Facile" if facile else "Difficulté · Normal")
 		_palais.pressed.connect(_lancer_mission.bind("RESTER_AU_PALAIS"))
 		%Quitter.pressed.connect(annule.emit)
 	else:
@@ -155,4 +157,4 @@ func _lancer_mission(ordre: String) -> void:
 	var ordres: Dictionary = {}
 	for id: String in _cartes:
 		ordres[id] = ordre if _cartes[id].button_pressed else "RESTER_AU_PALAIS"
-	mission_choisie.emit(ordres)
+	mission_choisie.emit(ordres, "FACILE" if %Facile.button_pressed else "NORMAL")

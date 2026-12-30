@@ -2,6 +2,7 @@ package com.kcdformes.application.usecase;
 
 import com.kcdformes.domain.exception.TowerNotUnlockedException;
 import com.kcdformes.domain.model.Castle;
+import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Game.ModePartie;
 import com.kcdformes.domain.model.Game;
 import com.kcdformes.domain.model.GameMap;
@@ -87,6 +88,12 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
 
     @Transactional
     public UUID createGame(UUID playerId, String castleName, String mapId, ModePartie mode, String heros) {
+        return createGame(playerId, castleName, mapId, mode, heros, null);
+    }
+
+    @Transactional
+    public UUID createGame(UUID playerId, String castleName, String mapId, ModePartie mode, String heros,
+                           Difficulte difficulte) {
         requirePlayer(playerId);
         String carte = MapCatalog.normalize(mapId);
         ModePartie modePartie = mode == null ? ModePartie.SURVIE : mode;
@@ -101,6 +108,11 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
                 modePartie));
         if (heros != null) {
             game.choisirRecrue(heros);
+        }
+        if (difficulte != null) {
+            game.choisirDifficulte(difficulte);
+        }
+        if (heros != null || difficulte != null) {
             gameRepository.save(game);
         }
         return game.getId();
@@ -208,7 +220,8 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
 
     private Wave preparerVague(Game game, GameMap map) {
         List<Position> departs = map.getLanes().stream().map(List::getFirst).toList();
-        Wave wave = waveFactory.createWave(game.nextWaveNumber(), departs, game.getSeed(), game.getMode());
+        Wave wave = waveFactory.createWave(game.nextWaveNumber(), departs, game.getSeed(), game.getMode(),
+                game.getDifficulte());
         wave.start();
         return wave;
     }

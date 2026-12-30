@@ -396,4 +396,22 @@ class WaveFactoryTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("Normal conserve le tirage de Facile et renforce seulement la seconde moitié de Solkar")
+    void resistanceSolkar() {
+        for (int numero = 1; numero <= 10; numero++) {
+            var facile = waveFactory.createWave(numero, List.of(spawn), 42, Game.ModePartie.HISTOIRE, Difficulte.FACILE);
+            var normal = waveFactory.createWave(numero, List.of(spawn), 42, Game.ModePartie.HISTOIRE, Difficulte.NORMAL);
+            assertThat(normal.getEnemies()).extracting(Enemy::getType)
+                    .containsExactlyElementsOf(facile.getEnemies().stream().map(Enemy::getType).toList());
+            for (int i = 0; i < facile.getEnemies().size(); i++) {
+                Enemy avant = facile.getEnemies().get(i);
+                Enemy apres = normal.getEnemies().get(i);
+                assertThat(apres.getSpawnDelayTicks()).isEqualTo(avant.getSpawnDelayTicks());
+                if (numero <= 5) assertThat(apres.getMaxHp()).isEqualTo(avant.getMaxHp());
+                else assertThat(apres.getMaxHp()).isGreaterThan(avant.getMaxHp());
+            }
+        }
+    }
 }

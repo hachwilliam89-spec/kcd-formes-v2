@@ -200,6 +200,14 @@ public class Game {
 
     public List<MembreSolkar> getEscouade() { return escouade; }
 
+    public void choisirDifficulte(Difficulte choix) {
+        if (mode != ModePartie.HISTOIRE || waveNumber != 0
+                || (choix != Difficulte.FACILE && choix != Difficulte.NORMAL)) {
+            throw new IllegalArgumentException("Difficulté indisponible au conseil de Solkar");
+        }
+        difficulte = choix;
+    }
+
     public void choisirRecrue(String heros) {
         if (mode != ModePartie.HISTOIRE || recrue != null) {
             throw new IllegalArgumentException("La recrue se choisit au conseil de Solkar");
@@ -224,7 +232,7 @@ public class Game {
         if (recrue == null) {
             ProfilHeros profil = heros == null ? ProfilHeros.ZAHIR : profilSolkar(heros);
             recrue = Recrue.nouvelle(profil);
-            difficulte = Difficulte.NORMAL;
+            if (difficulte == null) difficulte = Difficulte.NORMAL;
         }
         if (heros != null && !recrue.heros().equals(heros)) {
             throw new IllegalArgumentException("La recrue ne peut pas changer en cours de mission");

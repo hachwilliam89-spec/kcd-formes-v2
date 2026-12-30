@@ -46,8 +46,10 @@ func get_send_catalog() -> ApiResult:
 
 
 ## Nouvelle partie solo sur la carte donnée → GameResponse.
-func create_game(castle_name: String, map_id: String, mode: String = "SURVIE") -> ApiResult:
+func create_game(castle_name: String, map_id: String, mode: String = "SURVIE", difficulte: String = "") -> ApiResult:
 	var corps: Dictionary = {"castleName": castle_name, "mapId": map_id, "mode": mode}
+	if not difficulte.is_empty():
+		corps["difficulte"] = difficulte
 	return await _request(HTTPClient.METHOD_POST, "/api/v1/games", corps)
 
 

@@ -12,7 +12,8 @@ var _poses: SpriteFrames
 var _debut_esquive: float = -INF
 
 
-func suivre(etat: TickHerosDto, precedent: TickHerosDto, poses: SpriteFrames, temps: float) -> void:
+func suivre(etat: TickHerosDto, precedent: TickHerosDto, poses: SpriteFrames, temps: float,
+		eclipse: bool = false) -> void:
 	_poses = poses
 	if poses == null:
 		return
@@ -28,7 +29,7 @@ func suivre(etat: TickHerosDto, precedent: TickHerosDto, poses: SpriteFrames, te
 	if etat.pv == 0:
 		if sequence != &"mort":
 			_jouer(&"mort", temps)
-	elif etat.debut_attaque:
+	elif etat.debut_attaque or eclipse:
 		_jouer(&"attaque", temps)
 	elif etat.blessure:
 		_jouer(&"blessure", temps)

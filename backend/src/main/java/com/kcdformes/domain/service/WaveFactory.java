@@ -184,7 +184,12 @@ public class WaveFactory {
     }
 
     public Wave createWave(int waveNumber, List<Position> laneStarts, long gameSeed, ModePartie mode) {
-        List<Enemy> enemies = generateEnemies(waveNumber, laneStarts, gameSeed, mode);
+        return createWave(waveNumber, laneStarts, gameSeed, mode, Difficulte.NORMAL);
+    }
+
+    public Wave createWave(int waveNumber, List<Position> laneStarts, long gameSeed, ModePartie mode,
+                           Difficulte difficulte) {
+        List<Enemy> enemies = generateEnemies(waveNumber, laneStarts, gameSeed, mode, difficulte);
         return new Wave(waveNumber, enemies);
     }
 
@@ -218,12 +223,18 @@ public class WaveFactory {
         return types;
     }
 
-    private List<Enemy> generateEnemies(int waveNumber, List<Position> laneStarts, long gameSeed, ModePartie mode) {
+    private List<Enemy> generateEnemies(int waveNumber, List<Position> laneStarts, long gameSeed, ModePartie mode,
+                                        Difficulte difficulte) {
         Random waveRng = new Random(mixSeed(gameSeed, waveNumber));
         // Composition puis cadence d'apparition, tirées du MÊME générateur et dans
         // cet ordre : les séparer (pour previewWave) ne change aucun tirage.
         List<EnemyType> order = composeOrder(waveNumber, waveRng, mode);
-        return toEnemies(order, waveNumber, laneStarts, waveRng);
+        // Le renfort de seconde moitié conserve le tirage et les annonces du mode Facile.
+        double resistance = 1.0;
+        if (mode == ModePartie.HISTOIRE && difficulte == Difficulte.NORMAL) {
+            resistance += 0.02 * Math.max(0, waveNumber - 5);
+        }
+        return toEnemies(order, waveNumber, laneStarts, waveRng, resistance);
     }
 
     /** Types de la vague dans leur ordre d'apparition (Boss en tête), sans positions ni cadence. */
@@ -304,14 +315,15 @@ public class WaveFactory {
     }
 
     /** Convertit la liste ordonnée de types en ennemis, avec cadence d'apparition jitterée. */
-    private List<Enemy> toEnemies(List<EnemyType> order, int waveNumber, List<Position> laneStarts, Random waveRng) {
+    private List<Enemy> toEnemies(List<EnemyType> order, int waveNumber, List<Position> laneStarts, Random waveRng,
+                                  double resistance) {
         List<Enemy> enemies = new ArrayList<>();
         boolean multiLane = laneStarts.size() > 1;
         int spawnIndex = 0;
         int delay = 0;
 
         for (EnemyType type : order) {
-            int hp = scaledHp(type, waveNumber);
+            int hp = (int) Math.round(scaledHp(type, waveNumber) * resistance);
             // Répartition round-robin entre voies sur une carte multi-voies ;
             // sinon tout le monde sur la voie 0 (comportement historique).
             int lane = multiLane ? spawnIndex % laneStarts.size() : 0;

@@ -62,6 +62,10 @@ var _impacts: Array[Dictionary] = []
 var _dimmed: Dictionary = {}
 var _dim_color: Color = Color.WHITE
 var _time: float = 0.0
+var _phase_solaire: String = ""
+var _debut_phase: float = -INF
+var _zone_solaire: Array[Vector2] = []
+var _origine_phase: Vector2
 ## Temps CPU passé dans cette vue (rejeu + animation + dessin), en µs, cumulé
 ## depuis la dernière lecture (banc de perf : take_cpu_usec).
 var _cpu_usec: int = 0
@@ -87,6 +91,7 @@ func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 
 
 func montrer_escouade(etat: GameStateDto) -> void:
+	_phase_solaire = ""
 	_positions_heros = []
 	_animations.clear()
 	_poses.clear()
@@ -149,8 +154,18 @@ func _on_tick(tick: TickDto) -> void:
 
 
 func _replay_tick(tick: TickDto) -> void:
+	var acteur: String = ""
+	var zahir: TickHerosDto = tick.heros.get("zahir")
+	if zahir != null and not zahir.phase.is_empty():
+		_phase_solaire = zahir.phase
+		_debut_phase = _time
+		_zone_solaire.clear()
+		for point: Vector2 in zahir.cibles:
+			_zone_solaire.append(Grid.grid_to_local(point))
+		acteur = {"SEISME": "zahir", "SOLEIL": "idriss", "LAMES": "nayla"}[_phase_solaire]
+		_origine_phase = Grid.grid_to_local(tick.heros[acteur].position)
 	for heros: TickHerosDto in tick.heros.values():
-		_animations[heros.id].suivre(heros, _precedent(heros.id), _poses[heros.id], _time)
+		_animations[heros.id].suivre(heros, _precedent(heros.id), _poses[heros.id], _time, acteur == heros.id)
 	var attacking: Dictionary = {}
 	for enemy_id: String in tick.attackers:
 		attacking[enemy_id] = true
@@ -175,10 +190,12 @@ func _replay_tick(tick: TickDto) -> void:
 			continue
 		# À l'instant de l'impact, l'interpolation part encore de la pose précédente.
 		var cible: EnemyStateDto = by_id.get(heros.cible)
+		var effet: String = "fireball" if heros.magie > 0 else "heavy"
+		var taille: float = 1.15 if heros.ouverture > 0 else 0.85
 		if _last_pos.has(heros.cible):
-			_spawn_impact("heavy", _last_pos[heros.cible], 0.85, 0)
+			_spawn_impact(effet, _last_pos[heros.cible], taille, 0)
 		elif cible != null:
-			_spawn_impact("heavy", cible.pos, 0.85, 0)
+			_spawn_impact(effet, cible.pos, taille, 0)
 	_jouer_sons_siege(tick)
 	# Morts : animation de mort sur place. Arrivés au château : brève attaque puis disparition.
 	for enemy_id: String in tick.deaths:
@@ -412,6 +429,7 @@ func _render() -> void:
 			_draw_leaving(item["dying"])
 	for rayon: Dictionary in _rayons:
 		_dessiner_rayon(rayon)
+	_dessiner_eclipse()
 	for bar: Dictionary in bars:
 		_draw_bar(bar)
 	for p: Dictionary in _projectiles:
@@ -421,6 +439,46 @@ func _render() -> void:
 		var size: float = fx["size"]
 		_draw_region(effect.texture(), TextureCache.frame_rect(effect.texture(), effect.frame_size,
 			effect.frame_at(_time - float(fx["since"]))), fx["at"], Vector2(size, size), Vector2(0.5, 0.5), fx["angle"])
+
+
+func _temps_phase() -> float:
+	return clampf((_time - _debut_phase) / 0.36, 0.0, 1.0)
+
+
+func _dessiner_eclipse() -> void:
+	var t := _temps_phase()
+	if _phase_solaire.is_empty() or t >= 1.0:
+		return
+	var or_solaire := Color(1.0, 0.78, 0.25, 1.0 - t)
+	if _phase_solaire == "SEISME":
+		draw_arc(_origine_phase, 12.0 + 108.0 * t, 0, TAU, 48, or_solaire, 5.0, true)
+	for cible: Vector2 in _zone_solaire:
+		match _phase_solaire:
+			"SEISME":
+				draw_arc(cible, 16, 0, TAU, 24, or_solaire, 2.0, true)
+			"SOLEIL":
+				var soleil := _origine_phase + Vector2.UP * 65.0
+				draw_line(soleil, cible, or_solaire, 8.0 * (1.0 - t), true)
+				draw_line(soleil, cible, Color(1, 1, 1, 1.0 - t), 2.0, true)
+			"LAMES":
+				var lame := Vector2(18, -22)
+				draw_line(cible - lame, cible + lame, or_solaire, 5.0, true)
+	if _phase_solaire == "SOLEIL":
+		var disque := _origine_phase + Vector2.UP * 65.0
+		draw_circle(disque, 20.0, or_solaire)
+		draw_circle(disque, 16.0, Color("20152c"))
+
+
+func _traversee(origine: Vector2) -> Vector2:
+	# La trajectoire visuelle relie exclusivement les points d’impact du journal.
+	var t := _temps_phase()
+	if _phase_solaire != "LAMES" or _zone_solaire.is_empty() or t >= 1.0:
+		return origine
+	var pas: float = t * (_zone_solaire.size() + 1)
+	var i := floori(pas)
+	var depart: Vector2 = origine if i == 0 else _zone_solaire[i - 1]
+	var arrivee: Vector2 = origine if i == _zone_solaire.size() else _zone_solaire[i]
+	return depart.lerp(arrivee, pas - i)
 
 
 func _dessiner_rayon(rayon: Dictionary) -> void:
@@ -451,6 +509,8 @@ func _ajouter_heros(items: Array, etat: TickHerosDto, lieu: Vector2) -> void:
 		decalage += Vector2(-9, -12)
 	elif etat.id == "nayla":
 		decalage += Vector2(9, 12)
+		var origine := Grid.grid_to_local(lieu)
+		decalage += _traversee(origine) - origine
 	var profondeur := _unit_depth(lieu.y + 0.76 + decalage.y / Grid.CELL_SIZE)
 	items.append({"depth": profondeur, "heros": etat, "centre": Grid.grid_to_local(lieu) + decalage})
 
@@ -460,6 +520,8 @@ func _dessiner_heros(etat: TickHerosDto, centre: Vector2, barres: Array[Dictiona
 	if pose == null:
 		return
 	var pied: Vector2 = (centre + Vector2.DOWN * Grid.CELL_SIZE * 0.25).round()
+	if etat.bouclier > 0:
+		draw_arc(pied + Vector2.UP * 24, 27, 0, TAU, 36, Color("83ddff"), 2.0, true)
 	draw_set_transform(pied, 0, Vector2(-1 if _animations[etat.id].droite else 1, 1))
 	draw_texture(pose, Vector2(-40, -62))
 	draw_set_transform_matrix(Transform2D.IDENTITY)

@@ -259,4 +259,110 @@ class CombatHerosTest {
             assertThat(colonne).allMatch(Enemy::isDead);
         }
     }
+
+    private MembreSolkar enLigne(String id, int xp, double position) {
+        return new MembreSolkar(new Recrue(id, 50, position, xp, 0, true), CombatHeros.Ordre.TENIR);
+    }
+
+    private WaveSimulationService.ResultatEscouade combat(List<MembreSolkar> groupe, EnemyType type) {
+        var carte = MapCatalog.buildMap("desert");
+        var cible = new Enemy(type, carte.getPathStart().x(), carte.getPathStart().y(), 0, 900);
+        return simulation.simulerEscouade(carte, new Wave(10, List.of(cible)), palais(), groupe, Difficulte.NORMAL);
+    }
+
+    private int premiereLame(List<MembreSolkar> groupe, EnemyType type) {
+        return combat(groupe, type).heros().stream()
+                .filter(t -> t.heros().equals("nayla") && t.impact() != null)
+                .findFirst().orElseThrow().impact().degatsInfliges();
+    }
+
+    @Test
+    @DisplayName("Nayla exploite une cible tenue par Zahir dès que les deux sont Rares")
+    void ouverture() {
+        var nayla = enLigne("nayla", 3, 0.65);
+        assertThat(premiereLame(List.of(enLigne("zahir", 3, 0.65), nayla), EnemyType.TROLL)).isEqualTo(55);
+        assertThat(premiereLame(List.of(enLigne("zahir", 2, 0.65), nayla), EnemyType.TROLL)).isEqualTo(42);
+        assertThat(premiereLame(List.of(enLigne("zahir", 3, 2), nayla), EnemyType.TROLL)).isEqualTo(42);
+    }
+
+    @Test
+    @DisplayName("Seul le supplément magique de la lame traverse l’armure et exige Idriss à proximité")
+    void enchantement() {
+        var nayla = enLigne("nayla", 6, 0.65);
+        assertThat(premiereLame(List.of(nayla, enLigne("idriss", 3, 2.8)), EnemyType.DARK_KNIGHT)).isEqualTo(12);
+        assertThat(premiereLame(List.of(nayla, enLigne("idriss", 6, 2.8)), EnemyType.DARK_KNIGHT)).isEqualTo(18);
+        assertThat(premiereLame(List.of(nayla, enLigne("idriss", 6, 6)), EnemyType.DARK_KNIGHT)).isZero();
+    }
+
+    @Test
+    @DisplayName("Le bouclier absorbe une première riposte puis peut céder")
+    void bouclier() {
+        var groupe = List.of(enLigne("zahir", 3, 0.65), enLigne("idriss", 3, 2.8));
+        var couts = combat(groupe, EnemyType.TROLL).heros().stream()
+                .filter(t -> t.heros().equals("zahir") && t.impact() != null)
+                .map(t -> t.impact().degatsSubis()).toList();
+        assertThat(couts).startsWith(0, 3);
+    }
+
+    @Test
+    @DisplayName("Seul le trio divin réuni immobilise et frappe aussi les ennemis derrière la première ligne")
+    void eclipseSolaire() {
+        for (int xp : List.of(8, 9)) {
+            var carte = MapCatalog.buildMap("desert");
+            var ligne = List.of(enLigne("zahir", 9, 2.0), enLigne("nayla", xp, 2.0), enLigne("idriss", 9, 3.0));
+            var tete = new Enemy(EnemyType.TROLL, 0, 0, 0, 5000);
+            var arriere = new Enemy(EnemyType.TROLL, 0, 0, 9, 500);
+            var vague = new Wave(10, List.of(tete, arriere));
+            var resultat = simulation.simulerEscouade(carte, vague, palais(), ligne, Difficulte.NORMAL);
+            var trace = resultat.vague().ticks().stream().flatMap(t -> t.enemies().stream())
+                    .filter(e -> e.enemyId().equals(arriere.getId())).toList();
+            assertThat(trace.get(10).hp()).isEqualTo(xp == 9 ? 284 : 500);
+            if (xp == 9) {
+                assertThat(trace.get(4)).isEqualTo(trace.get(3));
+                assertThat(trace.get(7).hp()).isEqualTo(392);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("Idriss tombe au séisme, les renforts repartent dès le tick suivant sans subir le soleil")
+    void interruptionEclipse() {
+        var carte = MapCatalog.buildMap("desert");
+        var idriss = new MembreSolkar(new Recrue("idriss", 1, 1.55, 9, 0, true), CombatHeros.Ordre.TENIR);
+        var ligne = List.of(enLigne("zahir", 9, 1.55), enLigne("nayla", 9, 1.55), idriss);
+        var tete = new Enemy(EnemyType.TROLL, 0, 0, 0, 5000);
+        var renfort = new Enemy(EnemyType.TROLL, 0, 0, 10, 500);
+        var vague = new Wave(10, List.of(tete, renfort));
+        var bilan = simulation.simulerEscouade(carte, vague, palais(), ligne, Difficulte.NORMAL);
+        assertThat(bilan.heros()).filteredOn(t -> t.eclipse() != null && t.eclipse().phase() != null)
+                .extracting(t -> t.eclipse().phase()).containsExactly(CombatHeros.Phase.SEISME);
+        assertThat(bilan.heros()).filteredOn(t -> t.heros().equals("idriss") && t.pv() == 0)
+                .first().extracting(CombatHeros.TickHeros::tick).isEqualTo(12);
+        var trace = bilan.vague().ticks().stream().flatMap(t -> t.enemies().stream())
+                .filter(e -> e.enemyId().equals(renfort.getId())).toList();
+        assertThat(trace.get(2)).isNotEqualTo(trace.get(1));
+        assertThat(trace.get(4).hp()).isEqualTo(500);
+    }
+
+    @Test
+    @DisplayName("Éclipse unique par vague, aucun effet pour un trio séparé, aucun mort compté deux fois")
+    void porteeEtJournalEclipse() {
+        for (double lieu : List.of(2.8, 8.0)) {
+            var carte = MapCatalog.buildMap("desert");
+            var ligne = List.of(enLigne("zahir", 9, 2), enLigne("nayla", 9, 2), enLigne("idriss", 9, lieu));
+            var tete = new Enemy(EnemyType.TROLL, 0, 0, 0, 5000);
+            var faible = new Enemy(EnemyType.TROLL, 0, 0, 9, 100);
+            var vague = new Wave(10, List.of(tete, faible));
+            var bilan = simulation.simulerEscouade(carte, vague, palais(), ligne, Difficulte.NORMAL);
+            var phases = bilan.heros().stream().filter(t -> t.eclipse() != null && t.eclipse().phase() != null)
+                    .map(t -> t.eclipse().phase()).toList();
+            if (lieu == 8.0) {
+                assertThat(phases).isEmpty();
+            } else {
+                assertThat(phases).containsExactly(CombatHeros.Phase.SEISME, CombatHeros.Phase.SOLEIL, CombatHeros.Phase.LAMES);
+                assertThat(bilan.vague().ticks().get(14).deaths()).containsExactly(faible.getId());
+            }
+            assertThat(bilan.vague().ticks().stream().flatMap(t -> t.deaths().stream())).doesNotHaveDuplicates();
+        }
+    }
 }

@@ -220,6 +220,7 @@ public class WaveSimulationService {
         Set<Position> corridorCells = pathfindingService.corridorCells(map);
         int castleCooldown = 0; // ticks restants avant le prochain tir de la défense
 
+        var synergies = new SynergiesSolkar(combattants);
         int tick = 0;
         while (tick < MAX_TICKS) {
             tick++;
@@ -231,9 +232,10 @@ public class WaveSimulationService {
             List<BossAbilityEvent> bossAbilityEvents = new ArrayList<>();
             Set<UUID> ennemisHorsVoie = combattants.isEmpty() ? Set.of() : new HashSet<>();
 
+            synergies.preparer(tick);
             // 1. Déplacement des ennemis le long du chemin
             for (Enemy enemy : wave.getEnemies()) {
-                if (enemy.isDead() || escaped.contains(enemy.getId())) {
+                if (enemy.isDead() || escaped.contains(enemy.getId()) || synergies.immobilise(enemy)) {
                     continue;
                 }
                 if (tick <= enemy.getSpawnDelayTicks()) {
@@ -322,9 +324,10 @@ public class WaveSimulationService {
                 }
             }
 
+            synergies.avancerEclipse(tick, ennemis, progress, escaped, ennemisHorsVoie, deaths);
             for (CombatHeros combatHeros : combattants) {
                 CombatHeros.TickHeros tickHeros = combatHeros.jouerTick(tick, ennemis, progress, escaped,
-                        ennemisHorsVoie, terrain);
+                        ennemisHorsVoie, terrain, synergies);
                 ticksHeros.add(tickHeros);
                 if (tickHeros.impact() != null && tickHeros.impact().ennemiElimine()) {
                     deaths.add(tickHeros.impact().ennemi());

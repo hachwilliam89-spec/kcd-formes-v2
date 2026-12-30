@@ -26,9 +26,18 @@ public final class CombatHeros {
                          boolean riposteEsquivee) {}
 
     public record TickHeros(int tick, String heros, double x, double y, int pv, int pvMax,
-                           boolean debutAttaque, Impact impact) {}
+                           boolean debutAttaque, Impact impact, int bouclier, int ouverture, int magie,
+                           Eclipse eclipse) {}
+
+    public enum Phase { SEISME, SOLEIL, LAMES }
+    public record Cible(double x, double y) {}
+    public record Eclipse(int charge, Phase phase, List<Cible> cibles) {}
 
     private final ProfilHeros profil;
+    private final MembreSolkar.Grade grade;
+    private SynergiesSolkar synergies;
+    private int ouverture;
+    private int magie;
     private final double limiteMarche;
     private final int degats;
     private final double portee;
@@ -43,17 +52,18 @@ public final class CombatHeros {
     private boolean esquiveDisponible = true;
 
     CombatHeros(ProfilHeros profil, List<Position> voie, Recrue recrue) {
-        this(profil, voie, recrue, Double.POSITIVE_INFINITY, profil.degats(), DISTANCE_CONTACT, DEGATS_RIPOSTE);
+        this(profil, voie, recrue, Double.POSITIVE_INFINITY, profil.degats(), DISTANCE_CONTACT, DEGATS_RIPOSTE, MembreSolkar.Grade.RECRUE);
     }
 
     CombatHeros(MembreSolkar membre, List<Position> voie) {
         this(membre.profil(), voie, membre.etat(), membre.ordre() == Ordre.TENIR ? 0 : 10, membre.degats(),
                 membre.profil() == ProfilHeros.IDRISS ? 2.8 : DISTANCE_CONTACT,
-                membre.riposte());
+                membre.riposte(), membre.grade());
     }
 
     private CombatHeros(ProfilHeros profil, List<Position> voie, Recrue recrue, double marche,
-                        int degats, double portee, int riposte) {
+                        int degats, double portee, int riposte, MembreSolkar.Grade grade) {
+        this.grade = grade;
         this.degats = degats;
         this.portee = portee;
         this.riposte = riposte;
@@ -70,6 +80,15 @@ public final class CombatHeros {
         return new CombatHeros(profil, voie, recrue).instantane(0, false, null);
     }
 
+    ProfilHeros profil() { return profil; }
+    MembreSolkar.Grade grade() { return grade; }
+    boolean vivant() { return pv > 0; }
+    double progression() { return progression; }
+
+    boolean auContact(double cible) {
+        return progression >= cible && progression - cible <= DISTANCE_CONTACT + TOLERANCE_CONTACT;
+    }
+
     Recrue bilan(Recrue recrue, Difficulte difficulte) {
         return recrue.apresSortie(pv, progression, esquiveDisponible, difficulte);
     }
@@ -83,7 +102,10 @@ public final class CombatHeros {
     }
 
     TickHeros jouerTick(int tick, List<Enemy> ennemis, Map<UUID, Double> progressions,
-                       Set<UUID> sortis, Set<UUID> horsVoie, SeasonalTerrain terrain) {
+                       Set<UUID> sortis, Set<UUID> horsVoie, SeasonalTerrain terrain, SynergiesSolkar groupe) {
+        synergies = groupe;
+        ouverture = 0;
+        magie = 0;
         if (pv == 0) {
             return instantane(tick, false, null);
         }
@@ -114,13 +136,18 @@ public final class CombatHeros {
             return instantane(tick, false, null);
         }
 
-        Impact impact = frapper(tick, ennemi, terrain, distance <= DISTANCE_CONTACT + TOLERANCE_CONTACT);
+        Impact impact = frapper(tick, ennemi, terrain, progressionEnnemie, groupe);
         return instantane(tick, false, impact);
     }
 
-    private Impact frapper(int tick, Enemy ennemi, SeasonalTerrain terrain, boolean expose) {
+    private Impact frapper(int tick, Enemy ennemi, SeasonalTerrain terrain, double cible, SynergiesSolkar groupe) {
+        if (profil == ProfilHeros.NAYLA) {
+            if (!ennemi.getType().magicArmor) ouverture = groupe.ouverture(cible);
+            magie = groupe.enchantement();
+        }
         boolean ricochet = ennemi.getType().magicArmor && profil.technique() != ProfilHeros.Technique.FRAPPE_MAGIQUE;
-        int degats = ricochet ? 0 : (int) Math.round(this.degats * terrain.damageTakenFactor());
+        double physique = ricochet ? 0 : this.degats * (1 + ouverture / 100.0);
+        int degats = (int) Math.round((physique + magie) * terrain.damageTakenFactor());
         int degatsInfliges = Math.min(ennemi.getCurrentHp(), degats);
         ennemi.takeDamage(degatsInfliges);
         boolean ennemiElimine = ennemi.isDead();
@@ -140,7 +167,10 @@ public final class CombatHeros {
             esquive = esquiveDisponible;
             esquiveDisponible = !esquiveDisponible;
         }
-        int degatsSubis = ennemiElimine || esquive || !expose ? 0 : Math.min(pv, riposte);
+        int degatsSubis = 0;
+        if (!ennemiElimine && !esquive && auContact(cible)) {
+            degatsSubis = Math.min(pv, groupe.riposte(tick, this, cible, riposte));
+        }
         pv -= degatsSubis;
         return new Impact(ennemi.getId(), degatsInfliges, degatsSubis, ennemiElimine, esquive);
     }
@@ -175,6 +205,8 @@ public final class CombatHeros {
         double fraction = progression - indice;
         double x = depart.x() + (arrivee.x() - depart.x()) * fraction;
         double y = depart.y() + (arrivee.y() - depart.y()) * fraction;
-        return new TickHeros(tick, profil.id(), x, y, pv, profil.pvMax(), debutAttaque, impact);
+        boolean meneur = profil == ProfilHeros.ZAHIR && synergies != null;
+        return new TickHeros(tick, profil.id(), x, y, pv, profil.pvMax(), debutAttaque, impact,
+                meneur ? synergies.bouclier() : 0, ouverture, magie, meneur ? synergies.eclipse() : null);
     }
 }

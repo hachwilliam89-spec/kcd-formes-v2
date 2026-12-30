@@ -12,6 +12,7 @@ import com.kcdformes.domain.model.Recrue;
 import com.kcdformes.domain.model.Tower;
 import com.kcdformes.domain.model.TowerType;
 import com.kcdformes.domain.model.Wave;
+import com.kcdformes.domain.service.CombatHeros;
 import com.kcdformes.domain.service.CombatHeros.Ordre;
 import com.kcdformes.domain.service.PathfindingService;
 import com.kcdformes.domain.service.WaveFactory;
@@ -444,8 +445,10 @@ class BalanceHarnessTest {
             Setup setup = new Setup(modele.name(), modele.placements().stream()
                     .filter(p -> cases.contains(new Position(p.x(), p.y()))).toList(), modele.targetLevel());
             assertThat(setup.placements()).allMatch(p -> cases.contains(new Position(p.x(), p.y())));
-            mesurerEscouade(setup, false);
-            if (setup.name().equals("archers-et-mages")) mesurerEscouade(setup, true);
+            for (var difficulte : List.of(Difficulte.FACILE, Difficulte.NORMAL)) {
+                mesurerEscouade(setup, false, difficulte);
+                if (setup.name().equals("archers-et-mages")) mesurerEscouade(setup, true, difficulte);
+            }
             mesurerSolkar(setup, false, ProfilHeros.ZAHIR);
             mesurerSolkar(setup, true, ProfilHeros.ZAHIR);
             mesurerSolkar(setup, true, ProfilHeros.IDRISS);
@@ -482,9 +485,11 @@ class BalanceHarnessTest {
         assertThat(bilans).allMatch(pv -> pv >= 0 && pv <= Castle.MAX_HP);
     }
 
-    private void mesurerEscouade(Setup setup, boolean tenir) {
+    private void mesurerEscouade(Setup setup, boolean tenir, Difficulte difficulte) {
         int[] palaisDebout = new int[10];
         int[] disponibles = new int[10];
+        int eclipses = 0;
+        int triosComplets = 0;
         for (long seed = 0; seed < RUNS_PER_SETUP; seed++) {
             GameMap carte = MapCatalog.buildMap("desert");
             Castle palais = new Castle(UUID.randomUUID(), "Solkar");
@@ -497,20 +502,28 @@ class BalanceHarnessTest {
                     if (m.etat().indisponibilite() != 0) return m.commander(Ordre.RESTER_AU_PALAIS);
                     return m.commander(tenir && m.etat().progression() != null ? Ordre.TENIR : Ordre.DEPLOYER);
                 }).toList();
-                var vague = waveFactory.createWave(i + 1, List.of(carte.getPathStart()), seed, Game.ModePartie.HISTOIRE);
+                var vague = waveFactory.createWave(i + 1, List.of(carte.getPathStart()), seed, Game.ModePartie.HISTOIRE, difficulte);
                 vague.start();
-                var resultat = simulationService.simulerEscouade(carte, vague, palais, ordres, Difficulte.NORMAL);
+                var resultat = simulationService.simulerEscouade(carte, vague, palais, ordres, difficulte);
                 or += resultat.vague().goldEarned();
                 equipe = resultat.membres();
+                if (resultat.heros().stream().anyMatch(t -> t.eclipse() != null
+                        && t.eclipse().phase() == CombatHeros.Phase.LAMES)) {
+                    eclipses++;
+                }
                 if (!palais.isDestroyed()) palaisDebout[i]++;
                 disponibles[i] += (int) equipe.stream().filter(m -> m.etat().pv() > 0).count();
+                if (i == 9 && !palais.isDestroyed() && equipe.stream().allMatch(m -> m.etat().pv() > 0)) {
+                    triosComplets++;
+                }
                 if (i < 2) {
                     assertThat(palais.getHp()).isEqualTo(Castle.MAX_HP);
                     assertThat(equipe).allMatch(m -> m.etat().pv() > 0);
                 }
             }
         }
-        System.out.printf("Escouade %s : palais %s, disponibles %s%n", setup.name() + (tenir ? " tenir" : " avancer"),
-                java.util.Arrays.toString(palaisDebout), java.util.Arrays.toString(disponibles));
+        System.out.printf("Escouade %s : palais %s, disponibles %s, éclipses %d, trios complets %d%n",
+                difficulte + " " + setup.name() + (tenir ? " tenir" : " avancer"),
+                java.util.Arrays.toString(palaisDebout), java.util.Arrays.toString(disponibles), eclipses, triosComplets);
     }
 }

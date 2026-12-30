@@ -9,6 +9,12 @@ var debut_attaque: bool
 var cible: String
 var blessure: bool
 var riposte_esquivee: bool
+var bouclier: int
+var ouverture: int
+var magie: int
+var charge: int = -1
+var phase: String = ""
+var cibles: Array[Vector2] = []
 
 
 static func lire(donnees: Dictionary) -> TickHerosDto:
@@ -22,4 +28,14 @@ static func lire(donnees: Dictionary) -> TickHerosDto:
 	etat.cible = str(impact.get("ennemi", ""))
 	etat.blessure = int(impact.get("degatsSubis", 0)) > 0
 	etat.riposte_esquivee = bool(impact.get("riposteEsquivee", false))
+	etat.bouclier = int(donnees.get("bouclier", 0))
+	etat.ouverture = int(donnees.get("ouverture", 0))
+	etat.magie = int(donnees.get("magie", 0))
+	var eclipse: Dictionary = DtoParse.dict(donnees.get("eclipse"))
+	if not eclipse.is_empty():
+		etat.charge = int(eclipse["charge"])
+		if eclipse.get("phase") != null:
+			etat.phase = str(eclipse["phase"])
+		for point: Dictionary in DtoParse.array(eclipse.get("cibles")):
+			etat.cibles.append(Vector2(float(point["x"]), float(point["y"])))
 	return etat
