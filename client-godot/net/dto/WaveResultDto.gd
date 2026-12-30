@@ -60,6 +60,6 @@ static func lire_mission(value: Variant) -> WaveResultDto:
 		if int(etat.get("tick", -1)) != tick.tick:
 			return null
 		tick.heros = TickHerosDto.lire(etat)
-		if tick.heros.blessure:
+		if tick.heros.blessure or tick.heros.riposte_esquivee:
 			tick.attackers.append(tick.heros.cible)
 	return vague

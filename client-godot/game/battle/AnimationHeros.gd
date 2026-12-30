@@ -2,10 +2,14 @@ class_name AnimationHeros
 extends RefCounted
 ## Chronologie visuelle du héros. Les ordres et les impacts viennent du serveur.
 
+const DUREE_ESQUIVE: float = 0.30
+const AMPLITUDE_ESQUIVE: float = 11.0
+
 var droite: bool = false
 var sequence: StringName = &"repos"
 var _debut: float = 0.0
 var _poses: SpriteFrames
+var _debut_esquive: float = -INF
 
 
 func suivre(etat: TickHerosDto, precedent: TickHerosDto, poses: SpriteFrames, temps: float) -> void:
@@ -14,7 +18,10 @@ func suivre(etat: TickHerosDto, precedent: TickHerosDto, poses: SpriteFrames, te
 		return
 	if precedent == null:
 		droite = false
+		_debut_esquive = -INF
 		_jouer(&"repos", temps)
+	if etat.riposte_esquivee:
+		_debut_esquive = temps
 	var mouvement: Vector2 = etat.position - precedent.position if precedent != null else Vector2.ZERO
 	if not is_zero_approx(mouvement.x):
 		droite = mouvement.x > 0
@@ -30,6 +37,14 @@ func suivre(etat: TickHerosDto, precedent: TickHerosDto, poses: SpriteFrames, te
 			_jouer(&"deplacement", temps)
 	elif sequence == &"deplacement" or _indice(temps) == -1:
 		_jouer(&"repos", temps)
+
+
+## Le pas de côté se superpose à la frappe et laisse les coordonnées du replay intactes.
+func decalage_esquive(temps: float) -> Vector2:
+	var progression: float = (temps - _debut_esquive) / DUREE_ESQUIVE
+	if progression >= 1.0:
+		return Vector2.ZERO
+	return Vector2.DOWN * sin(PI * progression) * AMPLITUDE_ESQUIVE
 
 
 func _jouer(nom: StringName, temps: float) -> void:

@@ -8,6 +8,7 @@ var pv_max: int
 var debut_attaque: bool
 var cible: String
 var blessure: bool
+var riposte_esquivee: bool
 
 
 static func lire(donnees: Dictionary) -> TickHerosDto:
@@ -20,4 +21,5 @@ static func lire(donnees: Dictionary) -> TickHerosDto:
 	var impact: Dictionary = DtoParse.dict(donnees.get("impact"))
 	etat.cible = str(impact.get("ennemi", ""))
 	etat.blessure = int(impact.get("degatsSubis", 0)) > 0
+	etat.riposte_esquivee = bool(impact.get("riposteEsquivee", false))
 	return etat

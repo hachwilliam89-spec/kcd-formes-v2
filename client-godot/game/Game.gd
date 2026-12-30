@@ -142,7 +142,8 @@ func _new_game() -> void:
 		_info.text = "Choisis une défense, puis une case."
 	else:
 		var ordre: String = "en première ligne" if Router.ordre_mission == "DEPLOYER" else "au palais"
-		_info.text = "Zahir %s · Place tes tours et défends le palais pendant une vague." % ordre
+		var nom: String = NomsHeros.libelle(Router.heros_mission)
+		_info.text = "%s %s · Place tes tours et défends le palais pendant une vague." % [nom, ordre]
 	await _refresh_preview()
 
 
@@ -225,7 +226,7 @@ func _on_wave_pressed() -> void:
 	var result: ApiResult
 	var mission: bool = not Router.ordre_mission.is_empty()
 	if mission:
-		result = await Api.jouer_mission(_state.game_id, Router.ordre_mission)
+		result = await Api.jouer_mission(_state.game_id, Router.ordre_mission, Router.heros_mission)
 	else:
 		result = await Api.start_wave(_state.game_id)
 	if not result.ok:
@@ -239,6 +240,8 @@ func _on_wave_pressed() -> void:
 		return
 	_wave = wave
 	_info.text = "Vague %d en cours…" % wave.number
+	if mission and Router.ordre_mission == "RESTER_AU_PALAIS":
+		_info.text += " · %s au palais" % NomsHeros.libelle(Router.heros_mission)
 	_hud.set_wave(wave.number)
 	_preview = null
 	_hud.phase("COMBAT")
@@ -249,7 +252,7 @@ func _on_wave_pressed() -> void:
 func _on_tick(tick: TickDto) -> void:
 	_season.render(tick.terrain)
 	if tick.heros != null:
-		_info.text = "Zahir · %d/%d PV" % [tick.heros.pv, tick.heros.pv_max]
+		_info.text = "%s · %d/%d PV" % [NomsHeros.libelle(tick.heros.id), tick.heros.pv, tick.heros.pv_max]
 	# PV du château en direct (siège) ; le reste du bandeau ne bouge qu'en fin de vague.
 	_battle.afficher_etat_chateau(tick.castle_hp, _state.castle_max_hp)
 	_hud.set_castle(tick.castle_hp, _state.castle_max_hp)

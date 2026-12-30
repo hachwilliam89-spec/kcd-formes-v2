@@ -134,6 +134,6 @@ func _request(method: HTTPClient.Method, path: String, body: Variant = null,
 	return ApiResult.from_response(status, data)
 
 
-func jouer_mission(partie: String, ordre: String) -> ApiResult:
+func jouer_mission(partie: String, ordre: String, heros: String) -> ApiResult:
 	return await _request(HTTPClient.METHOD_POST, "/api/v1/games/%s/campagne/mission" % partie,
-		{"ordre": ordre})
+		{"ordre": ordre, "heros": heros})
