@@ -151,9 +151,9 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
 
     @Override
     @Transactional
-    public ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre) {
+    public ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre, String heros) {
         Game game = loadOwnedGame(partie, joueur);
-        ProfilHeros profil = game.herosDeMission();
+        ProfilHeros profil = game.herosDeMission(heros);
         GameMap map = requireMap(partie);
         Wave wave = preparerVague(game, map);
         var resultat = waveSimulationService.simulerCampagne(map, wave, game.getCastle(), profil, ordre);

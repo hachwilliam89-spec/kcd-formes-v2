@@ -11,5 +11,9 @@ import java.util.UUID;
 public interface JouerMissionUseCase {
     record ResultatMission(StartWaveResult vague, List<TickHeros> heros, GameStateResult partie) {}
 
-    ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre);
+    default ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre) {
+        return jouerMission(partie, joueur, ordre, null);
+    }
+
+    ResultatMission jouerMission(UUID partie, UUID joueur, Ordre ordre, String heros);
 }
