@@ -15,7 +15,14 @@ var _busy: bool = false
 @onready var _password: LineEdit = %Password
 @onready var _error: Label = %Error
 @onready var _submit: Button = %Submit
-@onready var _mode_switch: Button = %ModeSwitch
+@onready var _accueil: VBoxContainer = %Accueil
+@onready var _decor: DecorAccueil = %DecorAccueil
+@onready var _formulaire: ColorRect = %Formulaire
+@onready var _connexion: Button = %Connexion
+@onready var _inscription: Button = %Inscription
+@onready var _onglet_connexion: Button = %OngletConnexion
+@onready var _onglet_inscription: Button = %OngletInscription
+@onready var _fermer: Button = %Fermer
 
 
 func _ready() -> void:
@@ -23,24 +30,52 @@ func _ready() -> void:
 	bench.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
 	bench.pressed.connect(Router.goto_bench)
 	_submit.pressed.connect(_on_submit)
-	_mode_switch.pressed.connect(_toggle_mode)
+	_connexion.pressed.connect(_choisir_mode.bind(Mode.LOGIN))
+	_inscription.pressed.connect(_choisir_mode.bind(Mode.REGISTER))
+	_onglet_connexion.pressed.connect(_choisir_mode.bind(Mode.LOGIN))
+	_onglet_inscription.pressed.connect(_choisir_mode.bind(Mode.REGISTER))
+	_fermer.pressed.connect(_replier)
 	_password.text_submitted.connect(_on_text_submitted)
-	_apply_mode()
-	_username.grab_focus()
+	_decor.suivre_commandes(_accueil)
+	_connexion.grab_focus()
 	Sound.music("menu")
 
 
-func _toggle_mode() -> void:
-	_mode = Mode.REGISTER if _mode == Mode.LOGIN else Mode.LOGIN
-	_apply_mode()
+func _choisir_mode(mode: Mode) -> void:
+	if _formulaire.visible and _mode == mode:
+		_on_submit()
+		return
+	Sound.play("ui_click", 0.5)
+	_mode = mode
+	_accueil.hide()
+	_formulaire.show()
+	_appliquer_mode()
+	_username.grab_focus()
 
 
-func _apply_mode() -> void:
-	var registering: bool = _mode == Mode.REGISTER
-	_email.visible = registering
-	_mode_switch.text = "Déjà un compte ? Se connecter" if registering else "Pas de compte ? S'inscrire"
+func _appliquer_mode() -> void:
+	var inscription: bool = _mode == Mode.REGISTER
+	_email.visible = inscription
+	%LibelleCourriel.visible = inscription
+	_onglet_connexion.theme_type_variation = &"LancementBataille" if not inscription else &"BoutonArdoise"
+	_onglet_inscription.theme_type_variation = &"LancementBataille" if inscription else &"BoutonArdoise"
 	_apply_submit_label()
 	_show_error("")
+
+
+func _replier() -> void:
+	_formulaire.hide()
+	_accueil.show()
+	_password.clear()
+	_show_error("")
+	var bouton: Button = _connexion if _mode == Mode.LOGIN else _inscription
+	bouton.grab_focus()
+
+
+func _unhandled_key_input(evenement: InputEvent) -> void:
+	if _formulaire.visible and not _busy and evenement.is_action_pressed("ui_cancel"):
+		_replier()
+		get_viewport().set_input_as_handled()
 
 
 func _on_text_submitted(_text: String) -> void:
@@ -88,15 +123,17 @@ func _missing_field() -> String:
 func _set_busy(busy: bool) -> void:
 	_busy = busy
 	_submit.disabled = busy
-	_mode_switch.disabled = busy
+	_onglet_connexion.disabled = busy
+	_onglet_inscription.disabled = busy
+	_fermer.disabled = busy
 	if busy:
-		_submit.text = "Patiente…"
+		_submit.text = "Chargement…"
 	else:
 		_apply_submit_label()
 
 
 func _apply_submit_label() -> void:
-	_submit.text = "Créer le compte" if _mode == Mode.REGISTER else "Se connecter"
+	_submit.text = "Créer mon compte" if _mode == Mode.REGISTER else "Entrer dans le royaume"
 
 
 func _show_error(message: String) -> void:

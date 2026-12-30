@@ -1,4 +1,10 @@
-extends Panel
+class_name ConseilSolkar
+extends ColorRect
+
+signal mission_choisie(ordre: String, heros: String)
+signal annule
+
+const CATALOGUE: VisualCatalog = preload("res://visuals/visual_catalog.tres")
 
 const DialogueSouverain = preload("res://ui/dialogue/DialogueSouverain.gd")
 const PORTRAIT_ECOUTE: Texture2D = preload("res://ui/dialogue/portraits/solkar-ecoute.tres")
@@ -11,11 +17,12 @@ const REPLIQUES: Array[String] = [
 ]
 
 var _index_replique: int = 0
+var _heros: String = "zahir"
 
 @onready var _dialogue: DialogueSouverain = %DialogueSouverain
 @onready var _precedent: Button = %Precedent
 @onready var _suivant: Button = %Suivant
-@onready var _choix_heros: OptionButton = %ChoixHeros
+@onready var _choix_heros: HBoxContainer = %ChoixHeros
 @onready var _palais: Button = %Palais
 
 
@@ -24,13 +31,9 @@ func _ready() -> void:
 	Sound.music("menu")
 	_precedent.pressed.connect(_revenir)
 	_suivant.pressed.connect(_avancer)
-	for id: String in NomsHeros.SOLKAR:
-		_choix_heros.add_item(NomsHeros.libelle(id))
-		_choix_heros.set_item_metadata(_choix_heros.item_count - 1, id)
-	_choix_heros.select(0)
-	_choix_heros.item_selected.connect(_actualiser_ordre)
+	_illustrer_recrues()
 	_palais.pressed.connect(_lancer_mission.bind("RESTER_AU_PALAIS"))
-	%Quitter.pressed.connect(Router.goto_home)
+	%Quitter.pressed.connect(annule.emit)
 	_afficher_replique()
 	_suivant.grab_focus()
 
@@ -38,7 +41,7 @@ func _ready() -> void:
 func _unhandled_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		Router.goto_home()
+		annule.emit()
 
 
 func _revenir() -> void:
@@ -67,16 +70,50 @@ func _afficher_replique() -> void:
 	_palais.visible = choisir_ordre
 	_suivant.text = "Suivant"
 	if choisir_ordre:
-		_actualiser_ordre(_choix_heros.selected)
+		_actualiser_ordre(_heros)
 
 
-func _actualiser_ordre(_index: int) -> void:
-	_suivant.text = "Déployer %s" % NomsHeros.libelle(_heros_choisi())
+func _illustrer_recrues() -> void:
+	var groupe: ButtonGroup = ButtonGroup.new()
+	for id: String in NomsHeros.SOLKAR:
+		var carte: Button = Button.new()
+		carte.theme_type_variation = &"CommandeBataille"
+		carte.custom_minimum_size = Vector2(102, 72)
+		carte.toggle_mode = true
+		carte.button_group = groupe
+		carte.button_pressed = id == _heros
+		carte.pressed.connect(_actualiser_ordre.bind(id))
+		carte.accessibility_name = NomsHeros.libelle(id)
+		_choix_heros.add_child(carte)
+
+		var contenu: VBoxContainer = VBoxContainer.new()
+		contenu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		contenu.alignment = BoxContainer.ALIGNMENT_CENTER
+		contenu.add_theme_constant_override("separation", 0)
+		carte.add_child(contenu)
+		contenu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE)
+
+		var portrait: TextureRect = TextureRect.new()
+		portrait.custom_minimum_size = Vector2(0, 47)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var poses: SpriteFrames = CATALOGUE.heros.get(id)
+		if poses != null:
+			portrait.texture = poses.get_frame_texture(&"repos", 0)
+		contenu.add_child(portrait)
+
+		var nom: Label = Label.new()
+		nom.text = NomsHeros.libelle(id)
+		nom.theme_type_variation = &"TitreBataille"
+		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		contenu.add_child(nom)
 
 
-func _heros_choisi() -> String:
-	return str(_choix_heros.get_selected_metadata())
+func _actualiser_ordre(heros: String) -> void:
+	_heros = heros
+	_suivant.text = "Déployer %s" % NomsHeros.libelle(heros)
 
 
 func _lancer_mission(ordre: String) -> void:
-	Router.goto_game("desert", ordre, _heros_choisi())
+	mission_choisie.emit(ordre, _heros)

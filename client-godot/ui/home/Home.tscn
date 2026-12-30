@@ -1,94 +1,295 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/home/Home.gd" id="1_home"]
-[ext_resource type="Script" path="res://ui/AudioMenu.gd" id="30_audio"]
+[ext_resource type="Script" path="res://ui/AudioMenu.gd" id="2_audio"]
+[ext_resource type="Script" path="res://game/map/MapView.gd" id="3_plan"]
+[ext_resource type="Resource" path="res://visuals/map_palette_default.tres" id="4_palette"]
+[ext_resource type="PackedScene" path="res://ui/home/DecorAccueil.tscn" id="5_decor"]
+[ext_resource type="PackedScene" path="res://ui/home/LivresAccueil.tscn" id="6_livres"]
+[ext_resource type="Script" path="res://game/hud/LeaderboardPanel.gd" id="7_classement"]
+[ext_resource type="Texture2D" path="res://ui/dialogue/blasons/planche-souverains.png" id="8_blasons"]
 
-[node name="Home" type="Panel"]
+[sub_resource type="AtlasTexture" id="BlasonSolkar"]
+atlas = ExtResource("8_blasons")
+region = Rect2(467, 720, 220, 280)
+filter_clip = true
+
+[node name="Home" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"Screen"
 script = ExtResource("1_home")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="DecorAccueil" parent="." instance=ExtResource("5_decor")]
+unique_name_in_owner = true
+
+[node name="Menu" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -103.0
+offset_top = -23.0
+offset_right = 103.0
+offset_bottom = -13.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 0
+
+[node name="Solo" type="Button" parent="Menu"]
+unique_name_in_owner = true
+theme_type_variation = &"CommandeAtlas"
+text = "Survie solo"
+
+[node name="Coop" type="Button" parent="Menu"]
+unique_name_in_owner = true
+theme_type_variation = &"CommandeAtlas"
+text = "Coopération"
+
+[node name="Versus" type="Button" parent="Menu"]
+unique_name_in_owner = true
+theme_type_variation = &"CommandeAtlas"
+text = "Versus"
+
+[node name="Cour" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+offset_left = 22.0
+offset_top = 20.0
+
+[node name="Classement" type="Button" parent="Cour"]
+unique_name_in_owner = true
+theme_type_variation = &"FanionCour"
+custom_minimum_size = Vector2(30, 40)
+expand_icon = true
+icon_alignment = 1
+text = "Classement"
+
+[node name="Bestiaire" type="Button" parent="Cour"]
+unique_name_in_owner = true
+theme_type_variation = &"FanionCour"
+custom_minimum_size = Vector2(30, 40)
+expand_icon = true
+icon_alignment = 1
+text = "Bestiaire"
+
+[node name="Arsenal" type="Button" parent="Cour"]
+unique_name_in_owner = true
+theme_type_variation = &"FanionCour"
+custom_minimum_size = Vector2(30, 40)
+expand_icon = true
+icon_alignment = 1
+text = "Arsenal"
+
+[node name="Bench" type="Button" parent="Menu"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"FlatButton"
+text = "Banc de perf"
+
+[node name="Atlas" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+mouse_filter = 2
 
-[node name="Card" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
+[node name="Retour" type="Button" parent="Atlas"]
+unique_name_in_owner = true
+offset_left = 22.0
+offset_top = 20.0
+theme_type_variation = &"FlatButton"
+text = "‹ Menu"
 
-[node name="Box" type="VBoxContainer" parent="Center/Card"]
-layout_mode = 2
+[node name="Bas" type="VBoxContainer" parent="Atlas"]
+layout_mode = 1
+anchor_left = 0.08
+anchor_right = 0.92
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -32.0
+offset_bottom = -18.0
+grow_vertical = 0
 
-[node name="Title" type="Label" parent="Center/Card/Box"]
-layout_mode = 2
-theme_type_variation = &"TitleLabel"
-text = "War Seasons"
+[node name="Indication" type="Label" parent="Atlas/Bas"]
+unique_name_in_owner = true
+theme_type_variation = &"TitreAtlas"
 horizontal_alignment = 1
 
-[node name="Welcome" type="Label" parent="Center/Card/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_alignment = 1
-
-[node name="MapPicker" type="OptionButton" parent="Center/Card/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-disabled = true
-
-[node name="Play" type="Button" parent="Center/Card/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-disabled = true
-text = "Voir la carte"
-
-[node name="Coop" type="Button" parent="Center/Card/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-disabled = true
-text = "Coop avec un allié"
-
-[node name="Versus" type="Button" parent="Center/Card/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-disabled = true
-text = "Duel en versus"
-
-[node name="Conseil" type="Button" parent="Center/Card/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Conseil de Solkar"
-
-[node name="Error" type="Label" parent="Center/Card/Box"]
+[node name="Erreur" type="Label" parent="Atlas/Bas"]
 unique_name_in_owner = true
 visible = false
-layout_mode = 2
 theme_type_variation = &"ErrorLabel"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Audio" type="Button" parent="Center/Card/Box"]
-layout_mode = 2
-text = "Son"
-script = ExtResource("30_audio")
-
-[node name="Logout" type="Button" parent="Center/Card/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"FlatButton"
-text = "Se déconnecter"
-
-[node name="Bench" type="Button" parent="Center/Card/Box"]
+[node name="Reessayer" type="Button" parent="Atlas/Bas"]
 unique_name_in_owner = true
 visible = false
-layout_mode = 2
+size_flags_horizontal = 4
+text = "Réessayer"
+
+[node name="AutresCartes" type="HBoxContainer" parent="Atlas/Bas"]
+unique_name_in_owner = true
+alignment = 1
+
+[node name="Compte" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -20.0
+offset_top = 20.0
+offset_right = -20.0
+grow_horizontal = 0
+
+[node name="Deconnexion" type="Button" parent="Compte"]
+unique_name_in_owner = true
+theme_type_variation = &"SortieAccueil"
+theme_override_constants/icon_max_width = 16
+tooltip_text = "Déconnexion"
+text = "Déconnexion"
+
+[node name="Audio" type="Button" parent="Compte"]
 theme_type_variation = &"FlatButton"
-text = "Banc de perf"
+theme_override_constants/icon_max_width = 16
+script = ExtResource("2_audio")
+icone_accueil = true
+
+[node name="Fiche" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.024, 0.034, 0.076, 0.78)
+
+[node name="Centrage" type="CenterContainer" parent="Fiche"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panneau" type="PanelContainer" parent="Fiche/Centrage"]
+custom_minimum_size = Vector2(260, 0)
+theme_type_variation = &"PanneauArdoise"
+
+[node name="Contenu" type="VBoxContainer" parent="Fiche/Centrage/Panneau"]
+theme_override_constants/separation = 4
+
+[node name="Defilement" type="ScrollContainer" parent="Fiche/Centrage/Panneau/Contenu"]
+custom_minimum_size = Vector2(0, 214)
+horizontal_scroll_mode = 0
+
+[node name="Details" type="VBoxContainer" parent="Fiche/Centrage/Panneau/Contenu/Defilement"]
+size_flags_horizontal = 3
+theme_type_variation = &"ColonneBataille"
+
+[node name="Entete" type="HBoxContainer" parent="Fiche/Centrage/Panneau/Contenu/Defilement/Details"]
+
+[node name="Libelles" type="VBoxContainer" parent="Fiche/Centrage/Panneau/Contenu/Defilement/Details/Entete"]
+size_flags_horizontal = 3
+
+[node name="Saison" type="Label" parent="Fiche/Centrage/Panneau/Contenu/Defilement/Details/Entete/Libelles"]
+unique_name_in_owner = true
+theme_type_variation = &"Rubrique"
+horizontal_alignment = 1
+
+[node name="Nom" type="Label" parent="Fiche/Centrage/Panneau/Contenu/Defilement/Details/Entete/Libelles"]
+unique_name_in_owner = true
+theme_type_variation = &"TitreAtlas"
+horizontal_alignment = 1
+
+[node name="Fermer" type="Button" parent="Fiche/Centrage/Panneau/Contenu/Defilement/Details/Entete"]
+unique_name_in_owner = true
+size_flags_vertical = 0
+theme_type_variation = &"FlatButton"
+tooltip_text = "Fermer"
+text = "×"
+
+[node name="Forteresse" type="TextureRect" parent="Fiche/Centrage/Panneau/Contenu/Defilement/Details"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(52, 48)
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Gardien" type="Label" parent="Fiche/Centrage/Panneau/Contenu/Defilement/Details"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"Rubrique"
+horizontal_alignment = 1
+
+[node name="Apercu" type="Control" parent="Fiche/Centrage/Panneau/Contenu/Defilement/Details"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+clip_contents = true
+mouse_filter = 2
+
+[node name="Plan" type="Node2D" parent="Fiche/Centrage/Panneau/Contenu/Defilement/Details/Apercu"]
+unique_name_in_owner = true
+script = ExtResource("3_plan")
+palette = ExtResource("4_palette")
+
+[node name="EtatApercu" type="Label" parent="Fiche/Centrage/Panneau/Contenu/Defilement/Details/Apercu"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Description" type="Label" parent="Fiche/Centrage/Panneau/Contenu/Defilement/Details"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(225, 0)
+theme_type_variation = &"DetailsBataille"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Difficulte" type="Label" parent="Fiche/Centrage/Panneau/Contenu/Defilement/Details"]
+unique_name_in_owner = true
+theme_type_variation = &"Rubrique"
+horizontal_alignment = 1
+
+[node name="Actions" type="VBoxContainer" parent="Fiche/Centrage/Panneau/Contenu"]
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(175, 0)
+
+[node name="Voies" type="Button" parent="Fiche/Centrage/Panneau/Contenu/Actions"]
+unique_name_in_owner = true
+toggle_mode = true
+theme_type_variation = &"BoutonArdoise"
+text = "Étudier les voies"
+
+[node name="Jouer" type="Button" parent="Fiche/Centrage/Panneau/Contenu/Actions"]
+unique_name_in_owner = true
+theme_type_variation = &"LancementBataille"
+text = "Défendre le château"
+
+[node name="MissionSolkar" type="Button" parent="Fiche/Centrage/Panneau/Contenu/Actions"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 27)
+theme_type_variation = &"BoutonArdoise"
+theme_override_constants/icon_max_width = 17
+text = "Mission de Solkar"
+icon = SubResource("BlasonSolkar")
+expand_icon = true
+
+[node name="LivresAccueil" parent="." instance=ExtResource("6_livres")]
+unique_name_in_owner = true
+
+[node name="PanneauClassement" type="Control" parent="."]
+unique_name_in_owner = true
+script = ExtResource("7_classement")

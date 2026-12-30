@@ -17,4 +17,10 @@ for (const [type, acteur] of Object.entries(lire('bestiary/bestiary.json').types
 }
 for (const saison of lire('fortifications/fortifications.json').seasons) fichier('fortifications/' + saison + '.png')
 for (const nom of ['panel', 'slot', 'active', 'coin', 'banner', 'crests']) fichier('hud/' + nom + '.png')
-console.log('Décors, bestiaire, fortifications et HUD disponibles pour Godot.')
+const cinematique = lire('accueil/cinematique.json')
+fichier('accueil/cinematique-dragon.png')
+assert.equal(cinematique.salves.length, cinematique.cadence * 13, 'Période des salves incorrecte')
+assert.ok(cinematique.salves.some(image => image.some(dessin => dessin[4] === -1)), 'Halo de salve absent')
+assert.equal(cinematique.dragon.positions.length, cinematique.cadence * 24, 'Période du dragon incorrecte')
+assert.ok(cinematique.dragon.positions.some(Boolean), 'Traversée du dragon absente')
+console.log('Décors, bestiaire, fortifications, HUD et cinématique disponibles pour Godot.')

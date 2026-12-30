@@ -39,11 +39,10 @@ var ground_covers_depth0: bool = false
 
 
 static func load_for(map_id: String) -> DecorSet:
-	var dir: String = "%s/%s" % [ROOT, map_id]
-	var manifest_path: String = dir + "/decor.json"
-	if not FileAccess.file_exists(manifest_path):
+	var dir: String = ROOT.path_join(map_id)
+	var body: Dictionary = _lire_manifeste(dir)
+	if body.is_empty():
 		return null
-	var body: Dictionary = DtoParse.dict(JSON.parse_string(FileAccess.get_file_as_string(manifest_path)))
 	var decor: DecorSet = DecorSet.new()
 	decor.presentation = DtoParse.dict(body.get("presentation"))
 	decor.ground = TextureCache.get_texture("%s/%s" % [dir, str(body.get("ground", "ground.png"))])
@@ -75,6 +74,17 @@ static func load_for(map_id: String) -> DecorSet:
 				item.anim_frames.append(_rect(frame))
 		decor.items.append(item)
 	return decor
+
+
+static func lire_presentation(map_id: String) -> Dictionary:
+	return DtoParse.dict(_lire_manifeste(ROOT.path_join(map_id)).get("presentation"))
+
+
+static func _lire_manifeste(dossier: String) -> Dictionary:
+	var chemin: String = dossier.path_join("decor.json")
+	if not FileAccess.file_exists(chemin):
+		return {}
+	return DtoParse.dict(JSON.parse_string(FileAccess.get_file_as_string(chemin)))
 
 
 static func _rect(value: Variant) -> Rect2:
