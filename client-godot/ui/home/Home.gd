@@ -71,7 +71,7 @@ func _ready() -> void:
 	_mission.pressed.connect(Router.goto_conseil_solkar)
 	_apercu.resized.connect(_adapter_apercu)
 	_decor.monde_redimensionne.connect(_adapter_monde)
-	_decor.suivre_commandes(_menu)
+	_decor.suivre_commandes(_menu, _deconnexion)
 	_adapter_monde()
 	_accueil.grab_focus()
 	Sound.music("menu")
@@ -314,6 +314,10 @@ func _afficher_voies(visible_voies: bool) -> void:
 
 
 func _adapter_monde() -> void:
+	_cour.position = Vector2(size.x * 0.034, size.x * 0.0115 + size.y * 0.011)
+	_compte.offset_right = -size.x * 0.035
+	_compte.offset_left = _compte.offset_right - _compte.get_combined_minimum_size().x
+	_compte.offset_top = maxf(size.x * 0.024, size.y * 0.025)
 	var monde: Rect2 = _decor.rectangle_monde()
 	var facteurs: Vector2 = monde.size / DecorAccueil.PANORAMA
 	for carte: String in _duches:

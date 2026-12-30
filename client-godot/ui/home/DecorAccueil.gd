@@ -26,6 +26,7 @@ const DUCHES: Array[Dictionary] = [
 
 var _atlas: bool = false
 var _commandes: VBoxContainer
+var _compte: Button
 
 @onready var _monde: TextureRect = %Monde
 @onready var _animation: AnimationAccueil = %AnimationAccueil
@@ -91,8 +92,9 @@ static func _bezier(t: float, premier: float, second: float) -> float:
 	return 3.0 * reste * reste * t * premier + 3.0 * reste * t * t * second + t * t * t
 
 
-func suivre_commandes(commandes: VBoxContainer) -> void:
+func suivre_commandes(commandes: VBoxContainer, compte: Button = null) -> void:
 	_commandes = commandes
+	_compte = compte
 	_commandes.visibility_changed.connect(_actualiser_epee)
 	for enfant: Node in _commandes.get_children():
 		var bouton: Button = enfant as Button
@@ -102,7 +104,7 @@ func suivre_commandes(commandes: VBoxContainer) -> void:
 		bouton.focus_exited.connect(func() -> void: _actualiser_epee.call_deferred())
 		bouton.mouse_entered.connect(_actualiser_epee)
 		bouton.mouse_exited.connect(func() -> void: _actualiser_epee.call_deferred())
-	_actualiser_epee.call_deferred()
+	_disposer_commandes()
 
 
 func afficher_atlas(actif: bool) -> void:
@@ -135,7 +137,7 @@ func _disposer() -> void:
 	_ornement_droit.size = _ornement_gauche.size
 	_ornement_gauche.position = origine + Vector2(-largeur_ornement - marge, hauteur * 0.35)
 	_ornement_droit.position = origine + Vector2(largeur + marge, hauteur * 0.35)
-	_actualiser_epee.call_deferred()
+	_disposer_commandes()
 	monde_redimensionne.emit()
 
 
@@ -149,11 +151,36 @@ func _disposer_cadre() -> void:
 	_cadre.size = size / facteur
 
 
+func _disposer_commandes() -> void:
+	if _commandes == null or size.y <= 0.0:
+		return
+	var hauteur_vue: float = float(get_window().size.y)
+	if OS.has_feature("web"):
+		hauteur_vue = float(JavaScriptBridge.eval("window.innerHeight", true))
+	if hauteur_vue <= 0.0:
+		return
+	var echelle: float = size.y / hauteur_vue
+	# Reprend les tailles de .sky-entry, dans les pixels de l’interface Godot.
+	var hauteur_ligne: float = clampf(hauteur_vue * 0.053, 34.0, 75.0) * echelle
+	var taille_police: int = roundi(clampf(hauteur_vue * 0.038, 23.0, 58.0) * echelle)
+	for enfant: Node in _commandes.get_children():
+		var bouton: Button = enfant as Button
+		if bouton != null and bouton.theme_type_variation == &"CommandeAtlas":
+			bouton.custom_minimum_size.y = hauteur_ligne
+			bouton.add_theme_font_size_override("font_size", taille_police)
+	_commandes.offset_bottom = -size.y * 0.035
+	_commandes.offset_top = _commandes.offset_bottom - _commandes.get_combined_minimum_size().y
+	if _compte != null:
+		var largeur_vue: float = size.x / echelle
+		var taille_pseudo: int = roundi(clampf(largeur_vue * 0.014, 16.0, 27.0) * echelle)
+		_compte.add_theme_font_size_override("font_size", taille_pseudo)
+	_actualiser_epee.call_deferred()
+
+
 func _actualiser_epee() -> void:
 	_epee.hide()
 	if _commandes == null or not _commandes.is_visible_in_tree() or _epee.texture == null:
 		return
-	var taille: Vector2 = Vector2(27, 10)
 	var choix: Button = _commandes.get_child(0) as Button
 	for enfant: Node in _commandes.get_children():
 		var bouton: Button = enfant as Button
@@ -165,8 +192,9 @@ func _actualiser_epee() -> void:
 		if bouton.has_focus():
 			choix = bouton
 	var police: Font = choix.get_theme_font("font")
-	var largeur: float = police.get_string_size(choix.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		choix.get_theme_font_size("font_size")).x
+	var taille_police: int = choix.get_theme_font_size("font_size")
+	var largeur: float = police.get_string_size(choix.text, HORIZONTAL_ALIGNMENT_LEFT, -1, taille_police).x
+	var taille: Vector2 = Vector2(1.75, 0.72) * taille_police
 	var centre: Vector2 = choix.get_global_rect().get_center() - global_position
 	_epee.size = taille
 	_epee.position = centre - Vector2(largeur * 0.5 + taille.x + 5.0, taille.y * 0.5)

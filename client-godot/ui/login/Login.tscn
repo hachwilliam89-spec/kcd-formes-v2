@@ -42,7 +42,7 @@ offset_right = 105.0
 offset_bottom = -13.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 1
+theme_override_constants/separation = 0
 
 [node name="Connexion" type="Button" parent="Accueil"]
 unique_name_in_owner = true

@@ -39,7 +39,7 @@ offset_right = 103.0
 offset_bottom = -13.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 1
+theme_override_constants/separation = 0
 
 [node name="Solo" type="Button" parent="Menu"]
 unique_name_in_owner = true

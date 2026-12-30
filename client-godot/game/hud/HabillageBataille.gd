@@ -54,9 +54,12 @@ static func _cadre(dossier: String, nom: String, bord: int, marge: int) -> Style
 
 static func _police(theme: Theme, dossier: String, nom: String, variantes: Array[String]) -> void:
 	var chemin: String = dossier.path_join(nom + ".woff2")
-	if not FileAccess.file_exists(chemin):
+	# L’export contient la ressource .fontdata et le remappage. Le fichier
+	# .woff2 brut n’est pas nécessairement disponible via FileAccess.
+	if not ResourceLoader.exists(chemin):
 		return
-	var police: FontFile = FontFile.new()
-	if police.load_dynamic_font(chemin) == OK:
-		for variante: String in variantes:
-			theme.set_font("font", variante, police)
+	var police: Font = ResourceLoader.load(chemin) as Font
+	if police == null:
+		return
+	for variante: String in variantes:
+		theme.set_font("font", variante, police)
