@@ -86,6 +86,13 @@ Ces identités sont des propositions. Les compétences indiquent une intention t
 
 Nayla esquive une riposte sur deux. Idriss vise les armures enchantées en priorité à 2,8 cases et peut frapper hors de portée des ripostes. Ces valeurs concernent la mission en escouade. Le pouvoir de Kaïran reste une proposition.
 
+### Synergies des Enfants du soleil
+
+- **Difficulté de Solkar**. Facile conserve les dix vagues originales. Normal, sélectionné par défaut, conserve les mêmes types, positions et délais de départ à tirage égal. Les PV ennemis augmentent de 2 % à la vague 6, 4 % à la 7, 6 % à la 8, 8 % à la 9 et 10 % à la 10 par rapport à Facile. L’XP reste identique.
+- **Formation**. Deux héros vivants sont proches jusqu’à trois cases le long de la route. Zahir réduit de 1 PV une riposte contre un allié proche toutes les 16 unités de simulation si la cible est à son contact. Chaque duo utilise le grade le plus bas.
+- **Rare, puis Légendaire**. Sur un ennemi retenu par Zahir, Nayla gagne 30 %, puis 45 % de dégâts physiques. Idriss enchante chaque lame de Nayla pour 12, puis 18 dégâts magiques, même contre le Chevalier noir. Il confère à Zahir un bouclier de 3, puis 4 PV, renouvelé sans cumul tous les 80 ticks. La séparation dissipe le bouclier.
+- **Divin**. Une fois par vague, les trois héros divins à portée les uns des autres chargent l’Éclipse solaire. Douze ticks avec un ennemi sur la route à trois cases ou moins de Zahir suffisent. La séparation annule la charge. Le séisme immobilise les ennemis présents dans cette zone. Trois ticks plus tard, le soleil d’Idriss inflige 108 dégâts à chaque cible. Après trois autres ticks, Nayla traverse les survivants et inflige 108 dégâts par cible. Les nouveaux arrivants échappent au sort. Une chute ou une séparation interrompt la suite et libère les ennemis. Sur dix vagues, les trois héros doivent avoir survécu à neuf sorties chacun pour lancer l’Éclipse.
+
 **Règle validée.** À zéro PV, le héros perd le terrain gagné et conserve son XP antérieure. La vague de sa chute ne lui rapporte rien. Seules les vagues suivantes terminées par le serveur comptent pour sa convalescence. Il revient gratuitement au palais avec tous ses PV.
 
 | Difficulté | Indisponibilité après la chute |
@@ -97,7 +104,7 @@ Nayla esquive une riposte sur deux. Idriss vise les armures enchantées en prior
 
 En Normal, une chute à la vague 4 interdit les sorties aux vagues 5, 6 et 7. Le héros peut repartir à la préparation de la vague 8. La défense continue même si tous les héros sont blessés. En Infernal, la chute du troisième héros entraîne immédiatement la défaite, car personne ne pourra briser les bornes. Recharger la partie ou renvoyer le même ordre conserve le délai, les PV, la position et l’XP enregistrés.
 
-**Étape jouable avant le scellement.** La partie enregistre Normal sans écran de choix. Dès la première vague, le joueur peut envoyer de zéro à trois héros et revoit leurs ordres à chaque préparation. Les tours se débloquent selon la vague préparée, indépendamment du record de Survie (mur à la 6, baliste à la 10). Aucun bonus de palier ni réparation automatique. Solkar exclut le démon de givre et le boss de Survie. En attendant le Dragon, les bornes et le Briseur, tenir le palais jusqu’au bilan de la vague 10 donne `MISSION_ACCOMPLIE`. La destruction du palais reste prioritaire.
+**Étape jouable avant le scellement.** Le conseil propose Facile et Normal. La partie conserve la difficulté choisie à la création. Dès la première vague, le joueur peut envoyer de zéro à trois héros et revoit leurs ordres à chaque préparation. Les tours se débloquent selon la vague préparée, indépendamment du record de Survie (mur à la 6, baliste à la 10). Aucun bonus de palier ni réparation automatique. Solkar exclut le démon de givre et le boss de Survie. En attendant le Dragon, les bornes et le Briseur, tenir le palais jusqu’au bilan de la vague 10 donne `MISSION_ACCOMPLIE`. La destruction du palais reste prioritaire.
 
 ## 4. Progression sur les routes et fermeture
 
