@@ -8,7 +8,7 @@ Dernière mise à jour : 2026-10-09 (portage mobile : client de jeu unique Godot
 
 - **Parties courtes** : pas de grind, une session se joue en quelques minutes.
 - **Survie** : la difficulté monte sans fin, pas de "victoire" figée — l'objectif est d'aller le plus loin possible.
-- **Campagne de Solkar**. Le prototype commence au conseil, puis demande de tenir une vague sur les Terres désolées. Le joueur peut déployer Zahir ou défendre le palais avec ses tours.
+- **Campagne de Solkar**. Le prototype commence au conseil, puis demande de tenir une vague sur les Terres désolées. Le joueur choisit Zahir, Nayla ou Idriss, puis peut déployer sa recrue ou la garder au palais et défendre avec ses tours. Idriss reprend provisoirement le profil de référence de Zahir et sa frappe simple.
 - **Compétitif** : comparer ses performances aux autres joueurs (classement, défi, puis duel direct).
 
 Toute décision de gameplay ci-dessous doit rester cohérente avec ces trois piliers. En cas de doute sur une future fonctionnalité, se demander si elle raccourcit/allonge une partie, renforce/casse la survie infinie, ou ajoute/retire de la comparaison entre joueurs.

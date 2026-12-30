@@ -7,6 +7,7 @@
 
 [ext_resource type="SpriteFrames" path="res://visuals/heros/solkar/zahir/recrue.tres" id="5_zahir"]
 [ext_resource type="SpriteFrames" path="res://visuals/heros/solkar/nayla/recrue.tres" id="6_nayla"]
+[ext_resource type="SpriteFrames" path="res://visuals/heros/solkar/idriss/recrue.tres" id="7_idriss"]
 
 [sub_resource type="Resource" id="Tower_archer"]
 script = ExtResource("2_tower")
@@ -234,7 +235,7 @@ fortifications = "res://assets/fortifications/fortifications.json"
 habillage = "res://assets/hud"
 duches = Array[String](["spring", "desert", "autumn", "fourche"])
 saisons = {"desert": "desert", "fourche": "snow", "spring": "spring", "autumn": "autumn"}
-heros = {"zahir": ExtResource("5_zahir"), "nayla": ExtResource("6_nayla")}
+heros = {"zahir": ExtResource("5_zahir"), "nayla": ExtResource("6_nayla"), "idriss": ExtResource("7_idriss")}
 towers = Array[ExtResource("2_tower")]([SubResource("Tower_archer"), SubResource("Tower_ballista"), SubResource("Tower_catapult"), SubResource("Tower_mage"), SubResource("Tower_wall")])
 enemies = Array[ExtResource("3_enemy")]([SubResource("Enemy_goblin"), SubResource("Enemy_orc"), SubResource("Enemy_troll"), SubResource("Enemy_sapeur"), SubResource("Enemy_chariot"), SubResource("Enemy_dark_knight"), SubResource("Enemy_boss_warlord")])
 effects = Array[ExtResource("4_effect")]([SubResource("Effect_heavy"), SubResource("Effect_explosion"), SubResource("Effect_fireball"), SubResource("Effect_firearrow"), SubResource("Effect_destroy"), SubResource("Effect_frost"), SubResource("Effect_bigboom"), SubResource("Effect_bolt"), SubResource("Effect_arrow")])
