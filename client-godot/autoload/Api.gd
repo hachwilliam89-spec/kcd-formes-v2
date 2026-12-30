@@ -132,3 +132,8 @@ func _request(method: HTTPClient.Method, path: String, body: Variant = null,
 		Session.clear()
 		unauthorized.emit()
 	return ApiResult.from_response(status, data)
+
+
+func jouer_mission(partie: String, ordre: String) -> ApiResult:
+	return await _request(HTTPClient.METHOD_POST, "/api/v1/games/%s/campagne/mission" % partie,
+		{"ordre": ordre})

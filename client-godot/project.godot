@@ -55,7 +55,7 @@ renderer/rendering_method.mobile="gl_compatibility"
 
 [war_seasons]
 
-debug/show_fps=true
+debug/show_fps=false
 network/api_base_url="http://localhost:8080"
 network/api_base_url.web=""
 network/api_base_url.android="https://kcd-formes.fr"

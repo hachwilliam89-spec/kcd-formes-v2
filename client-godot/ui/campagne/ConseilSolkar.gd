@@ -7,7 +7,7 @@ const PORTRAIT_REACTION: Texture2D = preload("res://ui/dialogue/portraits/solkar
 const REPLIQUES: Array[String] = [
 	"Maréchal, vous arrivez juste à temps. J’allais demander à nos marchands combien ils comptaient payer pour une route en flammes.",
 	"Les dernières caravanes sont rentrées. Idriss a reconnu les mêmes signes sur les pierres du palais et sur le seuil de la brèche.",
-	"Si le palais tombe, Solkar perd sa seule route. Je vous confie mes gens. Ramenez-les-moi."
+	"Tenez une vague. Zahir peut aller au contact sur la route ou rester au palais. Dans ce cas, seules vos tours défendront Solkar."
 ]
 
 var _index_replique: int = 0
@@ -18,8 +18,11 @@ var _index_replique: int = 0
 
 
 func _ready() -> void:
+	HabillageBataille.charger()
+	Sound.music("menu")
 	_precedent.pressed.connect(_revenir)
 	_suivant.pressed.connect(_avancer)
+	%Palais.pressed.connect(Router.goto_game.bind("desert", "RESTER_AU_PALAIS"))
 	%Quitter.pressed.connect(Router.goto_home)
 	_afficher_replique()
 	_suivant.grab_focus()
@@ -40,7 +43,7 @@ func _revenir() -> void:
 
 func _avancer() -> void:
 	if _index_replique == REPLIQUES.size() - 1:
-		Router.goto_home()
+		Router.goto_game("desert", "DEPLOYER")
 		return
 	_index_replique += 1
 	_afficher_replique()
@@ -52,4 +55,5 @@ func _afficher_replique() -> void:
 	if _index_replique == 0 and _precedent.has_focus():
 		_suivant.grab_focus()
 	_precedent.disabled = _index_replique == 0
-	_suivant.text = "Terminer" if _index_replique == REPLIQUES.size() - 1 else "Suivant"
+	%Palais.visible = _index_replique == REPLIQUES.size() - 1
+	_suivant.text = "Déployer Zahir" if %Palais.visible else "Suivant"

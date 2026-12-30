@@ -21,6 +21,7 @@ class Item:
 	var modulate: Color = Color.WHITE
 	## Profondeur web : 1 + pied (en cases) / 100 pour ce qui se trie avec les unités.
 	var depth: float
+	var chateau: bool = false
 	var anim_frames: Array[Rect2] = []
 	var anim_fps: float = 0.0
 
@@ -30,6 +31,7 @@ class Item:
 		return anim_frames[int(time * anim_fps) % anim_frames.size()]
 
 
+var presentation: Dictionary = {}
 var ground: Texture2D
 var items: Array[Item] = []
 ## Un calque de sol plein écran couvre la profondeur 0 (repères au sol des unités masqués, comme sur le web).
@@ -43,6 +45,7 @@ static func load_for(map_id: String) -> DecorSet:
 		return null
 	var body: Dictionary = DtoParse.dict(JSON.parse_string(FileAccess.get_file_as_string(manifest_path)))
 	var decor: DecorSet = DecorSet.new()
+	decor.presentation = DtoParse.dict(body.get("presentation"))
 	decor.ground = TextureCache.get_texture("%s/%s" % [dir, str(body.get("ground", "ground.png"))])
 	decor.ground_covers_depth0 = bool(body.get("groundCoversDepth0", false))
 	for raw: Variant in DtoParse.array(body.get("items")):
@@ -51,6 +54,7 @@ static func load_for(map_id: String) -> DecorSet:
 		if texture == null:
 			continue
 		var item: Item = Item.new()
+		item.chateau = str(it.get("texture", "")).get_file().begins_with("duchy-")
 		item.texture = texture
 		item.frame = _rect(it.get("frame"))
 		item.position = Vector2(float(it.get("x", 0)), float(it.get("y", 0)))

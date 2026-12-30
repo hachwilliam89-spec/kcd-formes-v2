@@ -41,6 +41,7 @@ var _restart_armed: bool = false
 
 @onready var _map_area: Control = %MapArea
 @onready var _map_view: MapView = %MapView
+@onready var _cadre_carte: NinePatchRect = %CadreCarte
 @onready var _battle: BattleView = %BattleView
 @onready var _season: SeasonView = %SeasonView
 @onready var _ticks: TickPlayer = %TickPlayer
@@ -61,18 +62,22 @@ var _fps_timer: float = 0.0
 
 
 func _ready() -> void:
+	resized.connect(_adapter_plateau)
+	_adapter_plateau()
 	_back.pressed.connect(_on_quit)
+	_board_button.visible = Router.ordre_mission.is_empty()
 	_board_button.pressed.connect(func() -> void: _leaderboard.open(Router.current_map_id))
 	_restart.pressed.connect(_on_restart_pressed)
-	_hud.setup(_battle.catalog)
+	_hud.setup(_battle.catalog, Router.current_map_id)
 	_wave_button.pressed.connect(_on_wave_pressed)
+	_cadre_carte.texture = TextureCache.get_texture(_battle.catalog.habillage.path_join("panel.png"))
 	_map_area.resized.connect(_fit_map)
 	_map_area.gui_input.connect(_on_map_input)
 	_battle.bind(_ticks)
 	_ticks.tick_played.connect(_on_tick)
 	_ticks.finished.connect(_on_wave_finished)
 	_fps.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
-	_title.text = MapNames.label(Router.current_map_id)
+	_title.text = MapNames.label(Router.current_map_id) if Router.ordre_mission.is_empty() else "Solkar"
 	_info.text = "Chargement de la carte…"
 
 	var layout_result: ApiResult = await Api.get_map_layout(Router.current_map_id)
@@ -87,6 +92,7 @@ func _ready() -> void:
 	var decor: DecorSet = DecorSet.load_for(_layout.id)
 	_map_view.show_layout(_layout, decor.ground if decor != null else null)
 	_battle.setup(_layout, decor)
+	_hud.presenter_carte(decor)
 	_season.setup(_layout, _battle)
 	_fit_map()
 
@@ -101,14 +107,30 @@ func _ready() -> void:
 	await _refresh_best_wave()
 	_tower_bar.tower_selected.connect(_on_tower_selected)
 	_tower_bar.setup(catalog)
+	_tower_bar.illustrer(_battle.defenses, _battle.catalog)
 	# Clic seulement sur un choix du joueur (pas sur la tour présélectionnée).
 	_tower_bar.tower_selected.connect(func(_spec: TowerSpecDto) -> void: Sound.play("ui_click", 0.5))
 	Sound.music("game")
 	await _new_game()
 
 
+## Le HUD web mesure 665 pixels de haut sur la capture de référence.
+func _adapter_plateau() -> void:
+	var facteur: float = minf(size.y / 665.0, size.x / 1100.0)
+	if facteur <= 0:
+		return
+	$Layout.scale = Vector2.ONE * facteur
+	$Layout.position = Vector2.ONE * 5 * facteur
+	$Layout.size = size / facteur - Vector2.ONE * 10
+	var largeur: float = clampf($Layout.size.x * 0.152, 196, 264)
+	$Layout/Milieu/Gauche.custom_minimum_size.x = largeur
+	$Layout/Milieu/Droite.custom_minimum_size.x = largeur
+
+
 func _new_game() -> void:
 	_selected_tower_id = ""
+	_hud.phase("PRÉPARATION")
+	_ticks.reset()
 	Sound.music("game")
 	_preview = null
 	_hud.show_preview(null)
@@ -116,7 +138,11 @@ func _new_game() -> void:
 	var result: ApiResult = await Api.create_game("Château de %s" % Session.username, _layout.id)
 	if not _apply_state_result(result):
 		return
-	_info.text = "Choisis une tour puis touche une case constructible (verte). Le Mur se pose sur la route."
+	if Router.ordre_mission.is_empty():
+		_info.text = "Choisis une défense, puis une case."
+	else:
+		var ordre: String = "en première ligne" if Router.ordre_mission == "DEPLOYER" else "au palais"
+		_info.text = "Zahir %s · Place tes tours et défends le palais pendant une vague." % ordre
 	await _refresh_preview()
 
 
@@ -165,7 +191,8 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 
 
 func _on_tower_selected(spec: TowerSpecDto) -> void:
-	_info.text = _tower_bar.describe(spec)
+	_hud.presenter_tour(spec)
+	_info.text = "Choisis une défense, puis une case."
 
 
 func _place_tower(cell: Vector2i, spec: TowerSpecDto) -> void:
@@ -185,6 +212,9 @@ func _place_tower(cell: Vector2i, spec: TowerSpecDto) -> void:
 
 func _on_wave_pressed() -> void:
 	if _state != null and _state.is_over():
+		if not Router.ordre_mission.is_empty():
+			Router.goto_conseil_solkar()
+			return
 		await _new_game()
 		return
 	_set_busy(true)
@@ -192,12 +222,17 @@ func _on_wave_pressed() -> void:
 	_disarm_restart()
 	Sound.play("wave_start")
 	Sound.music("game")
-	var result: ApiResult = await Api.start_wave(_state.game_id)
+	var result: ApiResult
+	var mission: bool = not Router.ordre_mission.is_empty()
+	if mission:
+		result = await Api.jouer_mission(_state.game_id, Router.ordre_mission)
+	else:
+		result = await Api.start_wave(_state.game_id)
 	if not result.ok:
 		_set_busy(false)
 		_info.text = result.error
 		return
-	var wave: WaveResultDto = WaveResultDto.from_variant(result.data)
+	var wave: WaveResultDto = WaveResultDto.lire_mission(result.data) if mission else WaveResultDto.from_variant(result.data)
 	if wave == null:
 		_set_busy(false)
 		_info.text = "Réponse du serveur illisible"
@@ -206,17 +241,26 @@ func _on_wave_pressed() -> void:
 	_info.text = "Vague %d en cours…" % wave.number
 	_hud.set_wave(wave.number)
 	_preview = null
-	_hud.show_preview(null)
+	_hud.phase("COMBAT")
+	_wave_button.hide()
 	_ticks.play(wave.ticks)
 
 
 func _on_tick(tick: TickDto) -> void:
 	_season.render(tick.terrain)
+	if tick.heros != null:
+		_info.text = "Zahir · %d/%d PV" % [tick.heros.pv, tick.heros.pv_max]
 	# PV du château en direct (siège) ; le reste du bandeau ne bouge qu'en fin de vague.
+	_battle.afficher_etat_chateau(tick.castle_hp, _state.castle_max_hp)
 	_hud.set_castle(tick.castle_hp, _state.castle_max_hp)
 
 
 func _on_wave_finished() -> void:
+	_hud.phase("PRÉPARATION")
+	_wave_button.show()
+	if not Router.ordre_mission.is_empty():
+		_terminer_mission()
+		return
 	_apply_state_result(await Api.get_game(_state.game_id))
 	var previous_best: int = _best_wave
 	await _refresh_best_wave()
@@ -242,6 +286,23 @@ func _on_wave_finished() -> void:
 			_info.text += "\nNouvelle tour : %s !" % TowerNames.label(spec.type)
 	_wave = null
 	await _refresh_preview()
+
+
+func _terminer_mission() -> void:
+	_hud.phase("BILAN")
+	_state = _wave.partie_finale
+	_battle.show_towers(_state.towers)
+	_rebuild_tower_card()
+	_refresh_hud()
+	_set_busy(false)
+	Sound.music("")
+	if _state.status == "MISSION_ACCOMPLIE":
+		Sound.play("victory")
+		_info.text = "Solkar tient ! Palais à %d/%d PV." % [_state.castle_hp, _state.castle_max_hp]
+	else:
+		Sound.play("defeat")
+		_info.text = "Le palais est tombé."
+	_wave = null
 
 
 ## Entre deux vagues : aperçu de la suivante (bandeau : ennemis, nouveautés, Boss ;
@@ -318,10 +379,12 @@ func _refresh_best_wave() -> void:
 
 
 func _refresh_hud() -> void:
-	_hud.show_state(_state.gold, _state.castle_hp, _state.castle_max_hp, _state.wave_number)
+	_battle.afficher_etat_chateau(_state.castle_hp, _state.castle_max_hp)
+	var affichee: int = _preview.wave_number if _preview != null else _state.wave_number
+	_hud.show_state(_state.gold, _state.castle_hp, _state.castle_max_hp, affichee)
 	var next: int = _preview.wave_number if _preview != null else _state.wave_number + 1
 	if _state.is_over():
-		_wave_button.text = "Nouvelle partie"
+		_wave_button.text = "Nouvelle partie" if Router.ordre_mission.is_empty() else "Retour au conseil"
 	elif _state.awaiting_bonus_choice:
 		_wave_button.text = "★ Choisis un bonus"
 	else:
@@ -338,7 +401,7 @@ func _rebuild_bonus_box() -> void:
 		var button: Button = Button.new()
 		button.text = option.label
 		button.tooltip_text = option.description
-		button.theme_type_variation = &"SmallButton"
+		button.theme_type_variation = &"CommandeBataille"
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.pressed.connect(_on_bonus_chosen.bind(option.type))
 		_bonus_box.add_child(button)
@@ -389,6 +452,7 @@ func _rebuild_tower_card() -> void:
 	_targeting_buttons.clear()
 	var tower: TowerDto = _selected_tower()
 	_tower_card.visible = tower != null
+	_tower_bar.visible = tower == null
 	if tower == null:
 		# Tour détruite en combat ou partie relancée : la sélection tombe.
 		_selected_tower_id = ""
@@ -398,7 +462,14 @@ func _rebuild_tower_card() -> void:
 	var next: TowerSpecDto.Level = spec.level(tower.level + 1) if spec != null and tower.level < max_level else null
 
 	var title: Label = Label.new()
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.theme_type_variation = &"TitreBataille"
 	title.text = "%s · niv. %d/%d" % [TowerNames.label(tower.type), tower.level, max_level]
+	var retour: Button = Button.new()
+	retour.text = "‹ Défenses"
+	retour.theme_type_variation = &"CommandeBataille"
+	retour.pressed.connect(_select_tower.bind(""))
+	_tower_card.add_child(retour)
 	_tower_card.add_child(title)
 
 	var stats: Label = Label.new()
@@ -425,7 +496,7 @@ func _rebuild_tower_card() -> void:
 		var cost: int = spec.level(tower.level).upgrade_cost
 		_upgrade_button = Button.new()
 		_upgrade_button.text = "Améliorer : %d or" % cost
-		_upgrade_button.theme_type_variation = &"SmallButton"
+		_upgrade_button.theme_type_variation = &"CommandeBataille"
 		_upgrade_button.set_meta("cost", cost)
 		_upgrade_button.pressed.connect(_on_upgrade_pressed)
 		_tower_card.add_child(_upgrade_button)
@@ -443,7 +514,7 @@ func _rebuild_tower_card() -> void:
 		var mode: String = str(option["mode"])
 		var button: Button = Button.new()
 		button.text = ("✓ " if tower.targeting_mode == mode else "") + str(option["label"])
-		button.theme_type_variation = &"SmallButton"
+		button.theme_type_variation = &"CommandeBataille"
 		button.pressed.connect(_on_targeting_pressed.bind(mode, str(option["label"])))
 		_tower_card.add_child(button)
 		_targeting_buttons.append(button)
@@ -498,7 +569,7 @@ func _sync_tower_bar() -> void:
 	_tower_bar.best_wave = _best_wave
 	_tower_bar.gold = _state.gold if _state != null else 0
 	_tower_bar.placed = _state.towers if _state != null else ([] as Array[TowerDto])
-	_tower_bar.busy = _busy or _state == null
+	_tower_bar.busy = _busy or _state == null or _state.is_over()
 	_tower_bar.refresh()
 
 
@@ -507,9 +578,12 @@ func _fit_map() -> void:
 	if _layout == null:
 		return
 	var local: Vector2 = _map_view.local_size()
-	var avail: Vector2 = _map_area.size
+	var marge: Vector2 = Vector2(6, 6) if _cadre_carte.texture != null else Vector2.ZERO
+	var avail: Vector2 = _map_area.size - marge * 2
 	if local.x <= 0.0 or local.y <= 0.0 or avail.x <= 0.0 or avail.y <= 0.0:
 		return
 	var factor: float = minf(avail.x / local.x, avail.y / local.y)
 	_map_view.scale = Vector2(factor, factor)
-	_map_view.position = ((avail - local * factor) * 0.5).floor()
+	_map_view.position = (marge + (avail - local * factor) * 0.5).floor()
+	_cadre_carte.position = _map_view.position - marge
+	_cadre_carte.size = local * factor + marge * 2

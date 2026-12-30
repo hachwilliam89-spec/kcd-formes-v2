@@ -15,7 +15,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"Screen"
+theme_type_variation = &"EcranBataille"
 script = ExtResource("1")
 
 [node name="Marges" type="MarginContainer" parent="."]
@@ -48,11 +48,12 @@ stretch_mode = 5
 
 [node name="Titre" type="Label" parent="Marges/Contenu/Entete"]
 layout_mode = 2
-theme_type_variation = &"TitleLabel"
+theme_type_variation = &"TitreConseil"
 text = "Conseil de Solkar"
 
 [node name="DialogueSouverain" parent="Marges/Contenu" instance=ExtResource("2")]
 unique_name_in_owner = true
+theme_type_variation = &"PanneauBataille"
 custom_minimum_size = Vector2(0, 144)
 layout_mode = 2
 
@@ -63,6 +64,8 @@ theme_override_constants/separation = 8
 [node name="Quitter" type="Button" parent="Marges/Contenu/Navigation"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"CommandeBataille"
+custom_minimum_size = Vector2(0, 36)
 text = "Quitter"
 
 [node name="Espace" type="Control" parent="Marges/Contenu/Navigation"]
@@ -72,9 +75,21 @@ size_flags_horizontal = 3
 [node name="Precedent" type="Button" parent="Marges/Contenu/Navigation"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"CommandeBataille"
+custom_minimum_size = Vector2(0, 36)
 text = "Précédent"
 
 [node name="Suivant" type="Button" parent="Marges/Contenu/Navigation"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"LancementBataille"
+custom_minimum_size = Vector2(0, 36)
 text = "Suivant"
+
+[node name="Palais" type="Button" parent="Marges/Contenu/Navigation"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+theme_type_variation = &"CommandeBataille"
+custom_minimum_size = Vector2(0, 36)
+text = "Le garder au palais"

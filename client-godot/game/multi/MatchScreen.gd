@@ -83,6 +83,7 @@ var _fps_timer: float = 0.0
 
 
 func _ready() -> void:
+	Sound.music("menu")
 	_back.pressed.connect(_on_quit)
 	_home.pressed.connect(_on_quit)
 	_replay.pressed.connect(_on_replay)
@@ -401,6 +402,7 @@ func _running_status() -> String:
 
 
 func _end_board() -> void:
+	Sound.music("menu")
 	if _end_panel.visible:
 		return
 	_ticks.stop()
@@ -430,6 +432,7 @@ func _apply_snapshot(snap: MatchSnapshotDto) -> void:
 	_ticks.push(_feed.to_tick(snap, _towers))
 	_season.render(snap.terrain)
 	_last_wave = maxi(_last_wave, snap.wave)
+	_battle.afficher_etat_chateau(snap.castle_hp, snap.castle_max_hp)
 	_stats.text = "Vague %d · Or %d\nChâteau %d/%d" % [snap.wave, snap.gold, snap.castle_hp, snap.castle_max_hp]
 	var extra: String = _extra_stats()
 	if not extra.is_empty():
@@ -522,6 +525,7 @@ func _on_replay() -> void:
 
 ## Quitte le match courant (côté serveur aussi) et vide le plateau.
 func _leave_match() -> void:
+	Sound.music("menu")
 	if _match != null and _stomp != null:
 		_stomp.send("/app/match/%s/leave" % _match.id)
 		for id: String in _match_subs:

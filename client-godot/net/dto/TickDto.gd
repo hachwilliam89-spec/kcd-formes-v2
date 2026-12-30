@@ -4,10 +4,13 @@ extends RefCounted
 ## Champs pas encore exploités par le client (siège, boss…) : à ajouter ici quand
 ## une vue en aura besoin.
 
+var heros: TickHerosDto
 var tick: int = 0
 var enemies: Array[EnemyStateDto] = []
 var hits: Array[HitDto] = []
 ## Ennemis qui frappent une tour ce tick (siège) : animation d'attaque.
+var sieges: Dictionary[String, String] = {}
+var tirs_chateau: Array[String] = []
 var attackers: Array[String] = []
 var deaths: Array[String] = []
 var reached_castle: Array[String] = []
@@ -29,7 +32,13 @@ static func from_variant(value: Variant) -> TickDto:
 			dto.enemies.append(enemy)
 	dto.hits = HitDto.list_from(body.get("damageEvents"))
 	for item: Variant in DtoParse.array(body.get("towerDamageEvents")):
-		dto.attackers.append(str(DtoParse.dict(item).get("enemyId", "")))
+		var coup: Dictionary = DtoParse.dict(item)
+		var attaquant: String = str(coup.get("enemyId", ""))
+		dto.attackers.append(attaquant)
+		var genre: String = str(DtoParse.dict(coup.get("trace")).get("kind", ""))
+		if genre == "CONTACT" or genre == "RAY":
+			dto.sieges[attaquant] = genre
+	dto.tirs_chateau = DtoParse.strings(body.get("castleAttacks"))
 	dto.deaths = DtoParse.strings(body.get("deaths"))
 	dto.reached_castle = DtoParse.strings(body.get("reachedCastle"))
 	dto.destroyed_towers = DtoParse.strings(body.get("destroyedTowers"))

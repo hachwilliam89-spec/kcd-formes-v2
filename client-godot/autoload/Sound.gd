@@ -9,10 +9,14 @@ extends Node
 signal changed
 
 const ROOT: String = "res://assets/sounds"
-const MUSIC: Dictionary = {"menu": "music_menu", "game": "music_game"}
+const THEMES_MENU: Array[String] = ["music_duchies", "music_seasons"]
+const THEME_SIEGE: String = "music_siege"
+const PAUSE_MENU: float = 1.5
+const PAUSE_SIEGE: float = 8.0
+const TRANSITION: float = 0.65
 ## Gains de base des bus (mix de référence du web) ; les réglages 0..1 les multiplient.
 const SFX_BASE: float = 0.11
-const MUSIC_BASE: float = 0.8
+const MUSIC_BASE: float = 0.32
 const SFX_BUS: StringName = &"Sfx"
 const MUSIC_BUS: StringName = &"Music"
 ## Bruitages joués en même temps au plus (les plus anciens sont coupés).
@@ -31,6 +35,9 @@ var _voices: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
 var _music: AudioStreamPlayer
 var _music_key: String = ""
+var _prochain_theme: int = 0
+var _transition: Timer
+var _fondu: Tween
 
 
 func _ready() -> void:
@@ -45,6 +52,11 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.bus = MUSIC_BUS
 	add_child(_music)
+	_music.finished.connect(_piste_terminee)
+	_transition = Timer.new()
+	_transition.one_shot = true
+	_transition.timeout.connect(_demarrer_piste)
+	add_child(_transition)
 	_load_prefs()
 	_apply()
 
@@ -69,21 +81,60 @@ func play(sound: String, level: float = 1.0, rate: float = 1.0, gap_ms: int = 0)
 	voice.play()
 
 
-## Musique de fond en boucle ("menu", "game") ; "" l'arrête.
+## Une nouvelle vague ne doit ni couper la piste ni écourter le silence entre deux sièges.
 func music(key: String) -> void:
 	if key == _music_key:
 		return
 	_music_key = key
+	_transition.stop()
+	if _music.playing:
+		_fondre(0.0, TRANSITION)
+		_transition.start(TRANSITION)
+	else:
+		_demarrer_piste()
+
+
+func _demarrer_piste() -> void:
 	_music.stop()
-	if key.is_empty() or not MUSIC.has(key):
+	_music.stream = null
+	if _music_key.is_empty():
 		return
-	var stream: AudioStream = _stream(str(MUSIC[key]))
-	if stream == null:
+	var nom: String = THEME_SIEGE
+	if _music_key == "menu":
+		nom = THEMES_MENU[_prochain_theme]
+		_prochain_theme = (_prochain_theme + 1) % THEMES_MENU.size()
+	var piste: AudioStream = _stream(nom)
+	if piste == null:
+		piste = _stream("music_" + _music_key)
+	if piste == null:
 		return
-	if stream is AudioStreamMP3:
-		(stream as AudioStreamMP3).loop = true
-	_music.stream = stream
+	_music.stream = piste
+	_music.volume_db = -80.0
 	_music.play()
+	_fondre(1.0, 1.75)
+
+
+func _fondre(volume_cible: float, duree: float) -> void:
+	if _fondu != null:
+		_fondu.kill()
+	_fondu = create_tween().set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_fondu.tween_method(_regler_gain, _music.volume_linear, volume_cible, duree)
+
+
+func _regler_gain(gain: float) -> void:
+	# La conversion logarithmique du silence absolu produirait une valeur infinie.
+	_music.volume_db = _db(gain)
+
+
+func _piste_terminee() -> void:
+	if _transition.is_stopped() and not _music_key.is_empty():
+		_transition.start(PAUSE_SIEGE if _music_key == "game" else PAUSE_MENU)
+
+
+func _exit_tree() -> void:
+	_music.stop()
+	_music.stream = null
+	_streams.clear()
 
 
 func set_volume(value: float) -> void:

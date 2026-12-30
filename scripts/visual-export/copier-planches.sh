@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+for groupe in bestiary fortifications hud; do
+  mkdir -p "client-godot/assets/$groupe"
+  cp "frontend-web/public/$groupe/"*.png "client-godot/assets/$groupe/"
+done
+cp frontend-web/public/ui-pixel/crests.png frontend-web/public/ui-pixel/btn-crimson*.png client-godot/assets/hud/
+for groupe in bestiary fortifications; do
+  cp "frontend-web/components/game/$groupe.json" "client-godot/assets/$groupe/"
+done
+cp frontend-web/public/home/duches.png client-godot/assets/hud/
+# Les polices latines de la compilation Next, vérifiées sur le site en production.
+for css in frontend-web/.next/static/chunks/*.css; do
+  [[ -f "$css" ]] || continue
+  for famille in Geist Grenze; do
+    fichier=$(grep -oE "font-family:$famille;[^}]+woff2[^}]+unicode-range:U\+\?\?" "$css" | grep -oE '[a-zA-Z0-9.-]+\.woff2' | head -1 || true)
+    if [[ -n "$fichier" ]]; then
+      cp "frontend-web/.next/static/media/$fichier" "client-godot/assets/hud/$famille.woff2"
+    fi
+  done
+done

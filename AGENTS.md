@@ -45,7 +45,9 @@ Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même f
 
 ## Transition Phaser → Godot
 
-- **Le client Godot reproduit le rendu web, il ne le réinvente pas** : décor exporté du vrai `GameScene` (`scripts/visual-export`), paramètres des tours/ennemis/tirs repris de `GameScene.ts` dans `visual_catalog.tres`. Toute évolution visuelle se vérifie par comparaison d'images avec le web (voir `docs/CLIENT_GODOT.md` §6).
+- **Seule référence visuelle et sonore pour l’existant : les sources locales de `frontend-web/`.** Reprendre les composants, styles, polices, sprites, sons, textes et règles d’interface du web. Le contenu Godot historique est obsolète et ne sert pas de référence.
+- Ne pas ouvrir de navigateur pour inspecter le jeu en ligne, lancer l’exécutable Godot, démarrer un serveur de prévisualisation ou prendre des captures. Limiter les vérifications aux analyses statiques et aux tests en ligne de commande. Kim vérifie le rendu.
+- Limiter chaque changement aux fichiers nécessaires à l’étape. Pour les décors, conserver les exports du `GameScene` web. Les paramètres des tours, ennemis et tirs proviennent également du web.
 
 - Tant que le spike Godot n'est pas validé : `frontend-web` évolue normalement.
 - **Dès le spike validé** : `frontend-web/components/game/GameScene.ts` est en gel fonctionnel — corrections de bugs uniquement, toute nouvelle feature visuelle va dans `client-godot/`.
@@ -82,6 +84,8 @@ Le code est écrit pour être relu par quelqu'un qui découvre le module.
 
 ## Façon de travailler
 
+- Garder une conversation par module. Après le merge d’une étape, ouvrir un nouveau fil pour le module suivant et indiquer les chemins exacts dans la demande.
+- Garder la vitesse Standard. Lorsque le choix du modèle est disponible, utiliser Astra pour la logique et l’architecture, Sol pour le portage visuel et le mode Instantané pour la rédaction narrative.
 - Expliquer le **pourquoi** des choix, pas seulement le comment.
 - Si tu ne peux pas lancer les tests toi-même, donne les commandes exactes à exécuter.
 - Mettre à jour la doc concernée (GAME_DESIGN, MULTIPLAYER, CLIENT_GODOT, ADR) **dans le même commit** que le changement qui la rendrait fausse.

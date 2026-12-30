@@ -14,8 +14,6 @@ const DEPTH_UNITS: float = 1.0
 const PROJECTILE_FLIGHT: float = TickPlayer.TICK_SECONDS * 0.7
 ## Délai d'attaque d'un ennemi arrivé au château avant de disparaître.
 const REACHED_SECONDS: float = 0.6
-## Période (en ticks) des éclats de boule de feu du Mage.
-const MAGIC_FX_PERIOD: int = 3
 const BAR_HEIGHT: float = 4.0
 const BAR_GAP: float = 6.0
 const BAR_OK: Color = Color("22c55e")
@@ -41,7 +39,12 @@ const DEATH_PITCH: Dictionary = {
 ## Bruitages du combat (coupés par le banc de perf, comme sur le web).
 @export var play_sounds: bool = true
 
+var defenses: Fortifications = Fortifications.new()
+var _carte: String
+var _gauche: Dictionary = {}
+var _heros: AnimationHeros = AnimationHeros.new()
 var _player: TickPlayer
+var _usure: int = 0
 var _decor: DecorSet
 var _road_dir: Dictionary = {}       # Vector2i → Vector2i (sens de déplacement des ennemis)
 var _towers: Dictionary = {}         # id → TowerDto
@@ -49,11 +52,10 @@ var _tower_fx: Dictionary = {}       # id → {aim, fired_at, channeling, channe
 var _enemy_fx: Dictionary = {}       # id → {state, since}
 var _last_pos: Dictionary = {}       # id ennemi → Vector2 (cases)
 var _types: Dictionary = {}          # id ennemi → type
-var _magic_tick: Dictionary = {}     # id tour → index du dernier éclat
+var _rayons: Array[Dictionary] = []
 var _dying: Array[Dictionary] = []   # {visual, pos, since, frames, fps}
 var _projectiles: Array[Dictionary] = []
 var _impacts: Array[Dictionary] = []
-var _tick_index: int = 0
 ## Tours suspendues par la crue (id → true) : dessinées estompées.
 var _dimmed: Dictionary = {}
 var _dim_color: Color = Color.WHITE
@@ -70,6 +72,9 @@ func bind(player: TickPlayer) -> void:
 
 ## Décor exporté (peut être null) et sens de la route (orientation des murs).
 func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
+	_carte = layout.id
+	catalog.charger_planches()
+	defenses.charger(catalog.fortifications, catalog.saisons.get(_carte, "desert"))
 	_decor = decor
 	_road_dir.clear()
 	for lane: Array in layout.lane_paths:
@@ -124,18 +129,32 @@ func _on_tick(tick: TickDto) -> void:
 
 
 func _replay_tick(tick: TickDto) -> void:
-	_tick_index += 1
+	if tick.heros != null:
+		var precedent: TickHerosDto = _player.previous.heros if _player.previous != null else null
+		_heros.suivre(tick.heros, precedent, catalog.heros.get(tick.heros.id), _time)
+		# Une cible éliminée a déjà disparu de la liste des ennemis vivants.
+		if _last_pos.has(tick.heros.cible):
+			_spawn_impact("heavy", _last_pos[tick.heros.cible], 0.85, 0)
 	var attacking: Dictionary = {}
 	for enemy_id: String in tick.attackers:
 		attacking[enemy_id] = true
 	var by_id: Dictionary = {}
 	for enemy: EnemyStateDto in tick.enemies:
+		var avant: Vector2 = _last_pos.get(enemy.id, enemy.pos)
+		if not is_equal_approx(avant.x, enemy.pos.x):
+			_gauche[enemy.id] = enemy.pos.x < avant.x
 		by_id[enemy.id] = enemy
 		_types[enemy.id] = enemy.type
 		var wanted: String = "attack" if attacking.has(enemy.id) else "walk"
 		var fx: Dictionary = _enemy_fx.get(enemy.id, {})
 		if fx.is_empty() or str(fx["state"]) != wanted:
 			_enemy_fx[enemy.id] = {"state": wanted, "since": _time}
+	# Le coup fatal est annoncé après la disparition de la cible.
+	if _player.previous != null and not tick.deaths.is_empty():
+		for precedent: EnemyStateDto in _player.previous.enemies:
+			if tick.deaths.has(precedent.id):
+				by_id[precedent.id] = precedent
+	_jouer_sons_siege(tick)
 	# Morts : animation de mort sur place. Arrivés au château : brève attaque puis disparition.
 	for enemy_id: String in tick.deaths:
 		# Hauteur selon le gabarit, avec un léger aléa pour éviter la répétition.
@@ -158,19 +177,38 @@ func _replay_tick(tick: TickDto) -> void:
 func _start_leaving(enemy_id: String, kind: String) -> void:
 	if not _last_pos.has(enemy_id):
 		return
-	var visual: EnemyVisual = catalog.enemy(str(_types.get(enemy_id, "")))
+	var visual: EnemyVisual = catalog.combattant(str(_types.get(enemy_id, "")), enemy_id, _carte)
+	var gauche: bool = _gauche.get(enemy_id, false)
+	_gauche.erase(enemy_id)
+	_types.erase(enemy_id)
 	_enemy_fx.erase(enemy_id)
 	if visual.texture() == null:
 		return
 	var dying: bool = kind == "die"
 	_dying.append({
-		"visual": visual, "pos": _last_pos[enemy_id], "since": _time,
+		"visual": visual, "gauche": gauche, "pos": _last_pos[enemy_id], "since": _time,
 		"frames": visual.die_frames if dying else visual.attack_frames,
 		"fps": visual.die_fps if dying else visual.attack_fps,
 		"loop": not dying,
 		"until": visual.die_duration() if dying else REACHED_SECONDS,
 	})
 	_last_pos.erase(enemy_id)
+
+
+func _jouer_sons_siege(tick: TickDto) -> void:
+	if not tick.tirs_chateau.is_empty():
+		_sound("shoot_arrow", 0.8, 1, 45)
+	for id: String in tick.sieges:
+		if _player.previous != null and _player.previous.sieges.get(id) == tick.sieges[id]:
+			continue
+		match _types.get(id):
+			"CHARIOT":
+				_sound("shoot_frost", 0.55, 1, 240)
+			"TROLL":
+				_sound("catapult_impact", 0.55, 0.72, 200)
+			_:
+				if tick.sieges[id] == "CONTACT":
+					_sound("impact_hit", 0.4, 1, 160)
 
 
 ## Tirs du tick, comme GameScene.drawEffects : un seul tir visible par tour et par tick.
@@ -186,27 +224,28 @@ func _play_effects(tick: TickDto, enemies: Dictionary) -> void:
 		var state: Dictionary = _tower_fx[tower.id]
 		match tower.damage_type:
 			"CONTINUOUS":
-				# Mage : l'orbe canalise (anim en boucle) ; un éclat tous les MAGIC_FX_PERIOD ticks.
 				if not bool(state["channeling"]):
 					state["channeling"] = true
 					state["channel_at"] = _time
 				fired[tower.id] = true
-				_sound("shoot_mage", 0.32, 1.0, 300)
-				if _tick_index - int(_magic_tick.get(tower.id, -99)) >= MAGIC_FX_PERIOD:
-					_spawn_impact(visual.impact, enemy.pos, visual.impact_scale, 0.0)
-					_magic_tick[tower.id] = _tick_index
+				var dernier: int = int(state.get("dernier_eclat", -3))
+				if tick.tick < dernier or tick.tick - dernier >= 3:
+					state["dernier_eclat"] = tick.tick
+					_sound("shoot_mage", 0.32, 1.0, 300)
+				_rayons.append({"origine": _weapon_pivot(tower, visual), "cible": target,
+					"debut": _time, "niveau": tower.level})
 			"AOE":
 				if fired.has(tower.id):
 					continue
 				fired[tower.id] = true
-				_sound("shoot_catapult", 0.9, 1.0, 50)
+				_sound("shoot_catapult", 0.8, 1.0, 50)
 				_spawn_impact(visual.impact, enemy.pos, maxf(tower.splash_radius * 2.0, 1.2), 0.0)
 				_aim(tower, visual, target)
 			_:
 				if fired.has(tower.id):
 					continue
 				fired[tower.id] = true
-				_sound("shoot_bolt" if tower.type == "BALLISTA" else "shoot_arrow", 0.8, 1.0, 45)
+				_sound("shoot_bolt" if tower.type == "BALLISTA" else "shoot_arrow", 0.8, 1.0, 50)
 				var projectile: EffectVisual = catalog.effect(visual.projectile)
 				if projectile != null:
 					_aim(tower, visual, target)
@@ -225,7 +264,7 @@ func _play_effects(tick: TickDto, enemies: Dictionary) -> void:
 
 ## Oriente l'arme vers la cible et relance son animation de tir (aimAndFireWeapon).
 func _aim(tower: TowerDto, visual: TowerVisual, target: Vector2) -> void:
-	if visual.weapon_texture() == null:
+	if defenses.texture == null and visual.weapon_texture() == null:
 		return
 	var state: Dictionary = _tower_fx[tower.id]
 	state["aim"] = (target - _weapon_pivot(tower, visual)).angle() + PI / 2.0
@@ -258,6 +297,8 @@ func _process(delta: float) -> void:
 
 func _animate(delta: float) -> void:
 	_time += delta
+	_rayons.assign(_rayons.filter(func(rayon: Dictionary) -> bool:
+		return _time - float(rayon["debut"]) < 0.142))
 	var arrived: Array[Dictionary] = []
 	for p: Dictionary in _projectiles:
 		if _time - float(p["since"]) >= PROJECTILE_FLIGHT:
@@ -295,6 +336,12 @@ func _render() -> void:
 	var positions: Dictionary = {}
 	if _player != null and _player.current != null and _player.playing:
 		positions = _player.enemy_positions()
+		var heros: TickHerosDto = _player.current.heros
+		if heros != null:
+			var lieu: Vector2 = heros.position
+			if _player.previous != null and _player.previous.heros != null:
+				lieu = _player.previous.heros.position.lerp(lieu, _player.alpha())
+			items.append({"depth": _unit_depth(lieu.y + 0.76), "heros": heros, "pos": lieu})
 		for enemy: EnemyStateDto in _player.current.enemies:
 			var pos: Vector2 = positions.get(enemy.id, enemy.pos)
 			items.append({"depth": _unit_depth(pos.y + 0.75), "enemy": enemy, "pos": pos})
@@ -315,18 +362,28 @@ func _render() -> void:
 		elif item.has("tower"):
 			var tower: TowerDto = item["tower"]
 			var top: float = _draw_tower(tower)
-			if tower.max_hp > 0 and tower.hp < tower.max_hp:
+			var abimee: bool = tower.max_hp > 0 and tower.hp < tower.max_hp
+			if tower.level >= 2 and not catalog.tower(tower.type).centered_on_road:
+				var hauteur: float = top - (13 if abimee else 7)
+				_dessiner_niveau(tower.level, Vector2(Grid.cell_center(tower.cell).x, hauteur))
+			if abimee:
 				var x: float = Grid.cell_center(tower.cell).x
 				bars.append({"x": x, "y": top - BAR_GAP, "w": Grid.CELL_SIZE * 0.8, "ratio": float(tower.hp) / tower.max_hp})
+		elif item.has("heros"):
+			_dessiner_heros(item["heros"], Grid.grid_to_local(item["pos"]), bars)
 		elif item.has("enemy"):
 			var enemy: EnemyStateDto = item["enemy"]
-			var visual: EnemyVisual = catalog.enemy(enemy.type)
+			var visual: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
 			var center: Vector2 = Grid.grid_to_local(item["pos"])
+			if enemy.type == "DARK_KNIGHT":
+				center.y -= 12 + sin(_time * PI / 0.88) * 4
 			_draw_enemy(enemy, visual, center)
 			bars.append({"x": center.x, "y": center.y - Grid.CELL_SIZE * visual.bar_radius_cells - BAR_GAP,
 				"w": Grid.CELL_SIZE * visual.bar_cells, "ratio": float(enemy.hp) / maxf(1.0, float(enemy.max_hp))})
 		elif item.has("dying"):
 			_draw_leaving(item["dying"])
+	for rayon: Dictionary in _rayons:
+		_dessiner_rayon(rayon)
 	for bar: Dictionary in bars:
 		_draw_bar(bar)
 	for p: Dictionary in _projectiles:
@@ -338,12 +395,64 @@ func _render() -> void:
 			effect.frame_at(_time - float(fx["since"]))), fx["at"], Vector2(size, size), Vector2(0.5, 0.5), fx["angle"])
 
 
+func _dessiner_rayon(rayon: Dictionary) -> void:
+	var origine: Vector2 = rayon["origine"]
+	var cible: Vector2 = rayon["cible"]
+	var intensite: float = 1.0 - pow((_time - float(rayon["debut"])) / 0.142, 2)
+	var niveau: float = float(rayon["niveau"])
+	draw_line(origine, cible, Color(0.35, 0.7, 1, 0.25 * intensite), niveau + 4)
+	draw_line(origine, cible, Color(0.52, 0.94, 1, 0.8 * intensite), niveau + 1)
+	draw_line(origine, cible, Color(1, 1, 1, intensite), 1)
+
+
+func _dessiner_niveau(niveau: int, centre: Vector2) -> void:
+	for i: int in niveau:
+		var point: Vector2 = centre + Vector2((i - (niveau - 1) * 0.5) * 7, 0)
+		var etoile: PackedVector2Array = PackedVector2Array()
+		for j: int in 8:
+			etoile.append(point + Vector2.RIGHT.rotated(j * PI / 4) * (4 if j % 2 == 0 else 1.6))
+		draw_colored_polygon(etoile, Color("f2c94c"))
+		etoile.append(etoile[0])
+		draw_polyline(etoile, Color("3a2a10"), 1)
+
+
+func _dessiner_heros(etat: TickHerosDto, centre: Vector2, barres: Array[Dictionary]) -> void:
+	var pose: Texture2D = _heros.texture(_time)
+	if pose == null:
+		return
+	var pied: Vector2 = (centre + Vector2.DOWN * Grid.CELL_SIZE * 0.25).round()
+	draw_set_transform(pied, 0, Vector2(-1 if _heros.droite else 1, 1))
+	draw_texture(pose, Vector2(-40, -62))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if etat.pv > 0:
+		barres.append({"x": pied.x, "y": pied.y - 46 - BAR_GAP, "w": Grid.CELL_SIZE * 0.8,
+			"ratio": float(etat.pv) / etat.pv_max})
+
+
 func _unit_depth(foot_cell_y: float) -> float:
 	return DEPTH_UNITS + foot_cell_y / 100.0
 
 
+## Rangées de la forteresse exportée, selon les PV reçus (duchy.ts).
+func afficher_etat_chateau(pv: int, maximum: int) -> void:
+	_usure = 0
+	if maximum <= 0 or pv >= maximum:
+		return
+	if pv <= 0:
+		_usure = 4
+	elif pv * 3 <= maximum:
+		_usure = 3
+	elif pv * 3 <= 2 * maximum:
+		_usure = 2
+	else:
+		_usure = 1
+
+
 func _draw_decor(item: DecorSet.Item) -> void:
-	_draw_region(item.texture, item.frame_at(_time), item.position, item.size, item.origin, item.rotation,
+	var cadre: Rect2 = item.frame_at(_time)
+	if item.chateau:
+		cadre = TextureCache.frame_rect(item.texture, Vector2i(item.frame.size), _usure * 12 + int(_time * 10) % 12)
+	_draw_region(item.texture, cadre, item.position, item.size, item.origin, item.rotation,
 		item.flip_x, item.flip_y, item.modulate)
 
 
@@ -365,6 +474,10 @@ func _draw_tower(tower: TowerDto) -> float:
 		_draw_region(tex, Rect2(Vector2.ZERO, tex.get_size()), Grid.cell_center(tower.cell), size, Vector2(0.5, 0.5), deg_to_rad(angle),
 			false, false, tint)
 		return origin.y
+
+	var ligne: int = defenses.ligne(tower.type, tower.level)
+	if ligne >= 0:
+		return _dessiner_defense(tower, visual, ligne, Vector2(center_x, foot_y), state, tint)
 
 	if visual.anim_texture() != null:
 		var sheet: Texture2D = visual.anim_texture()
@@ -393,11 +506,30 @@ func _draw_tower(tower: TowerDto) -> float:
 	return foot_y - base_size.y
 
 
+func _dessiner_defense(tour: TowerDto, visuel: TowerVisual, ligne: int, pied: Vector2,
+		etat: Dictionary, teinte: Color) -> float:
+	var taille: Vector2 = Vector2(defenses.taille)
+	var image: int = (int(_time * 8) + tour.cell.x * 7 + tour.cell.y * 3) % defenses.images
+	var canalise: bool = bool(etat.get("channeling", false))
+	var socle: int = ligne + defenses.decalage if canalise else ligne
+	_draw_region(defenses.texture, defenses.cadre(socle, image), pied, taille, Vector2(0.5, 1), 0, false, false, teinte)
+	if tour.type != "MAGE":
+		var ecoule: float = _time - float(etat.get("fired_at", -INF))
+		var tir: int = 0
+		if ecoule < visuel.duree_tir:
+			tir = int(defenses.images * ecoule / visuel.duree_tir)
+		_draw_region(defenses.texture, defenses.cadre(ligne + defenses.decalage, tir),
+			_weapon_pivot(tour, visuel), taille, Vector2(0.5, 0.5), float(etat.get("aim", 0)), false, false, teinte)
+	return pied.y - taille.y + maxf(0, defenses.pivot(tour.type, tour.level) - 20)
+
+
 ## Point de rotation de l'arme sur son socle (mountFrac depuis le haut du socle).
 func _weapon_pivot(tower: TowerDto, visual: TowerVisual) -> Vector2:
 	var base: Texture2D = visual.base_texture()
 	var origin: Vector2 = Grid.cell_origin(tower.cell)
 	var foot_y: float = origin.y + Grid.CELL_SIZE - 1.0
+	if defenses.ligne(tower.type, tower.level) >= 0:
+		return Vector2(origin.x + Grid.CELL_SIZE * 0.5, foot_y - defenses.taille.y + defenses.pivot(tower.type, tower.level))
 	var base_height: float = 0.0
 	if base != null:
 		base_height = Grid.CELL_SIZE * visual.width_cells * base.get_height() / base.get_width()
@@ -439,7 +571,7 @@ func _draw_enemy(enemy: EnemyStateDto, visual: EnemyVisual, center: Vector2) -> 
 		if str(fx["state"]) == "attack" else EnemyVisual.anim_frame(visual.walk_frames, visual.walk_fps, elapsed, true)
 	var side: float = Grid.CELL_SIZE * visual.display_cells
 	_draw_region(tex, visual.frame_rect(frame), center + Vector2(0, Grid.CELL_SIZE * visual.offset_cells),
-		Vector2(side, side), Vector2(0.5, 0.5))
+		Vector2(side, side), Vector2(0.5, 0.5), 0, _gauche.get(enemy.id, false))
 
 
 ## Anneau au sol (GameScene.drawEnemies : strokeEllipse sous le Chevalier noir).
@@ -461,7 +593,7 @@ func _draw_leaving(fx: Dictionary) -> void:
 	var side: float = Grid.CELL_SIZE * visual.display_cells
 	var center: Vector2 = Grid.grid_to_local(fx["pos"])
 	_draw_region(visual.texture(), visual.frame_rect(frame), center + Vector2(0, Grid.CELL_SIZE * visual.offset_cells),
-		Vector2(side, side), Vector2(0.5, 0.5))
+		Vector2(side, side), Vector2(0.5, 0.5), 0, fx["gauche"])
 
 
 func _draw_projectile(p: Dictionary) -> void:

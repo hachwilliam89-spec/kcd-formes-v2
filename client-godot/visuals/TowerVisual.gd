@@ -17,6 +17,7 @@ extends Resource
 @export var centered_on_road: bool = false
 
 @export_group("Arme pivotante")
+@export var duree_tir: float = 0.195
 @export var weapon_path: String = ""
 @export var weapon_frame_size: Vector2i = Vector2i.ZERO
 @export var weapon_fps: float = 18.0
