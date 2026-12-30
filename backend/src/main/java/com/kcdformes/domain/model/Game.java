@@ -97,10 +97,6 @@ public class Game {
         }
     }
 
-    /**
-     * Un palier de bonus en attente bloque la vague suivante jusqu'au choix du
-     * joueur, plutôt que de laisser le palier passer inaperçu.
-     */
     public void verifierVagueSurvie() {
         requireInProgress();
         if (mode == ModePartie.HISTOIRE) {
@@ -109,6 +105,10 @@ public class Game {
         requireNoPendingBonus();
     }
 
+    /**
+     * Un palier de bonus en attente bloque la vague suivante jusqu'au choix du
+     * joueur, plutôt que de laisser le palier passer inaperçu.
+     */
     public void requireNoPendingBonus() {
         if (awaitingBonusChoice) {
             throw new BonusChoicePendingException(id);

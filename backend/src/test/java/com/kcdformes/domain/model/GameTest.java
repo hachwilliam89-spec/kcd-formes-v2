@@ -33,6 +33,16 @@ class GameTest {
     }
 
     @Test
+    @DisplayName("Une partie Histoire refuse une vague de Survie sans avancer")
+    void refuserVagueSurvieEnHistoire() {
+        Game partie = new Game(UUID.randomUUID(), playerId, castle, "desert", 42L, Game.ModePartie.HISTOIRE,
+                new Game.Progress(GameStatus.IN_PROGRESS, 0, 250, 0, false, null));
+
+        assertThatThrownBy(partie::verifierVagueSurvie).isInstanceOf(IllegalArgumentException.class);
+        assertThat(partie.getWaveNumber()).isZero();
+    }
+
+    @Test
     @DisplayName("Dépense : or débité, ou refus sans rien débiter si le solde ne suffit pas")
     void spendGold() {
         Game game = gameAtWave(0);
