@@ -159,7 +159,7 @@ func illustrer(atlas: Fortifications, visuels: VisualCatalog) -> void:
 		var portrait: PortraitTour = PortraitTour.new()
 		portrait.type = str(bouton.get_meta("tower_type"))
 		portrait.atlas = atlas
-		portrait.mur = visuels.tower("WALL").base_texture()
+		portrait.repli = visuels.tower("WALL").base_texture()
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bouton.add_child(portrait)
 		portrait.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)

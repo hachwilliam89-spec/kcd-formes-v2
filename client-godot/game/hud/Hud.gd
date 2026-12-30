@@ -29,11 +29,27 @@ class CastleBar:
 class EnemyIcon:
 	extends Control
 	var visual: EnemyVisual
+	var anime: bool = false
+	var _temps: float = 0.0
+	var _image: int = 0
+
+	func _ready() -> void:
+		set_process(anime)
+
+	func _process(delta: float) -> void:
+		if visual == null:
+			return
+		_temps += delta
+		var image: int = EnemyVisual.anim_frame(visual.walk_frames, visual.walk_fps, _temps, true)
+		if image != _image:
+			_image = image
+			queue_redraw()
 
 	func _draw() -> void:
 		var texture: Texture2D = visual.texture() if visual != null else null
 		if texture != null:
-			draw_texture_rect_region(texture, Rect2(Vector2.ZERO, size), visual.frame_rect(0))
+			var image: int = clampi(_image, visual.walk_frames.x, visual.walk_frames.y) if anime else 0
+			draw_texture_rect_region(texture, Rect2(Vector2.ZERO, size), visual.frame_rect(image))
 		elif visual != null:
 			draw_circle(size * 0.5, size.x * 0.32, visual.color)
 
