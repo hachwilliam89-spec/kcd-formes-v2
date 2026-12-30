@@ -19,7 +19,7 @@ Le palais devient sélectionnable. Conserver un moyen de revenir au plateau sans
 | Salle du trône | Consulter le souverain, sa jauge et son pouvoir | Prototype |
 | Caserne | Recruter les héros locaux et consulter leurs rôles | Prototype |
 | Conseil de guerre | Composer le groupe, choisir le chemin et donner un ordre | Prototype |
-| Infirmerie | Voir les blessures, le délai de retour et le coût d’un soin | Deuxième passe |
+| Infirmerie | Voir les blessures, le délai de retour et les PV | Deuxième passe |
 | Forge | Spécialiser les équipements et faire évoluer leur apparence | Plus tard |
 
 **Groupe de départ proposé.** Trois héros au maximum dans une expédition. Tester d’abord un seul groupe. Il faut pouvoir lire la mêlée sans confondre un héros, une tour et un assaillant. Les souverains commandent depuis leur château. Les héros sont les personnages mobiles dont le joueur prend le risque de perdre les services.
@@ -78,8 +78,19 @@ Ces identités sont des propositions. Les compétences indiquent une intention t
 - **Intention retenue.** Les personnages engagés qui survivent progressent. Valoriser aussi le soin, la protection et la présence au front. Réserver toute l’XP au dernier coup condamnerait les soutiens à rester en retard.
 - **Hypothèse de départ.** Attribuer une récompense commune de sortie aux survivants ayant participé. Aucun gain pour le repos. Tester l’ordre Tenir pour éviter une progression gratuite sur une voie vide.
 - **Paliers proposés.** Niveau 1, attaque de base. Niveau 3, première compétence. Niveau 5, choix entre deux spécialisations. Niveau 7, équipement visiblement amélioré. Niveau 10, compétence ultime.
-- **À zéro PV.** Proposition de blessure avec rapatriement, indisponibilité pendant plusieurs vagues et conservation de l’expérience antérieure. L’or peut accélérer les soins. Discuter si le héros perd l’XP de la vague fatale. Garder la mort permanente pour une éventuelle difficulté extrême.
-- **Économie.** Commencer par confronter le coût du recrutement à celui des tours. Prévoir une voie de récupération si tous les héros tombent et que le trésor est vide. Aucun tarif définitif avant simulation.
+
+**Règle validée.** À zéro PV, le héros perd le terrain gagné et conserve son XP antérieure. La vague de sa chute ne lui rapporte rien. Seules les vagues suivantes terminées par le serveur comptent pour sa convalescence. Il revient gratuitement au palais avec tous ses PV.
+
+| Difficulté | Indisponibilité après la chute |
+|---|---|
+| Facile | 1 vague |
+| Normal | 3 vagues |
+| Difficile | 5 vagues |
+| Infernal | Jusqu’à la fin de la mission |
+
+En Normal, une chute à la vague 4 interdit les sorties aux vagues 5, 6 et 7. Le héros peut repartir à la préparation de la vague 8. La défense continue même si tous les héros sont blessés. En Infernal, la chute du troisième héros entraîne immédiatement la défaite, car personne ne pourra briser les bornes. Recharger la partie ou renvoyer le même ordre conserve le délai, les PV, la position et l’XP enregistrés.
+
+**Étape jouable avant le scellement.** La partie enregistre Normal sans écran de choix. Une recrue reçoit un ordre avant chaque vague. Pour mesurer la progression, compter provisoirement 1 XP par sortie survécue. Les tours se débloquent selon la vague préparée, indépendamment du record de Survie (mur à la 6, baliste à la 10). Aucun bonus de palier ni réparation automatique. Solkar exclut le démon de givre et le boss de Survie. En attendant le Dragon, les bornes et le Briseur, tenir le palais jusqu’au bilan de la vague 10 donne `MISSION_ACCOMPLIE`. La destruction du palais reste prioritaire.
 
 ## 4. Progression sur les routes et fermeture
 
@@ -160,4 +171,4 @@ Ne pas importer automatiquement les bonus de progression solo dans la compétiti
 
 **Critères de sortie.** Un joueur comprend où ira son groupe, quel chemin il couvrira et ce qu’il risque. Il peut volontairement renoncer à progresser, reprendre après une blessure et gagner par fermeture du portail. Une autre stratégie de placement des tours change sensiblement ses chances. La partie survit à une reconnexion sans duplication de récompense. Les modes historiques restent jouables et leurs règles inchangées.
 
-**Questions encore ouvertes pour le prototype de Solkar.** Quel coût pour une défaite des héros ? Quels paramètres employer pour le Briseur et le Dragon ? Quel rythme permet de fermer le portail avant la vague 10 si l’expédition avance vite ? Comment jouer la défense du sceau avec les seuls ordres donnés entre les vagues ?
+**Questions encore ouvertes pour le prototype de Solkar.** Quels paramètres employer pour le Briseur et le Dragon ? Quel rythme permet de fermer le portail avant la vague 10 si l’expédition avance vite ? Comment jouer la défense du sceau avec les seuls ordres donnés entre les vagues ?
