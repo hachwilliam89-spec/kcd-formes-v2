@@ -29,6 +29,7 @@ import com.kcdformes.domain.port.out.PlayerRepository.PlayerData;
 import com.kcdformes.domain.port.out.PlayerRepository;
 import com.kcdformes.domain.service.CombatHeros.Ordre;
 import com.kcdformes.domain.service.CombatHeros;
+import com.kcdformes.domain.service.DialoguesSolkar;
 import com.kcdformes.domain.service.PathfindingService;
 import com.kcdformes.domain.service.PlaceTowerService;
 import com.kcdformes.domain.service.UpgradeTowerService;
@@ -181,9 +182,10 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
         Wave wave = preparerVague(game, map);
         var resultat = waveSimulationService.simulerCampagne(map, wave, game.getCastle(), profil, ordre,
                 game.getRecrue(), game.getDifficulte());
+        var dialogues = new DialoguesSolkar(game).composer(map, profil, ordre, resultat);
         game.terminerVagueMission(resultat.vague().goldEarned(), OffsetDateTime.now(), resultat.recrue());
         enregistrerVague(game, map);
-        return new ResultatMission(bilan(game, wave, resultat.vague()), resultat.heros(), etatPartie(game, map));
+        return new ResultatMission(bilan(game, wave, resultat.vague()), resultat.heros(), etatPartie(game, map), dialogues);
     }
 
     private Wave preparerVague(Game game, GameMap map) {

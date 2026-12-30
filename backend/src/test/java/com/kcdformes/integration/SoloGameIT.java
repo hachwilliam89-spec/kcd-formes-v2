@@ -258,6 +258,8 @@ class SoloGameIT extends IntegrationTest {
         }
         var chute = call(HttpMethod.POST, mission, joueur, Map.of("ordre", "DEPLOYER", "vague", 4));
         assertThat(chute.getStatusCode()).isEqualTo(HttpStatus.OK);
+        var alertes = (List<Map<String, Object>>) chute.getBody().get("dialogues");
+        assertThat(alertes).extracting(ligne -> ligne.get("id")).contains("risque_zahir", "chute_zahir");
         for (int vague = 5; vague <= 7; vague++) {
             var etat = call(HttpMethod.GET, "/games/solkar", joueur, null).getBody();
             var recrue = (Map<String, Object>) etat.get("recrue");
@@ -265,7 +267,13 @@ class SoloGameIT extends IntegrationTest {
             assertThat(call(HttpMethod.POST, mission, joueur, Map.of("ordre", "DEPLOYER", "vague", vague))
                     .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             var repos = Map.of("ordre", "RESTER_AU_PALAIS", "vague", vague);
-            assertThat(call(HttpMethod.POST, mission, joueur, repos).getStatusCode()).isEqualTo(HttpStatus.OK);
+            var resultat = call(HttpMethod.POST, mission, joueur, repos);
+            assertThat(resultat.getStatusCode()).isEqualTo(HttpStatus.OK);
+            var dialogues = (List<Map<String, Object>>) resultat.getBody().get("dialogues");
+            assertThat(dialogues).extracting(ligne -> ligne.get("id")).doesNotContain("palais_zahir");
+            if (vague == 7) {
+                assertThat(dialogues).extracting(ligne -> ligne.get("id")).contains("retour_zahir", "bilan_7");
+            }
             var bilan = call(HttpMethod.GET, partie, joueur, null).getBody();
             assertThat(bilan).containsEntry("awaitingBonusChoice", false);
             assertThat(call(HttpMethod.POST, mission, joueur, repos).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
@@ -276,5 +284,23 @@ class SoloGameIT extends IntegrationTest {
         assertThat(retour.get("progression")).isNull();
         assertThat(call(HttpMethod.POST, mission, joueur, Map.of("ordre", "DEPLOYER", "vague", 8))
                 .getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    @DisplayName("Les répliques de Solkar suivent les bilans et un ordre ne se répète pas après reprise")
+    @SuppressWarnings("unchecked")
+    void dialoguesSolkar() {
+        Account joueur = register();
+        var creation = call(HttpMethod.POST, "/games", joueur,
+                Map.of("castleName", "Solkar", "mode", "HISTOIRE", "heros", "nayla")).getBody();
+        String mission = "/games/" + creation.get("gameId") + "/campagne/mission";
+        var premier = call(HttpMethod.POST, mission, joueur, Map.of("ordre", "RESTER_AU_PALAIS", "vague", 1));
+        assertThat(premier.getBody()).containsKey("dialogues");
+        var lignes = (List<Map<String, Object>>) premier.getBody().get("dialogues");
+        assertThat(lignes).extracting(ligne -> ligne.get("id")).containsExactly("palais_nayla", "palais_touche", "bilan_1");
+        assertThat(call(HttpMethod.GET, "/games/solkar", joueur, null).getBody()).containsEntry("waveNumber", 1);
+        var second = call(HttpMethod.POST, mission, joueur, Map.of("ordre", "RESTER_AU_PALAIS", "vague", 2));
+        var suite = (List<Map<String, Object>>) second.getBody().get("dialogues");
+        assertThat(suite).extracting(ligne -> ligne.get("id")).doesNotContain("palais_nayla", "palais_touche", "bilan_1");
     }
 }

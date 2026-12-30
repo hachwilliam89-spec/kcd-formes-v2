@@ -3,6 +3,7 @@ extends ColorRect
 
 signal mission_choisie(ordre: String, heros: String)
 signal annule
+signal termine
 
 const CATALOGUE: VisualCatalog = preload("res://visuals/visual_catalog.tres")
 
@@ -11,11 +12,14 @@ const PORTRAIT_ECOUTE: Texture2D = preload("res://ui/dialogue/portraits/solkar-e
 const PORTRAIT_REACTION: Texture2D = preload("res://ui/dialogue/portraits/solkar-reaction.tres")
 
 const REPLIQUES: Array[String] = [
-	"Maréchal, vous arrivez juste à temps. J’allais demander à nos marchands combien ils comptaient payer pour une route en flammes.",
-	"Les dernières caravanes sont rentrées. Idriss a reconnu les mêmes signes sur les pierres du palais et sur le seuil de la brèche.",
-	"Tenez dix vagues. Choisissez votre recrue. Avant chaque assaut, envoyez-la sur la route ou gardez-la au palais."
+	"Maréchal, vous arrivez juste à temps. J’allais demander à nos marchands combien ils paieraient pour une route en flammes.",
+	"Les assaillants sont passés devant douze maisons ouvertes sans rien prendre. Ils creusaient sous mon palais. Je suis presque vexé.",
+	"Dix assauts à tenir. Choisissez votre recrue. Avant chacun, envoyez-la sur la route ou gardez-la au palais."
 ]
 
+## Une liste vide ouvre le conseil avec sélection de recrue.
+var lignes: Array = []
+var titre: String = "Conseil de Solkar"
 var _index_replique: int = 0
 var _heros: String = "zahir"
 
@@ -28,12 +32,17 @@ var _heros: String = "zahir"
 
 func _ready() -> void:
 	HabillageBataille.charger()
-	Sound.music("menu")
+	$Centrage/Panneau/Contenu/Entete/Titre.text = titre
 	_precedent.pressed.connect(_revenir)
 	_suivant.pressed.connect(_avancer)
-	_illustrer_recrues()
-	_palais.pressed.connect(_lancer_mission.bind("RESTER_AU_PALAIS"))
-	%Quitter.pressed.connect(annule.emit)
+	if lignes.is_empty():
+		Sound.music("menu")
+		_illustrer_recrues()
+		_palais.pressed.connect(_lancer_mission.bind("RESTER_AU_PALAIS"))
+		%Quitter.pressed.connect(annule.emit)
+	else:
+		%Quitter.text = "Passer"
+		%Quitter.pressed.connect(termine.emit)
 	_afficher_replique()
 	_suivant.grab_focus()
 
@@ -41,7 +50,10 @@ func _ready() -> void:
 func _unhandled_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		annule.emit()
+		if lignes.is_empty():
+			annule.emit()
+		else:
+			termine.emit()
 
 
 func _revenir() -> void:
@@ -52,7 +64,10 @@ func _revenir() -> void:
 
 
 func _avancer() -> void:
-	if _index_replique == REPLIQUES.size() - 1:
+	if not lignes.is_empty() and _index_replique == lignes.size() - 1:
+		termine.emit()
+		return
+	if lignes.is_empty() and _index_replique == REPLIQUES.size() - 1:
 		_lancer_mission("DEPLOYER")
 		return
 	_index_replique += 1
@@ -60,8 +75,14 @@ func _avancer() -> void:
 
 
 func _afficher_replique() -> void:
-	var portrait: Texture2D = PORTRAIT_ECOUTE if _index_replique == 0 else PORTRAIT_REACTION
-	_dialogue.afficher_replique("Kaïran al-Sahir", REPLIQUES[_index_replique], portrait)
+	if not lignes.is_empty():
+		var ligne: Array = lignes[_index_replique]
+		var nom: String = str(ligne[0])
+		_dialogue.afficher_replique(nom, str(ligne[1]), _portrait(nom))
+		_precedent.disabled = _index_replique == 0
+		_suivant.text = "Continuer" if _index_replique == lignes.size() - 1 else "Suivant"
+		return
+	_dialogue.afficher_replique("Kaïran al-Sahir", REPLIQUES[_index_replique], _portrait("Kaïran"))
 	if _index_replique == 0 and _precedent.has_focus():
 		_suivant.grab_focus()
 	_precedent.disabled = _index_replique == 0
@@ -71,6 +92,15 @@ func _afficher_replique() -> void:
 	_suivant.text = "Suivant"
 	if choisir_ordre:
 		_actualiser_ordre(_heros)
+
+
+func _portrait(nom: String) -> Texture2D:
+	if nom == "Kaïran":
+		return PORTRAIT_ECOUTE if _index_replique == 0 else PORTRAIT_REACTION
+	var poses: SpriteFrames = CATALOGUE.heros.get(nom.to_lower())
+	if poses == null:
+		return null
+	return poses.get_frame_texture(&"repos", 0)
 
 
 func _illustrer_recrues() -> void:

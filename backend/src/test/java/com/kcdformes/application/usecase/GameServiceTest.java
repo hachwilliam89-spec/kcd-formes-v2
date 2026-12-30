@@ -319,13 +319,17 @@ class GameServiceTest {
             tour.upgrade();
             carte.placeTower(tour);
         }
+        List<String> dialogues = new java.util.ArrayList<>();
         for (int numero = 1; numero <= 10; numero++) {
             var bilan = gameService.jouerMission(gameId, ownerId, Ordre.RESTER_AU_PALAIS, "zahir", numero);
             assertThat(bilan.partie().waveNumber()).isEqualTo(numero);
             assertThat(bilan.partie().status()).isEqualTo(numero == 10 ? "MISSION_ACCOMPLIE" : "IN_PROGRESS");
             assertThat(bilan.partie().awaitingBonusChoice()).isFalse();
             assertThat(bilan.partie().recrue().xp()).isZero();
+            bilan.dialogues().forEach(ligne -> dialogues.add(ligne.id()));
         }
+        assertThat(dialogues).doesNotHaveDuplicates().containsSubsequence("bilan_1", "bilan_3", "bilan_5",
+                "bilan_7", "bilan_9", "bilan_10").contains("sapeur", "chevalier").doesNotContain("defaite");
         assertThat(gameService.reprendreSolkar(ownerId)).isEmpty();
         assertThat(players.findById(ownerId).orElseThrow().bestWave()).isZero();
         assertThat(players.mapScores().find(ownerId, "desert")).isEmpty();

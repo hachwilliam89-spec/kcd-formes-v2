@@ -5,6 +5,8 @@ import com.kcdformes.domain.exception.GameAlreadyFinishedException;
 import com.kcdformes.domain.exception.InsufficientGoldException;
 
 import java.time.OffsetDateTime;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -62,6 +64,7 @@ public class Game {
     private ModePartie mode;
     private Difficulte difficulte;
     private Recrue recrue;
+    private final Set<String> repliques;
     private GameStatus status;
     private int waveNumber;
     private int gold;
@@ -71,11 +74,12 @@ public class Game {
 
     public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, ModePartie mode, Progress progress) {
         this(id, playerId, castle, mapId, seed, mode, progress,
-                mode == ModePartie.HISTOIRE ? Difficulte.NORMAL : null, null);
+                mode == ModePartie.HISTOIRE ? Difficulte.NORMAL : null, null, Set.of());
     }
 
     public Game(UUID id, UUID playerId, Castle castle, String mapId, long seed, ModePartie mode, Progress progress,
-                Difficulte difficulte, Recrue recrue) {
+                Difficulte difficulte, Recrue recrue, Set<String> repliques) {
+        this.repliques = new HashSet<>(repliques);
         this.difficulte = difficulte;
         this.recrue = recrue;
         this.id = id;
@@ -216,6 +220,9 @@ public class Game {
     public ProfilHeros profilRecrue() {
         return profilSolkar(recrue.heros());
     }
+
+    public boolean premiereReplique(String id) { return repliques.add(id); }
+    public Set<String> getRepliques() { return Set.copyOf(repliques); }
 
     public Recrue getRecrue() { return recrue; }
     public Difficulte getDifficulte() { return difficulte; }

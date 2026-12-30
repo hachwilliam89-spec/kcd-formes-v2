@@ -7,6 +7,7 @@ extends Control
 ## déblocages) ; MapView/BattleView dessinent, TickPlayer rejoue, Grid convertit.
 ## La barre de construction vient du catalogue du serveur (GET /api/v1/towers).
 
+const REPLIQUES_SOLKAR = preload("res://ui/campagne/RepliquesSolkar.gd")
 const CONSEIL_SOLKAR: PackedScene = preload("res://ui/campagne/ConseilSolkar.tscn")
 
 ## Priorités de tir (TargetingMode côté serveur) : libellés de présentation.
@@ -25,6 +26,9 @@ const CELL_LABELS: Dictionary = {
 	MapLayoutDto.CellKind.CASTLE: "ton château",
 }
 
+var _dialogue_ouvert: bool = false
+var _file_repliques: Array[String] = []
+var _lecture_restante: float = 0.0
 var _layout: MapLayoutDto
 var _state: GameStateDto
 var _busy: bool = false
@@ -172,9 +176,56 @@ func _engager_mission(ordre: String, heros: String, conseil: ConseilSolkar) -> v
 	Router.heros_mission = heros
 	conseil.hide()
 	conseil.queue_free()
+	await _dialogue_solkar("La recrue", REPLIQUES_SOLKAR.lire("choix_" + heros))
+	await _new_game()
+
+
+func _dialogue_solkar(titre: String, lignes: Array) -> void:
+	if lignes.is_empty():
+		return
+	_dialogue_ouvert = true
+	$Layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	%Menu.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	var scene: ConseilSolkar = CONSEIL_SOLKAR.instantiate() as ConseilSolkar
+	scene.lignes = lignes
+	scene.titre = titre
+	add_child(scene)
+	await scene.termine
+	scene.hide()
+	scene.queue_free()
 	$Layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	%Menu.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
-	await _new_game()
+	_dialogue_ouvert = false
+
+
+func _interventions(instant: int) -> void:
+	for id: String in _wave.interventions.get(instant, []):
+		_file_repliques.append(id)
+	if _lecture_restante <= 0.0 and not _file_repliques.is_empty():
+		_lire_intervention()
+
+
+func _lire_intervention() -> void:
+	var lignes: Array = REPLIQUES_SOLKAR.lire(_file_repliques.pop_front())
+	if lignes.is_empty():
+		return
+	var ligne: Array = lignes[0]
+	_info.text = "%s — %s" % [ligne[0], ligne[1]]
+	_lecture_restante = clampf(_info.text.length() / 17.0, 2.0, 6.0)
+
+
+func _dialogues_bilan() -> void:
+	if _lecture_restante > 0.0:
+		await get_tree().create_timer(_lecture_restante).timeout
+	var lignes: Array = []
+	# Un événement du dernier tick reste lisible même si le rejeu s’achève aussitôt.
+	for id: String in _file_repliques:
+		lignes.append_array(REPLIQUES_SOLKAR.lire(id))
+	_file_repliques.clear()
+	_lecture_restante = 0.0
+	for id: String in _wave.bilan:
+		lignes.append_array(REPLIQUES_SOLKAR.lire(id))
+	await _dialogue_solkar("Solkar · Vague %d" % _wave.number, lignes)
 
 
 ## Le HUD web mesure 665 pixels de haut sur la capture de référence.
@@ -215,6 +266,13 @@ func _new_game() -> void:
 
 ## Compteur de perf du spike (réglage war_seasons/debug/show_fps).
 func _process(delta: float) -> void:
+	if _lecture_restante > 0.0 and _ticks.playing:
+		_lecture_restante -= delta
+		if _lecture_restante <= 0.0:
+			if not _file_repliques.is_empty():
+				_lire_intervention()
+			elif _wave != null:
+				_info.text = "Vague %d en cours…" % _wave.number
 	if not _fps.visible:
 		return
 	_fps_timer -= delta
@@ -226,7 +284,7 @@ func _process(delta: float) -> void:
 # --- Entrées du joueur -------------------------------------------------------
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if Router.preparer_mission_solkar:
+	if Router.preparer_mission_solkar or _dialogue_ouvert:
 		return
 	var touche: InputEventKey = event as InputEventKey
 	if touche == null or not touche.pressed or touche.echo:
@@ -365,12 +423,16 @@ func _on_wave_pressed() -> void:
 	_hud.phase("COMBAT")
 	_ordre.hide()
 	_wave_button.hide()
+	if mission:
+		_interventions(0)
 	_ticks.play(wave.ticks)
 
 
 func _on_tick(tick: TickDto) -> void:
 	_season.render(tick.terrain)
-	if tick.heros != null:
+	if _wave != null and _wave.interventions.has(tick.tick):
+		_interventions(tick.tick)
+	if tick.heros != null and _lecture_restante <= 0.0:
 		_info.text = "%s · %d/%d PV" % [NomsHeros.libelle(tick.heros.id), tick.heros.pv, tick.heros.pv_max]
 	# PV du château en direct (siège) ; le reste du bandeau ne bouge qu'en fin de vague.
 	_battle.afficher_etat_chateau(tick.castle_hp, _state.castle_max_hp)
@@ -382,6 +444,9 @@ func _on_wave_finished() -> void:
 	_wave_button.show()
 	if not Router.ordre_mission.is_empty():
 		_state = _wave.partie_finale
+		_hud.phase("BILAN")
+		_battle.montrer_recrue(_state.position_heros)
+		await _dialogues_bilan()
 		await _afficher_bilan_mission(_wave.gold_earned)
 		return
 	var disponibles: Array[String] = _state.tours_disponibles

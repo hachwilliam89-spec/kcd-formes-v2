@@ -73,6 +73,8 @@ Le résultat associe à chaque tick de déploiement les coordonnées du héros, 
 
 La migration V9 enregistre la difficulté Normal et la recrue avec la partie. Le conseil fixe son identité à la création ou, si elle manque, au premier ordre. Chaque bilan enregistre ensemble la progression sur la voie, les PV, l’alternance d’esquive, l’XP, le délai de blessure, le palais et les tours. `GET /api/v1/games/solkar` ne considère que la dernière mission du joueur authentifié. Une lecture ne fait avancer aucun compteur. La destruction du palais donne `DEFEAT`, sa survie au bilan de la vague 10 donne provisoirement `MISSION_ACCOMPLIE`. Le record de survie est indépendant de la mission.
 
+`DialoguesSolkar` sélectionne les répliques d’après l’ordre, la santé de la recrue et les événements de la simulation. Une sortie sous le tiers des PV déclenche l’avertissement de la recrue. Chaque entrée de `dialogues` contient un identifiant et un tick (0 avant le combat, positif pendant, nul au bilan). V10 conserve les identifiants émis avec la partie. Une coupure après validation de la vague peut donc faire manquer une réplique. Le serveur ne rejoue pas le journal à la reconnexion.
+
 ### 3.3 Les ports — les interfaces du domaine
 
 Un **port** est juste une interface Java définie dans le domaine, qui décrit un contrat sans dire comment il est rempli. Il y en a deux sortes :

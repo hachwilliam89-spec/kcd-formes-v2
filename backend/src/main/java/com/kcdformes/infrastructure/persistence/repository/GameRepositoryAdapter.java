@@ -83,6 +83,7 @@ public class GameRepositoryAdapter implements GameRepository {
         entity.setMode(game.getMode().name());
         entity.setDifficulte(game.getDifficulte());
         entity.setRecrue(game.getRecrue());
+        entity.setRepliques(game.getRepliques());
         entity.setWaveNumber(game.getWaveNumber());
         entity.setGold(game.getGold());
         entity.setGoldEarned(game.getGoldEarned());
@@ -123,6 +124,6 @@ public class GameRepositoryAdapter implements GameRepository {
                 ModePartie.valueOf(entity.getMode()),
                 new Game.Progress(GameStatus.valueOf(entity.getStatus()), entity.getWaveNumber(), entity.getGold(),
                         entity.getGoldEarned(), entity.isAwaitingBonusChoice(), entity.getEndedAt()),
-                entity.getDifficulte(), entity.getRecrue());
+                entity.getDifficulte(), entity.getRecrue(), entity.getRepliques());
     }
 }

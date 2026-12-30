@@ -2,6 +2,8 @@ class_name WaveResultDto
 extends RefCounted
 ## Miroir de backend/.../web/dto/WaveResponse.java : la vague entière, déjà jouée par le serveur.
 
+var interventions: Dictionary = {}
+var bilan: Array[String] = []
 var partie_finale: GameStateDto
 var number: int = 0
 ## VICTORY si aucun ennemi n'a atteint le château (WaveStatus).
@@ -49,6 +51,16 @@ static func lire_mission(value: Variant) -> WaveResultDto:
 	vague.partie_finale = GameStateDto.from_variant(reponse.get("partie"))
 	if vague.partie_finale == null:
 		return null
+	for element: Variant in DtoParse.array(reponse.get("dialogues")):
+		var ligne: Dictionary = DtoParse.dict(element)
+		var id: String = str(ligne.get("id", ""))
+		if ligne.get("tick") == null:
+			vague.bilan.append(id)
+		else:
+			var instant: int = int(ligne["tick"])
+			if not vague.interventions.has(instant):
+				vague.interventions[instant] = []
+			vague.interventions[instant].append(id)
 	var journal: Array = reponse["heros"]
 	if journal.is_empty():
 		return vague

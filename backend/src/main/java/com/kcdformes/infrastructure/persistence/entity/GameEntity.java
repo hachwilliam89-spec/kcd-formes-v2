@@ -7,6 +7,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import java.time.OffsetDateTime;
 import java.util.UUID;
+import java.util.Set;
 
 @Entity
 @Table(name = "games")
@@ -37,6 +38,10 @@ public class GameEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private Recrue recrue;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", nullable = false)
+    private Set<String> repliques = Set.of();
 
     // Carte de la partie (id du catalogue) : sert au classement par carte.
     @Column(name = "map_id", nullable = false, length = 30)
@@ -105,6 +110,8 @@ public class GameEntity {
     public void setMode(String mode) { this.mode = mode; }
     public Difficulte getDifficulte() { return difficulte; }
     public void setDifficulte(Difficulte difficulte) { this.difficulte = difficulte; }
+    public Set<String> getRepliques() { return repliques; }
+    public void setRepliques(Set<String> repliques) { this.repliques = repliques; }
     public Recrue getRecrue() { return recrue; }
     public void setRecrue(Recrue recrue) { this.recrue = recrue; }
     public String getMapId() { return mapId; }

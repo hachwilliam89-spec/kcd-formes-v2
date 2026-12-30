@@ -1,0 +1,1 @@
+ALTER TABLE games ADD COLUMN repliques JSONB NOT NULL DEFAULT '[]'::jsonb;
