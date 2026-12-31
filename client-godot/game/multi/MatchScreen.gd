@@ -95,7 +95,8 @@ func _ready() -> void:
 	_start.pressed.connect(_on_start)
 	_chat.message_submitted.connect(_on_chat_submitted)
 	_map_area.resized.connect(_fit_map)
-	_map_area.gui_input.connect(_on_map_input)
+	_map_view.ecouter(_map_area)
+	_map_view.case_activee.connect(_on_cell_tapped)
 	_play.add_child(_gardien)
 	_play.move_child(_gardien, _stats.get_index() + 1)
 	_ticks.tick_played.connect(func(tick: TickDto) -> void: _gardien.actualiser(tick.enemies))
@@ -103,7 +104,12 @@ func _ready() -> void:
 	_fps.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
 	# Le multijoueur n'applique pas les déblocages par vague (MatchService) : tout est proposé.
 	_tower_bar.check_unlocks = false
-	_tower_bar.tower_selected.connect(func(spec: TowerSpecDto) -> void: _info.text = _tower_bar.describe(spec))
+	_tower_bar.busy = true
+	_battle.apercu.multijoueur = true
+	_tower_bar.tower_selected.connect(func(spec: TowerSpecDto) -> void:
+		_battle.apercu.selection = ""
+		_info.text = _tower_bar.describe(spec)
+	)
 	_title.text = _mode_label()
 	_create.text = _create_label()
 	_code.text = _load_resume_code()
@@ -377,6 +383,9 @@ func _refresh_lobby() -> void:
 
 ## Actions réseau possibles seulement connecté.
 func _set_online(online: bool) -> void:
+	if not online:
+		_tower_bar.busy = true
+		_tower_bar.refresh()
 	_create.disabled = not online
 	_join.disabled = not online
 	_ready_button.disabled = not online
@@ -387,6 +396,8 @@ func _set_online(online: bool) -> void:
 # --- Partie live ---------------------------------------------------------------
 
 func _start_board() -> void:
+	_battle.apercu.selection = ""
+	_map_view.effacer_survol()
 	_feed = SnapshotFeed.new()
 	_feed.castle = _layout.castle if _layout != null else Vector2i(-1, -1)
 	_bonus_count = -1
@@ -406,6 +417,8 @@ func _running_status() -> String:
 
 
 func _end_board() -> void:
+	_battle.apercu.selection = ""
+	_map_view.effacer_survol()
 	Sound.music("menu")
 	if _end_panel.visible:
 		return
@@ -434,6 +447,9 @@ func _apply_snapshot(snap: MatchSnapshotDto) -> void:
 	if _feed.towers_changed(snap):
 		_towers = SnapshotFeed.towers_of(snap, _tower_bar.catalog)
 		_battle.show_towers(_towers)
+		if not _battle.apercu.selection.is_empty() and _battle.tower_cell(_battle.apercu.selection) == MapView.HORS_CARTE:
+			_battle.apercu.selection = ""
+			_info.text = ""
 	_ticks.push(_feed.to_tick(snap, _towers))
 	_season.render(snap.terrain)
 	_last_wave = maxi(_last_wave, snap.wave)
@@ -491,24 +507,20 @@ func _set_bonus_buttons_enabled(enabled: bool) -> void:
 			button.disabled = not enabled
 
 
-func _on_map_input(event: InputEvent) -> void:
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT or _layout == null:
+func _on_cell_tapped(cell: Vector2i) -> void:
+	if _match == null or _match.status != "RUNNING" or not _ticks.playing or _tower_bar.busy:
 		return
-	var cell: Vector2i = Grid.local_to_cell(_map_view.transform.affine_inverse() * click.position)
-	if not _layout.contains(cell):
+	var tour: TowerDto = _battle.tour_affichee(cell)
+	if _battle.apercu.inspecter(tour):
+		_info.text = ""
+		if not _battle.apercu.selection.is_empty():
+			_info.text = "%s niv. %d" % [TowerNames.label(tour.type), tour.level]
 		return
-	_map_view.set_selected(cell)
-	for tower: TowerDto in _towers:
-		if tower.cell == cell:
-			_info.text = "%s niv. %d" % [TowerNames.label(tower.type), tower.level]
-			return
 	var spec: TowerSpecDto = _tower_bar.selected_spec()
-	var running: bool = _match != null and _match.status == "RUNNING" and _ticks.playing
-	if not running or spec == null or not TowerBar.fits_cell(spec, _layout, cell):
+	if spec == null:
 		_info.text = "Case (%d, %d) : %s%s" % [cell.x, cell.y, CELL_LABELS.get(_layout.kind_at(cell), "?"), _season.cell_note(cell)]
 		return
-	var reason: String = _tower_bar.unavailable_reason(spec)
+	var reason: String = _tower_bar.motif_refus(spec, _layout, cell)
 	if not reason.is_empty():
 		_info.text = reason
 		return
@@ -613,6 +625,7 @@ func _load_layout(map_id: String) -> void:
 	_battle.setup(layout, decor)
 	_gardien.presenter(decor)
 	_season.setup(layout, _battle)
+	_battle.apercu.configurer(layout, _map_view, _tower_bar, _season)
 	_feed.castle = layout.castle
 	_title.text = "%s · %s" % [_mode_label(), MapNames.label(map_id)]
 	_fit_map()
