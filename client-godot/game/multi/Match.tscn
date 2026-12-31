@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Resource" path="res://visuals/reliques.tres" id="reliques"]
+[ext_resource type="Script" path="res://game/multi/BonusMulti.gd" id="bonus"]
 [ext_resource type="Script" path="res://game/multi/MatchScreen.gd" id="1_match"]
 [ext_resource type="Script" path="res://game/map/MapView.gd" id="2_mapview"]
 [ext_resource type="Resource" path="res://visuals/map_palette_default.tres" id="3_palette"]
@@ -65,6 +67,28 @@ patch_margin_left = 18
 patch_margin_top = 18
 patch_margin_right = 18
 patch_margin_bottom = 18
+
+[node name="Centrage" type="CenterContainer" parent="Layout/MapArea/CadreCarte"]
+layout_mode = 1
+anchor_right = 1.0
+offset_top = 8.0
+offset_bottom = 8.0
+mouse_filter = 2
+z_index = 2
+
+[node name="BonusBox" type="PanelContainer" parent="Layout/MapArea/CadreCarte/Centrage"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"BandeauBonus"
+script = ExtResource("bonus")
+reliques = ExtResource("reliques")
+
+[node name="Ligne" type="HBoxContainer" parent="Layout/MapArea/CadreCarte/Centrage/BonusBox"]
+theme_type_variation = &"LigneBonus"
+mouse_filter = 2
+
+[node name="Titre" type="Label" parent="Layout/MapArea/CadreCarte/Centrage/BonusBox/Ligne"]
+theme_type_variation = &"TitreBonus"
 
 [node name="Fps" type="Label" parent="Layout/MapArea"]
 unique_name_in_owner = true
@@ -360,12 +384,6 @@ unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("8_chat")
 
-[node name="BonusBox" type="VBoxContainer" parent="Layout/MapArea"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-z_index = 2
-
 [node name="Info" type="Label" parent="Layout/MapArea"]
 unique_name_in_owner = true
 layout_mode = 0
@@ -451,3 +469,5 @@ script = ExtResource("aide")
 
 [node name="NavigationMulti" type="Node" parent="Layout"]
 script = ExtResource("commandes")
+
+[connection signal="choisi" from="Layout/MapArea/CadreCarte/Centrage/BonusBox" to="." method="_on_bonus"]

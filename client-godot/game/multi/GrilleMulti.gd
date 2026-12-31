@@ -90,6 +90,7 @@ static func _panoramique(l: float, h: float, versus: bool) -> Dictionary:
 
 func _ready() -> void:
 	duel = has_node("SendBox")
+	%BonusBox.visibility_changed.connect(_placer_avis)
 	add_child(_duree_avis)
 	_duree_avis.one_shot = true
 	_duree_avis.timeout.connect(func() -> void: %Info.text = "")
@@ -210,10 +211,14 @@ func adapter_format(fenetre: Vector2) -> void:
 		_placer(%Voile, Rect2(Vector2.ZERO, size))
 		_placer(%Gauche, _centre(Vector2(360, size.y * 0.9)))
 	ouvrir(panneau_ouvert)
-	%Info.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	%BonusBox.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	%BonusBox.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	%BonusBox.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_placer_avis()
+
+
+func _placer_avis() -> void:
+	# Garder le refus lisible sans recouvrir les choix encore proposés.
+	var en_bas: bool = %BonusBox.visible
+	%Info.grow_vertical = Control.GROW_DIRECTION_BEGIN if en_bas else Control.GROW_DIRECTION_END
+	%Info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if en_bas else Control.PRESET_TOP_WIDE)
 
 
 func _centre(dimensions: Vector2) -> Rect2:

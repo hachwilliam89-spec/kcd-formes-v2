@@ -10,9 +10,11 @@ static func charger(dossier: String = DOSSIER) -> void:
 	if theme.has_stylebox("panel", "PanneauBataille"):
 		return
 	_police(theme, dossier, "Grenze", ["TitreBataille", "VagueBataille", "LancementBataille",
-		"ModeBataille", "OrBataille", "TitreConseil", "CommandeAtlas", "TitreAtlas", "SortieAccueil", "NouvelleSurvie"])
+		"ModeBataille", "OrBataille", "TitreConseil", "CommandeAtlas", "TitreAtlas", "SortieAccueil", "NouvelleSurvie", "TitreBonus"])
 	_police(theme, dossier, "Geist", ["DetailsBataille", "Rubrique", "CommandeBataille", "PhaseBataille",
-		"RepliqueConseil", "TexteBilan", "DescriptionRenfort", "CommandeBilan", "ErreurBilan"])
+		"RepliqueConseil", "TexteBilan", "DescriptionRenfort", "CommandeBilan", "ErreurBilan",
+		"ChoixBonus"])
+	_bonus(theme)
 	var panneau: StyleBoxTexture = _cadre(dossier.path_join("panel.png"), 30, 8)
 	if panneau != null:
 		panneau.content_margin_left = 12
@@ -56,6 +58,39 @@ static func habiller_bilan(filigrane: String, bouton_dore: String) -> void:
 	theme.set_stylebox("pressed", "NouvelleSurvie", bouton)
 	theme.set_stylebox("hover", "NouvelleSurvie", survol)
 	theme.set_stylebox("hover_pressed", "NouvelleSurvie", survol)
+
+
+static func _bonus(theme: Theme) -> void:
+	var fond: StyleBoxFlat = StyleBoxFlat.new()
+	fond.bg_color = Color("15272c")
+	fond.set_border_width_all(2)
+	fond.border_color = Color("edc372")
+	fond.set_content_margin_all(10)
+	theme.set_stylebox("panel", "BandeauBonus", fond)
+	# Le filet et le reflet intérieur de .kcd-btn restent fixes quand le texte élargit la touche.
+	var tuile: Image = Image.create_empty(8, 56, false, Image.FORMAT_RGBA8)
+	tuile.fill(Color("b8945e"))
+	tuile.fill_rect(Rect2i(1, 1, 6, 54), Color("142126"))
+	tuile.fill_rect(Rect2i(2, 2, 4, 1), Color("58686c"))
+	for ligne: int in range(3, 53):
+		var teinte: Color = Color("314b54").lerp(Color("243b47"), (ligne - 3) / 24.0)
+		if ligne >= 28:
+			teinte = Color("1e303b").lerp(Color("182433"), (ligne - 28) / 24.0)
+		tuile.fill_rect(Rect2i(3, ligne, 2, 1), teinte)
+	var touche: StyleBoxTexture = StyleBoxTexture.new()
+	touche.texture = ImageTexture.create_from_image(tuile)
+	touche.set_texture_margin_all(3)
+	touche.set_content_margin_all(5)
+	touche.content_margin_left = 9
+	touche.content_margin_right = 9
+	theme.set_stylebox("normal", "ChoixBonus", touche)
+	var survol: StyleBoxTexture = touche.duplicate()
+	survol.modulate_color = Color(1.16, 1.16, 1.16)
+	for etat: String in ["hover", "pressed", "hover_pressed"]:
+		theme.set_stylebox(etat, "ChoixBonus", survol)
+	var attente: StyleBoxTexture = touche.duplicate()
+	attente.modulate_color = Color(0.77, 0.77, 0.77)
+	theme.set_stylebox("disabled", "ChoixBonus", attente)
 
 
 static func _cadre(chemin: String, bord: int, marge: int) -> StyleBoxTexture:

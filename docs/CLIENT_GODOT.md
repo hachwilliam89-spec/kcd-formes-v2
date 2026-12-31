@@ -33,6 +33,7 @@ client-godot/
     TowerBar.gd           barre de construction depuis le catalogue serveur, partagée solo / coop / versus
     multi/Match.tscn      scène commune des écrans multijoueur (Coop.tscn et Versus.tscn en héritent)
     multi/MatchScreen.gd  socle : lobby (créer, rejoindre par code, prêt, démarrer), plateau live, pose, bonus, chat, écran de fin, reconnexion, chien de garde, reprise
+    multi/BonusMulti.gd   bandeau des choix reçus, reliques communes avec le bilan solo
     multi/Coop.gd         coop : plateau et château partagés (comportement par défaut du socle)
     multi/Versus.gd       versus : son plateau, envois chez l'adversaire, aperçu de sa grille, victoire / défaite
     multi/SendBar.gd      barre d'envoi depuis `GET /api/v1/versus/sends` (coût, revenu)
@@ -103,6 +104,13 @@ client-godot/
 - Au démarrage, le chat présente les quatre conseils coop ou les cinq conseils versus. « Suivant » avance au rythme du joueur et encadre le plateau ou la commande concernée. Le conseil de bonus désigne le plateau, comme sur le web. Le chat partage le panneau du duché en coop et celui de l’adversaire en versus. Sur les formats compacts, « Chat » ou « Chat · Duel » ouvre ce panneau.
 - Une reconnexion conserve l’étape. « Compris » retire les conseils pour la partie. « Passer le tuto » crée le marqueur local `user://heraut_desactive`, commun aux deux modes. Les messages des joueurs restent dans le fil.
 - Le test isolé `tests/Multijoueur.gd` couvre les scènes, la copie manuelle, le changement de salon et les deux parcours du Héraut.
+
+**Bonus en coop et en versus**
+
+- Le bandeau suit le haut du cadre de la carte. Le compteur vient de `pendingBonuses`. Seules les entrées de `bonusOptions` apparaissent, dans l’ordre du serveur. « Or », « Château » et « Tours » reprennent les textes courts des deux pages web. Chaque bouton conserve le nom accessible et la description du serveur. Un type inconnu affiche son libellé et la relique par défaut de `visuals/reliques.tres`, partagée avec le solo.
+- Le bandeau ne prend pas le focus à son apparition. Tab ou la croix permettent de parcourir les commandes. Un clic, Entrée ou A transmet un seul choix. Les boutons attendent une baisse du compteur ou un refus. Après reconnexion, ils attendent le premier état de jeu sans renvoyer le choix. Le canal d’erreurs STOMP ne précise pas quelle commande a été refusée.
+- `tests/BonusMulti.gd` couvre les deux scènes avec un transport en mémoire. Sur la boucle locale, deux clients Godot ont joué chaque mode avec deux bonus initiaux dans une copie de test du serveur. Refus, double validation, chat, coupure, reprise et dernier choix à la souris ont été vérifiés. Le gain naturel du palier et les appareils mobiles restent à vérifier.
+- Comparaison locale du bandeau « Bonus x2 ! » sur le plateau Godot avec un extrait HTML des deux pages et les CSS compilées dans Chrome. En 854 × 480, 844 × 390 et 1440 × 720, le bandeau mesure environ 258 × 76 px contre 260 × 76 px dans Chrome. En 390 × 844, la mise à l’échelle de la grille le réduit à environ 240 × 71 px. Les libellés sont plus fins et le fond acier est uni. Les captures web isolent le composant, sans reproduire la partie Phaser entière.
 
 **Commandes du multijoueur**
 

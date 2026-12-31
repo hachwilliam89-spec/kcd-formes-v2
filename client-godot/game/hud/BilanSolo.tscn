@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://game/hud/BilanSolo.gd" id="1"]
 
+[ext_resource type="Resource" path="res://visuals/reliques.tres" id="reliques"]
+
 [node name="BilanSolo" type="ColorRect"]
 visible = false
 z_index = 9
@@ -12,12 +14,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.7)
 script = ExtResource("1")
-reliques = {
-"CASTLE_REPAIR": "res://assets/bilan_solo/fort.png",
-"GOLD_INJECTION": "res://assets/bilan_solo/tresor.png",
-"TOWER_REPAIR": "res://assets/bilan_solo/atelier.png"
-}
-relique_par_defaut = "res://assets/bilan_solo/tresor.png"
+reliques = ExtResource("reliques")
 icone_trophee = "res://assets/sprites/ui/icon_trophy.png"
 icone_defaite = "res://assets/sprites/ui/icon_defeat.png"
 icone_record = "res://assets/sprites/ui/icon_star_gold.png"
