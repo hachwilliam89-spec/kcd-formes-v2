@@ -142,6 +142,33 @@ const SCENES: Dictionary = {
 		["Le garde", "Une autre colonne sur la route, Monseigneur. Nos portes ne tiendront plus."],
 		["Kaïran", "Ouvrez les puits du sud. Faites sortir les familles par les galeries."],
 	],
+	"briseur": [
+		["Le Briseur", "Laissez passer le chariot. Attendez que les blessés soient à couvert."],
+	],
+	"tour_briseur": [
+		["Zahir", "Il connaît nos postes. Tous."],
+	],
+	"sommation": [
+		["Le garde", "J’étais sur le chariot. Avant le premier tir, le duc a parlé au chevalier, par-dessus ma tête."],
+		["Le Briseur", "Je viens pour la pierre. Donnez-la, et personne d’autre ne mourra ici ce soir."],
+		["Kaïran", "Vous portez l’armure d’une garde disparue. Au nom de qui parlez-vous ?"],
+		["Le Briseur", "Demandez à votre maison pourquoi elle a rappelé ses cavaliers.", 2.0],
+	],
+	"briseur_vaincu": [
+		["Le Briseur", "Relevez les miens d’abord."],
+	],
+	"rappel_briseur": [
+		["Le Briseur", "Vous avez encore vos murs. Nous n’avions pas ça."],
+	],
+	"fermeture_briseur": [
+		["Le garde", "La dernière borne a cédé. La pierre du palais s’est éclairée et la brèche s’est refermée."],
+		["Kaïran", "J’ai fait ouvrir les archives. Deux ordres. Le même sceau, la même main."],
+		["Kaïran", "Le premier envoie nos cavaliers aux derniers chariots. Le second les rappelle à nos puits."],
+		["Le garde", "Et le mot pour prévenir les chariots ?"],
+		["Kaïran", "Il n’y est pas."],
+		["Idriss", "L’empreinte sur cette borne…"],
+		["Le garde", "Sur l’écu du chevalier. Je l’ai vue de près."],
+	],
 	"fermeture": [
 		["Le garde", "La pierre sous le palais… Elle s’est éclairée quand la dernière borne a cédé."],
 		["Kaïran", "La brèche se referme. Et le Dragon… il nous laisse passer."],
@@ -150,6 +177,8 @@ const SCENES: Dictionary = {
 		["Kaïran", "Qu’on m’apporte les ordres de marche. Les originaux."],
 		["Idriss", "Sur cet éclat de borne… Cette empreinte, où l’ai-je vue ?"],
 		["L’éclaireur", "Sur l’étendard."],
+	],
+	"apres_fermeture": [
 		["Le Dragon solaire", "Il portait ce sceau quand il escortait les chariots."],
 		["Le garde", "Le prisonnier… Je tenais encore la corde. La boucle est toujours nouée."],
 		["Idriss", "Qu’as-tu vu sur lui ? N’importe quoi."],
@@ -173,4 +202,6 @@ const SCENES: Dictionary = {
 static func lire(id: String) -> Array:
 	if not SCENES.has(id):
 		push_error("Réplique de Solkar inconnue : " + id)
+	if id == "fermeture" or id == "fermeture_briseur":
+		return SCENES[id] + SCENES["apres_fermeture"]
 	return SCENES.get(id, [])

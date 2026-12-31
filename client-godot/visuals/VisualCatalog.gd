@@ -49,6 +49,8 @@ func effect(key: String) -> EffectVisual:
 
 ## Même choix stable que variantFor et bossVariant dans le client web.
 func combattant(type: String, id: String, carte: String) -> EnemyVisual:
+	if type == "BRISEUR":
+		return combattant("DARK_KNIGHT", "briseur", carte)
 	var variantes: Array = _variantes.get(type, [])
 	if variantes.is_empty():
 		return enemy(type)

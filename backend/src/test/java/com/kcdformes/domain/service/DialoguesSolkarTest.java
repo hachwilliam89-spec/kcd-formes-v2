@@ -107,7 +107,8 @@ class DialoguesSolkarTest {
         perdu.getCastle().takeDamage(Castle.MAX_HP);
         jouer(perdu, Ordre.RESTER_AU_PALAIS, 0).forEach(i -> identifiants.add(i.id()));
         assertThat(identifiants).contains("sortie_idriss", "bilan_5_garde", "bilan_10", "defaite");
-        identifiants.addAll(List.of("dragon", "borne", "fermeture", "seuil_ouvert"));
+        identifiants.addAll(List.of("dragon", "borne", "fermeture", "seuil_ouvert", "briseur",
+                "tour_briseur", "sommation", "rappel_briseur", "briseur_vaincu", "fermeture_briseur"));
         for (String id : identifiants) {
             assertThat(catalogue).as(id).contains("\"" + id + "\": [");
         }

@@ -9,6 +9,7 @@ const LABELS: Dictionary = {
 	"ORC": "Orc",
 	"TROLL": "Troll",
 	"SAPEUR": "Sapeur",
+	"BRISEUR": "Briseur de remparts",
 	"DARK_KNIGHT": "Chevalier noir",
 	"CHARIOT": "Démon de givre",
 	"BOSS_WARLORD": "Seigneur de guerre",

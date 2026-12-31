@@ -2,6 +2,7 @@ package com.kcdformes.domain.service;
 
 import com.kcdformes.domain.model.Castle;
 import com.kcdformes.domain.model.Game;
+import com.kcdformes.domain.model.EnemyType;
 import com.kcdformes.domain.model.GameMap;
 import com.kcdformes.domain.model.ProfilHeros;
 import com.kcdformes.domain.model.Recrue;
@@ -35,6 +36,11 @@ public final class DialoguesSolkar {
     }
 
     public List<Intervention> composer(GameMap carte, List<MembreSolkar> ordres, ResultatEscouade resultat) {
+        var briseur = resultat.vague().ticks().stream().flatMap(t -> t.enemies().stream())
+                .filter(e -> e.enemyType().equals(EnemyType.BRISEUR.name()))
+                .map(WaveSimulationService.EnemySnapshot::enemyId).findFirst();
+        boolean assaut = resultat.seuil() != null && briseur.isPresent();
+        if (assaut) proposer("briseur", 0);
         Map<String, Integer> chutes = new HashMap<>();
         for (var membre : ordres) {
             Recrue avant = membre.etat();
@@ -68,6 +74,10 @@ public final class DialoguesSolkar {
                         if (idrissDisponible) proposer("chevalier", tick);
                     }
                 }
+            }
+            if (assaut && zahirDisponible && instant.towerDamageEvents().stream()
+                    .anyMatch(coup -> coup.trace().type() == EnemyType.BRISEUR)) {
+                proposer("tour_briseur", tick);
             }
             if (zahirDisponible && !instant.destroyedTowers().isEmpty()) {
                 proposer("tour_perdue", tick);
@@ -106,8 +116,17 @@ public final class DialoguesSolkar {
                     default -> { }
                 }
             }
+            if (assaut) {
+                proposer("sommation", null);
+                var chevalier = briseur.orElseThrow();
+                if (resultat.vague().ticks().stream().anyMatch(t -> t.deaths().contains(chevalier))) {
+                    proposer("briseur_vaincu", null);
+                } else if (resultat.vague().ticks().stream().noneMatch(t -> t.reachedCastle().contains(chevalier))) {
+                    proposer("rappel_briseur", null);
+                }
+            }
             if (resultat.seuil() != null && resultat.seuil().ferme()) {
-                proposer("fermeture", null);
+                proposer(assaut ? "fermeture_briseur" : "fermeture", null);
             } else if (resultat.seuil() != null && vague == SeuilSolkar.DERNIERE_VAGUE) {
                 proposer("seuil_ouvert", null);
             } else switch (vague) {

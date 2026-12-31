@@ -311,6 +311,9 @@ public class WaveFactory {
             order.addAll(0, bossOrder);
         }
 
+        if (mode == ModePartie.HISTOIRE && waveNumber == SeuilSolkar.DERNIERE_VAGUE) {
+            order.addFirst(EnemyType.BRISEUR);
+        }
         return order;
     }
 
@@ -335,6 +338,12 @@ public class WaveFactory {
             // (pulse aoeRadius/auraRadius) est calibrée depuis l'axe.
             double laneOffset = type.isBoss ? 0.0 : LANE_OFFSETS[spawnIndex % LANE_OFFSETS.length];
             enemies.add(new Enemy(type, spawn.x(), spawn.y(), delay, hp, laneOffset, lane));
+
+            // Le chevalier laisse passer le convoi. L’escorte conserve ses tirages et ses files.
+            if (type == EnemyType.BRISEUR) {
+                delay = 5;
+                continue;
+            }
 
             // Cadence jitterée (+-1 tick autour de l'intervalle de base) plutôt
             // qu'un intervalle strictement fixe : les ennemis ne sortent plus à

@@ -20,6 +20,7 @@ const REPLIQUES: Array[String] = [
 ## Une liste vide ouvre le conseil avec les trois ordres de départ.
 var lignes: Array = []
 var titre: String = "Conseil de Solkar"
+var _silence: bool = false
 var _index_replique: int = 0
 var _cartes: Dictionary[String, Button] = {}
 
@@ -65,7 +66,21 @@ func _revenir() -> void:
 	_afficher_replique()
 
 
+func _exit_tree() -> void:
+	if _silence:
+		Sound.silence_narratif(false)
+
+
 func _avancer() -> void:
+	if not lignes.is_empty() and lignes[_index_replique].size() > 2:
+		_silence = true
+		$Centrage.hide()
+		Sound.silence_narratif(true)
+		await get_tree().create_timer(float(lignes[_index_replique][2])).timeout
+		Sound.silence_narratif(false)
+		_silence = false
+		$Centrage.show()
+		_suivant.grab_focus()
 	if not lignes.is_empty() and _index_replique == lignes.size() - 1:
 		termine.emit()
 		return

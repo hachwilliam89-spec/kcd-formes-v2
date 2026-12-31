@@ -117,7 +117,10 @@ public enum EnemyType {
     // démonte vite — s'ajoutent son rayon (2/tick) et son pulse (15), un mur
     // ne le retient qu'une poignée de secondes, c'est voulu.
     BOSS_WARLORD(900, 0.08, 220, 40, false, 0, 10, new Ray(2, 3.0), false,
-            true, 0.06, 3.0, 15, 3.0, 40, 25);
+            true, 0.06, 3.0, 15, 3.0, 40, 25),
+
+    // Lieutenant de campagne : percée vers le palais, sans aura de boss de Survie.
+    BRISEUR(540, 0.22, 0, 30, false, 0, 9, new Ray(70, 6.0), false);
 
     public final int baseHp;
     public final double speed;

@@ -230,6 +230,8 @@ func show_preview(preview: WavePreviewDto) -> void:
 	var selection: String = preview.enemy_types[0]
 	if preview.enemy_types.has("BOSS_WARLORD"):
 		selection = "BOSS_WARLORD"
+	elif preview.enemy_types.has("BRISEUR"):
+		selection = "BRISEUR"
 	_texte(%Bestiaire, "BESTIAIRE", &"Rubrique")
 	for type: String in preview.enemy_types:
 		var fiche: Dictionary = _presentation.get("bestiaire", {}).get(type, {})
@@ -277,6 +279,8 @@ func _decrire(type: String) -> void:
 	for enfant: Node in _fiche.get_children():
 		enfant.queue_free()
 	var fiche: Dictionary = _presentation.get("bestiaire", {}).get(type, {})
+	if type == "BRISEUR":
+		fiche = {"body": "Il traverse la ligne des héros et frappe les tours sur sa route. Un mur peut ralentir sa charge vers le palais."}
 	_portrait(_fiche, _catalog.combattant(type, "", _carte), 76)
 	_fiche.add_child(_icone(_texture("base"), Vector2(130, 9)))
 	_texte(_fiche, fiche.get("title", EnemyNames.label(type)))

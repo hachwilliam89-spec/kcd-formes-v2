@@ -2,6 +2,7 @@ package com.kcdformes.balance;
 
 import com.kcdformes.domain.model.SeuilSolkar;
 import com.kcdformes.domain.model.Castle;
+import com.kcdformes.domain.model.EnemyType;
 import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Game;
 import com.kcdformes.domain.model.GameMap;
@@ -14,6 +15,7 @@ import com.kcdformes.domain.model.Tower;
 import com.kcdformes.domain.model.TowerType;
 import com.kcdformes.domain.model.Wave;
 import com.kcdformes.domain.service.CombatHeros;
+import com.kcdformes.domain.service.DragonSolaire;
 import com.kcdformes.domain.service.CombatHeros.Ordre;
 import com.kcdformes.domain.service.PathfindingService;
 import com.kcdformes.domain.service.WaveFactory;
@@ -495,6 +497,7 @@ class BalanceHarnessTest {
         int eclipses = 0;
         int triosComplets = 0;
         int[] fermetures = new int[10];
+        var siege = new MesureSiege();
         for (long seed = 0; seed < RUNS_PER_SETUP; seed++) {
             GameMap carte = MapCatalog.buildMap("desert");
             Castle palais = new Castle(UUID.randomUUID(), "Solkar");
@@ -510,7 +513,9 @@ class BalanceHarnessTest {
                 }).toList();
                 var vague = waveFactory.createWave(i + 1, List.of(carte.getPathStart()), seed, Game.ModePartie.HISTOIRE, difficulte);
                 vague.start();
+                int avant = carte.getTowers().size();
                 var resultat = simulationService.simulerEscouade(carte, vague, palais, ordres, difficulte, seuil);
+                if (vague.getNumber() == 10) siege.ajouter(avant, carte, resultat);
                 or += resultat.vague().goldEarned();
                 equipe = resultat.membres();
                 seuil = resultat.seuil();
@@ -533,6 +538,7 @@ class BalanceHarnessTest {
                 }
             }
         }
+        siege.afficher(difficulte + " " + setup.name() + (tenir ? " tenir" : " avancer"));
         System.out.printf("Escouade %s : palais %s, disponibles %s, éclipses %d, trios complets %d, fermetures %s%n",
                 difficulte + " " + setup.name() + (tenir ? " tenir" : " avancer"),
                 java.util.Arrays.toString(palaisDebout), java.util.Arrays.toString(disponibles), eclipses, triosComplets, java.util.Arrays.toString(fermetures));
@@ -545,6 +551,7 @@ class BalanceHarnessTest {
         int palaisDebout = 0;
         int essais = 0;
         int[] vie = new int[3];
+        var siege = new MesureSiege();
         // Les vingt premiers tirages admissibles de la référence 7a579cc, pour comparer à terrain égal.
         var tirages = difficulte == Difficulte.FACILE
                 ? List.of(0, 1, 2, 3, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22)
@@ -580,7 +587,9 @@ class BalanceHarnessTest {
                 var vague = waveFactory.createWave(numero, List.of(carte.getPathStart()), seed,
                         Game.ModePartie.HISTOIRE, difficulte);
                 vague.start();
+                int avant = carte.getTowers().size();
                 var resultat = simulationService.simulerEscouade(carte, vague, palais, ordres, difficulte, seuil);
+                if (vague.getNumber() == 10) siege.ajouter(avant, carte, resultat);
                 equipe = resultat.membres();
                 seuil = resultat.seuil();
                 or += resultat.vague().goldEarned();
@@ -591,9 +600,80 @@ class BalanceHarnessTest {
             }
         }
         assertThat(essais).isEqualTo(RUNS_PER_SETUP);
+        siege.afficher(difficulte + " groupe " + masque);
         System.out.printf("Seconde borne %s %s : %d/%d, palais %d, PV cumulés %s%n", difficulte,
                 MembreSolkar.PROFILS.stream().filter(p -> (masque & (1 << MembreSolkar.PROFILS.indexOf(p))) != 0)
                         .map(ProfilHeros::id).toList(),
                 victoires, RUNS_PER_SETUP, palaisDebout, java.util.Arrays.toString(vie));
+    }
+
+    /** Les tours perdues avant la dixième vague ne figurent pas dans le dénominateur. */
+    private static final class MesureSiege {
+        private int vagues;
+        private int combats;
+        private int tours;
+        private int pertes;
+        private int toursAuSeuil;
+        private int pertesAuSeuil;
+        private int combatsAvecPerte;
+        private int sansDefense;
+        private int frappesBriseur;
+        private int victimesBriseur;
+        private int toursFragiles;
+        private int passagesPalais;
+
+        void ajouter(int avant, GameMap carte, WaveSimulationService.ResultatEscouade bilan) {
+            vagues++;
+            tours += avant;
+            int detruites = avant - carte.getTowers().size();
+            pertes += detruites;
+            if (avant > 0 && detruites == avant) sansDefense++;
+            int debut = bilan.dragon().stream().filter(e -> e.phase() == DragonSolaire.Phase.ALERTE)
+                    .mapToInt(DragonSolaire.Evenement::tick).findFirst().orElse(0);
+            int fin = bilan.dragon().stream().filter(e -> switch (e.phase()) {
+                case FRAPPE, RUPTURE, FERMETURE -> true;
+                default -> false;
+            }).mapToInt(DragonSolaire.Evenement::tick).findFirst().orElse(debut + 24);
+            var briseur = bilan.vague().ticks().stream().flatMap(t -> t.enemies().stream())
+                    .filter(e -> e.enemyType().equals(EnemyType.BRISEUR.name()))
+                    .map(WaveSimulationService.EnemySnapshot::enemyId).findFirst();
+            if (briseur.isPresent() && bilan.vague().ticks().stream()
+                    .anyMatch(t -> t.reachedCastle().contains(briseur.get()))) passagesPalais++;
+            var cibles = new java.util.HashMap<UUID, Integer>();
+            int avantAlerte = 0;
+            int pendant = 0;
+            int total = 0;
+            for (var tick : bilan.vague().ticks()) {
+                int morts = tick.destroyedTowers().size();
+                total += morts;
+                if (debut == 0) continue;
+                if (tick.tick() < debut) avantAlerte += morts;
+                else if (tick.tick() <= fin) {
+                    pendant += morts;
+                    for (var coup : tick.towerDamageEvents()) {
+                        if (coup.trace().type() == EnemyType.BRISEUR) {
+                            frappesBriseur++;
+                            if (coup.hpAfter() == 0) victimesBriseur++;
+                            cibles.put(coup.towerId(), coup.hpAfter());
+                        }
+                        cibles.replace(coup.towerId(), coup.hpAfter());
+                    }
+                }
+            }
+            toursFragiles += (int) cibles.values().stream().filter(pv -> pv > 0 && pv <= 10).count();
+            assertThat(total).isEqualTo(detruites);
+            if (debut > 0) {
+                combats++;
+                toursAuSeuil += avant - avantAlerte;
+                pertesAuSeuil += pendant;
+                if (pendant > 0) combatsAvecPerte++;
+            }
+        }
+
+        void afficher(String serie) {
+            System.out.printf("Siège %s : v10 %d, pertes %d/%d, rasées %d, dragon %d, pertes %d/%d, combats touchés %d, coups %d, détruites par le Briseur %d, fragiles %d, passages palais %d%n",
+                    serie, vagues, pertes, tours, sansDefense, combats, pertesAuSeuil, toursAuSeuil,
+                    combatsAvecPerte, frappesBriseur, victimesBriseur, toursFragiles, passagesPalais);
+        }
     }
 }

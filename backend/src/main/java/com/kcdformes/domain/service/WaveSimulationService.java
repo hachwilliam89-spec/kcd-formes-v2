@@ -65,8 +65,8 @@ public class WaveSimulationService {
 
     public record DamageEvent(UUID towerId, UUID enemyId, int damage) {}
 
-    /** Dégâts de siège infligés par un Sapeur (EnemyType.attacksTowers) à la tour qu'il assiège. */
-    public record TowerDamageEvent(UUID enemyId, UUID towerId, int damage, SiegeTrace trace) {}
+    /** PV après chaque coup pour rejouer le siège sans simuler les dégâts côté client. */
+    public record TowerDamageEvent(UUID enemyId, UUID towerId, int damage, int hpAfter, SiegeTrace trace) {}
 
     /** Distance (en index de chemin) à laquelle un ennemi s'arrête devant un mur intact. */
     private static final double WALL_STANDOFF = 0.6;
@@ -273,8 +273,11 @@ public class WaveSimulationService {
                 double prevP = progress.get(enemy.getId());
                 // Boue (automne) : l'ennemi y avance moins vite, sauf les géants (voir SeasonalTerrain).
                 double p = prevP + enemy.getType().speed * terrain.speedFactorAt(enemy.getType(), enemy.getX(), enemy.getY());
-                for (CombatHeros combatHeros : combattants) {
-                    p = combatHeros.limiterAvanceEnnemie(prevP, p);
+                // La charge traverse la ligne des héros. Les murs restent des obstacles physiques.
+                if (enemy.getType() != EnemyType.BRISEUR) {
+                    for (CombatHeros combatHeros : combattants) {
+                        p = combatHeros.limiterAvanceEnnemie(prevP, p);
+                    }
                 }
 
                 // Mur-barrage (TowerType.WALL, voir GAME_DESIGN 2.7) : un ennemi
@@ -360,6 +363,9 @@ public class WaveSimulationService {
                     continue;
                 }
                 if (tick <= enemy.getSpawnDelayTicks()) {
+                    continue;
+                }
+                if (enemy.getType() == EnemyType.BRISEUR && !frappeBriseur(tick - enemy.getSpawnDelayTicks())) {
                     continue;
                 }
                 handleSiegeRayTick(enemy, map, towerDamageEvents, destroyedTowers, terrain);
@@ -717,7 +723,7 @@ public class WaveSimulationService {
             int damage = terrain.siegeDamageTo(target, enemy.getType().siegeDamage
                     * (target.getType() == TowerType.WALL ? WALL_SAPPER_MULTIPLIER : 1)); // brume protectrice
             target.takeSiegeDamage(damage);
-            towerDamageEvents.add(new TowerDamageEvent(enemy.getId(), target.getId(), damage,
+            towerDamageEvents.add(new TowerDamageEvent(enemy.getId(), target.getId(), damage, target.getHp(),
                 SiegeTrace.hit(enemy.getId(), enemy.getType(), enemy.getX(), enemy.getY(), target, SiegeTrace.Kind.CONTACT)));
 
             if (target.isDestroyed()) {
@@ -769,12 +775,17 @@ public class WaveSimulationService {
         }
         int damage = enemy.getType().wallDamage;
         wall.takeSiegeDamage(damage);
-        towerDamageEvents.add(new TowerDamageEvent(enemy.getId(), wall.getId(), damage,
+        towerDamageEvents.add(new TowerDamageEvent(enemy.getId(), wall.getId(), damage, wall.getHp(),
                 SiegeTrace.hit(enemy.getId(), enemy.getType(), enemy.getX(), enemy.getY(), wall, SiegeTrace.Kind.CONTACT)));
         if (wall.isDestroyed()) {
             map.removeTower(wall.getX(), wall.getY());
             destroyedTowers.add(wall.getId());
         }
+    }
+
+    // Deux coups pendant l’ouverture du Dragon, puis un rechargement complet entre les tirs.
+    private boolean frappeBriseur(int age) {
+        return age == 11 || (age >= 22 && (age - 22) % 33 == 0);
     }
 
     /**
@@ -810,7 +821,7 @@ public class WaveSimulationService {
 
         int rayDamage = terrain.siegeDamageTo(closest, ray.damagePerTick()); // brume protectrice
         closest.takeSiegeDamage(rayDamage);
-        towerDamageEvents.add(new TowerDamageEvent(enemy.getId(), closest.getId(), rayDamage,
+        towerDamageEvents.add(new TowerDamageEvent(enemy.getId(), closest.getId(), rayDamage, closest.getHp(),
                 SiegeTrace.hit(enemy.getId(), enemy.getType(), enemy.getX(), enemy.getY(), closest, SiegeTrace.Kind.RAY)));
         if (closest.isDestroyed()) {
             map.removeTower(closest.getX(), closest.getY());
@@ -860,7 +871,7 @@ public class WaveSimulationService {
             if (Math.sqrt(dx * dx + dy * dy) <= type.aoeRadius) {
                 int pulseDamage = terrain.siegeDamageTo(tower, type.aoeDamage); // brume protectrice
                 tower.takeSiegeDamage(pulseDamage);
-                towerDamageEvents.add(new TowerDamageEvent(boss.getId(), tower.getId(), pulseDamage,
+                towerDamageEvents.add(new TowerDamageEvent(boss.getId(), tower.getId(), pulseDamage, tower.getHp(),
                 SiegeTrace.hit(boss.getId(), boss.getType(), boss.getX(), boss.getY(), tower, SiegeTrace.Kind.BURST)));
                 towersHit++;
                 if (tower.isDestroyed()) {

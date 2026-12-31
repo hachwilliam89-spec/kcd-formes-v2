@@ -212,6 +212,17 @@ func _replay_tick(tick: TickDto) -> void:
 			_spawn_impact(effet, _last_pos[heros.cible], taille, 0)
 		elif cible != null:
 			_spawn_impact(effet, cible.pos, taille, 0)
+	for id_tour: String in tick.pv_tours:
+		var tour: TowerDto = _towers.get(id_tour)
+		if tour != null:
+			tour.hp = tick.pv_tours[id_tour]
+	for tir: Dictionary in tick.tirs_briseur:
+		var origine := Vector2(float(tir["x"]), float(tir["y"]))
+		var cible_tour := Vector2(float(tir["tx"]), float(tir["ty"]))
+		_rayons.append({"origine": Grid.grid_to_local(origine), "cible": Grid.grid_to_local(cible_tour),
+			"debut": _time, "niveau": 3, "briseur": true})
+		_spawn_impact("heavy", cible_tour, 1.4, 0)
+		_sound("catapult_impact", 0.65, 0.72, 200)
 	_jouer_sons_siege(tick)
 	# Morts : animation de mort sur place. Arrivés au château : brève attaque puis disparition.
 	for enemy_id: String in tick.deaths:
@@ -438,6 +449,8 @@ func _render() -> void:
 			var center: Vector2 = Grid.grid_to_local(item["pos"])
 			if enemy.type == "DARK_KNIGHT":
 				center.y -= 12 + sin(_time * PI / 0.88) * 4
+			if enemy.type == "BRISEUR":
+				draw_arc(center, Grid.CELL_SIZE * 0.52, 0.0, TAU, 32, Color("#ffb447"), 3.0, true)
 			_draw_enemy(enemy, visual, center)
 			bars.append({"x": center.x, "y": center.y - Grid.CELL_SIZE * visual.bar_radius_cells - BAR_GAP,
 				"w": Grid.CELL_SIZE * visual.bar_cells, "ratio": float(enemy.hp) / maxf(1.0, float(enemy.max_hp))})
@@ -566,6 +579,10 @@ func _dessiner_rayon(rayon: Dictionary) -> void:
 	var cible: Vector2 = rayon["cible"]
 	var intensite: float = 1.0 - pow((_time - float(rayon["debut"])) / 0.142, 2)
 	var niveau: float = float(rayon["niveau"])
+	if rayon.get("briseur", false):
+		draw_line(origine, cible, Color(1, 0.36, 0.08, 0.6 * intensite), 8)
+		draw_line(origine, cible, Color(1, 0.88, 0.53, intensite), 3)
+		return
 	draw_line(origine, cible, Color(0.35, 0.7, 1, 0.25 * intensite), niveau + 4)
 	draw_line(origine, cible, Color(0.52, 0.94, 1, 0.8 * intensite), niveau + 1)
 	draw_line(origine, cible, Color(1, 1, 1, intensite), 1)

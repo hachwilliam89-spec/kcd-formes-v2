@@ -10,6 +10,8 @@ var tick: int = 0
 var enemies: Array[EnemyStateDto] = []
 var hits: Array[HitDto] = []
 ## Ennemis qui frappent une tour ce tick (siège) : animation d'attaque.
+var pv_tours: Dictionary[String, int] = {}
+var tirs_briseur: Array[Dictionary] = []
 var sieges: Dictionary[String, String] = {}
 var tirs_chateau: Array[String] = []
 var attackers: Array[String] = []
@@ -36,7 +38,12 @@ static func from_variant(value: Variant) -> TickDto:
 		var coup: Dictionary = DtoParse.dict(item)
 		var attaquant: String = str(coup.get("enemyId", ""))
 		dto.attackers.append(attaquant)
-		var genre: String = str(DtoParse.dict(coup.get("trace")).get("kind", ""))
+		if coup.has("hpAfter"):
+			dto.pv_tours[str(coup["towerId"])] = int(coup["hpAfter"])
+		var trace: Dictionary = DtoParse.dict(coup.get("trace"))
+		var genre: String = str(trace.get("kind", ""))
+		if trace.get("type") == "BRISEUR" and genre == "RAY":
+			dto.tirs_briseur.append(trace)
 		if genre == "CONTACT" or genre == "RAY":
 			dto.sieges[attaquant] = genre
 	dto.tirs_chateau = DtoParse.strings(body.get("castleAttacks"))

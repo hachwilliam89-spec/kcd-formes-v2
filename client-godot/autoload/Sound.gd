@@ -81,6 +81,11 @@ func play(sound: String, level: float = 1.0, rate: float = 1.0, gap_ms: int = 0)
 	voice.play()
 
 
+func silence_narratif(actif: bool) -> void:
+	_music.stream_paused = actif
+	_transition.paused = actif
+
+
 ## Une nouvelle vague ne doit ni couper la piste ni écourter le silence entre deux sièges.
 func music(key: String) -> void:
 	if key == _music_key:

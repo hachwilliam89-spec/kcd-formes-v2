@@ -33,7 +33,7 @@ public record WaveResponse(
     public record DamageEventResponse(UUID towerId, UUID enemyId, int damage) {}
 
     /** Dégâts de siège infligés par un Sapeur à la tour qu'il assiège (voir WaveSimulationService.TowerDamageEvent). */
-    public record TowerDamageEventResponse(UUID enemyId, UUID towerId, int damage, SiegeTrace trace) {}
+    public record TowerDamageEventResponse(UUID enemyId, UUID towerId, int damage, int hpAfter, SiegeTrace trace) {}
 
     /** Pulsation d'aura/AoE d'un Boss (voir WaveSimulationService.BossAbilityEvent) — pour l'animer côté frontend. */
     public record BossAbilityEventResponse(UUID bossId, double x, double y, int alliesHealed, int towersHit, SiegeTrace aura) {}
@@ -95,7 +95,7 @@ public record WaveResponse(
                         .map(d -> new DamageEventResponse(d.towerId(), d.enemyId(), d.damage()))
                         .toList(),
                 tick.towerDamageEvents().stream()
-                        .map(d -> new TowerDamageEventResponse(d.enemyId(), d.towerId(), d.damage(), d.trace()))
+                        .map(d -> new TowerDamageEventResponse(d.enemyId(), d.towerId(), d.damage(), d.hpAfter(), d.trace()))
                         .toList(),
                 tick.deaths(),
                 tick.reachedCastle(),

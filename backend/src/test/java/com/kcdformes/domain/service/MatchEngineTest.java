@@ -130,7 +130,9 @@ class MatchEngineTest {
             }
 
             assertThat(state.spawnQueue.peek()).isEqualTo(EnemyType.BOSS_WARLORD);
-            assertThat(state.spawnQueue).contains(EnemyType.values());
+            assertThat(state.spawnQueue).containsOnly(EnemyType.GOBLIN, EnemyType.ORC, EnemyType.TROLL,
+                    EnemyType.DARK_KNIGHT, EnemyType.SAPEUR, EnemyType.CHARIOT, EnemyType.BOSS_WARLORD)
+                    .doesNotContain(EnemyType.BRISEUR);
             assertThat(state.spawnQueue).containsExactlyElementsOf(other.spawnQueue);
         }
 

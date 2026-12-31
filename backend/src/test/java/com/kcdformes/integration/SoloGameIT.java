@@ -3,6 +3,8 @@ package com.kcdformes.integration;
 import com.kcdformes.domain.model.TowerType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 
@@ -415,10 +417,11 @@ class SoloGameIT extends IntegrationTest {
         }
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     @DisplayName("Le seuil résiste entre deux vagues et la dernière borne clôt une seule fois la mission")
     @SuppressWarnings("unchecked")
-    void fermerSolkar() {
+    void fermerSolkar(boolean avecBriseur) {
         var joueur = register();
         var creation = call(HttpMethod.POST, "/games", joueur,
                 Map.of("castleName", "Solkar", "mode", "HISTOIRE", "difficulte", "FACILE")).getBody();
@@ -442,11 +445,19 @@ class SoloGameIT extends IntegrationTest {
         assertThat(call(HttpMethod.POST, mission, joueur, Map.of("ordres", ordres, "vague", 6))
                 .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(call(HttpMethod.GET, "/games/solkar", joueur, null).getBody()).isEqualTo(reprise);
-        jdbc.update("UPDATE games SET frappes_seuil = 3 WHERE id = ?::uuid", id);
+        if (avecBriseur) numeroRepris = 9;
+        jdbc.update("UPDATE games SET frappes_seuil = 3, wave_number = ? WHERE id = ?::uuid", numeroRepris, id);
         var fin = call(HttpMethod.POST, mission, joueur, Map.of("ordres", ordres, "vague", numeroRepris + 1)).getBody();
         var bilan = call(HttpMethod.GET, "/games/solkar", joueur, null).getBody();
         assertThat(bilan).isEqualTo(fin.get("partie")).containsEntry("status", "MISSION_ACCOMPLIE");
-        assertThat((List<String>) bilan.get("dernierBilan")).containsOnlyOnce("fermeture");
+        var scenes = (List<String>) bilan.get("dernierBilan");
+        if (avecBriseur) {
+            assertThat(fin.toString()).contains("BRISEUR");
+            assertThat(scenes).containsSubsequence("sommation", "rappel_briseur", "fermeture_briseur")
+                    .doesNotContain("fermeture");
+        } else {
+            assertThat(scenes).containsOnlyOnce("fermeture").doesNotContain("sommation");
+        }
         assertThat(call(HttpMethod.POST, mission, joueur, Map.of("ordres", ordres, "vague", numeroRepris + 2))
                 .getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(call(HttpMethod.GET, "/games/solkar", joueur, null).getBody()).isEqualTo(bilan);

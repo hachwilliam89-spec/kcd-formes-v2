@@ -414,4 +414,24 @@ class WaveFactoryTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("Le Briseur ouvre uniquement la dixième vague de Solkar et figure dans son aperçu")
+    void briseurSolkar() {
+        for (var mode : Game.ModePartie.values()) {
+            for (int numero : List.of(1, 9, 10, 11, 20)) {
+                var vague = waveFactory.createWave(numero, List.of(spawn), 42, mode);
+                var annonce = waveFactory.previewWave(numero, 42, mode);
+                var noms = vague.getEnemies().stream().map(e -> e.getType().name()).toList();
+                var nouveautes = annonce.newEnemyTypes().stream().map(Enum::name).toList();
+                if (numero == 10 && mode == Game.ModePartie.HISTOIRE) {
+                    assertThat(noms).startsWith("BRISEUR").containsOnlyOnce("BRISEUR");
+                    assertThat(nouveautes).contains("BRISEUR");
+                } else {
+                    assertThat(noms).doesNotContain("BRISEUR");
+                    assertThat(nouveautes).doesNotContain("BRISEUR");
+                }
+            }
+        }
+    }
 }

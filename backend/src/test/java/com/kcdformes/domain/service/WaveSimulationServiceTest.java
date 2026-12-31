@@ -653,4 +653,45 @@ class WaveSimulationServiceTest {
 
         assertThat(secondPulseFound).isTrue();
     }
+
+    @Test
+    @DisplayName("Le Briseur épargne de justesse une tour intacte avant le rappel du Dragon")
+    void briseurAuSeuil() {
+        var tour = new Tower(TowerType.ARCHER, 4, 6);
+        map.placeTower(tour);
+        var briseur = new Enemy(EnemyType.BRISEUR, 0, 7, 0, 5000);
+        var vague = new Wave(10, List.of(briseur));
+        vague.start();
+        var zahir = new MembreSolkar(new Recrue("zahir", 84, 0.8, 8, 0, true), CombatHeros.Ordre.DEPLOYER);
+        var resultat = simulationService.simulerEscouade(map, vague, castle, List.of(zahir),
+                Difficulte.NORMAL, new SeuilSolkar(3));
+
+        assertThat(resultat.seuil().ferme()).isTrue();
+        assertThat(resultat.vague().ticks()).filteredOn(t -> !t.towerDamageEvents().isEmpty())
+                .extracting(t -> t.tick()).containsExactly(11, 22);
+        assertThat(tour.getHp()).isEqualTo(10);
+        assertThat(resultat.vague().ticks()).flatExtracting(t -> t.towerDamageEvents())
+                .extracting(coup -> coup.hpAfter()).containsExactly(80, 10);
+        assertThat(resultat.vague().ticks()).allMatch(t -> t.deaths().isEmpty());
+        assertThat(resultat.vague().castleDamageTaken()).isZero();
+    }
+
+    @Test
+    @DisplayName("Sans fermeture, le Briseur détruit une tour abîmée, recharge et atteint le palais")
+    void chargeBriseur() {
+        var tour = new Tower(TowerType.ARCHER, 4, 6);
+        tour.takeSiegeDamage(10);
+        map.placeTower(tour);
+        var arriere = new Tower(TowerType.ARCHER, 12, 6);
+        map.placeTower(arriere);
+        var briseur = new Enemy(EnemyType.BRISEUR, 0, 7, 0, 5000);
+        var vague = new Wave(10, List.of(briseur));
+        vague.start();
+        var resultat = simulationService.simulate(map, vague, castle);
+        assertThat(tour.isDestroyed()).isTrue();
+        assertThat(resultat.ticks()).filteredOn(t -> !t.towerDamageEvents().isEmpty())
+                .extracting(t -> t.tick()).containsExactly(11, 22, 55);
+        assertThat(arriere.getHp()).isEqualTo(80);
+        assertThat(resultat.castleDamageTaken()).isEqualTo(30);
+    }
 }
