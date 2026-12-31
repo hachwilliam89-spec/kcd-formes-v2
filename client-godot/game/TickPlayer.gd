@@ -23,12 +23,14 @@ var playing: bool = false
 var _ticks: Array[TickDto] = []
 var _index: int = -1
 var _elapsed: float = 0.0
+var _en_pause: bool = false
 ## Direct : les ticks arrivent par push() au rythme du réseau ; pas de fin de vague.
 var _live: bool = false
 
 
 func play(ticks: Array[TickDto]) -> void:
 	_live = false
+	_en_pause = false
 	_ticks = ticks
 	_index = -1
 	previous = null
@@ -42,6 +44,21 @@ func play(ticks: Array[TickDto]) -> void:
 func stop() -> void:
 	playing = false
 	_live = false
+	_en_pause = false
+
+
+## Conserve le tick affiché et son interpolation. Le direct suit le serveur.
+func pause() -> void:
+	if playing and not _live:
+		_en_pause = true
+
+
+func reprendre() -> void:
+	_en_pause = false
+
+
+func est_en_pause() -> bool:
+	return _en_pause
 
 
 ## Arrête la lecture et oublie les ticks : plus aucun ennemi n'est affiché.
@@ -56,6 +73,7 @@ func reset() -> void:
 ## Mode direct : la lecture attend les ticks poussés par push() (snapshots serveur).
 func play_live() -> void:
 	_live = true
+	_en_pause = false
 	_ticks = []
 	_index = -1
 	previous = null
@@ -97,11 +115,12 @@ func enemy_positions() -> Dictionary:
 
 
 func _process(delta: float) -> void:
-	if not playing:
+	if not playing or _en_pause:
 		return
 	_elapsed += delta
 	# Boucle de rattrapage : une image lente ne ralentit pas la vague.
-	while playing and _elapsed >= TICK_SECONDS:
+	# Un abonné à tick_played peut suspendre le rejeu dans cette même image.
+	while playing and not _en_pause and _elapsed >= TICK_SECONDS:
 		if _live and _index + 1 >= _ticks.size():
 			# En attente du prochain snapshot : la dernière position est tenue.
 			_elapsed = TICK_SECONDS

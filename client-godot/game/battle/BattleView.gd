@@ -125,6 +125,7 @@ func enemy_count() -> int:
 func _on_tick(tick: TickDto) -> void:
 	var started: int = Time.get_ticks_usec()
 	_replay_tick(tick)
+	queue_redraw()
 	_cpu_usec += Time.get_ticks_usec() - started
 
 
@@ -294,6 +295,8 @@ func _spawn_impact(key: String, cell_pos: Vector2, scale_cells: float, angle_deg
 # --- Animation -----------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	if _player != null and _player.est_en_pause():
+		return
 	var started: int = Time.get_ticks_usec()
 	_animate(delta)
 	_cpu_usec += Time.get_ticks_usec() - started
