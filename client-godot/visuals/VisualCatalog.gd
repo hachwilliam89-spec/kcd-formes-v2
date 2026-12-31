@@ -72,7 +72,7 @@ func charger_planches() -> void:
 			if not ResourceLoader.exists(chemin):
 				continue
 			var visuel: EnemyVisual = enemy(type).duplicate()
-			visuel.appliquer_fiche(chemin, fiche)
+			visuel.appliquer_fiche(chemin, fiche, i)
 			variantes.append(visuel)
 		if not variantes.is_empty():
 			_variantes[type] = variantes

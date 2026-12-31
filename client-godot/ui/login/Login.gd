@@ -26,6 +26,8 @@ var _busy: bool = false
 
 
 func _ready() -> void:
+	%TestBoss.visible = OS.is_debug_build()
+	%TestBoss.pressed.connect(Router.ouvrir_essai_siege)
 	var bench: Button = %Bench
 	bench.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
 	bench.pressed.connect(Router.goto_bench)

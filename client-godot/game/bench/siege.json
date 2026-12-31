@@ -1,0 +1,68 @@
+{
+  "cartes": ["spring", "desert", "autumn", "fourche"],
+  "scenes": [
+    {
+      "titre": "Gardiens", "duree": 54, "cadre": [4, 8, 11, 8],
+      "ennemis": {"BOSS_WARLORD": [9, 12]},
+      "tours": [
+        {"id":"est", "type":"ARCHER", "level":3, "x":12, "y":11},
+        {"id":"ouest", "type":"MAGE", "level":2, "x":6, "y":13}
+      ],
+      "evenements": {
+        "3": {"frappes":[["BOSS_WARLORD","RAY","est"]]},
+        "13": {"frappes":[["BOSS_WARLORD","RAY","ouest"]]},
+        "22": {"frappes":[["BOSS_WARLORD","AURA",null,3.3]]},
+        "31": {"frappes":[["BOSS_WARLORD","BURST","est",3.5],["BOSS_WARLORD","BURST","ouest",3.5]], "stunnedTowers":["est","ouest"]},
+        "38": {"stunnedTowers":[]},
+        "41": {"frappes":[["BOSS_WARLORD","RAY","est"]]},
+        "46": {"destroyedTowers":["est"]}
+      }
+    },
+    {
+      "titre": "Frappe à distance", "duree": 36, "cadre": [4, 7, 11, 9],
+      "ennemis": {"TROLL":[6,10], "CHARIOT":[12,14]},
+      "tours": [
+        {"id":"est", "type":"BALLISTA", "level":2, "x":12, "y":10},
+        {"id":"ouest", "type":"ARCHER", "level":2, "x":6, "y":14}
+      ],
+      "evenements": {
+        "2": {"frappes":[["TROLL","RAY","est"]]},
+        "10": {"frappes":[["CHARIOT","RAY","ouest"]]},
+        "20": {"frappes":[["TROLL","RAY","est"],["CHARIOT","RAY","ouest"]]},
+        "26": {"destroyedTowers":["est","ouest"]}
+      }
+    },
+    {
+      "titre": "Corps à corps", "duree": 38, "cadre": [4, 7, 11, 9],
+      "ennemis": {"SAPEUR":[6,10], "ORC":[12,10], "GOBLIN":[6,14], "DARK_KNIGHT":[12,14]},
+      "tours": [
+        {"id":"a", "type":"WALL", "x":7, "y":10},
+        {"id":"b", "type":"WALL", "x":11, "y":10},
+        {"id":"c", "type":"WALL", "x":7, "y":14},
+        {"id":"d", "type":"WALL", "x":11, "y":14}
+      ],
+      "evenements": {
+        "2": {"frappes":[["SAPEUR","CONTACT","a"]]},
+        "7": {"frappes":[["ORC","CONTACT","b"]]},
+        "12": {"frappes":[["GOBLIN","CONTACT","c"]]},
+        "17": {"frappes":[["DARK_KNIGHT","CONTACT","d"]]},
+        "25": {"frappes":[["SAPEUR","CONTACT","a"],["ORC","CONTACT","b"],["GOBLIN","CONTACT","c"],["DARK_KNIGHT","CONTACT","d"]]},
+        "29": {"destroyedTowers":["a","b","c","d"]}
+      }
+    },
+    {
+      "titre": "Défense du château", "carte": "desert", "duree": 42, "cadre": [10, 8, 10, 8],
+      "chateau": {"x":19,"y":13},
+      "ennemis": {"ORC":[12,11], "TROLL":[14,14]},
+      "tours": [],
+      "evenements": {
+        "3": {"castleAttacks":["ORC"]},
+        "7": {"castleAttacks":["TROLL"],"castleHp":62},
+        "12": {"castleAttacks":["ORC","TROLL"]},
+        "17": {"castleAttacks":["TROLL"],"castleHp":26},
+        "22": {"castleAttacks":["ORC","TROLL"]},
+        "26": {"castleHp":0}
+      }
+    }
+  ]
+}

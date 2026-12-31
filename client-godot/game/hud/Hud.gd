@@ -14,11 +14,12 @@ const LOW_HP: float = 0.3
 class CastleBar:
 	extends Control
 	var ratio: float = 1.0
+	var hostile: bool = false
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("120a06"))
 		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color("2a1810"))
-		var fill: Color = Color("59cca9") if ratio > Hud.LOW_HP else Color("d64545")
+		var fill: Color = Color("59cca9") if not hostile and ratio > Hud.LOW_HP else Color("d64545")
 		draw_rect(Rect2(Vector2(2, 2), Vector2((size.x - 4.0) * clampf(ratio, 0.0, 1.0), size.y - 4.0)), fill)
 		for i: int in range(1, 10):
 			draw_line(Vector2(size.x * i / 10, 2), Vector2(size.x * i / 10, size.y - 2), Color("183137"))

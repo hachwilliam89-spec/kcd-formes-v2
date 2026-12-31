@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/bench/EssaiSiege.gd" id="1_essai"]
+[ext_resource type="Resource" path="res://visuals/map_palette_default.tres" id="2_palette"]
+[ext_resource type="Resource" path="res://visuals/visual_catalog.tres" id="3_catalogue"]
+
+[node name="EssaiSiege" type="Panel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Screen"
+script = ExtResource("1_essai")
+fichier = "res://game/bench/siege.json"
+catalogue = ExtResource("3_catalogue")
+palette = ExtResource("2_palette")
+
+[node name="Disposition" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Menu" type="PanelContainer" parent="Disposition"]
+custom_minimum_size = Vector2(192, 0)
+layout_mode = 2
+theme_type_variation = &"PanneauBataille"
+
+[node name="Liste" type="VBoxContainer" parent="Disposition/Menu"]
+layout_mode = 2
+
+[node name="TitreMenu" type="Label" parent="Disposition/Menu/Liste"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "Essai de siège"
+horizontal_alignment = 1
+
+[node name="Defilement" type="ScrollContainer" parent="Disposition/Menu/Liste"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Choix" type="VBoxContainer" parent="Disposition/Menu/Liste/Defilement"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Auto" type="Button" parent="Disposition/Menu/Liste"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+toggle_mode = true
+button_pressed = true
+text = "Défilement auto"
+
+[node name="Retour" type="Button" parent="Disposition/Menu/Liste"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FlatButton"
+text = "Retour"
+
+[node name="Lecture" type="VBoxContainer" parent="Disposition"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Entete" type="HBoxContainer" parent="Disposition/Lecture"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+alignment = 1
+
+[node name="Titre" type="Label" parent="Disposition/Lecture/Entete"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+
+[node name="Zone" type="Control" parent="Disposition/Lecture"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+clip_contents = true
+
+[node name="Commandes" type="HBoxContainer" parent="Disposition/Lecture"]
+layout_mode = 2
+alignment = 1
+
+[node name="Pause" type="Button" parent="Disposition/Lecture/Commandes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Pause"
+tooltip_text = "Espace"
+
+[node name="Ralenti" type="Button" parent="Disposition/Lecture/Commandes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+toggle_mode = true
+text = "Ralenti ×0,25"
+
+[node name="Rejouer" type="Button" parent="Disposition/Lecture/Commandes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Rejouer"
+tooltip_text = "R"

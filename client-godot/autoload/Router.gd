@@ -5,6 +5,7 @@ extends Node
 const LOGIN: String = "res://ui/login/Login.tscn"
 const HOME: String = "res://ui/home/Home.tscn"
 const GAME: String = "res://game/Game.tscn"
+const ESSAI_SIEGE: String = "res://game/bench/EssaiSiege.tscn"
 const BENCH: String = "res://game/bench/Bench.tscn"
 const COOP: String = "res://game/multi/Coop.tscn"
 const VERSUS: String = "res://game/multi/Versus.tscn"
@@ -21,6 +22,21 @@ var retour_atlas: bool = false
 
 func _ready() -> void:
 	Api.unauthorized.connect(goto_login)
+
+
+func _unhandled_key_input(evenement: InputEvent) -> void:
+	if not OS.is_debug_build() or not evenement is InputEventKey:
+		return
+	if evenement.keycode != KEY_F2 or not evenement.pressed or evenement.echo:
+		return
+	var scene: Node = get_tree().current_scene
+	if scene != null and scene.scene_file_path in [LOGIN, HOME]:
+		get_viewport().set_input_as_handled()
+		ouvrir_essai_siege()
+
+
+func ouvrir_essai_siege() -> void:
+	_goto(ESSAI_SIEGE)
 
 
 func goto_login() -> void:

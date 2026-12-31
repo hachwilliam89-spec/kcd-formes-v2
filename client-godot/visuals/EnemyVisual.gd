@@ -34,6 +34,10 @@ extends Resource
 @export var radius_cells: float = 0.3333
 
 
+var variante: int = 0
+var origines: Array[Vector2] = []
+
+
 func texture() -> Texture2D:
 	return TextureCache.get_texture(sheet_path)
 
@@ -53,7 +57,13 @@ func die_duration() -> float:
 	return float(die_frames.y - die_frames.x + 1) / die_fps
 
 
-func appliquer_fiche(chemin: String, fiche: Dictionary) -> void:
+func appliquer_fiche(chemin: String, fiche: Dictionary, indice: int) -> void:
+	variante = indice
+	origines.clear()
+	var unite: float = float(fiche["display"]) / float(fiche["size"])
+	var centre: Vector2 = Vector2.ONE * float(fiche["size"]) * 0.5
+	for point: Array in fiche["origins"][indice]:
+		origines.append((Vector2(float(point[0]), float(point[1])) - centre) * unite)
 	sheet_path = chemin
 	frame_size = Vector2i.ONE * int(fiche["size"])
 	walk_frames = Vector2i(0, int(fiche["walk"]) - 1)
