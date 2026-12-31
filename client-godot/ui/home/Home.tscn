@@ -46,6 +46,12 @@ unique_name_in_owner = true
 theme_type_variation = &"CommandeAtlas"
 text = "Survie solo"
 
+[node name="ReprendreSolo" type="Button" parent="Menu"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"CommandeAtlas"
+text = "Reprendre la survie"
+
 [node name="Coop" type="Button" parent="Menu"]
 unique_name_in_owner = true
 theme_type_variation = &"CommandeAtlas"

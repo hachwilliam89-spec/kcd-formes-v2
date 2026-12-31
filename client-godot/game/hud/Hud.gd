@@ -63,6 +63,7 @@ var _wave: Label
 var _preview: HBoxContainer
 
 
+var bouton_pause: Button
 var _phase: Label
 var _presentation: Dictionary
 var _carte: String
@@ -145,6 +146,8 @@ func setup(catalog: VisualCatalog, carte: String) -> void:
 	son.pressed.connect(func() -> void: Sound.set_muted(not Sound.muted))
 	Sound.changed.connect(_actualiser_son.bind(son))
 	_actualiser_son(son)
+	bouton_pause = _commande(droite, "Ⅱ")
+	bouton_pause.hide()
 	var menu: Button = _commande(droite, "☰")
 	menu.tooltip_text = "Menu de partie"
 	menu.pressed.connect(func() -> void: %Menu.visible = not %Menu.visible)

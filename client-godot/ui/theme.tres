@@ -192,7 +192,18 @@ border_color = Color(0.53, 0.4, 0.27, 1)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus_accueil"]
 
+[sub_resource type="StyleBoxFlat" id="VoilePause"]
+bg_color = Color(0.031, 0.055, 0.102, 0.6)
+
 [resource]
+RepriseBataille/base_type = &"LancementBataille"
+RepriseBataille/font_sizes/font_size = 32
+RepriseBataille/colors/font_color = Color(1, 0.8, 0.36, 1)
+RepriseBataille/colors/font_hover_color = Color(1, 0.8, 0.36, 1)
+RepriseBataille/colors/font_pressed_color = Color(1, 0.8, 0.36, 1)
+RepriseBataille/styles/normal = SubResource("VoilePause")
+RepriseBataille/styles/hover = SubResource("VoilePause")
+RepriseBataille/styles/pressed = SubResource("VoilePause")
 default_font_size = 16
 Button/colors/font_color = Color(0.96, 0.9, 0.78, 1)
 Button/colors/font_hover_color = Color(1, 0.95, 0.85, 1)
