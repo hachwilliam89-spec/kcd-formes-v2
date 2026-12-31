@@ -125,13 +125,6 @@ func ouvrir(valeur: bool) -> void:
 	%Gauche.visible = combat and (valeur or _zones.has("gauche"))
 
 
-func _unhandled_input(evenement: InputEvent) -> void:
-	if evenement.is_action_pressed("ui_cancel") and (%Voile.visible or %Menu.visible):
-		ouvrir(false)
-		%Menu.hide()
-		get_viewport().set_input_as_handled()
-
-
 func afficher_avis(texte: String) -> void:
 	if not combat:
 		%ErreurSalon.text = texte
@@ -143,6 +136,7 @@ func afficher_avis(texte: String) -> void:
 func afficher_partie(active: bool) -> void:
 	_duree_avis.stop()
 	combat = active
+	%Aide.hide()
 	panneau_ouvert = false
 	%Menu.hide()
 	disposer()
@@ -180,7 +174,7 @@ func adapter_format(fenetre: Vector2) -> void:
 	if duel:
 		$SendBox.visible = combat
 	_placer(%EndPanel, _centre(Vector2(400, 200)))
-	_placer(%Menu, _centre(Vector2(270, 120)))
+	_placer(%Menu, _centre(Vector2(290, 155)))
 	if not combat:
 		_placer(%AccueilSalon, Rect2(5, 5, size.x - 10, 52))
 		var largeur: float = minf(960, size.x * 0.94)

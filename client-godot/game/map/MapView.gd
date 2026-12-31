@@ -9,6 +9,8 @@ const HORS_CARTE: Vector2i = Vector2i(-1, -1)
 @export var palette: MapPalette
 
 var survol: Vector2i = HORS_CARTE
+var _cellule: Vector2i = Vector2i(9, 5)
+var _repere: Node2D
 var _pression: Vector2i = HORS_CARTE
 
 var _layout: MapLayoutDto
@@ -29,7 +31,39 @@ func ecouter(zone: Control) -> void:
 	zone.mouse_exited.connect(effacer_survol)
 
 
+func viser(direction: Vector2i, valider: bool) -> void:
+	if _layout == null:
+		return
+	if valider and _repere != null and _repere.visible:
+		case_activee.emit(_cellule)
+		return
+	# La première ligne reste sous le décor du bandeau comme dans GameScene.
+	var debut: Vector2i = Vector2i(0, mini(1, _layout.height - 1))
+	_cellule = (_cellule + direction).clamp(debut, _layout.size() - Vector2i.ONE)
+	if _repere == null:
+		_repere = Node2D.new()
+		_repere.z_index = 2
+		add_child(_repere)
+		_repere.draw.connect(_dessiner_repere)
+	_repere.position = Grid.cell_origin(_cellule)
+	_repere.show()
+	survol = _cellule
+
+
+func _dessiner_repere() -> void:
+	for i: int in 2:
+		for j: int in 2:
+			var coin: Vector2 = Vector2(i, j) * (Grid.CELL_SIZE - 4)
+			for taille: Vector2 in [Vector2(12, 4), Vector2(4, 12)]:
+				var barre: Rect2 = Rect2(coin - Vector2(i, j) * (taille - Vector2(4, 4)), taille)
+				_repere.draw_rect(barre.grow(1), Color("160f22"))
+				_repere.draw_rect(barre, Color("ffdf75"))
+			_repere.draw_rect(Rect2(coin, Vector2(4, 4)), Color("fffce1"))
+
+
 func effacer_survol() -> void:
+	if _repere != null:
+		_repere.hide()
 	survol = HORS_CARTE
 	_pression = HORS_CARTE
 
@@ -38,6 +72,8 @@ func _viser(evenement: InputEvent) -> void:
 	var souris: InputEventMouse = evenement as InputEventMouse
 	if souris == null or _layout == null:
 		return
+	if _repere != null:
+		_repere.hide()
 	var cellule: Vector2i = Grid.local_to_cell(transform.affine_inverse() * souris.position)
 	if not _layout.contains(cellule):
 		effacer_survol()
