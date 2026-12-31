@@ -26,3 +26,7 @@ test('Le plateau d’essai reste indépendant des parties et du compte', () => {
         assert.ok(bloc?.includes('unique_name_in_owner = true'), nom)
     }
 })
+
+test('Le panneau explique comment essayer les niveaux après la pose', () => {
+    assert.match(lire('game/bench/EssaiPlacement.gd'), /Sélectionne une tour posée/)
+})
