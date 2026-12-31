@@ -434,4 +434,18 @@ class WaveFactoryTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("À Solkar, seul le Briseur reçoit le supplément de résistance en Normal")
+    void enduranceBriseur() {
+        var facile = waveFactory.createWave(10, List.of(spawn), 42, Game.ModePartie.HISTOIRE, Difficulte.FACILE);
+        var normal = waveFactory.createWave(10, List.of(spawn), 42, Game.ModePartie.HISTOIRE, Difficulte.NORMAL);
+
+        assertThat(facile.getEnemies().getFirst().getMaxHp()).isEqualTo(2054);
+        assertThat(normal.getEnemies().getFirst().getMaxHp()).isEqualTo(2465);
+        for (int i = 1; i < facile.getEnemies().size(); i++) {
+            int pvFacile = facile.getEnemies().get(i).getMaxHp();
+            assertThat(normal.getEnemies().get(i).getMaxHp()).isEqualTo((int) Math.round(pvFacile * 1.10));
+        }
+    }
 }

@@ -230,11 +230,8 @@ public class WaveFactory {
         // cet ordre : les séparer (pour previewWave) ne change aucun tirage.
         List<EnemyType> order = composeOrder(waveNumber, waveRng, mode);
         // Le renfort de seconde moitié conserve le tirage et les annonces du mode Facile.
-        double resistance = 1.0;
-        if (mode == ModePartie.HISTOIRE && difficulte == Difficulte.NORMAL) {
-            resistance += 0.02 * Math.max(0, waveNumber - 5);
-        }
-        return toEnemies(order, waveNumber, laneStarts, waveRng, resistance);
+        boolean solkarNormal = mode == ModePartie.HISTOIRE && difficulte == Difficulte.NORMAL;
+        return toEnemies(order, waveNumber, laneStarts, waveRng, solkarNormal);
     }
 
     /** Types de la vague dans leur ordre d'apparition (Boss en tête), sans positions ni cadence. */
@@ -319,14 +316,19 @@ public class WaveFactory {
 
     /** Convertit la liste ordonnée de types en ennemis, avec cadence d'apparition jitterée. */
     private List<Enemy> toEnemies(List<EnemyType> order, int waveNumber, List<Position> laneStarts, Random waveRng,
-                                  double resistance) {
+                                  boolean solkarNormal) {
         List<Enemy> enemies = new ArrayList<>();
         boolean multiLane = laneStarts.size() > 1;
         int spawnIndex = 0;
         int delay = 0;
 
         for (EnemyType type : order) {
-            int hp = (int) Math.round(scaledHp(type, waveNumber) * resistance);
+            int hp = scaledHp(type, waveNumber);
+            if (solkarNormal) {
+                // Il résiste plus longtemps aux tours sans rendre ses deux premiers tirs mortels.
+                double bonus = type == EnemyType.BRISEUR ? 0.20 : 0.02 * Math.max(0, waveNumber - 5);
+                hp = (int) Math.round(hp * (1.0 + bonus));
+            }
             // Répartition round-robin entre voies sur une carte multi-voies ;
             // sinon tout le monde sur la voie 0 (comportement historique).
             int lane = multiLane ? spawnIndex % laneStarts.size() : 0;
