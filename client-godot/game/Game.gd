@@ -51,7 +51,7 @@ var _restart_armed: bool = false
 @onready var _hud: Hud = %Hud
 @onready var _tower_bar: TowerBar = %TowerBar
 @onready var _wave_button: Button = %WaveButton
-@onready var _bonus_box: VBoxContainer = %BonusBox
+@onready var _bilan: BilanSolo = %BilanSolo
 @onready var _tower_card: VBoxContainer = %TowerCard
 @onready var _info: Label = %Info
 @onready var _back: Button = %Back
@@ -72,7 +72,14 @@ func _ready() -> void:
 	_adapter_plateau()
 	_back.pressed.connect(_on_quit)
 	_board_button.visible = not Router.est_campagne_solkar()
-	_board_button.pressed.connect(func() -> void: _leaderboard.open(Router.current_map_id))
+	_board_button.pressed.connect(_ouvrir_classement)
+	_bilan.classement_demande.connect(_ouvrir_classement)
+	_bilan.nouvelle_partie.connect(_new_game)
+	_bilan.renfort_choisi.connect(_on_bonus_chosen)
+	_bilan.relecture_demandee.connect(_relire_apres_renfort)
+	_bilan.visibility_changed.connect(_actualiser_focus)
+	_leaderboard.visibility_changed.connect(_actualiser_focus)
+	_tutoriel.visibility_changed.connect(_actualiser_focus)
 	_restart.pressed.connect(_on_restart_pressed)
 	_hud.setup(_battle.catalog, Router.current_map_id)
 	_hud.bouton_pause.pressed.connect(_basculer_pause)
@@ -211,7 +218,10 @@ func _adapter_plateau() -> void:
 
 
 func _new_game() -> void:
+	if _busy:
+		return
 	_set_busy(true)
+	_bilan.afficher_erreur("", false)
 	_map_view.effacer_survol()
 	_battle.apercu.selection = ""
 	_hud.phase("PRÉPARATION")
@@ -222,6 +232,7 @@ func _new_game() -> void:
 	_info.text = "Création de la partie…"
 	var result: ApiResult = await Api.create_game("Château de %s" % Session.username, _layout.id)
 	if not _apply_state_result(result):
+		_bilan.afficher_erreur(_info.text, false)
 		_set_busy(false)
 		return
 	if _sauvegarde != null and not _state.is_over() and _sauvegarde.correspond(
@@ -310,7 +321,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_revenir_en_arriere()
 		get_viewport().set_input_as_handled()
 		return
-	if _state == null or _state.is_over() or _busy or _ticks.playing or _leaderboard.visible:
+	if _state == null or _state.is_over() or _busy or _ticks.playing or _leaderboard.visible or _bilan.visible:
 		return
 	if _state.awaiting_bonus_choice:
 		return
@@ -331,6 +342,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _revenir_en_arriere() -> void:
 	if _leaderboard.visible:
 		_leaderboard.hide()
+	elif _bilan.visible:
+		return
 	elif _restart_armed:
 		_disarm_restart()
 	elif not _battle.apercu.selection.is_empty():
@@ -342,7 +355,7 @@ func _revenir_en_arriere() -> void:
 
 
 func _on_cell_tapped(cell: Vector2i) -> void:
-	if _state == null or _state.is_over() or (_busy and not _ticks.playing):
+	if _state == null or _state.is_over() or _bilan.visible or (_busy and not _ticks.playing):
 		return
 	var tower: TowerDto = _battle.tour_affichee(cell)
 	if _battle.apercu.inspecter(tower):
@@ -404,6 +417,8 @@ func _on_wave_pressed() -> void:
 			Router.goto_conseil_solkar()
 			return
 		await _new_game()
+		return
+	if _busy or _state.awaiting_bonus_choice:
 		return
 	_set_busy(true)
 	_info.text = "Vague %d…" % (_state.wave_number + 1)
@@ -474,7 +489,6 @@ func _on_wave_finished() -> void:
 		return
 	var previous_best: int = _best_wave
 	await _refresh_best_wave()
-	_set_busy(false)
 	# Bilan de la vague (mêmes messages que le web).
 	var number: int = _wave.number if _wave != null else _state.wave_number
 	var earned: int = _wave.gold_earned if _wave != null else 0
@@ -497,6 +511,7 @@ func _on_wave_finished() -> void:
 	if not _state.is_over():
 		_tutoriel.vague_survecue(_layout)
 	_wave = null
+	_set_busy(false)
 	await _refresh_preview()
 
 
@@ -571,15 +586,47 @@ func _disarm_restart() -> void:
 
 
 func _on_bonus_chosen(bonus_type: String) -> void:
+	if _busy or not _bilan.visible or not _state.awaiting_bonus_choice:
+		return
 	_set_busy(true)
+	_bilan.afficher_erreur("", false)
 	var result: ApiResult = await Api.choose_bonus(_state.game_id, bonus_type)
 	if not result.ok:
+		# Une coupure peut masquer une réponse à un choix déjà enregistré.
+		_bilan.afficher_erreur(result.error, result.status == 0 or result.status >= 500)
 		_set_busy(false)
-		_info.text = result.error
 		return
-	_apply_state_result(await Api.get_game(_state.game_id))
+	await _relire_apres_renfort()
+
+
+func _relire_apres_renfort() -> void:
+	_set_busy(true)
+	_bilan.afficher_erreur("", true)
+	var result: ApiResult = await Api.get_game(_state.game_id)
+	if not _apply_state_result(result):
+		_bilan.afficher_erreur(_info.text, true)
+		_set_busy(false)
+		return
+	if not _state.awaiting_bonus_choice:
+		_info.text = "Bonus appliqué — la prochaine vague peut être lancée."
 	_set_busy(false)
-	_info.text = "Bonus appliqué."
+	await _refresh_preview()
+
+
+func _ouvrir_classement() -> void:
+	_leaderboard.open(Router.current_map_id)
+
+
+func _actualiser_focus() -> void:
+	if Router.est_campagne_solkar():
+		return
+	var occupe: bool = _bilan.visible or _leaderboard.visible or _tutoriel.visible
+	var mode: Control.FocusBehaviorRecursive = Control.FOCUS_BEHAVIOR_DISABLED if occupe else Control.FOCUS_BEHAVIOR_INHERITED
+	$Layout.focus_behavior_recursive = mode
+	%Menu.focus_behavior_recursive = mode
+	var au_premier_plan: bool = not _leaderboard.visible and not _tutoriel.visible
+	_bilan.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if au_premier_plan else Control.FOCUS_BEHAVIOR_DISABLED
+	_bilan.cadrer_focus()
 
 
 func _on_quit() -> void:
@@ -632,36 +679,22 @@ func _refresh_hud() -> void:
 		_wave_button.text = "★ Choisis un bonus"
 	else:
 		_wave_button.text = "⚔ Lancer la vague %d" % next
-	_rebuild_bonus_box()
 	_set_busy(_busy)
-
-
-func _rebuild_bonus_box() -> void:
-	for child: Node in _bonus_box.get_children():
-		child.queue_free()
-	_bonus_box.visible = _state.awaiting_bonus_choice and not _state.available_bonuses.is_empty()
-	for option: BonusOptionDto in _state.available_bonuses:
-		var button: Button = Button.new()
-		button.text = option.label
-		button.tooltip_text = option.description
-		button.theme_type_variation = &"CommandeBataille"
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.pressed.connect(_on_bonus_chosen.bind(option.type))
-		_bonus_box.add_child(button)
 
 
 func _set_busy(busy: bool) -> void:
 	_busy = busy
 	var waiting_bonus: bool = _state != null and _state.awaiting_bonus_choice
 	_wave_button.disabled = busy or _state == null or waiting_bonus
-	# Recommencer : pas pendant une vague ni un appel, inutile une fois la partie finie
-	# (le bouton de vague propose alors une nouvelle partie).
+	# La défaite propose déjà une nouvelle partie dans le bilan.
 	_restart.disabled = busy or _ticks.playing or _state == null or _state.is_over()
 	_revoir_tutoriel.disabled = busy or _state == null
 	_sync_tower_bar()
 	_refresh_tower_card()
-	for child: Node in _bonus_box.get_children():
-		(child as Button).disabled = busy
+	_bilan.occuper(busy)
+	if not Router.est_campagne_solkar() and not busy and not _ticks.playing:
+		_bilan.presenter(_state, _best_wave)
+		_bilan.cadrer_focus()
 
 
 # --- Fiche de la tour sélectionnée -------------------------------------------

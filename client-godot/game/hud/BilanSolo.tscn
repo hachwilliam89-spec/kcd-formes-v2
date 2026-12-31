@@ -1,0 +1,137 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/hud/BilanSolo.gd" id="1"]
+
+[node name="BilanSolo" type="ColorRect"]
+visible = false
+z_index = 9
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.7)
+script = ExtResource("1")
+
+[node name="Centre" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panneau" type="PanelContainer" parent="Centre"]
+theme_type_variation = &"PanneauBilan"
+
+[node name="Cadre" type="Panel" parent="Centre/Panneau"]
+mouse_filter = 2
+theme_type_variation = &"CadreBilan"
+
+[node name="Defilement" type="ScrollContainer" parent="Centre/Panneau"]
+unique_name_in_owner = true
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Marges" type="MarginContainer" parent="Centre/Panneau/Defilement"]
+unique_name_in_owner = true
+theme_type_variation = &"MargesBilan"
+size_flags_horizontal = 3
+
+[node name="Contenu" type="VBoxContainer" parent="Centre/Panneau/Defilement/Marges"]
+theme_type_variation = &"ColonneBilan"
+
+[node name="Renforts" type="VBoxContainer" parent="Centre/Panneau/Defilement/Marges/Contenu"]
+unique_name_in_owner = true
+theme_type_variation = &"ColonneBilan"
+
+[node name="Entete" type="HBoxContainer" parent="Centre/Panneau/Defilement/Marges/Contenu/Renforts"]
+alignment = 1
+
+[node name="Trophee" type="TextureRect" parent="Centre/Panneau/Defilement/Marges/Contenu/Renforts/Entete"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(20, 20)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="VagueRepoussee" type="Label" parent="Centre/Panneau/Defilement/Marges/Contenu/Renforts/Entete"]
+theme_type_variation = &"TitreConseil"
+unique_name_in_owner = true
+size_flags_horizontal = 3
+autowrap_mode = 3
+horizontal_alignment = 1
+
+[node name="Invitation" type="Label" parent="Centre/Panneau/Defilement/Marges/Contenu/Renforts"]
+theme_type_variation = &"DescriptionRenfort"
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "Choisis un renfort pour la prochaine vague."
+
+[node name="Options" type="VBoxContainer" parent="Centre/Panneau/Defilement/Marges/Contenu/Renforts"]
+unique_name_in_owner = true
+theme_type_variation = &"ColonneBilan"
+
+[node name="Defaite" type="VBoxContainer" parent="Centre/Panneau/Defilement/Marges/Contenu"]
+unique_name_in_owner = true
+theme_type_variation = &"ColonneBilan"
+
+[node name="ChateauTombe" type="TextureRect" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Titre" type="Label" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite"]
+theme_type_variation = &"TitreConseil"
+horizontal_alignment = 1
+text = "Château tombé"
+
+[node name="VagueAtteinte" type="Label" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite"]
+theme_type_variation = &"TexteBilan"
+unique_name_in_owner = true
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="LigneRecord" type="HBoxContainer" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite"]
+alignment = 1
+
+[node name="Etoile" type="TextureRect" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite/LigneRecord"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(18, 18)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Record" type="Label" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite/LigneRecord"]
+theme_type_variation = &"TexteBilan"
+unique_name_in_owner = true
+
+[node name="NouvellePartie" type="Button" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+theme_type_variation = &"NouvelleSurvie"
+text = "Nouvelle partie"
+
+[node name="Classement" type="Button" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+theme_type_variation = &"CommandeBilan"
+text = "Classement"
+
+[node name="Erreur" type="Label" parent="Centre/Panneau/Defilement/Marges/Contenu"]
+theme_type_variation = &"ErreurBilan"
+unique_name_in_owner = true
+visible = false
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Relire" type="Button" parent="Centre/Panneau/Defilement/Marges/Contenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+theme_type_variation = &"CommandeBilan"
+text = "Réessayer la lecture"

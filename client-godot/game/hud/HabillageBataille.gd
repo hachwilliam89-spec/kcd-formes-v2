@@ -3,6 +3,7 @@ extends RefCounted
 ## Décline les styles de frontend-web/app/battle.css dans le thème commun.
 
 const DOSSIER: String = "res://assets/hud"
+const DOSSIER_BILAN: String = "res://assets/bilan_solo"
 
 
 static func charger(dossier: String = DOSSIER) -> void:
@@ -10,8 +11,10 @@ static func charger(dossier: String = DOSSIER) -> void:
 	if theme.has_stylebox("panel", "PanneauBataille"):
 		return
 	_police(theme, dossier, "Grenze", ["TitreBataille", "VagueBataille", "LancementBataille",
-		"ModeBataille", "OrBataille", "TitreConseil", "CommandeAtlas", "TitreAtlas", "SortieAccueil"])
-	_police(theme, dossier, "Geist", ["DetailsBataille", "Rubrique", "CommandeBataille", "PhaseBataille", "RepliqueConseil"])
+		"ModeBataille", "OrBataille", "TitreConseil", "CommandeAtlas", "TitreAtlas", "SortieAccueil", "NouvelleSurvie"])
+	_police(theme, dossier, "Geist", ["DetailsBataille", "Rubrique", "CommandeBataille", "PhaseBataille",
+		"RepliqueConseil", "TexteBilan", "DescriptionRenfort", "CommandeBilan", "ErreurBilan"])
+	_habiller_bilan(theme)
 	var panneau: StyleBoxTexture = _cadre(dossier, "panel", 30, 8)
 	if panneau != null:
 		panneau.content_margin_left = 12
@@ -41,8 +44,23 @@ static func charger(dossier: String = DOSSIER) -> void:
 	theme.set_stylebox("panel", "EcranBataille", fond)
 
 
-static func _cadre(dossier: String, nom: String, bord: int, marge: int) -> StyleBoxTexture:
-	var texture: Texture2D = TextureCache.get_texture(dossier.path_join(nom + ".png"))
+static func _habiller_bilan(theme: Theme) -> void:
+	var ornement: StyleBoxTexture = _cadre(DOSSIER_BILAN, "filigrane", 43, 0, ".svg")
+	if ornement != null:
+		theme.set_stylebox("panel", "CadreBilan", ornement)
+	var bouton: StyleBoxTexture = _cadre(DOSSIER_BILAN, "btn-gold", 5, 6)
+	if bouton == null:
+		return
+	var survol: StyleBoxTexture = bouton.duplicate()
+	survol.modulate_color = Color(1.13, 1.13, 1.13)
+	theme.set_stylebox("normal", "NouvelleSurvie", bouton)
+	theme.set_stylebox("pressed", "NouvelleSurvie", bouton)
+	theme.set_stylebox("hover", "NouvelleSurvie", survol)
+	theme.set_stylebox("hover_pressed", "NouvelleSurvie", survol)
+
+
+static func _cadre(dossier: String, nom: String, bord: int, marge: int, extension: String = ".png") -> StyleBoxTexture:
+	var texture: Texture2D = TextureCache.get_texture(dossier.path_join(nom + extension))
 	if texture == null:
 		return null
 	var cadre: StyleBoxTexture = StyleBoxTexture.new()

@@ -9,6 +9,7 @@ const ME_COLOR: Color = Color("e0b83c")
 
 var _tab: String = ""
 var _map_ids: Array[String] = []
+var _fermer: Button
 var _tabs: HFlowContainer
 var _list: VBoxContainer
 var _group: ButtonGroup = ButtonGroup.new()
@@ -53,11 +54,12 @@ func _ready() -> void:
 	title.theme_type_variation = &"HeadingLabel"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var close: Button = Button.new()
-	close.text = "✕"
-	close.theme_type_variation = &"FlatButton"
-	close.pressed.connect(hide)
-	head.add_child(close)
+	_fermer = Button.new()
+	_fermer.text = "✕"
+	_fermer.accessibility_name = "Fermer le classement"
+	_fermer.theme_type_variation = &"FlatButton"
+	_fermer.pressed.connect(hide)
+	head.add_child(_fermer)
 
 	_tabs = HFlowContainer.new()
 	box.add_child(_tabs)
@@ -68,6 +70,7 @@ func _ready() -> void:
 ## Ouvre le classement sur l'onglet de la carte jouée (cartes : liste du serveur).
 func open(current_map: String) -> void:
 	visible = true
+	_fermer.grab_focus()
 	if _map_ids.is_empty():
 		var result: ApiResult = await Api.list_maps()
 		if result.ok:

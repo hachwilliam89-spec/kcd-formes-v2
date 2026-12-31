@@ -195,6 +195,103 @@ border_color = Color(0.53, 0.4, 0.27, 1)
 [sub_resource type="StyleBoxFlat" id="VoilePause"]
 bg_color = Color(0.031, 0.055, 0.102, 0.6)
 
+[sub_resource type="StyleBoxFlat" id="FondBilan"]
+bg_color = Color(0.09, 0.15, 0.17, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.75, 0.56, 0.31, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 6
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="Renfort"]
+bg_color = Color(0.13, 0.23, 0.26, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.56, 0.45, 0.29, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(0.05, 0.08, 0.1, 1)
+shadow_size = 2
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="RenfortSurvole"]
+bg_color = Color(0.36, 0.27, 0.15, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.87, 0.59, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(1, 0.83, 0.44, 0.24)
+shadow_size = 4
+shadow_offset = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="RenfortIndisponible"]
+bg_color = Color(0.1, 0.15, 0.17, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.28, 0.23, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(0, 0, 0, 0)
+shadow_size = 0
+shadow_offset = Vector2(0, 0)
+
+[sub_resource type="StyleBoxFlat" id="ActionDoree"]
+bg_color = Color(0.94, 0.66, 0.27, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.91, 0.66, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(0.05, 0.08, 0.1, 1)
+shadow_size = 2
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxEmpty" id="CadreBilanVide"]
+
 [resource]
 RepriseBataille/base_type = &"LancementBataille"
 RepriseBataille/font_sizes/font_size = 32
@@ -344,3 +441,41 @@ ChampConnexion/font_sizes/font_size = 12
 SortieAccueil/base_type = &"FlatButton"
 SortieAccueil/colors/font_color = Color(1, 0.88, 0.63, 1)
 SortieAccueil/font_sizes/font_size = 13
+
+PanneauBilan/base_type = &"PanelContainer"
+PanneauBilan/styles/panel = SubResource("FondBilan")
+CadreBilan/base_type = &"Panel"
+CadreBilan/styles/panel = SubResource("CadreBilanVide")
+MargesBilan/base_type = &"MarginContainer"
+MargesBilan/constants/margin_left = 26
+MargesBilan/constants/margin_top = 22
+MargesBilan/constants/margin_right = 26
+MargesBilan/constants/margin_bottom = 22
+ColonneBilan/base_type = &"VBoxContainer"
+ColonneBilan/constants/separation = 10
+LigneRenfort/base_type = &"HBoxContainer"
+LigneRenfort/constants/separation = 14
+TexteBilan/base_type = &"Label"
+TexteBilan/colors/font_color = Color(0.95, 0.89, 0.77, 1)
+TexteBilan/font_sizes/font_size = 14
+DescriptionRenfort/base_type = &"TexteBilan"
+DescriptionRenfort/colors/font_color = Color(0.85, 0.78, 0.65, 1)
+DescriptionRenfort/font_sizes/font_size = 12
+ErreurBilan/base_type = &"ErrorLabel"
+ErreurBilan/font_sizes/font_size = 13
+CarteRenfort/base_type = &"Button"
+CarteRenfort/styles/normal = SubResource("Renfort")
+CarteRenfort/styles/hover = SubResource("RenfortSurvole")
+CarteRenfort/styles/pressed = SubResource("RenfortSurvole")
+CarteRenfort/styles/hover_pressed = SubResource("RenfortSurvole")
+CarteRenfort/styles/disabled = SubResource("RenfortIndisponible")
+CommandeBilan/base_type = &"CarteRenfort"
+CommandeBilan/font_sizes/font_size = 14
+NouvelleSurvie/base_type = &"Button"
+NouvelleSurvie/font_sizes/font_size = 24
+NouvelleSurvie/colors/font_color = Color(0.22, 0.12, 0.08, 1)
+NouvelleSurvie/colors/font_hover_color = Color(0.22, 0.12, 0.08, 1)
+NouvelleSurvie/colors/font_pressed_color = Color(0.22, 0.12, 0.08, 1)
+NouvelleSurvie/styles/normal = SubResource("ActionDoree")
+NouvelleSurvie/styles/hover = SubResource("ActionDoree")
+NouvelleSurvie/styles/pressed = SubResource("ActionDoree")

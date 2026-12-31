@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://ui/AudioMenu.gd" id="30_audio"]
 [ext_resource type="PackedScene" path="res://game/tutoriel/TutorielSolo.tscn" id="31_tutoriel"]
 
+[ext_resource type="PackedScene" path="res://game/hud/BilanSolo.tscn" id="32_bilan"]
+
 [node name="Game" type="Panel"]
 layout_mode = 3
 anchors_preset = 15
@@ -179,12 +181,6 @@ theme_type_variation = &"DetailsBataille"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="BonusBox" type="VBoxContainer" parent="Layout/Milieu/Droite/Defilement/Contenu"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_type_variation = &"ColonneBataille"
-
 [node name="TowerCard" type="VBoxContainer" parent="Layout/Milieu/Droite/Defilement/Contenu"]
 unique_name_in_owner = true
 visible = false
@@ -286,6 +282,9 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Quitter"
 theme_type_variation = &"CommandeBataille"
+
+[node name="BilanSolo" parent="." instance=ExtResource("32_bilan")]
+unique_name_in_owner = true
 
 [node name="Leaderboard" type="Control" parent="."]
 unique_name_in_owner = true

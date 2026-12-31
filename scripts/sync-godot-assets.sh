@@ -37,8 +37,10 @@ done
 cp "$SRC/towers/MAGE_sheet.png" "$SRC/towers/WALL.png" "$DST/towers/"
 cp "$SRC"/effects/*.png "$DST/effects/"
 cp "$SRC"/projectiles/*.png "$DST/projectiles/"
-# Icônes du bandeau et du classement (mêmes que le web).
-cp "$SRC"/ui/icon_gold.png "$SRC"/ui/icon_heart.png "$SRC"/ui/icon_trophy.png "$DST/ui/"
+# Icônes du bandeau, du classement et du bilan solo (mêmes que le web).
+for icone in gold heart trophy defeat star_gold; do
+  cp "$SRC/ui/icon_$icone.png" "$DST/ui/"
+done
 echo "Sprites copiés dans $DST ($(find "$DST" -name '*.png' | wc -l | tr -d ' ') fichiers)."
 
 # Bruitages et musiques (mêmes fichiers que le web, voir autoload/Sound.gd).
