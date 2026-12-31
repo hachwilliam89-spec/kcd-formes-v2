@@ -280,7 +280,7 @@ func _decrire(type: String) -> void:
 		enfant.queue_free()
 	var fiche: Dictionary = _presentation.get("bestiaire", {}).get(type, {})
 	if type == "BRISEUR":
-		fiche = {"body": "Il traverse la ligne des héros et frappe les tours sur sa route. Un mur peut ralentir sa charge vers le palais."}
+		fiche = {"body": "Il provoque un héros en duel, puis reprend sa marche vers le palais. Ses frappes visent les tours."}
 	_portrait(_fiche, _catalog.combattant(type, "", _carte), 76)
 	_fiche.add_child(_icone(_texture("base"), Vector2(130, 9)))
 	_texte(_fiche, fiche.get("title", EnemyNames.label(type)))

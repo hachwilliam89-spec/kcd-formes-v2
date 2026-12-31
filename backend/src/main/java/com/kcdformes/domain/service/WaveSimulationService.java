@@ -229,6 +229,11 @@ public class WaveSimulationService {
         int castleCooldown = 0; // ticks restants avant le prochain tir de la défense
 
         var synergies = new SynergiesSolkar(combattants);
+        Set<UUID> rencontres = new HashSet<>();
+        Map<UUID, EnemyType> primes = new HashMap<>();
+        if (dragon != null) {
+            for (var ennemi : ennemis) primes.put(ennemi.getId(), ennemi.getType());
+        }
         int tick = 0;
         while (tick < MAX_TICKS) {
             tick++;
@@ -273,8 +278,14 @@ public class WaveSimulationService {
                 double prevP = progress.get(enemy.getId());
                 // Boue (automne) : l'ennemi y avance moins vite, sauf les géants (voir SeasonalTerrain).
                 double p = prevP + enemy.getType().speed * terrain.speedFactorAt(enemy.getType(), enemy.getX(), enemy.getY());
-                // La charge traverse la ligne des héros. Les murs restent des obstacles physiques.
-                if (enemy.getType() != EnemyType.BRISEUR) {
+                if (dragon != null && (enemy.getType() == EnemyType.DARK_KNIGHT || enemy.getType() == EnemyType.BRISEUR)) {
+                    for (var heros : combattants) {
+                        if (heros.retenirEnDuel(enemy, prevP, tick, rencontres)) {
+                            p = prevP;
+                            break;
+                        }
+                    }
+                } else if (dragon == null && enemy.getType() != EnemyType.BRISEUR) {
                     for (CombatHeros combatHeros : combattants) {
                         p = combatHeros.limiterAvanceEnnemie(prevP, p);
                     }
@@ -351,6 +362,11 @@ public class WaveSimulationService {
                 if (tickHeros.impact() != null && tickHeros.impact().ennemiElimine()) {
                     deaths.add(tickHeros.impact().ennemi());
                 }
+            }
+
+            // À ce stade seules les frappes des héros et l’Éclipse ont pu tuer.
+            if (dragon != null) {
+                for (UUID victime : deaths) wave.addGold(terrain.goldFor(primes.remove(victime)));
             }
 
             // 1.5a. Rayons de siège (EnemyType.Ray — Troll, Chevalier noir,

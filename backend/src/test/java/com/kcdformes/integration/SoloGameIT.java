@@ -381,6 +381,9 @@ class SoloGameIT extends IntegrationTest {
         assertThat(journal).extracting(t -> t.get("heros")).contains("zahir", "nayla", "idriss");
         var bilan = call(HttpMethod.GET, "/games/solkar", joueur, null).getBody();
         assertThat(bilan).containsEntry("castleHp", 100).isEqualTo(reponse.getBody().get("partie"));
+        int prime = (int) ((Map<?, ?>) reponse.getBody().get("vague")).get("goldEarned");
+        assertThat(prime).isPositive();
+        assertThat(bilan).containsEntry("gold", 250 + prime);
         var equipe = (List<Map<String, Object>>) bilan.get("escouade");
         assertThat(equipe).hasSize(3).allSatisfy(h -> {
             assertThat(h).containsEntry("xp", 1).containsEntry("indisponibilite", 0);
@@ -430,6 +433,7 @@ class SoloGameIT extends IntegrationTest {
         var ordres = Map.of("zahir", "DEPLOYER", "nayla", "DEPLOYER", "idriss", "DEPLOYER");
         jdbc.update("UPDATE games SET seed = 6 WHERE id = ?::uuid", id);
         for (int numero = 1; numero <= 6; numero++) {
+            renforcerSolkar(joueur, "/games/" + id, call(HttpMethod.GET, "/games/solkar", joueur, null).getBody());
             var retour = call(HttpMethod.POST, mission, joueur, Map.of("ordres", ordres, "vague", numero));
             assertThat(retour.getStatusCode()).isEqualTo(HttpStatus.OK);
         }

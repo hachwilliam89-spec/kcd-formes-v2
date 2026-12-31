@@ -6,6 +6,7 @@ var position: Vector2
 var pv: int
 var pv_max: int
 var debut_attaque: bool
+var duel: String = ""
 var cible: String
 var blessure: bool
 var riposte_esquivee: bool
@@ -23,6 +24,8 @@ static func lire(donnees: Dictionary) -> TickHerosDto:
 	etat.position = Vector2(float(donnees.get("x", 0)), float(donnees.get("y", 0)))
 	etat.pv = int(donnees.get("pv", 0))
 	etat.pv_max = int(donnees.get("pvMax", 0))
+	if donnees.get("duel") != null:
+		etat.duel = str(donnees["duel"])
 	etat.debut_attaque = bool(donnees.get("debutAttaque", false))
 	var impact: Dictionary = DtoParse.dict(donnees.get("impact"))
 	etat.cible = str(impact.get("ennemi", ""))

@@ -481,6 +481,9 @@ func _on_tick(tick: TickDto) -> void:
 				if fiche.id == _heros_a_la_borne:
 					_boutons_heros[fiche.id].text = "%s · Borne\n%d/%d PV · %d XP" % [
 						NomsHeros.libelle(fiche.id), etat.pv, etat.pv_max, fiche.xp]
+				elif not etat.duel.is_empty():
+					_boutons_heros[fiche.id].text = "%s · Duel\n%d/%d PV · %d XP" % [
+						NomsHeros.libelle(fiche.id), etat.pv, etat.pv_max, fiche.xp]
 				elif etat.charge >= 0:
 					_boutons_heros[fiche.id].text = "Éclipse · %d %%\n%d/%d PV · %d XP" % [
 						etat.charge, etat.pv, etat.pv_max, fiche.xp]

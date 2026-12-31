@@ -2,6 +2,7 @@ package com.kcdformes.domain.service;
 
 import com.kcdformes.domain.model.Difficulte;
 import com.kcdformes.domain.model.Enemy;
+import com.kcdformes.domain.model.EnemyType;
 import com.kcdformes.domain.model.Position;
 import com.kcdformes.domain.model.MembreSolkar;
 import com.kcdformes.domain.model.ProfilHeros;
@@ -16,6 +17,7 @@ import java.util.UUID;
 /** État d’une sortie au contact, limité à une vague et à une voie. */
 public final class CombatHeros {
     private static final double DISTANCE_CONTACT = 0.65;
+    private static final double ALLONGE_APRES_CROISEMENT = 1.5;
     private static final double POSITION_BORNE = 1.5;
     private static final double PORTEE_TRAIT = 6.0;
     private static final int REPARATION_MAX = 8;
@@ -30,7 +32,7 @@ public final class CombatHeros {
 
     public record TickHeros(int tick, String heros, double x, double y, int pv, int pvMax,
                            boolean debutAttaque, Impact impact, int bouclier, int ouverture, int magie,
-                           Eclipse eclipse) {}
+                           Eclipse eclipse, EnemyType duel) {}
 
     public enum Phase { SEISME, SOLEIL, LAMES }
     public record Cible(double x, double y) {}
@@ -52,6 +54,9 @@ public final class CombatHeros {
     private UUID ciblePreparee;
     private int tickImpact;
     private int repriseAuTick;
+    private final boolean expedition;
+    private Enemy adversaire;
+    private int finDuel;
     private boolean maintienBorne;
     private boolean secondeLame;
     private boolean esquiveDisponible = true;
@@ -68,6 +73,7 @@ public final class CombatHeros {
 
     private CombatHeros(ProfilHeros profil, List<Position> voie, Recrue recrue, double marche,
                         int degats, double portee, int riposte, MembreSolkar.Grade grade) {
+        this.expedition = Double.isFinite(marche);
         this.grade = grade;
         this.degats = degats;
         this.portee = portee;
@@ -90,7 +96,16 @@ public final class CombatHeros {
     boolean vivant() { return pv > 0; }
     double progression() { return progression; }
 
-    void maintenirBorne() { maintienBorne = true; }
+    void maintenirBorne() {
+        maintienBorne = true;
+        adversaire = null;
+    }
+
+    private void actualiserDuel(int tick) {
+        if (adversaire != null && (!vivant() || adversaire.isDead() || tick >= finDuel)) {
+            adversaire = null;
+        }
+    }
 
     boolean exposeAuTrait() {
         return vivant() && progression > POSITION_BORNE + DISTANCE_CONTACT && progression <= PORTEE_TRAIT;
@@ -105,7 +120,8 @@ public final class CombatHeros {
     }
 
     boolean auContact(double cible) {
-        return progression >= cible && progression - cible <= DISTANCE_CONTACT + TOLERANCE_CONTACT;
+        return (expedition || progression >= cible)
+                && Math.abs(progression - cible) <= DISTANCE_CONTACT + TOLERANCE_CONTACT;
     }
 
     Recrue bilan(Recrue recrue, Difficulte difficulte) {
@@ -117,6 +133,18 @@ public final class CombatHeros {
         if (profil != ProfilHeros.ZAHIR || !vivant()) return bilan(recrue, difficulte);
         int reparation = Math.min(REPARATION_MAX, pertesAuContact / 2);
         return recrue.apresSortie(pv + reparation, progression, esquiveDisponible, difficulte);
+    }
+
+    // Une seule rencontre par chevalier, même si plusieurs héros se croisent au même endroit.
+    boolean retenirEnDuel(Enemy ennemi, double position, int tick, Set<UUID> rencontres) {
+        if (!vivant() || maintienBorne) return false;
+        actualiserDuel(tick);
+        if (adversaire != null) return adversaire == ennemi;
+        if (position > progression || !auContact(position) || !rencontres.add(ennemi.getId())) return false;
+        adversaire = ennemi;
+        // À 120 ms par tick, ne jamais dépasser trois ou cinq secondes.
+        finDuel = tick + (ennemi.getType() == EnemyType.BRISEUR ? 41 : 25);
+        return true;
     }
 
     double limiterAvanceEnnemie(double avant, double souhaitee) {
@@ -132,21 +160,29 @@ public final class CombatHeros {
         synergies = groupe;
         ouverture = 0;
         magie = 0;
+        actualiserDuel(tick);
+        if (adversaire != null && sortis.contains(adversaire.getId())) adversaire = null;
         if (maintienBorne || pv == 0) {
             return instantane(tick, false, null);
         }
 
-        Enemy ennemi = ennemiDeTete(tick, ennemis, progressions, sortis, horsVoie);
+        if (expedition && adversaire == null && progression > limiteMarche) {
+            progression = Math.max(limiteMarche, progression - profil.vitesse());
+        }
+        Enemy ennemi = adversaire != null ? adversaire : ennemiDeTete(tick, ennemis, progressions, sortis, horsVoie);
         double progressionEnnemie = ennemi == null ? 0 : progressions.get(ennemi.getId());
         // Les héros restent sur la route, même au contact des bornes.
-        if (progression > limiteMarche) {
+        if (!expedition && progression > limiteMarche) {
             double limite = Math.max(limiteMarche, progressionEnnemie + portee);
             progression = Math.min(progression, Math.max(limite, progression - profil.vitesse()));
         }
 
         double distance = progression - progressionEnnemie;
-        boolean auContact = ennemi != null && distance <= portee + TOLERANCE_CONTACT;
-        if (!auContact || !ennemi.getId().equals(ciblePreparee)) {
+        // À la traversée, finir le geste engagé avant que la cible ne sorte de portée.
+        boolean enCours = ennemi != null && ennemi.getId().equals(ciblePreparee);
+        boolean auContact = ennemi != null && Math.abs(distance) <= portee + TOLERANCE_CONTACT;
+        if (expedition && enCours && distance < 0 && distance >= -ALLONGE_APRES_CROISEMENT) auContact = true;
+        if (!auContact || !enCours) {
             secondeLame = false;
             ciblePreparee = null;
         }
@@ -212,6 +248,9 @@ public final class CombatHeros {
                 continue;
             }
             double position = progressions.get(ennemi.getId());
+            if (expedition && ennemi.getId().equals(ciblePreparee) && position <= progression + ALLONGE_APRES_CROISEMENT) {
+                return ennemi;
+            }
             // Idriss vise en priorité une armure enchantée à portée, sans traverser la ligne adverse.
             if (portee > DISTANCE_CONTACT && ennemi.getType().magicArmor && position <= progression
                     && progression - position <= portee + TOLERANCE_CONTACT) {
@@ -234,6 +273,7 @@ public final class CombatHeros {
         double y = depart.y() + (arrivee.y() - depart.y()) * fraction;
         boolean meneur = profil == ProfilHeros.ZAHIR && synergies != null;
         return new TickHeros(tick, profil.id(), x, y, pv, profil.pvMax(), debutAttaque, impact,
-                meneur ? synergies.bouclier() : 0, ouverture, magie, meneur ? synergies.eclipse() : null);
+                meneur ? synergies.bouclier() : 0, ouverture, magie, meneur ? synergies.eclipse() : null,
+                adversaire == null ? null : adversaire.getType());
     }
 }

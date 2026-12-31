@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 class CombatHerosTest {
     private final WaveSimulationService simulation = new WaveSimulationService(new PathfindingService());
@@ -245,7 +246,7 @@ class CombatHerosTest {
     }
 
     @Test
-    @DisplayName("Chaque recrue peut arrêter seule une colonne de gobelins et d’orcs sans tour")
+    @DisplayName("Chaque recrue et la garnison éliminent la première colonne sans tour")
     void debutDeMissionSansTours() {
         for (var profil : MembreSolkar.PROFILS) {
             var carte = MapCatalog.buildMap("desert");
@@ -269,6 +270,14 @@ class CombatHerosTest {
         var carte = MapCatalog.buildMap("desert");
         var cible = new Enemy(type, carte.getPathStart().x(), carte.getPathStart().y(), 0, 900);
         return simulation.simulerEscouade(carte, new Wave(10, List.of(cible)), palais(), groupe, Difficulte.NORMAL);
+    }
+
+    // Une riposte par passage, sans maintenir artificiellement un troll au contact.
+    private WaveSimulationService.ResultatEscouade passages(List<MembreSolkar> groupe, int nombre) {
+        var carte = MapCatalog.buildMap("desert");
+        var colonne = java.util.stream.IntStream.range(0, nombre)
+                .mapToObj(i -> creerEnnemi(carte, EnemyType.TROLL, i * 10)).toList();
+        return simulation.simulerEscouade(carte, new Wave(1, colonne), palais(), groupe, Difficulte.NORMAL);
     }
 
     private int premiereLame(List<MembreSolkar> groupe, EnemyType type) {
@@ -299,7 +308,7 @@ class CombatHerosTest {
     @DisplayName("Le bouclier absorbe une première riposte puis peut céder")
     void bouclier() {
         var groupe = List.of(enLigne("zahir", 3, 0.65), enLigne("idriss", 3, 2.8));
-        var couts = combat(groupe, EnemyType.TROLL).heros().stream()
+        var couts = passages(groupe, 2).heros().stream()
                 .filter(t -> t.heros().equals("zahir") && t.impact() != null)
                 .map(t -> t.impact().degatsSubis()).toList();
         assertThat(couts).startsWith(0, 3);
@@ -362,6 +371,7 @@ class CombatHerosTest {
             } else {
                 assertThat(phases).containsExactly(CombatHeros.Phase.SEISME, CombatHeros.Phase.SOLEIL, CombatHeros.Phase.LAMES);
                 assertThat(bilan.vague().ticks().get(14).deaths()).containsExactly(faible.getId());
+                assertThat(bilan.vague().goldEarned()).isEqualTo(EnemyType.TROLL.goldReward);
             }
             assertThat(bilan.vague().ticks().stream().flatMap(t -> t.deaths().stream())).doesNotHaveDuplicates();
         }
@@ -435,12 +445,10 @@ class CombatHerosTest {
     @Test
     @DisplayName("Zahir reconstitue la moitié des PV perdus en ripostes uniquement au bilan")
     void cuirasseDeSable() {
-        var carte = MapCatalog.buildMap("desert");
         for (int pv : List.of(84, 5)) {
             var recrue = new Recrue("zahir", pv, 1.0, 0, 0, true);
             var zahir = new MembreSolkar(recrue, CombatHeros.Ordre.TENIR);
-            var vague = new Wave(1, List.of(creerEnnemi(carte, EnemyType.TROLL, 0)));
-            var resultat = simulation.simulerEscouade(carte, vague, palais(), List.of(zahir), Difficulte.NORMAL);
+            var resultat = passages(List.of(zahir), 3);
             assertThat(resultat.heros().getLast().pv()).isEqualTo(pv == 84 ? 72 : 0);
             assertThat(resultat.membres().getFirst().etat().pv()).isEqualTo(pv == 84 ? 78 : 0);
         }
@@ -467,7 +475,7 @@ class CombatHerosTest {
     @Test
     @DisplayName("La cuirasse plafonne la récupération même après douze ripostes")
     void plafondCuirasse() {
-        var resultat = combat(List.of(enLigne("zahir", 0, 1)), EnemyType.TROLL);
+        var resultat = passages(List.of(enLigne("zahir", 0, 1)), 12);
         assertThat(resultat.heros().getLast().pv()).isEqualTo(2);
         assertThat(resultat.membres().getFirst().etat().pv()).isEqualTo(10);
     }
@@ -495,5 +503,70 @@ class CombatHerosTest {
         var bilan = simulation.simulerEscouade(carte, vague, palais(), List.of(mage), Difficulte.NORMAL, new SeuilSolkar(3));
         assertThat(bilan.seuil().frappes()).isEqualTo(3);
         assertThat(bilan.membres().getFirst().etat()).isEqualTo(new Recrue("idriss", 0, null, 8, 3, true));
+    }
+
+    @Test
+    @DisplayName("Zahir et le troll se croisent en frappant, sans perdre un pas")
+    void croisement() {
+        var carte = MapCatalog.buildMap("desert");
+        var troll = new Enemy(EnemyType.TROLL, 0, 3, 0, 3000);
+        var marche = enLigne("zahir", 0, 14).commander(CombatHeros.Ordre.DEPLOYER);
+        var r = simulation.simulerEscouade(carte, new Wave(4, List.of(troll)), palais(),
+                List.of(marche), Difficulte.NORMAL);
+        assertThat(r.heros().get(59).x()).isCloseTo(4.0, within(0.001));
+        assertThat(r.heros()).anyMatch(t -> t.impact() != null && t.impact().degatsInfliges() > 0);
+        assertThat(r.vague().ticks().get(69).enemies().getFirst().x()).isCloseTo(7.0, within(0.001));
+    }
+
+    @Test
+    @DisplayName("Un duel arrête un seul héros, expire une fois et laisse passer les renforts")
+    void duelLimite() {
+        for (var type : List.of(EnemyType.DARK_KNIGHT, EnemyType.BRISEUR)) {
+            var carte = MapCatalog.buildMap("desert");
+            var chef = new Enemy(type, 0, 3, 0, 5000);
+            var renfort = new Enemy(EnemyType.GOBLIN, 0, 3, 1, 5000);
+            var groupe = List.of(enLigne("zahir", 9, 15), enLigne("nayla", 9, 15)).stream()
+                    .map(m -> m.commander(CombatHeros.Ordre.DEPLOYER)).toList();
+            var r = simulation.simulerEscouade(carte, new Wave(10, List.of(chef, renfort)), palais(),
+                    groupe, Difficulte.NORMAL);
+            var positions = r.vague().ticks().stream().flatMap(t -> t.enemies().stream())
+                    .filter(e -> e.enemyId().equals(chef.getId())).map(e -> e.x()).limit(76).toList();
+            int duree = type == EnemyType.DARK_KNIGHT ? 25 : 41;
+            assertThat(positions.size() - positions.stream().distinct().count()).isEqualTo(duree);
+            assertThat(r.heros()).filteredOn(t -> t.duel() == type).hasSize(duree)
+                    .extracting(t -> t.heros()).containsOnly("nayla");
+            assertThat(r.heros().stream().filter(t -> t.tick() == 57 && t.x() > 5.01)).hasSize(1);
+            assertThat(r.vague().ticks().get(56).enemies()).anyMatch(e ->
+                    e.enemyId().equals(renfort.getId()) && e.x() > 15);
+        }
+    }
+
+    @Test
+    @DisplayName("Une élimination au passage rapporte une seule fois la prime du gobelin")
+    void primeHeros() {
+        var carte = MapCatalog.buildMap("desert");
+        var vague = new Wave(1, List.of(creerEnnemi(carte, EnemyType.GOBLIN, 0)));
+        var r = simulation.simulerEscouade(carte, vague, palais(),
+                List.of(enLigne("zahir", 0, 4), enLigne("nayla", 0, 4)), Difficulte.NORMAL);
+        assertThat(r.vague().goldEarned()).isEqualTo(EnemyType.GOBLIN.goldReward);
+        assertThat(r.vague().ticks()).flatExtracting(t -> t.deaths()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Zahir vainc son adversaire en duel et reprend sa marche au tick suivant")
+    void duelInterrompu() {
+        var carte = MapCatalog.buildMap("desert");
+        var briseur = new Enemy(EnemyType.BRISEUR, 0, 3, 0, 1);
+        var renfort = creerEnnemi(carte, EnemyType.TROLL, 50);
+        var zahir = enLigne("zahir", 0, 12).commander(CombatHeros.Ordre.DEPLOYER);
+        var r = simulation.simulerEscouade(carte, new Wave(7, List.of(briseur, renfort)),
+                palais(), List.of(zahir), Difficulte.NORMAL);
+        var mort = r.heros().stream().filter(t -> t.impact() != null && t.impact().ennemiElimine())
+                .findFirst().orElseThrow();
+        assertThat(mort.impact().ennemi()).isEqualTo(briseur.getId());
+        assertThat(mort.duel()).isEqualTo(EnemyType.BRISEUR);
+        var suite = r.heros().get(mort.tick());
+        assertThat(suite.duel()).isNull();
+        assertThat(suite.x()).isLessThan(mort.x());
     }
 }

@@ -42,7 +42,7 @@ class DialoguesSolkarTest {
                 List.of(UUID.randomUUID()), List.of(), List.of(), List.of(), 20, null);
         var simulation = new SimulationResult(List.of(tick), 0, 80);
         List<TickHeros> heros = ordre == Ordre.DEPLOYER
-                ? List.of(new TickHeros(1, profil.id(), 16, 3, pv, profil.pvMax(), false, null, 0, 0, 0, null)) : List.of();
+                ? List.of(new TickHeros(1, profil.id(), 16, 3, pv, profil.pvMax(), false, null, 0, 0, 0, null, null)) : List.of();
         var apres = ordre == Ordre.DEPLOYER ? partie.getRecrue().apresSortie(pv, 16, true, Difficulte.NORMAL)
                 : partie.getRecrue().auPalais(profil);
         return new DialoguesSolkar(partie).composer(carte, profil, ordre,

@@ -33,6 +33,9 @@ func suivre(etat: TickHerosDto, precedent: TickHerosDto, poses: SpriteFrames, te
 		_jouer(&"attaque", temps)
 	elif etat.blessure:
 		_jouer(&"blessure", temps)
+	elif sequence == &"attaque" and _indice(temps) >= 0:
+		# La position continue d’évoluer pendant le geste, même après le croisement.
+		return
 	elif not mouvement.is_zero_approx():
 		if sequence != &"deplacement":
 			_jouer(&"deplacement", temps)

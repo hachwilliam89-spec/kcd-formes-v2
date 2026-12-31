@@ -451,7 +451,10 @@ class BalanceHarnessTest {
             for (var difficulte : List.of(Difficulte.FACILE, Difficulte.NORMAL)) {
                 mesurerEscouade(setup, false, difficulte);
                 if (setup.name().equals("archers-et-mages")) {
-                    for (int masque = 1; masque < 8; masque++) mesurerBlessures(setup, difficulte, masque);
+                    for (int masque = 1; masque < 8; masque++) {
+                        mesurerBlessures(setup, difficulte, masque, false);
+                        mesurerBlessures(setup, difficulte, masque, true);
+                    }
                 }
                 if (setup.name().equals("archers-et-mages")) mesurerEscouade(setup, true, difficulte);
             }
@@ -492,6 +495,10 @@ class BalanceHarnessTest {
     }
 
     private void mesurerEscouade(Setup setup, boolean tenir, Difficulte difficulte) {
+        int[] durees = new int[10];
+        int[] gains = new int[10];
+        int[] tirs = new int[10];
+        int[] essaisParVague = new int[10];
         int[] palaisDebout = new int[10];
         int[] disponibles = new int[10];
         int eclipses = 0;
@@ -516,6 +523,10 @@ class BalanceHarnessTest {
                 int avant = carte.getTowers().size();
                 var resultat = simulationService.simulerEscouade(carte, vague, palais, ordres, difficulte, seuil);
                 if (vague.getNumber() == 10) siege.ajouter(avant, carte, resultat);
+                essaisParVague[i]++;
+                durees[i] += resultat.vague().ticks().size();
+                gains[i] += resultat.vague().goldEarned();
+                tirs[i] += resultat.vague().ticks().stream().mapToInt(t -> t.damageEvents().size()).sum();
                 or += resultat.vague().goldEarned();
                 equipe = resultat.membres();
                 seuil = resultat.seuil();
@@ -538,6 +549,14 @@ class BalanceHarnessTest {
                 }
             }
         }
+        if (!tenir && setup.name().equals("archers-et-mages")) {
+            for (int i = 0; i < essaisParVague.length; i++) {
+                int n = essaisParVague[i];
+                if (n == 0) continue;
+                System.out.printf("Rythme %s v%d (%d) : %.1f s, %.1f or, %.1f impacts des tours%n",
+                        difficulte, i + 1, n, 0.12 * durees[i] / n, (double) gains[i] / n, (double) tirs[i] / n);
+            }
+        }
         siege.afficher(difficulte + " " + setup.name() + (tenir ? " tenir" : " avancer"));
         System.out.printf("Escouade %s : palais %s, disponibles %s, éclipses %d, trios complets %d, fermetures %s%n",
                 difficulte + " " + setup.name() + (tenir ? " tenir" : " avancer"),
@@ -546,17 +565,16 @@ class BalanceHarnessTest {
 
     // Cohorte commune : même palais, mêmes tours, mêmes PV et même première borne brisée.
     // Les seules différences sont les chutes imposées au bilan 8 et leur convalescence.
-    private void mesurerBlessures(Setup setup, Difficulte difficulte, int masque) {
+    private void mesurerBlessures(Setup setup, Difficulte difficulte, int masque, boolean attendreBriseur) {
         int victoires = 0;
         int palaisDebout = 0;
         int essais = 0;
         int[] vie = new int[3];
+        int[] chutes = new int[3];
         var siege = new MesureSiege();
-        // Les vingt premiers tirages admissibles de la référence 7a579cc, pour comparer à terrain égal.
-        var tirages = difficulte == Difficulte.FACILE
-                ? List.of(0, 1, 2, 3, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22)
-                : List.of(0, 1, 2, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 22, 25, 27, 28, 30, 31);
-        for (long seed : tirages) {
+        // Même sélection pour chaque groupe : seules les huit vagues précédant
+        // les blessures déterminent l’admissibilité, jamais l’issue du siège.
+        for (long seed = 0; seed < 100 && essais < RUNS_PER_SETUP; seed++) {
             var carte = MapCatalog.buildMap("desert");
             var palais = new Castle(UUID.randomUUID(), "Solkar");
             int or = Game.STARTING_GOLD;
@@ -565,7 +583,8 @@ class BalanceHarnessTest {
             var seuil = SeuilSolkar.INTACT;
             for (int numero = 1; numero <= 10 && !palais.isDestroyed(); numero++) {
                 if (numero == 9) {
-                    if (seuil.frappes() != 2 || equipe.stream().anyMatch(m -> m.etat().pv() == 0)) break;
+                    if (equipe.stream().anyMatch(m -> m.etat().pv() == 0)) break;
+                    if (attendreBriseur && seuil.frappes() != 2) break;
 
                     essais++;
                     var survivants = new ArrayList<MembreSolkar>();
@@ -582,8 +601,10 @@ class BalanceHarnessTest {
                     equipe = survivants;
                 }
                 or = buyAndUpgrade(setup, carte, or);
+                // Synchroniser la seconde borne pour conserver les mêmes vingt cartes et affronter le Briseur.
+                var marche = attendreBriseur && numero == 8 && seuil.frappes() == 2 ? Ordre.TENIR : Ordre.DEPLOYER;
                 var ordres = equipe.stream().map(m -> m.commander(m.etat().indisponibilite() == 0
-                        ? Ordre.DEPLOYER : Ordre.RESTER_AU_PALAIS)).toList();
+                        ? marche : Ordre.RESTER_AU_PALAIS)).toList();
                 var vague = waveFactory.createWave(numero, List.of(carte.getPathStart()), seed,
                         Game.ModePartie.HISTOIRE, difficulte);
                 vague.start();
@@ -593,18 +614,28 @@ class BalanceHarnessTest {
                 equipe = resultat.membres();
                 seuil = resultat.seuil();
                 or += resultat.vague().goldEarned();
-                if (numero == 10 && !palais.isDestroyed()) {
-                    palaisDebout++;
-                    if (seuil.ferme()) victoires++;
+                if (numero >= 9) {
+                    for (int i = 0; i < equipe.size(); i++) {
+                        if ((masque & (1 << i)) != 0 && ordres.get(i).etat().pv() > 0
+                                && equipe.get(i).etat().pv() == 0) chutes[i]++;
+                    }
+                    if (seuil.ferme() || numero == 10) {
+                        if (!palais.isDestroyed()) {
+                            palaisDebout++;
+                            if (seuil.ferme()) victoires++;
+                        }
+                        break;
+                    }
                 }
             }
         }
         assertThat(essais).isEqualTo(RUNS_PER_SETUP);
-        siege.afficher(difficulte + " groupe " + masque);
-        System.out.printf("Seconde borne %s %s : %d/%d, palais %d, PV cumulés %s%n", difficulte,
+        String scenario = attendreBriseur ? "Seconde borne" : "Avance directe";
+        siege.afficher(scenario + " " + difficulte + " groupe " + masque);
+        System.out.printf("%s %s %s : %d/%d, palais %d, PV cumulés %s, chutes %s%n", scenario, difficulte,
                 MembreSolkar.PROFILS.stream().filter(p -> (masque & (1 << MembreSolkar.PROFILS.indexOf(p))) != 0)
                         .map(ProfilHeros::id).toList(),
-                victoires, RUNS_PER_SETUP, palaisDebout, java.util.Arrays.toString(vie));
+                victoires, RUNS_PER_SETUP, palaisDebout, java.util.Arrays.toString(vie), java.util.Arrays.toString(chutes));
     }
 
     /** Les tours perdues avant la dixième vague ne figurent pas dans le dénominateur. */
