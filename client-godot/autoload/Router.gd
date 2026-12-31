@@ -6,6 +6,7 @@ const LOGIN: String = "res://ui/login/Login.tscn"
 const HOME: String = "res://ui/home/Home.tscn"
 const GAME: String = "res://game/Game.tscn"
 const ESSAI_SIEGE: String = "res://game/bench/EssaiSiege.tscn"
+const ESSAI_PLACEMENT: String = "res://game/bench/EssaiPlacement.tscn"
 const BENCH: String = "res://game/bench/Bench.tscn"
 const COOP: String = "res://game/multi/Coop.tscn"
 const VERSUS: String = "res://game/multi/Versus.tscn"
@@ -37,6 +38,10 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 
 func ouvrir_essai_siege() -> void:
 	_goto(ESSAI_SIEGE)
+
+
+func ouvrir_essai_placement() -> void:
+	_goto(ESSAI_PLACEMENT)
 
 
 func goto_login() -> void:

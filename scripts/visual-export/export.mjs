@@ -55,7 +55,14 @@ await build({
     alias: { '@': front }, plugins: [phaserGlobal], target: 'es2022', logLevel: 'warning', define: NEXT_ENV_DEFINE,
 })
 // Disposition des cartes et catalogue des tours : servis par le backend (comme en jeu).
-const CATALOG_JS = catalogScript(await loadCatalog(opt))
+const catalogue = await loadCatalog(opt)
+const CATALOG_JS = catalogScript(catalogue)
+// Le plateau d’essai hors ligne reprend le catalogue qui a servi aux décors.
+if (!opt.bench && !opt.reference) {
+    fs.mkdirSync(opt.out, { recursive: true })
+    const { towers, maps } = catalogue
+    fs.writeFileSync(path.join(opt.out, 'placement.json'), JSON.stringify({ towers, maps }))
+}
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.webp': 'image/webp' }
 const server = http.createServer((req, res) => {

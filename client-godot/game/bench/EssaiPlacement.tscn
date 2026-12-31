@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/bench/EssaiPlacement.gd" id="1_essai"]
+[ext_resource type="Script" path="res://game/map/MapView.gd" id="2_plan"]
+[ext_resource type="Resource" path="res://visuals/map_palette_default.tres" id="3_palette"]
+[ext_resource type="Script" path="res://game/battle/BattleView.gd" id="4_combat"]
+[ext_resource type="Resource" path="res://visuals/visual_catalog.tres" id="5_catalogue"]
+[ext_resource type="Script" path="res://game/TowerBar.gd" id="6_barre"]
+[ext_resource type="Script" path="res://game/battle/SeasonView.gd" id="7_saison"]
+
+[node name="EssaiPlacement" type="Panel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Screen"
+script = ExtResource("1_essai")
+fichier = "res://assets/baked/placement.json"
+
+[node name="Disposition" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Zone" type="Control" parent="Disposition"]
+unique_name_in_owner = true
+layout_mode = 2
+clip_contents = true
+size_flags_horizontal = 3
+
+[node name="Plan" type="Node2D" parent="Disposition/Zone"]
+unique_name_in_owner = true
+script = ExtResource("2_plan")
+palette = ExtResource("3_palette")
+
+[node name="Saison" type="Node2D" parent="Disposition/Zone/Plan"]
+unique_name_in_owner = true
+script = ExtResource("7_saison")
+
+[node name="Combat" type="Node2D" parent="Disposition/Zone/Plan"]
+unique_name_in_owner = true
+script = ExtResource("4_combat")
+catalog = ExtResource("5_catalogue")
+
+[node name="Panneau" type="PanelContainer" parent="Disposition"]
+layout_mode = 2
+custom_minimum_size = Vector2(206, 0)
+theme_type_variation = &"PanneauBataille"
+
+[node name="Menu" type="VBoxContainer" parent="Disposition/Panneau"]
+layout_mode = 2
+
+[node name="Titre" type="Label" parent="Disposition/Panneau/Menu"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "Test des tours"
+horizontal_alignment = 1
+
+[node name="Cartes" type="OptionButton" parent="Disposition/Panneau/Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+tooltip_text = "Changer de carte efface les tours d’essai"
+
+[node name="Tours" type="GridContainer" parent="Disposition/Panneau/Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 3
+script = ExtResource("6_barre")
+
+[node name="Info" type="Label" parent="Disposition/Panneau/Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"SmallLabel"
+autowrap_mode = 3
+vertical_alignment = 1
+
+[node name="Niveau" type="Button" parent="Disposition/Panneau/Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Niveau suivant"
+disabled = true
+
+[node name="Actions" type="HBoxContainer" parent="Disposition/Panneau/Menu"]
+layout_mode = 2
+
+[node name="Annuler" type="Button" parent="Disposition/Panneau/Menu/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "Annuler"
+tooltip_text = "Retirer la dernière défense posée"
+disabled = true
+
+[node name="Vider" type="Button" parent="Disposition/Panneau/Menu/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "Tout retirer"
+disabled = true
+
+[node name="Retour" type="Button" parent="Disposition/Panneau/Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FlatButton"
+text = "Retour"

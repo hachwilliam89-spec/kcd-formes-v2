@@ -61,6 +61,13 @@ theme_type_variation = &"CommandeAtlas"
 tooltip_text = "Revoir les quatre boss et les animations de siège hors ligne (F2)"
 text = "Test des boss"
 
+[node name="TestTours" type="Button" parent="Accueil"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"CommandeAtlas"
+tooltip_text = "Essayer la pose et la portée des tours hors ligne"
+text = "Test des tours"
+
 [node name="Bench" type="Button" parent="Accueil"]
 unique_name_in_owner = true
 visible = false
