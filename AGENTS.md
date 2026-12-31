@@ -46,6 +46,9 @@ Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même f
 ## Transition Phaser → Godot
 
 - **Seule référence visuelle et sonore pour l’existant : les sources locales de `frontend-web/`.** Reprendre les composants, styles, polices, sprites, sons, textes et règles d’interface du web. Le contenu Godot historique est obsolète et ne sert pas de référence.
+- **Avant de modifier une interface**, relever les sources web du mode, les états et les dispositions à chaque seuil CSS, y compris les règles qui en remplacent d’autres en fin de fichier. Pour le HUD, partir de `frontend-web/app/{game,coop,versus}/page.tsx`, `frontend-web/components/game/BattleHud.tsx` et `frontend-web/app/battle.css`. Une capture du solo ne définit pas la coop ou le versus.
+- **Remplacer l’interface antérieure à décembre 2026 dans le parcours traité.** Conserver le socle technique et les portages de décembre conformes au web. Ne pas greffer des commandes sur l’ancien HUD ni le garder comme repli sur un autre format.
+- **Avant la PR**, tester la disposition effective et comparer les captures locales aux références du même mode en portrait, paysage compact, paysage très large et court, et grand écran. Consigner les dimensions, écarts et formats non vérifiés. Ne pas annoncer la parité sur la seule base de tests fonctionnels. Pour le multijoueur, exécuter `node scripts/visual-export/verifier-hud.mjs` puis la suite Godot. Les deux vérifient la même grille de référence, voir `docs/CLIENT_GODOT.md` §4.
 - Godot, l’éditeur, les tests headless, un aperçu sur la boucle locale et les captures du jeu sont autorisés pour vérifier le travail. Ne pas inspecter le jeu en production. Voir la validation autonome ci-dessous.
 - Limiter chaque changement aux fichiers nécessaires à l’étape. Pour les décors, conserver les exports du `GameScene` web. Les paramètres des tours, ennemis et tirs proviennent également du web.
 

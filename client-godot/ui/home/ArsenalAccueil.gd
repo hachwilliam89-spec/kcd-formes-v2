@@ -4,9 +4,6 @@ extends VBoxContainer
 ## serveur, les illustrations et les noms de l’arsenal du web.
 
 const VISUELS: VisualCatalog = preload("res://visuals/visual_catalog.tres")
-const SAISONS: Dictionary[String, String] = {
-	"spring": "Printemps", "desert": "Été", "autumn": "Automne", "fourche": "Hiver",
-}
 const ECLAIRAGES: Dictionary[String, Color] = {
 	"spring": Color("#f783a950"), "desert": Color("#edac3d59"),
 	"autumn": Color("#ef6c336b"), "fourche": Color("#81d8ff55"),
@@ -81,7 +78,7 @@ func charger() -> void:
 	var groupe_saisons: ButtonGroup = ButtonGroup.new()
 	for carte: Variant in cartes:
 		if carte is String:
-			var bouton: Button = _choix(_saisons, groupe_saisons, SAISONS.get(carte, MapNames.label(carte)))
+			var bouton: Button = _choix(_saisons, groupe_saisons, MapNames.SAISONS.get(carte, MapNames.label(carte)))
 			bouton.button_pressed = carte == _saison
 			bouton.pressed.connect(_selectionner_saison.bind(carte))
 	_selectionner_saison(_saison)

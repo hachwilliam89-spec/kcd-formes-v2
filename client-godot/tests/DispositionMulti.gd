@@ -1,0 +1,52 @@
+extends SceneTree
+## Vérifie les contrôles réellement disposés, après calcul des tailles de texte.
+
+
+func _initialize() -> void:
+	_verifier.call_deferred()
+
+
+func _verifier() -> void:
+	var scene: PackedScene = load("res://game/multi/Versus.tscn")
+	var ecran: Control = scene.instantiate()
+	# Retirer le contrôleur avant l’entrée dans l’arbre exclut tout démarrage réseau.
+	ecran.set_script(null)
+	root.add_child(ecran)
+	var grille: GrilleMulti = ecran.get_node("Layout")
+	var catalogue: VisualCatalog = ecran.get_node("%BattleView").catalog
+	HabillageBataille.charger(catalogue.habillage)
+	ecran.get_node("%Entete").construire(catalogue, "Versus", "Essai")
+	ecran.get_node("%Marque").text = "War Seasons · Versus   Essai"
+	grille.adapter_format(Vector2(1440, 720))
+	await process_frame
+	await process_frame
+	assert(ecran.get_node("%AccueilSalon").size.y <= 60, "Le bandeau doit laisser voir le salon")
+	var barre: TowerBar = ecran.get_node("%TowerBar")
+	var tours: Array[TowerSpecDto] = []
+	for type: String in ["ARCHER", "MAGE", "CATAPULT", "BALLISTA", "WALL"]:
+		tours.append(TowerSpecDto.from_variant({"type": type, "cost": 100}))
+	barre.setup(tours)
+	ecran.get_node("%Role").text = "Rayon continu"
+	ecran.get_node("%Conseil").text = "Dégâts magiques, ignore l’armure."
+	grille.afficher_partie(true)
+	for dimensions: Vector2 in [Vector2(1440, 720), Vector2(854, 480), Vector2(844, 390), Vector2(390, 844)]:
+		grille.adapter_format(dimensions)
+		await process_frame
+		await process_frame
+		var defenses: Control = ecran.get_node("%Defenses")
+		var dernier: Control = barre.get_child(4)
+		assert(defenses.get_global_rect().encloses(dernier.get_global_rect()), "Le mur doit rester accessible")
+		assert(not defenses.get_global_rect().intersects(ecran.get_node("%Pied").get_global_rect()))
+		assert(ecran.get_node("%Gauche").visible == (dimensions.x > 1000))
+		if dimensions.x < 1000:
+			ecran.get_node("%Plus").pressed.emit()
+			assert(ecran.get_node("%Chat").is_visible_in_tree())
+			ecran.get_node("%Fermer").pressed.emit()
+			assert(not ecran.get_node("%Chat").is_visible_in_tree())
+	grille.afficher_avis("Or insuffisant")
+	assert(ecran.get_node("%Info").text == "Or insuffisant")
+	await create_timer(3.2).timeout
+	assert(ecran.get_node("%Info").text.is_empty(), "Un refus ne doit pas masquer le plateau durablement")
+	ecran.queue_free()
+	await process_frame
+	quit()
