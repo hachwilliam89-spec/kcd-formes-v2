@@ -25,6 +25,7 @@ client-godot/
     dto/                  classes typées des DTO, miroir des records Java (AuthResponseDto…)
   game/
     Game.tscn / Game.gd   écran de jeu (contrôleur) : carte, création de partie, pose au tap, vagues, bonus, recommencer
+    hud/BilanSolo.tscn    renforts et défaite en survie, au-dessus du plateau
     hud/Hud.gd            bandeau au-dessus du plateau : or, PV du château (en direct), vague, aperçu de la suivante (ennemis, nouveautés, Boss)
     hud/LeaderboardPanel.gd classement (Global + une carte par onglet, top 5, ta ligne)
     Grid.gd               seule conversion case ↔ espace local (CELL_SIZE = 40 ; ennemis : entier = centre de case)
@@ -89,6 +90,12 @@ client-godot/
 - Pendant le replay, le bouton du bandeau, P ou Start suspendent et reprennent la lecture. Le voile « Reprendre », Échap, Espace et Entrée permettent aussi de repartir. Les ennemis, les tirs et la météo restent sur l’image courante. Une bulle du tutoriel garde la main jusqu’à sa fermeture. La campagne et le multijoueur conservent leurs commandes.
 - Après une fermeture ou un retour à l’accueil, « Reprendre la survie » est disponible sur l’accueil et sur la fiche du même duché dans « Survie solo ». Les deux accès relisent la partie avec `GET /games/{id}`. Le serveur a déjà simulé la vague entière. On retrouve les tours, les PV, l’or et le choix de bonus éventuel au dernier état enregistré. Le replay interrompu ne redémarre pas.
 - `user://solo.cfg` ne garde que les identifiants de partie et de carte pour chaque couple serveur et compte. Une nouvelle survie créée avec succès remplace ce raccourci. Une défaite ou une partie inaccessible le retire. En cas d’erreur réseau ou de session expirée, il reste disponible. « Réessayer le bilan » relit l’état sans relancer la vague.
+
+**Renforts et défaite en survie solo**
+
+- Le choix de renforts s’ouvre après le replay ou à la reprise d’une partie avec un choix en attente. Le serveur fournit les options, leurs libellés et leurs descriptions. Godot reprend les illustrations de `RewardIcon.tsx` et relit le plateau après le choix, car le renfort peut modifier les PV des tours. Si cette relecture échoue, « Réessayer la lecture » relit la partie sans soumettre le choix une deuxième fois.
+- « Château tombé » affiche la vague de la partie et la meilleure vague du compte, rafraîchie via `GET /players/me`. « Nouvelle partie » relance une survie sur le même duché. « Classement » ouvre la modale sur le duché joué et sa fermeture rend la main au bilan. Les conseils du tutoriel passent au premier plan.
+- La synchronisation reprend le filigrane, les reliques et les icônes du web pour ces écrans. En l’absence des images synchronisées, les textes et les commandes restent disponibles.
 
 **STOMP** sur WebSocket brut `/ws` (pas de SockJS) :
 - Trame `CONNECT` avec l'en-tête `Authorization: Bearer <token>` (comme `frontend-web/hooks/useCoop.ts`).
@@ -178,6 +185,7 @@ L’extension [rackrot/godot-mcp v0.1.1](https://github.com/rackrot/godot-mcp/tr
 - Lancer en local (backend sur `localhost:8080`) : `godot --path client-godot` (ou ouvrir `client-godot/project.godot` dans l'éditeur, F5).
 - Vérifier que tout compile sans erreur : `godot --headless --path client-godot --import`.
 - Après import, `godot --headless --path client-godot --script res://tests/PauseReplay.gd` contrôle les pauses, l’interpolation, la fin de vague et le direct. `godot --headless --path client-godot --script res://tests/RepriseSolo.gd` contrôle la relecture, les bonus, les réponses invalides, les erreurs réseau et l’isolation des comptes et serveurs dans un fichier temporaire.
+- Après import, `godot --headless --path client-godot --script res://tests/BilanSolo.gd` vérifie les renforts reçus du serveur, la relecture après erreur, les données de défaite et ses deux actions.
 - Après import, `godot --headless --path client-godot --script res://tests/Placement.gd` contrôle les indications du catalogue, les clics d’inspection et le pointage sur une carte redimensionnée.
 - Après import, `godot --headless --path client-godot --script res://tests/Siege.gd` vérifie les traces solo et multijoueur, les ondes, la visée du dragon et la jauge de plusieurs boss.
 - Test sur téléphone en dev : surcharger l'URL dans `project.godot` (`network/api_base_url.android="http://<IP-du-Mac>:8080"`). Android bloque le HTTP en clair par défaut : à vérifier au premier export.
