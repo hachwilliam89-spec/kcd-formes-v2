@@ -20,7 +20,7 @@ Version de travail, à relire avec [CAMPAIGN.md](CAMPAIGN.md), [LORE.md](LORE.md
 - Une réplique de vague ne se rejoue pas dans la même mission. Une scène déjà vue peut être passée.
 - `[recrue]` : le héros concerné par la réplique. Les trois peuvent combattre dès la première vague.
 - `[geste]` : jeu de scène, à montrer sans texte quand l’animation existe.
-- **Jouable** : utilisable avec la mission actuelle de dix vagues. **Plus tard** : attend le Briseur ou la mise en scène complète.
+- **Jouable** : utilisable avec la mission actuelle de dix vagues. **Plus tard** : attend la mise en scène complète.
 
 ---
 
@@ -179,7 +179,11 @@ Cette scène a lieu au plus tard au bilan qui précède la fermeture de la brèc
 
 ---
 
-## 7. Vague 10 — Le Briseur de remparts · Plus tard
+## 7. Vague 10 — Le Briseur de remparts · Jouable en version courte
+
+Au départ, le Briseur ordonne de laisser passer le chariot. Le premier tir sur une structure déclenche la réplique de Zahir s’il est disponible. Au bilan, si le palais tient, le garde qui voyageait sur le chariot raconte la sommation entendue avant les tirs. Le silence dure deux secondes. Le lieutenant vaincu ou rappelé a sa réplique propre. À la fermeture, le garde interroge Kaïran sur les deux ordres et reconnaît le sceau sur l’écu. Le chariot reste hors champ.
+
+**Mise en scène longue à venir**
 
 *Un chariot de blessés barre la route. Le chevalier lève la main. Sa colonne s’arrête.*
 
@@ -237,7 +241,7 @@ Cette scène a lieu au plus tard au bilan qui précède la fermeture de la brèc
 
 ## 8. Le seuil — Le Dragon solaire · Jouable en version courte
 
-En escouade, le Dragon annonce le souffle et la première rupture. La version courte de la fermeture emploie la variante de l’étendard tant que le Briseur n’est pas intégré. L’éclaireur rapporte sa sommation. Le garde et Kaïran assurent le dialogue si les combattants sont blessés. Les gestes et dialogues ci-dessous décrivent la version longue à venir.
+En escouade, le Dragon annonce le souffle et la première rupture. Avant la vague 10, l’éclaireur rapporte la sommation et reconnaît le sceau sur l’étendard. À la vague 10, il figure sur l’écu du Briseur. Le garde et Kaïran assurent le dialogue si les combattants sont blessés. Les gestes et dialogues ci-dessous décrivent la version longue à venir.
 
 Si la brèche reste ouverte au bilan 10, remplacer la victoire historique par l’évacuation.
 
@@ -325,7 +329,7 @@ La fermeture suit la rupture de la dernière borne, sans autre action du joueur.
 
 ## 11. Variantes
 
-### La brèche est fermée avant la vague 10 · Plus tard
+### La brèche est fermée avant la vague 10 · Jouable en version courte
 
 Le Briseur n’est pas sorti. Un éclaireur rapporte sa sommation au dernier bilan :
 
