@@ -97,6 +97,13 @@ client-godot/
 - « Château tombé » affiche la vague de la partie et la meilleure vague du compte, rafraîchie via `GET /players/me`. « Nouvelle partie » relance une survie sur le même duché. « Classement » ouvre la modale sur le duché joué et sa fermeture rend la main au bilan. Les conseils du tutoriel passent au premier plan.
 - La synchronisation reprend le filigrane, les reliques et les icônes du web pour ces écrans. En l’absence des images synchronisées, les textes et les commandes restent disponibles.
 
+**Salons et conseils multijoueurs**
+
+- Le salon affiche la saison et le nom du duché reçu avec le match. La carte sert d’aperçu. « Copier » vérifie le contenu du presse-papiers et propose une sélection manuelle en cas d’échec. « Quitter le salon » revient au choix de création ou de jonction du même mode.
+- Au démarrage, le chat présente les quatre conseils coop ou les cinq conseils versus. « Suivant » avance au rythme du joueur et encadre le plateau ou la commande concernée. Le conseil de bonus désigne le plateau, comme sur le web. Le chat reste accessible sous les commandes défilantes.
+- Une reconnexion conserve l’étape. « Compris » retire les conseils pour la partie. « Passer le tuto » crée le marqueur local `user://heraut_desactive`, commun aux deux modes. Les messages des joueurs restent dans le fil.
+- Le test isolé `tests/Multijoueur.gd` couvre les scènes, la copie manuelle, le changement de salon et les deux parcours du Héraut.
+
 **STOMP** sur WebSocket brut `/ws` (pas de SockJS) :
 - Trame `CONNECT` avec l'en-tête `Authorization: Bearer <token>` (comme `frontend-web/hooks/useCoop.ts`).
 - Abonnements : `/user/queue/match`, `/user/queue/errors`, `/topic/match/{id}`, `/topic/match/{id}/chat`, et l'état de jeu : `/topic/match/{id}/state` (coop, plateau commun) ou `/topic/match/{id}/player/{playerId}` (versus : son plateau + résumé de l'adversaire, `VersusPlayerView`).

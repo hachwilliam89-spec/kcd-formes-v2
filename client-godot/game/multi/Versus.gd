@@ -25,6 +25,13 @@ func _ready() -> void:
 	super()
 
 
+func _cible(nom: String) -> Control:
+	match nom:
+		"envois": return _send_box
+		"adversaire": return _opp_box
+	return super(nom)
+
+
 func _mode() -> String:
 	return "VERSUS"
 

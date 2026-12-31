@@ -77,6 +77,8 @@ WebSocket natif sur `/ws`, sans SockJS. Le JWT est vérifié à la trame `CONNEC
 
 En versus, chaque joueur a son canal : le message est plus léger, et un client lent ne ralentit pas l'autre.
 
+Les conseils du Héraut restent locaux au client. Ils ne transitent jamais par le canal de chat et ne suspendent pas la simulation. Dans Godot, la surbrillance et la progression survivent à une coupure tant que la scène reste ouverte.
+
 ## 5. Boucle de tick
 
 `MatchTicker` parcourt tous les matchs en cours, **dans un seul thread**. Pour chacun :

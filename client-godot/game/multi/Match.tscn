@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://game/battle/SeasonView.gd" id="20_season"]
 [ext_resource type="Script" path="res://ui/AudioMenu.gd" id="30_audio"]
 
+[ext_resource type="Script" path="res://game/multi/Invitation.gd" id="9_invitation"]
+
 [node name="Match" type="Panel"]
 layout_mode = 3
 anchors_preset = 15
@@ -106,64 +108,78 @@ theme_type_variation = &"FlatButton"
 text = "Accueil"
 
 [node name="Side" type="PanelContainer" parent="Layout"]
-custom_minimum_size = Vector2(200, 0)
+theme_type_variation = &"PanneauArsenal"
+custom_minimum_size = Vector2(222, 0)
 layout_mode = 2
 
-[node name="Scroll" type="ScrollContainer" parent="Layout/Side"]
+[node name="Colonne" type="VBoxContainer" parent="Layout/Side"]
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Layout/Side/Colonne"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+follow_focus = true
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="Box" type="VBoxContainer" parent="Layout/Side/Scroll"]
+[node name="Box" type="VBoxContainer" parent="Layout/Side/Colonne/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="Title" type="Label" parent="Layout/Side/Scroll/Box"]
+[node name="Title" type="Label" parent="Layout/Side/Colonne/Scroll/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
 text = "Multijoueur"
 autowrap_mode = 3
 
-[node name="Status" type="Label" parent="Layout/Side/Scroll/Box"]
+[node name="Status" type="Label" parent="Layout/Side/Colonne/Scroll/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SmallLabel"
 autowrap_mode = 3
 
-[node name="Lobby" type="VBoxContainer" parent="Layout/Side/Scroll/Box"]
+[node name="Lobby" type="VBoxContainer" parent="Layout/Side/Colonne/Scroll/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Create" type="Button" parent="Layout/Side/Scroll/Box/Lobby"]
+[node name="Create" type="Button" parent="Layout/Side/Colonne/Scroll/Box/Lobby"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SmallButton"
 text = "Créer une partie"
 
-[node name="JoinRow" type="HBoxContainer" parent="Layout/Side/Scroll/Box/Lobby"]
+[node name="JoinRow" type="HBoxContainer" parent="Layout/Side/Colonne/Scroll/Box/Lobby"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Code" type="LineEdit" parent="Layout/Side/Scroll/Box/Lobby/JoinRow"]
+[node name="Code" type="LineEdit" parent="Layout/Side/Colonne/Scroll/Box/Lobby/JoinRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "Code"
 max_length = 8
 
-[node name="Join" type="Button" parent="Layout/Side/Scroll/Box/Lobby/JoinRow"]
+[node name="Join" type="Button" parent="Layout/Side/Colonne/Scroll/Box/Lobby/JoinRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SmallButton"
 text = "Rejoindre"
 
-[node name="Players" type="Label" parent="Layout/Side/Scroll/Box/Lobby"]
+[node name="Invitation" type="VBoxContainer" parent="Layout/Side/Colonne/Scroll/Box/Lobby"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("9_invitation")
+
+[node name="Players" type="Label" parent="Layout/Side/Colonne/Scroll/Box/Lobby"]
+theme_type_variation = &"HudLabel"
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Ready" type="Button" parent="Layout/Side/Scroll/Box/Lobby"]
+[node name="Ready" type="Button" parent="Layout/Side/Colonne/Scroll/Box/Lobby"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -171,55 +187,64 @@ theme_type_variation = &"SmallButton"
 toggle_mode = true
 text = "Je suis prêt"
 
-[node name="Start" type="Button" parent="Layout/Side/Scroll/Box/Lobby"]
+[node name="Start" type="Button" parent="Layout/Side/Colonne/Scroll/Box/Lobby"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 text = "Démarrer"
 
-[node name="Play" type="VBoxContainer" parent="Layout/Side/Scroll/Box"]
+[node name="QuitterSalon" type="Button" parent="Layout/Side/Colonne/Scroll/Box/Lobby"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Quitter le salon"
+
+[node name="Play" type="VBoxContainer" parent="Layout/Side/Colonne/Scroll/Box"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="Stats" type="Label" parent="Layout/Side/Scroll/Box/Play"]
+[node name="Stats" type="Label" parent="Layout/Side/Colonne/Scroll/Box/Play"]
+theme_type_variation = &"HudLabel"
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="TowerBar" type="GridContainer" parent="Layout/Side/Scroll/Box/Play"]
+[node name="TowerBar" type="GridContainer" parent="Layout/Side/Colonne/Scroll/Box/Play"]
 unique_name_in_owner = true
 layout_mode = 2
 columns = 3
 script = ExtResource("7_towerbar")
 
-[node name="BonusBox" type="VBoxContainer" parent="Layout/Side/Scroll/Box/Play"]
+[node name="BonusBox" type="VBoxContainer" parent="Layout/Side/Colonne/Scroll/Box/Play"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="Chat" type="VBoxContainer" parent="Layout/Side/Scroll/Box"]
+[node name="Chat" type="VBoxContainer" parent="Layout/Side/Colonne"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 script = ExtResource("8_chat")
 
-[node name="Info" type="Label" parent="Layout/Side/Scroll/Box"]
+[node name="Info" type="Label" parent="Layout/Side/Colonne/Scroll/Box"]
+theme_type_variation = &"HudLabel"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 autowrap_mode = 3
 
-[node name="Footer" type="HBoxContainer" parent="Layout/Side/Scroll/Box"]
+[node name="Footer" type="HBoxContainer" parent="Layout/Side/Colonne/Scroll/Box"]
 layout_mode = 2
 
-[node name="Audio" type="Button" parent="Layout/Side/Scroll/Box/Footer"]
+[node name="Audio" type="Button" parent="Layout/Side/Colonne/Scroll/Box/Footer"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Son"
 script = ExtResource("30_audio")
 
-[node name="Back" type="Button" parent="Layout/Side/Scroll/Box/Footer"]
+[node name="Back" type="Button" parent="Layout/Side/Colonne/Scroll/Box/Footer"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

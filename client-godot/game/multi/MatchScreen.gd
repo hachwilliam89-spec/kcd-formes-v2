@@ -35,9 +35,10 @@ const CELL_LABELS: Dictionary = {
 	MapLayoutDto.CellKind.CASTLE: "château",
 }
 
+var _cadre: Node2D
 var _stomp: StompClient
 var _match: MatchStateDto
-var _gardien: BarreGardien = BarreGardien.new()
+@onready var _gardien: BarreGardien = BarreGardien.new()
 var _layout: MapLayoutDto
 var _layout_id: String = ""
 var _feed: SnapshotFeed = SnapshotFeed.new()
@@ -65,6 +66,9 @@ var _fps_timer: float = 0.0
 @onready var _join_row: HBoxContainer = %JoinRow
 @onready var _code: LineEdit = %Code
 @onready var _join: Button = %Join
+@onready var _invitation: Invitation = %Invitation
+@onready var _quitter_salon: Button = %QuitterSalon
+@onready var _defilement: ScrollContainer = %Scroll
 @onready var _players: Label = %Players
 @onready var _ready_button: Button = %Ready
 @onready var _start: Button = %Start
@@ -93,6 +97,8 @@ func _ready() -> void:
 	_code.text_submitted.connect(func(_text: String) -> void: _on_join())
 	_ready_button.toggled.connect(_on_ready_toggled)
 	_start.pressed.connect(_on_start)
+	_quitter_salon.pressed.connect(_on_replay)
+	_chat.cible_changee.connect(_surligner)
 	_chat.message_submitted.connect(_on_chat_submitted)
 	_map_area.resized.connect(_fit_map)
 	_map_view.ecouter(_map_area)
@@ -141,6 +147,39 @@ func _ready() -> void:
 	_status.text = "Connexion au serveur…" if err == OK else "Connexion impossible (%s)" % error_string(err)
 	if err != OK:
 		_schedule_reconnect()
+
+
+func _cible(nom: String) -> Control:
+	match nom:
+		"plateau": return _map_area
+		"tours": return _tower_bar
+		"chat": return _chat
+	return null
+
+
+func _surligner(nom: String) -> void:
+	if is_instance_valid(_cadre):
+		_cadre.queue_free()
+	var cible: Control = _cible(nom)
+	if cible == null:
+		return
+	# Le cadre partage le défilement et le rognage de la cible sans participer au placement.
+	var cadre: Node2D = Node2D.new()
+	_cadre = cadre
+	cible.get_parent().add_child(cadre)
+	var marge: float = 2.0 if cible == _chat else -2.0
+	cadre.draw.connect(func() -> void:
+		cadre.draw_rect(cible.get_rect().grow(marge), Color("#facc15"), false, 3)
+	)
+	cible.item_rect_changed.connect(cadre.queue_redraw)
+	if _defilement.is_ancestor_of(cible):
+		_centrer_conseil.call_deferred(cible)
+
+
+func _centrer_conseil(cible: Control) -> void:
+	# Les envois dépassent la hauteur disponible. Montrer le titre et les premiers choix.
+	var decalage: float = cible.global_position.y - _defilement.global_position.y
+	_defilement.scroll_vertical += roundi(decalage)
 
 
 func _process(delta: float) -> void:
@@ -300,6 +339,8 @@ func _on_create() -> void:
 
 func _on_join() -> void:
 	var code: String = _code.text.strip_edges().to_upper()
+	if _join.disabled or _match != null:
+		return
 	if code.length() < 4:
 		_info.text = "Entre le code donné par ton %s." % _partner()
 		return
@@ -344,6 +385,8 @@ func _apply_match(state: MatchStateDto) -> void:
 		_save_resume_code(state.code)
 	if state.map_id != _layout_id:
 		await _load_layout(state.map_id)
+		if state != _match:
+			return
 	_refresh_lobby()
 	if state.status == "RUNNING" and not _ticks.playing:
 		_start_board()
@@ -357,28 +400,38 @@ func _refresh_lobby() -> void:
 	_lobby.visible = not in_match or in_lobby
 	_create.visible = not in_match
 	_join_row.visible = not in_match
+	_invitation.visible = in_lobby
+	_quitter_salon.visible = in_lobby
 	_ready_button.visible = in_lobby
 	_start.visible = in_lobby and _match.is_host(Session.player_id)
 	_chat.visible = in_match
 	if not in_match:
 		_players.text = ""
 		return
-	_title.text = "%s · %s" % [_mode_label(), MapNames.label(_match.map_id)]
+	_title.text = _mode_label()
+	if not in_lobby:
+		_title.text += " · " + MapNames.label(_match.map_id)
 	var lines: PackedStringArray = []
 	for player: MatchStateDto.Player in _match.players:
-		var state: String = "prêt" if player.ready else "en attente"
+		var state: String = "✓ Prêt" if player.ready else "En attente"
 		if not player.connected:
 			state = "déconnecté"
-		lines.append("• %s : %s" % [player.username, state])
+		var nom: String = player.username
+		if _match.is_host(player.id):
+			nom = "Hôte · " + nom
+		if player.id == Session.player_id:
+			nom += " (toi)"
+		lines.append("%s · %s" % [nom, state])
+	if _match.players.size() < _match.max_players:
+		lines.append("En attente d’un second joueur…")
 	_players.text = "\n".join(lines)
 	var me: MatchStateDto.Player = _match.player(Session.player_id)
 	_ready_button.set_pressed_no_signal(me != null and me.ready)
 	_ready_button.text = "✓ Prêt" if _ready_button.button_pressed else "Je suis prêt"
 	_start.disabled = not _match.can_start
 	if in_lobby:
-		_status.text = "Code de la partie : %s\nDonne-le à ton %s, puis indiquez que vous êtes prêts." % [_match.code, _partner()]
-		if _match.is_host(Session.player_id) and not _match.can_start:
-			_status.text += "\nTu pourras démarrer quand tout le monde sera prêt."
+		_invitation.presenter(_match.code, _match.map_id)
+		_status.text = "Il faut deux joueurs prêts pour démarrer." if not _match.can_start else "Tout le monde est prêt !"
 
 
 ## Actions réseau possibles seulement connecté.
@@ -409,6 +462,8 @@ func _start_board() -> void:
 	_ticks.play_live()
 	Sound.music("game")
 	_on_board_shown(true)
+	_defilement.scroll_vertical = 0
+	_chat.commencer(_mode())
 	_info.text = "Choisis une tour puis touche une case constructible (verte). Le Mur se pose sur la route."
 
 
@@ -423,6 +478,7 @@ func _end_board() -> void:
 	if _end_panel.visible:
 		return
 	_ticks.stop()
+	_chat.terminer()
 	_gardien.hide()
 	_tower_bar.busy = true
 	_tower_bar.refresh()
@@ -437,7 +493,7 @@ func _end_board() -> void:
 
 
 func _apply_snapshot(snap: MatchSnapshotDto) -> void:
-	if _layout == null:
+	if _layout == null or _match == null or _layout_id != _match.map_id:
 		return
 	if snap.status == "RUNNING" and not _ticks.playing:
 		_start_board()
@@ -535,7 +591,10 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 ## Fin de partie → retour au lobby pour en créer ou rejoindre une autre.
 func _on_replay() -> void:
 	_leave_match()
+	_defilement.scroll_vertical = 0
 	_refresh_lobby()
+	if _layout_id != Router.current_map_id:
+		_load_layout(Router.current_map_id)
 	_set_online(_stomp.is_open())
 	_status.text = "Crée une nouvelle partie ou rejoins celle de ton %s avec son code." % _partner()
 
@@ -610,6 +669,10 @@ func _clear_resume_code() -> void:
 
 func _load_layout(map_id: String) -> void:
 	var result: ApiResult = await Api.get_map_layout(map_id)
+	# Une réponse tardive de l’ancien salon ne doit pas remplacer le duché courant.
+	var attendue: String = _match.map_id if _match != null else Router.current_map_id
+	if map_id != attendue:
+		return
 	if not result.ok:
 		_info.text = result.error
 		return

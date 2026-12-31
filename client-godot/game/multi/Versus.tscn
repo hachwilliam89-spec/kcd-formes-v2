@@ -8,34 +8,36 @@
 [node name="Versus" instance=ExtResource("1_match")]
 script = ExtResource("2_versus")
 
-[node name="SendBox" type="VBoxContainer" parent="Layout/Side/Scroll/Box/Play" index="2"]
+[node name="SendBox" type="VBoxContainer" parent="Layout/Side/Colonne/Scroll/Box/Play" index="2"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="SendTitle" type="Label" parent="Layout/Side/Scroll/Box/Play/SendBox"]
+[node name="SendTitle" type="Label" parent="Layout/Side/Colonne/Scroll/Box/Play/SendBox"]
 layout_mode = 2
 theme_type_variation = &"SmallLabel"
+horizontal_alignment = 1
 text = "Envoyer chez l'adversaire"
 
-[node name="SendBar" type="GridContainer" parent="Layout/Side/Scroll/Box/Play/SendBox"]
+[node name="SendBar" type="GridContainer" parent="Layout/Side/Colonne/Scroll/Box/Play/SendBox"]
 unique_name_in_owner = true
 layout_mode = 2
 columns = 2
 script = ExtResource("3_sendbar")
 
-[node name="OppBox" type="VBoxContainer" parent="Layout/Side/Scroll/Box/Play" index="4"]
+[node name="OppBox" type="VBoxContainer" parent="Layout/Side/Colonne/Scroll/Box/Play" index="4"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="OppInfo" type="Label" parent="Layout/Side/Scroll/Box/Play/OppBox"]
+[node name="OppInfo" type="Label" parent="Layout/Side/Colonne/Scroll/Box/Play/OppBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SmallLabel"
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="MiniBoard" type="Control" parent="Layout/Side/Scroll/Box/Play/OppBox"]
+[node name="MiniBoard" type="Control" parent="Layout/Side/Colonne/Scroll/Box/Play/OppBox"]
 unique_name_in_owner = true
 clip_contents = true
 custom_minimum_size = Vector2(180, 144)
