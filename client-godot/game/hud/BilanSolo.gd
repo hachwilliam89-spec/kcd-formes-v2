@@ -8,11 +8,13 @@ signal nouvelle_partie
 signal classement_demande
 
 ## Correspondance visuelle de RewardIcon.tsx. Les options viennent du serveur.
-const RELIQUES: Dictionary[String, String] = {
-	"GOLD_INJECTION": "tresor",
-	"CASTLE_REPAIR": "fort",
-	"TOWER_REPAIR": "atelier",
-}
+@export var reliques: Dictionary[String, String] = {}
+@export_file("*.png") var relique_par_defaut: String
+@export_file("*.png") var icone_trophee: String
+@export_file("*.png") var icone_defaite: String
+@export_file("*.png") var icone_record: String
+@export_file("*.svg") var filigrane: String
+@export_file("*.png") var bouton_dore: String
 
 var _etat: GameStateDto
 var _occupe: bool = false
@@ -32,10 +34,11 @@ func _ready() -> void:
 	_relire.pressed.connect(func() -> void: relecture_demandee.emit())
 	_nouvelle.pressed.connect(func() -> void: nouvelle_partie.emit())
 	_classement.pressed.connect(func() -> void: classement_demande.emit())
-	_classement.icon = _icone("icon_trophy")
-	%Trophee.texture = _icone("icon_trophy")
-	%ChateauTombe.texture = _icone("icon_defeat")
-	%Etoile.texture = _icone("icon_star_gold")
+	HabillageBataille.habiller_bilan(filigrane, bouton_dore)
+	_classement.icon = TextureCache.get_texture(icone_trophee)
+	%Trophee.texture = _classement.icon
+	%ChateauTombe.texture = TextureCache.get_texture(icone_defaite)
+	%Etoile.texture = TextureCache.get_texture(icone_record)
 	resized.connect(_adapter_fenetre)
 	_contenu.minimum_size_changed.connect(_adapter_fenetre)
 
@@ -90,8 +93,8 @@ func _remplir_options(options: Array[BonusOptionDto]) -> void:
 		corps.offset_right = -12
 		corps.offset_bottom = -12
 		var relique: TextureRect = TextureRect.new()
-		var illustration: String = RELIQUES.get(option.type, "tresor")
-		relique.texture = TextureCache.get_texture("res://assets/bilan_solo/%s.png" % illustration)
+		var illustration: String = reliques.get(option.type, relique_par_defaut)
+		relique.texture = TextureCache.get_texture(illustration)
 		relique.custom_minimum_size = Vector2(48, 48)
 		relique.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		relique.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -153,7 +156,3 @@ func _adapter_fenetre() -> void:
 	var largeur: float = 400 if _defaite.visible else 480
 	var hauteur: float = _contenu.get_combined_minimum_size().y
 	_defilement.custom_minimum_size = Vector2(minf(largeur, size.x * 0.92), minf(hauteur, size.y * 0.92))
-
-
-func _icone(nom: String) -> Texture2D:
-	return TextureCache.get_texture("res://assets/sprites/ui/%s.png" % nom)

@@ -3,7 +3,6 @@ extends RefCounted
 ## Décline les styles de frontend-web/app/battle.css dans le thème commun.
 
 const DOSSIER: String = "res://assets/hud"
-const DOSSIER_BILAN: String = "res://assets/bilan_solo"
 
 
 static func charger(dossier: String = DOSSIER) -> void:
@@ -14,8 +13,7 @@ static func charger(dossier: String = DOSSIER) -> void:
 		"ModeBataille", "OrBataille", "TitreConseil", "CommandeAtlas", "TitreAtlas", "SortieAccueil", "NouvelleSurvie"])
 	_police(theme, dossier, "Geist", ["DetailsBataille", "Rubrique", "CommandeBataille", "PhaseBataille",
 		"RepliqueConseil", "TexteBilan", "DescriptionRenfort", "CommandeBilan", "ErreurBilan"])
-	_habiller_bilan(theme)
-	var panneau: StyleBoxTexture = _cadre(dossier, "panel", 30, 8)
+	var panneau: StyleBoxTexture = _cadre(dossier.path_join("panel.png"), 30, 8)
 	if panneau != null:
 		panneau.content_margin_left = 12
 		panneau.content_margin_right = 12
@@ -24,9 +22,9 @@ static func charger(dossier: String = DOSSIER) -> void:
 		entete.content_margin_top = 2
 		entete.content_margin_bottom = 2
 		theme.set_stylebox("panel", "EnteteBataille", entete)
-	var case_normale: StyleBoxTexture = _cadre(dossier, "slot", 12, 4)
-	var active: StyleBoxTexture = _cadre(dossier, "active", 18, 4)
-	var lancement: StyleBoxTexture = _cadre(dossier, "btn-crimson", 8, 6)
+	var case_normale: StyleBoxTexture = _cadre(dossier.path_join("slot.png"), 12, 4)
+	var active: StyleBoxTexture = _cadre(dossier.path_join("active.png"), 18, 4)
+	var lancement: StyleBoxTexture = _cadre(dossier.path_join("btn-crimson.png"), 8, 6)
 	for etat: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var survol: bool = etat != "normal" and etat != "disabled"
 		var touche: StyleBoxTexture = active if survol else case_normale
@@ -34,9 +32,9 @@ static func charger(dossier: String = DOSSIER) -> void:
 			theme.set_stylebox(etat, "CommandeBataille", touche)
 		var cramoisi: StyleBoxTexture = lancement
 		if etat == "hover":
-			cramoisi = _cadre(dossier, "btn-crimson-hover", 8, 6)
+			cramoisi = _cadre(dossier.path_join("btn-crimson-hover.png"), 8, 6)
 		elif etat == "pressed" or etat == "hover_pressed":
-			cramoisi = _cadre(dossier, "btn-crimson-down", 8, 6)
+			cramoisi = _cadre(dossier.path_join("btn-crimson-down.png"), 8, 6)
 		if cramoisi != null:
 			theme.set_stylebox(etat, "LancementBataille", cramoisi)
 	var fond: StyleBoxFlat = StyleBoxFlat.new()
@@ -44,11 +42,12 @@ static func charger(dossier: String = DOSSIER) -> void:
 	theme.set_stylebox("panel", "EcranBataille", fond)
 
 
-static func _habiller_bilan(theme: Theme) -> void:
-	var ornement: StyleBoxTexture = _cadre(DOSSIER_BILAN, "filigrane", 43, 0, ".svg")
+static func habiller_bilan(filigrane: String, bouton_dore: String) -> void:
+	var theme: Theme = ThemeDB.get_project_theme()
+	var ornement: StyleBoxTexture = _cadre(filigrane, 43, 0)
 	if ornement != null:
 		theme.set_stylebox("panel", "CadreBilan", ornement)
-	var bouton: StyleBoxTexture = _cadre(DOSSIER_BILAN, "btn-gold", 5, 6)
+	var bouton: StyleBoxTexture = _cadre(bouton_dore, 5, 6)
 	if bouton == null:
 		return
 	var survol: StyleBoxTexture = bouton.duplicate()
@@ -59,8 +58,8 @@ static func _habiller_bilan(theme: Theme) -> void:
 	theme.set_stylebox("hover_pressed", "NouvelleSurvie", survol)
 
 
-static func _cadre(dossier: String, nom: String, bord: int, marge: int, extension: String = ".png") -> StyleBoxTexture:
-	var texture: Texture2D = TextureCache.get_texture(dossier.path_join(nom + extension))
+static func _cadre(chemin: String, bord: int, marge: int) -> StyleBoxTexture:
+	var texture: Texture2D = TextureCache.get_texture(chemin)
 	if texture == null:
 		return null
 	var cadre: StyleBoxTexture = StyleBoxTexture.new()
