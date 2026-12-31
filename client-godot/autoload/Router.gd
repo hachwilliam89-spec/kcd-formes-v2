@@ -6,15 +6,17 @@ const LOGIN: String = "res://ui/login/Login.tscn"
 const HOME: String = "res://ui/home/Home.tscn"
 const GAME: String = "res://game/Game.tscn"
 const BENCH: String = "res://game/bench/Bench.tscn"
-const CONSEIL_SOLKAR: String = "res://ui/campagne/ConseilSolkar.tscn"
 const COOP: String = "res://game/multi/Coop.tscn"
 const VERSUS: String = "res://game/multi/Versus.tscn"
+const CARTE_SOLKAR: String = "desert"
 
 ## Carte à ouvrir par l'écran de jeu, ou à proposer à la création d'une partie
 ## multijoueur (posée par goto_game / goto_coop / goto_versus avant le changement de scène).
 var ordre_mission: String = ""
 var heros_mission: String = ""
 var current_map_id: String = "desert"
+var preparer_mission_solkar: bool = false
+var retour_atlas: bool = false
 
 
 func _ready() -> void:
@@ -29,11 +31,21 @@ func goto_home() -> void:
 	_goto(HOME)
 
 
-func goto_game(map_id: String, ordre: String = "", heros: String = "") -> void:
-	ordre_mission = ordre
-	heros_mission = heros
+func goto_game(map_id: String) -> void:
+	ordre_mission = ""
+	heros_mission = ""
+	preparer_mission_solkar = false
 	current_map_id = map_id
 	_goto(GAME)
+
+
+func goto_atlas() -> void:
+	retour_atlas = true
+	goto_home()
+
+
+func est_campagne_solkar() -> bool:
+	return preparer_mission_solkar or not ordre_mission.is_empty()
 
 
 ## Lobby coop ; une partie créée depuis l'écran se joue sur `map_id`.
@@ -53,7 +65,11 @@ func goto_bench() -> void:
 
 
 func goto_conseil_solkar() -> void:
-	_goto(CONSEIL_SOLKAR)
+	current_map_id = CARTE_SOLKAR
+	ordre_mission = ""
+	heros_mission = ""
+	preparer_mission_solkar = true
+	_goto(GAME)
 
 
 ## Banc demandé au lancement : `godot --path client-godot -- --bench` (desktop/Android)

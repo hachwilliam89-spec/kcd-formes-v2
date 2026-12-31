@@ -73,6 +73,22 @@ func selected_spec() -> TowerSpecDto:
 	return spec_of(str(pressed.get_meta("tower_type", "")))
 
 
+func select_slot(index: int) -> String:
+	if index < 0 or index >= get_child_count():
+		return ""
+	var button: Button = get_child(index) as Button
+	if button.disabled:
+		return unavailable_reason(catalog[index])
+	button.button_pressed = true
+	return ""
+
+
+func clear_selection() -> void:
+	var button: BaseButton = _group.get_pressed_button()
+	if button != null:
+		button.button_pressed = false
+
+
 func spec_of(type: String) -> TowerSpecDto:
 	for spec: TowerSpecDto in catalog:
 		if spec.type == type:
@@ -143,7 +159,7 @@ func illustrer(atlas: Fortifications, visuels: VisualCatalog) -> void:
 		var portrait: PortraitTour = PortraitTour.new()
 		portrait.type = str(bouton.get_meta("tower_type"))
 		portrait.atlas = atlas
-		portrait.mur = visuels.tower("WALL").base_texture()
+		portrait.repli = visuels.tower("WALL").base_texture()
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bouton.add_child(portrait)
 		portrait.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)

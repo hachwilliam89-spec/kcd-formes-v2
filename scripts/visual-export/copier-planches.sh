@@ -10,6 +10,12 @@ for groupe in bestiary fortifications; do
   cp "frontend-web/components/game/$groupe.json" "client-godot/assets/$groupe/"
 done
 cp frontend-web/public/home/duches.png client-godot/assets/hud/
+mkdir -p client-godot/assets/accueil
+cp frontend-web/public/home/{duches,war-seasons,pennant,sword}.png \
+  frontend-web/public/brand/logo.webp \
+  frontend-web/public/ui-pixel/{frame-screen,icons,divider-ornate,panel-slate,btn-slate}.png \
+  client-godot/assets/accueil/
+node scripts/visual-export/cinematique.mjs
 # Les polices latines de la compilation Next, vérifiées sur le site en production.
 for css in frontend-web/.next/static/chunks/*.css; do
   [[ -f "$css" ]] || continue

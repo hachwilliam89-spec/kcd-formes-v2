@@ -9,6 +9,10 @@ extends Button
 
 ## Marge entre le menu, le bouton et les bords de la fenêtre.
 const MARGIN: float = 4.0
+const SON: Texture2D = preload("res://ui/home/icones/son.svg")
+const SON_COUPE: Texture2D = preload("res://ui/home/icones/son-coupe.svg")
+
+@export var icone_accueil: bool = false
 
 var _layer: CanvasLayer
 var _panel: PanelContainer
@@ -121,7 +125,13 @@ func _slider(box: VBoxContainer, label_text: String, setter: Callable) -> HSlide
 
 func _sync() -> void:
 	var off: bool = Sound.muted or (Sound.sfx_level == 0.0 and Sound.music_level == 0.0)
-	text = "Son coupé" if off else "Son"
+	if icone_accueil:
+		text = ""
+		icon = SON_COUPE if off else SON
+		tooltip_text = "Réglages audio"
+		accessibility_name = tooltip_text
+	else:
+		text = "Son coupé" if off else "Son"
 	_mute.text = "Réactiver" if Sound.muted else "Couper"
 	_music.set_value_no_signal(Sound.music_level)
 	_sfx.set_value_no_signal(Sound.sfx_level)

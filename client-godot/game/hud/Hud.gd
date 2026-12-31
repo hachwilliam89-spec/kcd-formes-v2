@@ -29,11 +29,27 @@ class CastleBar:
 class EnemyIcon:
 	extends Control
 	var visual: EnemyVisual
+	var anime: bool = false
+	var _temps: float = 0.0
+	var _image: int = 0
+
+	func _ready() -> void:
+		set_process(anime)
+
+	func _process(delta: float) -> void:
+		if visual == null:
+			return
+		_temps += delta
+		var image: int = EnemyVisual.anim_frame(visual.walk_frames, visual.walk_fps, _temps, true)
+		if image != _image:
+			_image = image
+			queue_redraw()
 
 	func _draw() -> void:
 		var texture: Texture2D = visual.texture() if visual != null else null
 		if texture != null:
-			draw_texture_rect_region(texture, Rect2(Vector2.ZERO, size), visual.frame_rect(0))
+			var image: int = clampi(_image, visual.walk_frames.x, visual.walk_frames.y) if anime else 0
+			draw_texture_rect_region(texture, Rect2(Vector2.ZERO, size), visual.frame_rect(image))
 		elif visual != null:
 			draw_circle(size * 0.5, size.x * 0.32, visual.color)
 
@@ -97,7 +113,7 @@ func setup(catalog: VisualCatalog, carte: String) -> void:
 	_bar = CastleBar.new()
 	_bar.custom_minimum_size.y = 12
 	vie.add_child(_bar)
-	_texte(gauche, "Survie solo" if Router.ordre_mission.is_empty() else "Campagne", &"ModeBataille")
+	_texte(gauche, "Campagne" if Router.est_campagne_solkar() else "Survie solo", &"ModeBataille")
 	var banniere: TextureRect = _icone(_texture("banner"), Vector2(292, 59))
 	banniere.stretch_mode = TextureRect.STRETCH_SCALE
 	entete.add_child(banniere)
@@ -170,6 +186,10 @@ func presenter_carte(decor: DecorSet) -> void:
 
 
 func presenter_tour(spec: TowerSpecDto) -> void:
+	if spec == null:
+		%Role.text = ""
+		%Conseil.text = ""
+		return
 	%Role.text = ROLES.get(spec.type, "")
 	%Conseil.text = _presentation.get("tours", {}).get(spec.type, "")
 
