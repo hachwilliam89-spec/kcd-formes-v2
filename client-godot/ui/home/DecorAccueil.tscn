@@ -56,22 +56,14 @@ script = ExtResource("5_animation")
 
 [node name="Titre" type="TextureRect" parent="."]
 unique_name_in_owner = true
-layout_mode = 1
-anchor_left = 0.306
-anchor_top = 0.045
-anchor_right = 0.694
-anchor_bottom = 0.15
+layout_mode = 0
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
 [node name="Logo" type="TextureRect" parent="."]
 unique_name_in_owner = true
-layout_mode = 1
-anchor_left = 0.432
-anchor_top = 0.046
-anchor_right = 0.478
-anchor_bottom = 0.129
+layout_mode = 0
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5

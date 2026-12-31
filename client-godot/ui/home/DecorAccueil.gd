@@ -67,7 +67,9 @@ func _jouer_ouverture() -> void:
 		_titre.material = reflet
 		var brillance: Tween = create_tween()
 		brillance.tween_interval(2.85)
-		brillance.tween_property(reflet, "shader_parameter/position_reflet", 1.5, 1.15).from(-0.5)
+		var deplacer_reflet: Callable = func(avancee: float) -> void:
+			reflet.set_shader_parameter(&"position_reflet", avancee)
+		brillance.tween_method(deplacer_reflet, -0.5, 1.5, 1.15)
 
 
 func _approcher(temps: float) -> void:
