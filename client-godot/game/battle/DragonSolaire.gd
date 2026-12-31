@@ -5,11 +5,13 @@ extends RefCounted
 
 const RACINE: Vector2 = Vector2(77, 84)
 const PAS: float = TAU / 48.0
-const CORPS: PackedVector2Array = PackedVector2Array([
+
+# Godot 4.7 construit ces contours au chargement du script, une fois pour tous les dragons.
+static var _corps: PackedVector2Array = PackedVector2Array([
 	Vector2(0,0), Vector2(144,0), Vector2(144,76), Vector2(120,73), Vector2(107,73),
 	Vector2(101,75), Vector2(92,75), Vector2(84,71), Vector2(85,87), Vector2(83,94),
 	Vector2(87,101), Vector2(96,101), Vector2(100,106), Vector2(144,106), Vector2(144,144), Vector2(0,144)])
-const TETE: PackedVector2Array = PackedVector2Array([
+static var _tete: PackedVector2Array = PackedVector2Array([
 	Vector2(-40,-24), Vector2(-31,-17), Vector2(-12,-17), Vector2(0,-14), Vector2(8,-7),
 	Vector2(6,-4), Vector2(0,-4), Vector2(-3,0), Vector2(-1,4), Vector2(-1,10),
 	Vector2(-9,5), Vector2(-25,3), Vector2(-19,-2), Vector2(-38,-10)])
@@ -45,7 +47,7 @@ func dessiner(vue: CanvasItem, visuel: EnemyVisual, centre: Vector2, gauche: boo
 	var texture: Texture2D = visuel.texture()
 	var source: Vector2 = visuel.frame_rect(visuel.attack_frames.x + 5).position
 	vue.draw_set_transform(origine, 0, facteur)
-	_decoupe(vue, texture, CORPS, source)
+	_decoupe(vue, texture, _corps, source)
 	var base: Vector2 = gueule - Vector2.from_angle(angle) * 15
 	var courbure: float = 5 + maxf(0, -cos(angle)) * 10
 	for i: int in 11:
@@ -65,7 +67,7 @@ func dessiner(vue: CanvasItem, visuel: EnemyVisual, centre: Vector2, gauche: boo
 	if cos(angle) < -0.001:
 		rotation.y *= -1
 	vue.draw_set_transform_matrix(Transform2D(0, facteur, 0, museau) * rotation * Transform2D(-0.16, Vector2.ZERO))
-	_decoupe(vue, texture, TETE, source + Vector2(124, 94))
+	_decoupe(vue, texture, _tete, source + Vector2(124, 94))
 	vue.draw_set_transform_matrix(Transform2D.IDENTITY)
 	return museau
 
