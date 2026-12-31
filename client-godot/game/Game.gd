@@ -30,8 +30,6 @@ var _state: GameStateDto
 ## Meilleure vague du compte (GET /players/me) : déblocage des tours.
 var _best_wave: int = 0
 var _busy: bool = false
-## Tour posée sélectionnée (fiche : amélioration, priorité de tir) ; "" = aucune.
-var _selected_tower_id: String = ""
 var _upgrade_button: Button
 var _targeting_buttons: Array[Button] = []
 ## Aperçu de la prochaine vague (null : indisponible, en combat ou partie finie).
@@ -78,7 +76,8 @@ func _ready() -> void:
 	_wave_button.pressed.connect(_on_wave_pressed)
 	_cadre_carte.texture = TextureCache.get_texture(_battle.catalog.habillage.path_join("panel.png"))
 	_map_area.resized.connect(_fit_map)
-	_map_area.gui_input.connect(_on_map_input)
+	_map_view.ecouter(_map_area)
+	_map_view.case_activee.connect(_on_cell_tapped)
 	%Resume.get_parent().add_child(_gardien)
 	_battle.bind(_ticks)
 	_ticks.tick_played.connect(_on_tick)
@@ -111,6 +110,7 @@ func _ready() -> void:
 	_gardien.presenter(decor)
 	_hud.presenter_carte(decor)
 	_season.setup(_layout, _battle)
+	_battle.apercu.configurer(_layout, _map_view, _tower_bar, _season)
 	_fit_map()
 
 	var catalog_result: ApiResult = await Api.get_tower_catalog()
@@ -175,7 +175,9 @@ func _adapter_plateau() -> void:
 
 
 func _new_game() -> void:
-	_selected_tower_id = ""
+	_set_busy(true)
+	_map_view.effacer_survol()
+	_battle.apercu.selection = ""
 	_hud.phase("PRÉPARATION")
 	_ticks.reset()
 	Sound.music("game")
@@ -184,7 +186,9 @@ func _new_game() -> void:
 	_info.text = "Création de la partie…"
 	var result: ApiResult = await Api.create_game("Château de %s" % Session.username, _layout.id)
 	if not _apply_state_result(result):
+		_set_busy(false)
 		return
+	_set_busy(false)
 	if Router.ordre_mission.is_empty():
 		_info.text = "Choisis une défense, puis une case."
 		_tutoriel.plateau(_layout)
@@ -230,6 +234,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if index < 0 or index >= _tower_bar.catalog.size():
 		return
 	var raison: String = _tower_bar.select_slot(index)
+	if raison.is_empty() and not _battle.apercu.selection.is_empty():
+		_select_tower("")
 	if not raison.is_empty():
 		_info.text = raison
 	get_viewport().set_input_as_handled()
@@ -240,42 +246,31 @@ func _revenir_en_arriere() -> void:
 		_leaderboard.hide()
 	elif _restart_armed:
 		_disarm_restart()
-	elif not _selected_tower_id.is_empty():
+	elif not _battle.apercu.selection.is_empty():
 		_select_tower("")
 	else:
 		_tower_bar.clear_selection()
 		_hud.presenter_tour(null)
-		_map_view.set_selected(Vector2i(-1, -1))
-
-
-func _on_map_input(event: InputEvent) -> void:
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
-		return
-	if _layout == null or _state == null:
-		return
-	var cell: Vector2i = Grid.local_to_cell(_map_view.transform.affine_inverse() * click.position)
-	if not _layout.contains(cell):
-		return
-	_map_view.set_selected(cell)
-	_on_cell_tapped(cell)
+		_map_view.effacer_survol()
 
 
 func _on_cell_tapped(cell: Vector2i) -> void:
-	var tower: TowerDto = _state.tower_at(cell)
-	if tower != null:
-		# Toucher une tour posée la sélectionne (fiche) : jamais d'or dépensé par surprise.
-		_select_tower(tower.id)
-		_info.text = "Touche une case libre pour construire, ou une autre tour."
-		if not _busy and not _state.is_over() and tower.type != "WALL":
-			_tutoriel.astuce("upgrade")
+	if _state == null or _state.is_over() or (_busy and not _ticks.playing):
 		return
-	_select_tower("")
+	var tower: TowerDto = _battle.tour_affichee(cell)
+	if _battle.apercu.inspecter(tower):
+		_select_tower(_battle.apercu.selection)
+		_info.text = "Choisis une défense, puis une case."
+		if not _battle.apercu.selection.is_empty():
+			_info.text = "Touche une case libre pour fermer la fiche."
+			if not _ticks.playing:
+				_tutoriel.astuce("upgrade")
+		return
 	var spec: TowerSpecDto = _tower_bar.selected_spec()
-	if _busy or _ticks.playing or _state.is_over() or spec == null or not TowerBar.fits_cell(spec, _layout, cell):
+	if _tower_bar.busy or spec == null:
 		_info.text = "Case (%d, %d) : %s%s" % [cell.x, cell.y, CELL_LABELS.get(_layout.kind_at(cell), "?"), _season.cell_note(cell)]
 		return
-	var reason: String = _tower_bar.unavailable_reason(spec)
+	var reason: String = _tower_bar.motif_refus(spec, _layout, cell)
 	if not reason.is_empty():
 		_info.text = reason
 		return
@@ -283,7 +278,7 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 
 
 func _on_tower_selected(spec: TowerSpecDto) -> void:
-	if not _selected_tower_id.is_empty():
+	if not _battle.apercu.selection.is_empty():
 		_select_tower("")
 	_hud.presenter_tour(spec)
 	_info.text = "Choisis une défense, puis une case."
@@ -345,6 +340,8 @@ func _on_wave_pressed() -> void:
 
 
 func _on_tick(tick: TickDto) -> void:
+	if tick.destroyed_towers.has(_battle.apercu.selection):
+		_select_tower("")
 	_actualiser_gardien(tick.enemies)
 	_season.render(tick.terrain)
 	if tick.heros != null:
@@ -429,6 +426,8 @@ func _refresh_preview() -> void:
 	_preview = WavePreviewDto.from_variant(result.data)
 	_hud.show_preview(_preview)
 	_season.render(null, _preview.terrain if _preview != null else null)
+	if not _battle.apercu.selection.is_empty():
+		_rebuild_tower_card()
 	_refresh_hud()
 	_conseils_prevision()
 
@@ -557,7 +556,7 @@ func _set_busy(busy: bool) -> void:
 # --- Fiche de la tour sélectionnée -------------------------------------------
 
 func _select_tower(tower_id: String) -> void:
-	_selected_tower_id = tower_id
+	_battle.apercu.selection = tower_id
 	_rebuild_tower_card()
 	if _tower_card.visible:
 		# Le panneau latéral défile : amener la fiche à l'écran une fois mise en page.
@@ -568,10 +567,10 @@ func _select_tower(tower_id: String) -> void:
 
 
 func _selected_tower() -> TowerDto:
-	if _state == null or _selected_tower_id.is_empty():
+	if _state == null or _battle.apercu.selection.is_empty():
 		return null
 	for tower: TowerDto in _state.towers:
-		if tower.id == _selected_tower_id:
+		if tower.id == _battle.apercu.selection:
 			return tower
 	return null
 
@@ -589,7 +588,7 @@ func _rebuild_tower_card() -> void:
 	_tower_bar.visible = tower == null
 	if tower == null:
 		# Tour détruite en combat ou partie relancée : la sélection tombe.
-		_selected_tower_id = ""
+		_battle.apercu.selection = ""
 		return
 	var spec: TowerSpecDto = _tower_bar.spec_of(tower.type)
 	var max_level: int = spec.levels.size() if spec != null and not spec.levels.is_empty() else tower.level
@@ -610,21 +609,17 @@ func _rebuild_tower_card() -> void:
 	stats.theme_type_variation = &"SmallLabel"
 	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var lines: PackedStringArray = []
+	var fog: float = _season.fog_penalty_at(tower.cell)
 	if tower.damage > 0:
 		lines.append("Dégâts %d%s · portée %.1f%s" % [tower.damage, " → %d" % next.damage if next != null else "",
-			tower.range_cells, " → %.1f" % next.range_cells if next != null else ""])
+			tower.range_cells - fog, " → %.1f" % (next.range_cells - fog) if next != null else ""])
 	lines.append("PV %d/%d%s" % [tower.hp, tower.max_hp, " → %d" % next.max_hp if next != null else ""])
-	var fog: float = _season.fog_penalty_at(tower.cell)
 	if fog > 0.0 and tower.range_cells > 0.0:
 		lines.append("Dans la brume : portée −%s." % SeasonView.format_cells(fog))
 	if _layout.is_bank(tower.cell):
 		lines.append("Berge inondable : hors service pendant les crues (v. %s)." % _layout.flood_waves_label())
 	stats.text = "\n".join(lines)
 	_tower_card.add_child(stats)
-
-	# Mur : structure sans tir, ni amélioration ni priorité (comme sur le web).
-	if spec != null and spec.on_corridor:
-		return
 
 	if next != null:
 		var cost: int = spec.level(tower.level).upgrade_cost
@@ -703,7 +698,7 @@ func _sync_tower_bar() -> void:
 	_tower_bar.best_wave = _best_wave
 	_tower_bar.gold = _state.gold if _state != null else 0
 	_tower_bar.placed = _state.towers if _state != null else ([] as Array[TowerDto])
-	_tower_bar.busy = _busy or _state == null or _state.is_over()
+	_tower_bar.busy = _busy or _ticks.playing or _state == null or _state.is_over() or _state.awaiting_bonus_choice
 	_tower_bar.refresh()
 
 

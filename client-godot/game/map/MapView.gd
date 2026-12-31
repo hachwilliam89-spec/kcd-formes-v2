@@ -1,16 +1,18 @@
 class_name MapView
 extends Node2D
-## Vue provisoire de la carte : cases colorées d'après la disposition du serveur.
-##
-## Ne contient aucune logique de jeu : elle dessine ce qu'on lui donne
-## (show_layout, set_selected). À remplacer par une vue à tuiles/sprites sans
-## toucher au contrôleur, tant que l'interface reste la même.
+## Le plateau reçoit les coordonnées locales du conteneur, marges comprises.
+
+signal case_activee(cellule: Vector2i)
+
+const HORS_CARTE: Vector2i = Vector2i(-1, -1)
 
 @export var palette: MapPalette
 
+var survol: Vector2i = HORS_CARTE
+var _pression: Vector2i = HORS_CARTE
+
 var _layout: MapLayoutDto
 var _ground: Texture2D
-var _selected: Vector2i = Vector2i(-1, -1)
 var _voies_surlignees: bool = false
 
 
@@ -18,13 +20,41 @@ var _voies_surlignees: bool = false
 func show_layout(layout: MapLayoutDto, ground: Texture2D = null) -> void:
 	_layout = layout
 	_ground = ground
-	_selected = Vector2i(-1, -1)
+	effacer_survol()
 	queue_redraw()
 
 
-func set_selected(cell: Vector2i) -> void:
-	_selected = cell
-	queue_redraw()
+func ecouter(zone: Control) -> void:
+	zone.gui_input.connect(_viser)
+	zone.mouse_exited.connect(effacer_survol)
+
+
+func effacer_survol() -> void:
+	survol = HORS_CARTE
+	_pression = HORS_CARTE
+
+
+func _viser(evenement: InputEvent) -> void:
+	var souris: InputEventMouse = evenement as InputEventMouse
+	if souris == null or _layout == null:
+		return
+	var cellule: Vector2i = Grid.local_to_cell(transform.affine_inverse() * souris.position)
+	if not _layout.contains(cellule):
+		effacer_survol()
+		return
+	survol = cellule if souris.device != InputEvent.DEVICE_ID_EMULATION else HORS_CARTE
+	if cellule != _pression:
+		_pression = HORS_CARTE
+	var clic: InputEventMouseButton = souris as InputEventMouseButton
+	if clic == null or clic.button_index != MOUSE_BUTTON_LEFT:
+		return
+	# Un glissement ou le second clic d'un double-clic ne doit pas acheter une tour.
+	if clic.pressed:
+		_pression = HORS_CARTE if clic.double_click else cellule
+	elif _pression == cellule:
+		_pression = HORS_CARTE
+		if not clic.canceled:
+			case_activee.emit(cellule)
 
 
 func surligner_voies(actif: bool) -> void:
@@ -54,8 +84,6 @@ func _draw() -> void:
 		_draw_lanes()
 	if _voies_surlignees:
 		draw_circle(Grid.cell_center(_layout.castle), 11.0, Color("ffdb73"))
-	if _layout.contains(_selected):
-		draw_rect(Grid.cell_rect(_selected).grow(-1.0), palette.selection, false, 2.0)
 
 
 func _draw_grid_lines() -> void:

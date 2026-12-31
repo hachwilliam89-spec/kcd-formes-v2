@@ -132,10 +132,17 @@ func describe(spec: TowerSpecDto) -> String:
 	return text if reason.is_empty() else "%s\n%s" % [text, reason]
 
 
-## Zone de pose de la tour d'après la disposition serveur : route pour le Mur,
-## cases constructibles pour les autres.
-static func fits_cell(spec: TowerSpecDto, layout: MapLayoutDto, cell: Vector2i) -> bool:
-	return layout.is_corridor(cell) if spec.on_corridor else layout.is_buildable(cell)
+## Indication commune au survol et au clic, sans anticiper le débit du serveur.
+func motif_refus(spec: TowerSpecDto, carte: MapLayoutDto, cellule: Vector2i) -> String:
+	for tour: TowerDto in placed:
+		if tour.cell == cellule:
+			return "Case occupée"
+	if spec.on_corridor:
+		if not carte.is_corridor(cellule):
+			return "Mur sur le couloir uniquement"
+	elif not carte.is_buildable(cellule):
+		return "Pas sur le couloir" if carte.is_corridor(cellule) else "Pose impossible"
+	return unavailable_reason(spec)
 
 
 func _locked(spec: TowerSpecDto) -> bool:
@@ -176,6 +183,7 @@ func illustrer(atlas: Fortifications, visuels: VisualCatalog) -> void:
 		libelle.offset_bottom = -18
 		var prix: Label = Label.new()
 		prix.name = "Prix"
+		prix.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		prix.theme_type_variation = &"Rubrique"
 		prix.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		bouton.add_child(prix)

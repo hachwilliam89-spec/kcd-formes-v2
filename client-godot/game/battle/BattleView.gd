@@ -40,6 +40,7 @@ const DEATH_PITCH: Dictionary = {
 @export var play_sounds: bool = true
 
 var defenses: Fortifications = Fortifications.new()
+var apercu: ApercuPose = ApercuPose.new()
 var _carte: String
 var _siege: EffetsSiege = EffetsSiege.new(self)
 var _chateau: Vector2
@@ -89,6 +90,13 @@ func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 			var cell: Vector2i = lane[i]
 			_road_dir[cell] = (lane[i + 1] as Vector2i) - cell
 	queue_redraw()
+
+
+func tour_affichee(cellule: Vector2i) -> TowerDto:
+	for tour: TowerDto in _towers.values():
+		if tour.cell == cellule:
+			return tour
+	return null
 
 
 func show_towers(towers: Array[TowerDto]) -> void:
@@ -367,6 +375,7 @@ func _animate(delta: float) -> void:
 func _draw() -> void:
 	var started: int = Time.get_ticks_usec()
 	_render()
+	apercu.dessiner(self, _towers)
 	_cpu_usec += Time.get_ticks_usec() - started
 
 
@@ -411,7 +420,10 @@ func _render() -> void:
 			_draw_decor(item["decor"])
 		elif item.has("tower"):
 			var tower: TowerDto = item["tower"]
-			var top: float = _draw_tower(tower)
+			var teinte: Color = apercu.teinte(tower)
+			if _dimmed.has(tower.id):
+				teinte *= _dim_color
+			var top: float = dessiner_tour(tower, teinte)
 			var abimee: bool = tower.max_hp > 0 and tower.hp < tower.max_hp
 			if tower.level >= 2 and not catalog.tower(tower.type).centered_on_road:
 				var hauteur: float = top - (13 if abimee else 7)
@@ -525,14 +537,13 @@ func _draw_decor(item: DecorSet.Item) -> void:
 
 
 ## Dessine une tour (placeTowerParts) et renvoie le haut de son sprite (pour la barre de vie).
-func _draw_tower(tower: TowerDto) -> float:
+func dessiner_tour(tower: TowerDto, tint: Color) -> float:
 	var visual: TowerVisual = catalog.tower(tower.type)
 	var origin: Vector2 = Grid.cell_origin(tower.cell)
 	var width: float = Grid.CELL_SIZE * visual.width_cells
 	var center_x: float = origin.x + Grid.CELL_SIZE * 0.5
 	var foot_y: float = origin.y + Grid.CELL_SIZE - 1.0
 	var state: Dictionary = _tower_fx.get(tower.id, {})
-	var tint: Color = _dim_color if _dimmed.has(tower.id) else Color.WHITE
 
 	if visual.centered_on_road and visual.base_texture() != null:
 		var tex: Texture2D = visual.base_texture()
@@ -559,7 +570,7 @@ func _draw_tower(tower: TowerDto) -> float:
 
 	var base: Texture2D = visual.base_texture()
 	if base == null:
-		return _draw_tower_fallback(tower, visual)
+		return _draw_tower_fallback(tower, visual, tint)
 	var scale: float = width / base.get_width()
 	var base_size: Vector2 = base.get_size() * scale
 	_draw_region(base, Rect2(Vector2.ZERO, base.get_size()), Vector2(center_x, foot_y), base_size, Vector2(0.5, 1.0),
@@ -615,16 +626,15 @@ func _road_dir_at(cell: Vector2i) -> Vector2i:
 	return Vector2i.ZERO
 
 
-func _draw_tower_fallback(tower: TowerDto, visual: TowerVisual) -> float:
+func _draw_tower_fallback(tower: TowerDto, visual: TowerVisual, tint: Color) -> float:
 	var side: float = Grid.CELL_SIZE * 0.7
 	var center: Vector2 = Grid.cell_center(tower.cell)
-	var tint: Color = _dim_color if _dimmed.has(tower.id) else Color.WHITE
 	draw_rect(Rect2(center - Vector2(side, side) * 0.5, Vector2(side, side)), visual.color * tint)
 	if not visual.short_label.is_empty():
 		var font: Font = ThemeDB.fallback_font
 		var text_size: Vector2 = font.get_string_size(visual.short_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
 		draw_string(font, center + Vector2(-text_size.x * 0.5, text_size.y * 0.3), visual.short_label,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, label_color)
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, label_color * tint)
 	return center.y - side * 0.5
 
 

@@ -27,9 +27,9 @@ client-godot/
     Game.tscn / Game.gd   écran de jeu (contrôleur) : carte, création de partie, pose au tap, vagues, bonus, recommencer
     hud/Hud.gd            bandeau au-dessus du plateau : or, PV du château (en direct), vague, aperçu de la suivante (ennemis, nouveautés, Boss)
     hud/LeaderboardPanel.gd classement (Global + une carte par onglet, top 5, ta ligne)
-    Grid.gd               seule conversion case ↔ espace local (CELL_SIZE = 16 ; ennemis : entier = centre de case)
+    Grid.gd               seule conversion case ↔ espace local (CELL_SIZE = 40 ; ennemis : entier = centre de case)
     TickPlayer.gd         rejoue les ticks à 120 ms, interpole les ennemis, signaux tick_played / finished ; mode direct (play_live / push) pour le multijoueur
-    TowerBar.gd           barre de construction depuis le catalogue serveur, partagée solo / coop
+    TowerBar.gd           barre de construction depuis le catalogue serveur, partagée solo / coop / versus
     multi/Match.tscn      scène commune des écrans multijoueur (Coop.tscn et Versus.tscn en héritent)
     multi/MatchScreen.gd  socle : lobby (créer, rejoindre par code, prêt, démarrer), plateau live, pose, bonus, chat, écran de fin, reconnexion, chien de garde, reprise
     multi/Coop.gd         coop : plateau et château partagés (comportement par défaut du socle)
@@ -38,7 +38,8 @@ client-godot/
     multi/MiniBoard.gd    aperçu de la grille adverse (route, château selon ses PV, tours, ennemis), comme `MiniBoard.tsx`
     multi/SnapshotFeed.gd snapshots live → ticks rejouables par TickPlayer / BattleView (même rendu qu'en solo) ; détecte les trous du flux
     multi/ChatBox.gd      chat de match (fil + saisie) ; texte des joueurs jamais interprété en BBCode
-    map/MapView.gd        vue provisoire de la carte (cases colorées) — remplaçable par une vue à tuiles
+    map/MapView.gd        sol exporté ou cases colorées, conversion du pointeur via Grid, survol et clic
+    battle/ApercuPose.gd  silhouette, indication de pose, sélection et portées en solo, coop et versus
     battle/BattleView.gd  vue du combat, reproduction de GameScene.ts : décor, tours, ennemis, tirs, impacts, triés par profondeur
     battle/DecorSet.gd    sol + décor exportés du web (assets/baked/<carte>/)
     battle/SeasonView.gd  terrain saisonnier, reproduction de GameScene.renderTerrainState : crue, berges annoncées, pluie, flaques, grêle (printemps) ; boue, averse, brume (automne) ; tours suspendues estompées
@@ -97,7 +98,7 @@ client-godot/
 ## 5. Prérequis backend
 
 - [x] Exposer la disposition des cartes, cases constructibles comprises : `GET /api/v1/maps/{mapId}` (`GetMapLayoutUseCase` → `MapLayoutService` → `MapController`).
-- [ ] Verdict de pose propre à une partie (tours posées, crue, limite de murs) si l'aperçu client en a besoin au-delà de « constructible + case libre ».
+- [ ] Un verdict garanti avant envoi demanderait une requête de simulation propre à la partie. L’aperçu actuel est indicatif. Il consulte les cases et le catalogue du serveur, les tours déjà posées, l’or et les déblocages reçus. La rangée tampon visuelle du web ne figure pas dans le contrat. Godot respecte les cases transmises. Seuls le POST solo ou la commande STOMP valident la pose et débitent l’or. En coop, un autre joueur peut avoir dépensé l’or entre deux snapshots.
 - [x] Catalogue des tours exposé par l'API : `GET /api/v1/towers` (`GetTowerCatalogUseCase` → `TowerCatalogService` → `TowerController`) : coût, profil de dégâts, déblocage (`unlockWave`, comparé au `bestWave` de `/players/me`), règle de pose (`OFF_CORRIDOR` / `ON_CORRIDOR`), plafond (`maxCount`, 6 murs) et stats par niveau calculées par une vraie `Tower`. La règle « sur le couloir » vit dans `TowerType.placedOnCorridor()`, lue par `PlaceTowerService` et par le catalogue.
 - [x] Client Godot : barre de construction construite depuis le catalogue (coût, verrou « vague N », compteur de murs, grisée si l'or manque), Mur posé sur la route, Baliste proposée une fois débloquée, annonce des déblocages en fin de vague.
 - [x] `frontend-web` branché sur `/api/v1/towers` et `/api/v1/maps` (`store/catalogStore.ts`, chargé une fois) : solo, coop, versus et `GameScene` ne recopient plus ni coûts, ni stats, ni portées, ni limite de murs, ni tracés, couloirs ou cases constructibles. `maps.ts` ne garde que la présentation (nom, biome, image). Les outils `scripts/visual-export` et `scripts/perf-bench` lisent le même catalogue (backend lancé, ou `--catalog`).
@@ -133,6 +134,8 @@ client-godot/
 - La connexion partage le panorama. Les choix « Se connecter » et « S’inscrire » ouvrent leur formulaire dans le panneau de droite. Le menu utilise les fanions du web pour le classement, le bestiaire et l’arsenal.
 - Avant la connexion, la cinématique reprend l’approche et le reflet sur le titre de `kingdom.css`. Le script de synchronisation exécute `awakening.ts` et `skyDragon.ts` hors navigateur pour exporter les salves, les poses et la trajectoire du dragon dans `client-godot/assets/accueil/`. Godot les rejoue dans le panorama. Le menu connecté conserve l’animation d’ambiance.
 - En paysage, le cadre et le panorama reprennent les proportions de `kingdom.css`. Le fondu du panorama garde les commandes lisibles. Dans l’atlas, le survol et le focus clavier signalent le château par l’anneau doré du web.
+- Sur les trois plateaux, le survol montre la silhouette avec le coût ou le motif de refus. Une tour existante prend la priorité avec un cadre crème. La sélection persiste en doré et disparaît si la tour est détruite. La portée tient compte de la brume affichée. Les pointillés turquoise indiquent le gain du niveau suivant pendant la préparation solo.
+- Un clic ou un tap se valide au relâchement sur la même case. Glisser, cliquer sur un mur ou fermer une inspection ne lance aucune construction. En solo, la fiche reste consultable pendant la vague. En coop et versus, retoucher la tour sélectionnée ferme son inspection.
 - En bataille solo, les touches physiques de la rangée numérique et du pavé numérique sélectionnent les défenses dans l’ordre du catalogue. Échap ferme d’abord la boîte de classement, annule la confirmation de redémarrage ou ferme la fiche de la tour, puis efface la sélection de défense.
 - Les effets et les morceaux sont copiés depuis `frontend-web/public/sounds/`. La musique du conseil et les transitions en combat reprennent les pistes du web. Les bus conservent leurs volumes séparés et les réglages sont persistés dans `user://`.
 
@@ -147,6 +150,7 @@ client-godot/
 - **Après un clone (ou si `.godot/` a été supprimé)** : `godot --headless --path client-godot --import` une fois, sinon les `class_name` (ApiResult, DTO…) ne sont pas encore enregistrés et les autoloads échouent au parsing. Ouvrir le projet dans l'éditeur a le même effet.
 - Lancer en local (backend sur `localhost:8080`) : `godot --path client-godot` (ou ouvrir `client-godot/project.godot` dans l'éditeur, F5).
 - Vérifier que tout compile sans erreur : `godot --headless --path client-godot --import`.
+- Après import, `godot --headless --path client-godot --script res://tests/Placement.gd` contrôle les indications du catalogue, les clics d’inspection et le pointage sur une carte redimensionnée.
 - Après import, `godot --headless --path client-godot --script res://tests/Siege.gd` vérifie les traces solo et multijoueur, les ondes, la visée du dragon et la jauge de plusieurs boss.
 - Test sur téléphone en dev : surcharger l'URL dans `project.godot` (`network/api_base_url.android="http://<IP-du-Mac>:8080"`). Android bloque le HTTP en clair par défaut : à vérifier au premier export.
 - **Exports** (préréglages dans `client-godot/export_presets.cfg`, sans secret ; à lancer sur une machine qui a les assets) :
