@@ -10,8 +10,9 @@ extends MatchScreen
 
 var _view: VersusViewDto
 var _winner_id: String = ""
+@onready var _jauge: Hud.CastleBar = Hud.CastleBar.new()
 
-@onready var _send_box: VBoxContainer = %SendBox
+@onready var _send_box: PanelContainer = %SendBox
 @onready var _send_bar: SendBar = %SendBar
 @onready var _opp_box: VBoxContainer = %OppBox
 @onready var _opp_info: Label = %OppInfo
@@ -19,6 +20,9 @@ var _winner_id: String = ""
 
 
 func _ready() -> void:
+	_jauge.custom_minimum_size.y = 10
+	_opp_box.add_child(_jauge)
+	_opp_box.move_child(_jauge, 1)
 	_send_bar.send_requested.connect(_on_send)
 	_send_box.visible = false
 	_opp_box.visible = false
@@ -52,7 +56,7 @@ func _load_mode_catalog() -> String:
 	var result: ApiResult = await Api.get_send_catalog()
 	if not result.ok:
 		return result.error
-	_send_bar.setup(SendSpecDto.list_from(result.data))
+	_send_bar.setup(SendSpecDto.list_from(result.data), _battle.catalog)
 	return ""
 
 
@@ -74,10 +78,19 @@ func _read_game(body: Variant) -> MatchSnapshotDto:
 func _extra_stats() -> String:
 	if _view == null:
 		return ""
-	return "Revenu +%d/vague · %d tués" % [_view.income, _view.score]
+	var texte: String = "Revenu +%d · %d tués" % [_view.income, _view.score]
+	var adverse: VersusViewDto.Opponent = _view.opponent
+	if adverse != null:
+		if _stats.size.x < 260:
+			texte += "\nV%d · %d PV · %d tués" % [adverse.wave, adverse.castle_hp, adverse.score]
+		else:
+			texte += "   %s · V%d · %d PV · %d tués" % [adverse.username, adverse.wave, adverse.castle_hp, adverse.score]
+	return texte
 
 
 func _after_snapshot(snap: MatchSnapshotDto) -> void:
+	if _view != null:
+		%Entete.revenu(_view.income)
 	_send_bar.gold = snap.gold
 	_send_bar.busy = snap.status != "RUNNING" or (_view != null and _view.defeated)
 	_send_bar.refresh()
@@ -117,13 +130,25 @@ func _show_opponent() -> void:
 	_opp_info.text = "⚔ %s%s\nChâteau %d/%d · Vague %d · %d tués" % [
 		opp.username, " (vaincu)" if opp.defeated else "",
 		maxi(opp.castle_hp, 0), opp.castle_max_hp, opp.wave, opp.score]
+	_jauge.ratio = float(opp.castle_hp) / maxi(1, opp.castle_max_hp)
+	_jauge.queue_redraw()
+	var noms: PackedStringArray = []
+	for tour: VersusViewDto.Blip in opp.towers:
+		var nom: String = TowerNames.label(tour.type)
+		if not noms.has(nom):
+			noms.append(nom)
+	%Legende.text = "Aucune tour posée" if noms.is_empty() else " · ".join(noms)
 	_mini.show_opponent(opp)
 
 
-## L'or est revalidé par le serveur ; un refus arrive sur /user/queue/errors.
+func _set_online(online: bool) -> void:
+	super(online)
+	if not online:
+		_send_bar.busy = true
+		_send_bar.refresh()
+
+
 func _on_send(type: String) -> void:
-	if _match == null:
+	if _match == null or not _stomp.is_open():
 		return
 	_stomp.send("/app/match/%s/send" % _match.id, {"type": type})
-	var target: String = _view.opponent.username if _view != null and _view.opponent != null else "l'adversaire"
-	_info.text = "%s envoyé chez %s." % [EnemyNames.label(type), target]

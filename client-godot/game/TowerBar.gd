@@ -164,6 +164,7 @@ func illustrer(atlas: Fortifications, visuels: VisualCatalog) -> void:
 		bouton.custom_minimum_size.y = 60
 		bouton.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var portrait: PortraitTour = PortraitTour.new()
+		portrait.name = "Portrait"
 		portrait.type = str(bouton.get_meta("tower_type"))
 		portrait.atlas = atlas
 		portrait.repli = visuels.tower("WALL").base_texture()
@@ -191,3 +192,45 @@ func illustrer(atlas: Fortifications, visuels: VisualCatalog) -> void:
 		prix.offset_top = 23
 		prix.offset_left = 65
 	refresh()
+
+
+## En portrait le web place les cinq emplacements sur une rangée.
+func adapter_multi(large: bool, portrait: bool) -> void:
+	columns = maxi(1, get_child_count()) if portrait else 1
+	for enfant: Node in get_children():
+		var bouton: Button = enfant as Button
+		bouton.custom_minimum_size.y = 0
+		bouton.size_flags_vertical = SIZE_EXPAND_FILL
+		bouton.clip_text = true
+		if not bouton.has_node("Libelle"):
+			continue
+		var image: PortraitTour = bouton.get_node("Portrait")
+		var nom: Label = bouton.get_node("Libelle")
+		var prix: Label = bouton.get_node("Prix")
+		image.grand = true
+		image.scale = Vector2.ONE
+		image.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		image.anchor_right = 0.3
+		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		prix.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		nom.theme_type_variation = &"TitreBataille" if large else &"DetailsBataille"
+		nom.offset_left = 0
+		nom.anchor_left = 0.3
+		nom.offset_bottom = -18 if large else -13
+		prix.offset_top = 23 if large else 13
+		prix.anchor_left = 0.3
+		prix.offset_left = 0
+		if portrait:
+			image.anchor_right = 1
+			image.anchor_bottom = 0.52
+			nom.anchor_left = 0
+			nom.anchor_top = 0.46
+			nom.theme_type_variation = &"SmallLabel"
+			nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			prix.anchor_left = 0
+			prix.anchor_top = 0.74
+			prix.offset_top = 0
+			prix.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			nom.anchor_top = 0
+			prix.anchor_top = 0

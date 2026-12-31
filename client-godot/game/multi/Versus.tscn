@@ -8,39 +8,52 @@
 [node name="Versus" instance=ExtResource("1_match")]
 script = ExtResource("2_versus")
 
-[node name="SendBox" type="VBoxContainer" parent="Layout/Side/Colonne/Scroll/Box/Play" index="2"]
+[node name="SendBox" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
-visible = false
-layout_mode = 2
+layout_mode = 0
+theme_type_variation = &"EnteteBataille"
 
-[node name="SendTitle" type="Label" parent="Layout/Side/Colonne/Scroll/Box/Play/SendBox"]
-layout_mode = 2
-theme_type_variation = &"SmallLabel"
-horizontal_alignment = 1
-text = "Envoyer chez l'adversaire"
-
-[node name="SendBar" type="GridContainer" parent="Layout/Side/Colonne/Scroll/Box/Play/SendBox"]
+[node name="DefilementEnvois" type="ScrollContainer" parent="Layout/SendBox"]
 unique_name_in_owner = true
 layout_mode = 2
-columns = 2
+follow_focus = true
+
+[node name="SendBar" type="GridContainer" parent="Layout/SendBox/DefilementEnvois"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 script = ExtResource("3_sendbar")
 
-[node name="OppBox" type="VBoxContainer" parent="Layout/Side/Colonne/Scroll/Box/Play" index="4"]
+[node name="Adversaire" type="PanelContainer" parent="Layout/Gauche"]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
+theme_type_variation = &"PanneauBataille"
+size_flags_vertical = 3
 
-[node name="OppInfo" type="Label" parent="Layout/Side/Colonne/Scroll/Box/Play/OppBox"]
+[node name="OppBox" type="VBoxContainer" parent="Layout/Gauche/Adversaire"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ColonneBataille"
+
+[node name="OppInfo" type="Label" parent="Layout/Gauche/Adversaire/OppBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DetailsBataille"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="MiniBoard" type="Control" parent="Layout/Gauche/Adversaire/OppBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+clip_contents = true
+script = ExtResource("4_mini")
+
+[node name="Legende" type="Label" parent="Layout/Gauche/Adversaire/OppBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SmallLabel"
 horizontal_alignment = 1
 autowrap_mode = 3
-
-[node name="MiniBoard" type="Control" parent="Layout/Side/Colonne/Scroll/Box/Play/OppBox"]
-unique_name_in_owner = true
-clip_contents = true
-custom_minimum_size = Vector2(180, 144)
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("4_mini")

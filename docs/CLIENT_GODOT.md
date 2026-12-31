@@ -99,10 +99,23 @@ client-godot/
 
 **Salons et conseils multijoueurs**
 
-- Le salon affiche la saison et le nom du duché reçu avec le match. La carte sert d’aperçu. « Copier » vérifie le contenu du presse-papiers et propose une sélection manuelle en cas d’échec. « Quitter le salon » revient au choix de création ou de jonction du même mode.
-- Au démarrage, le chat présente les quatre conseils coop ou les cinq conseils versus. « Suivant » avance au rythme du joueur et encadre le plateau ou la commande concernée. Le conseil de bonus désigne le plateau, comme sur le web. Le chat reste accessible sous les commandes défilantes.
+- Le salon centré propose les cartes de l’API avant la création. Après la jonction, il affiche la vignette, la saison et le nom du duché reçu avec le match. « Copier » vérifie le contenu du presse-papiers et propose une sélection manuelle en cas d’échec. « Quitter le salon » revient au choix de création ou de jonction du même mode.
+- Au démarrage, le chat présente les quatre conseils coop ou les cinq conseils versus. « Suivant » avance au rythme du joueur et encadre le plateau ou la commande concernée. Le conseil de bonus désigne le plateau, comme sur le web. Le chat partage le panneau du duché en coop et celui de l’adversaire en versus. Sur les formats compacts, « Chat » ou « Chat · Duel » ouvre ce panneau.
 - Une reconnexion conserve l’étape. « Compris » retire les conseils pour la partie. « Passer le tuto » crée le marqueur local `user://heraut_desactive`, commun aux deux modes. Les messages des joueurs restent dans le fil.
 - Le test isolé `tests/Multijoueur.gd` couvre les scènes, la copie manuelle, le changement de salon et les deux parcours du Héraut.
+
+**Formats du multijoueur**
+
+Les pages `frontend-web/app/coop/page.tsx` et `frontend-web/app/versus/page.tsx` définissent le contenu. `BattleHud.tsx` et la cascade complète de `frontend-web/app/battle.css` définissent les panneaux. Dans Godot, `GrilleMulti.gd` affecte leurs emplacements et `BandeauMulti.gd` présente les données des snapshots sans commande de pause.
+
+| Format | Disposition | Envois du duel |
+|---|---|---|
+| Grand écran | Chat à gauche, plateau central, défenses à droite | Sous le bilan de l’équipe |
+| Portrait et carré | Plateau, bilan, cinq défenses en ligne et accès au chat | Entre les défenses et le chat |
+| Paysage compact | Bandeau horizontal, défenses à droite, accès au chat en bas | À gauche du plateau |
+| Paysage très large et court | Bandeau à gauche, plateau sur toute la hauteur | Sous le bandeau |
+
+Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare les grilles calculées par Chrome à `client-godot/tests/formats-web.json`. Il utilise les dépendances de `scripts/visual-export` et Chrome local ou `BENCH_CHROME`. `node scripts/tester-godot.mjs` vérifie les mêmes emplacements dans les deux modes avec `FormatsMulti.gd` et les contrôles effectivement disposés avec `DispositionMulti.gd`. Si le CSS change, vérifier les nouvelles dispositions dans la page du mode avant d’actualiser la référence et le client.
 
 **STOMP** sur WebSocket brut `/ws` (pas de SockJS) :
 - Trame `CONNECT` avec l'en-tête `Authorization: Bearer <token>` (comme `frontend-web/hooks/useCoop.ts`).

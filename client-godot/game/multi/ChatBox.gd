@@ -33,7 +33,7 @@ const VERSUS: Array[Array] = [
 var preference: String = "user://heraut_desactive"
 @onready var suivant: Button = Button.new()
 @onready var passer: Button = Button.new()
-@onready var _ouvrir: Button = Button.new()
+
 var _messages: Array[Dictionary] = []
 var _conseils: Array[Array] = []
 var _etape: int = -1
@@ -46,18 +46,20 @@ var _send: Button
 func _ready() -> void:
 	var entete: HBoxContainer = HBoxContainer.new()
 	add_child(entete)
-	_ouvrir.text = "Chat"
-	_ouvrir.toggle_mode = true
-	_ouvrir.toggled.connect(_deplier)
-	_ouvrir.size_flags_horizontal = SIZE_EXPAND_FILL
+	var titre: Label = Label.new()
+	titre.text = "Chat"
+	titre.theme_type_variation = &"TitreBataille"
+	titre.size_flags_horizontal = SIZE_EXPAND_FILL
+	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	entete.add_child(titre)
+	suivant.custom_minimum_size.y = 34
 	passer.text = "Passer le tuto ×"
 	passer.pressed.connect(_passer)
-	for bouton: Button in [_ouvrir, passer, suivant]:
-		bouton.theme_type_variation = &"SmallButton"
-	entete.add_child(_ouvrir)
+	for bouton: Button in [passer, suivant]:
+		bouton.theme_type_variation = &"CommandeBataille"
 	entete.add_child(passer)
 	_log = RichTextLabel.new()
-	_log.custom_minimum_size = Vector2(0, 88)
+	_log.custom_minimum_size = Vector2(0, 40)
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.scroll_following = true
 	_log.selection_enabled = true
@@ -77,10 +79,10 @@ func _ready() -> void:
 	_ligne.add_child(_input)
 	_send = Button.new()
 	_send.text = "Envoyer"
-	_send.theme_type_variation = &"SmallButton"
+	_send.theme_type_variation = &"CommandeBataille"
 	_send.pressed.connect(_submit)
 	_ligne.add_child(_send)
-	_deplier(false)
+	_commandes()
 	_input.text_changed.connect(_actualiser_envoi)
 
 
@@ -91,8 +93,6 @@ func add_message(message: ChatMessageDto, mine: bool) -> void:
 		_redessiner()
 	else:
 		_ajouter(message, mine)
-	if not _ouvrir.button_pressed:
-		_ouvrir.text = "Chat •"
 
 
 func _ajouter(message: ChatMessageDto, moi: bool) -> void:
@@ -108,7 +108,6 @@ func commencer(mode: String) -> void:
 		return
 	_conseils = VERSUS if mode == "VERSUS" else COOP
 	_etape = -1
-	_ouvrir.button_pressed = true
 	_avancer()
 
 
@@ -118,7 +117,7 @@ func _avancer() -> void:
 		terminer()
 		return
 	suivant.text = "Compris ✓" if _etape == _conseils.size() - 1 else "Suivant →"
-	_deplier(true)
+	_commandes()
 	_redessiner()
 	_log.scroll_to_paragraph.call_deferred(_etape)
 	cible_changee.emit(_conseils[_etape][0])
@@ -135,23 +134,14 @@ func _passer() -> void:
 
 func terminer() -> void:
 	_etape = -1
-	_deplier(_ouvrir.button_pressed)
+	_commandes()
 	_redessiner()
 	cible_changee.emit("")
 
 
-func _deplier(ouvert: bool) -> void:
-	_ouvrir.text = "Fermer" if ouvert else "Chat"
-	_log.visible = ouvert
-	_ligne.visible = ouvert
-	suivant.visible = ouvert and _etape >= 0
+func _commandes() -> void:
+	suivant.visible = _etape >= 0
 	passer.visible = suivant.visible
-
-
-func _unhandled_key_input(evenement: InputEvent) -> void:
-	if is_visible_in_tree() and _ouvrir.button_pressed and evenement.is_action_pressed("ui_cancel"):
-		_ouvrir.button_pressed = false
-		get_viewport().set_input_as_handled()
 
 
 func _redessiner() -> void:
@@ -170,7 +160,6 @@ func _redessiner() -> void:
 func clear_messages() -> void:
 	_messages.clear()
 	_input.clear()
-	_ouvrir.button_pressed = false
 	terminer()
 
 

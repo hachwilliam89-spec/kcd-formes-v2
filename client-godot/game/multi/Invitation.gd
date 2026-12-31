@@ -1,7 +1,8 @@
 class_name Invitation
 extends VBoxContainer
-## La grande carte à côté du salon sert déjà d’aperçu du duché.
+## Vignette et code du salon, comme RoomCode.tsx.
 
+@onready var _apercu: TextureRect = TextureRect.new()
 @onready var duche: Label = Label.new()
 @onready var code: LineEdit = LineEdit.new()
 @onready var copier: Button = Button.new()
@@ -9,6 +10,12 @@ extends VBoxContainer
 
 
 func _ready() -> void:
+	_apercu.custom_minimum_size.y = 114
+	_apercu.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_apercu.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	add_child(_apercu)
+	duche.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	duche.theme_type_variation = &"TitreBataille"
 	duche.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(duche)
 	var titre: Label = Label.new()
@@ -22,7 +29,7 @@ func _ready() -> void:
 	code.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	code.size_flags_horizontal = SIZE_EXPAND_FILL
 	ligne.add_child(code)
-	copier.theme_type_variation = &"SmallButton"
+	copier.theme_type_variation = &"CommandeBataille"
 	copier.pressed.connect(_copier)
 	ligne.add_child(copier)
 	aide.text = "Sélectionne le code et copie-le pour inviter un ami."
@@ -31,7 +38,9 @@ func _ready() -> void:
 	add_child(aide)
 
 
-func presenter(valeur: String, carte: String) -> void:
+func presenter(valeur: String, carte: String, image: Texture2D = null) -> void:
+	_apercu.texture = image
+	_apercu.visible = image != null
 	var saison: String = MapNames.SAISONS.get(carte, "")
 	duche.text = MapNames.label(carte)
 	if not saison.is_empty():
