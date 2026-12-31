@@ -46,7 +46,7 @@ Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même f
 ## Transition Phaser → Godot
 
 - **Seule référence visuelle et sonore pour l’existant : les sources locales de `frontend-web/`.** Reprendre les composants, styles, polices, sprites, sons, textes et règles d’interface du web. Le contenu Godot historique est obsolète et ne sert pas de référence.
-- Ne pas ouvrir de navigateur pour inspecter le jeu en ligne, lancer l’exécutable Godot, démarrer un serveur de prévisualisation ou prendre des captures. Limiter les vérifications aux analyses statiques et aux tests en ligne de commande. Kim vérifie le rendu.
+- Godot, l’éditeur, les tests headless, un aperçu sur la boucle locale et les captures du jeu sont autorisés pour vérifier le travail. Ne pas inspecter le jeu en production. Voir la validation autonome ci-dessous.
 - Limiter chaque changement aux fichiers nécessaires à l’étape. Pour les décors, conserver les exports du `GameScene` web. Les paramètres des tours, ennemis et tirs proviennent également du web.
 
 - Tant que le spike Godot n'est pas validé : `frontend-web` évolue normalement.
@@ -54,6 +54,32 @@ Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même f
 - Les changements de gameplay se font dans le backend : ils profitent aux deux clients pendant la transition.
 - La version Phaser reste en ligne jusqu'à ce que Godot couvre solo, coop et versus. Ensuite `/jouer` sert l'export web Godot et le code de jeu de Next est supprimé.
 - Règles du client Godot : voir `docs/CLIENT_GODOT.md` (à respecter dès le premier commit).
+
+## Godot, Codex et Claude Code
+
+- Les deux assistants suivent ce fichier. Le MCP local `godot` est facultatif. Avant une opération, vérifier avec `get_project_info` le projet, la scène ouverte, les changements non enregistrés et les tâches en cours. Un seul assistant modifie une scène à la fois. Ne jamais écraser une édition en cours, arrêter une session de Kim ou enregistrer une scène sans rapport avec la tâche. Relire le diff après sauvegarde.
+- Utiliser le MCP pour inspecter les nœuds, les propriétés et le journal, reproduire un défaut ou capturer le jeu. Si l’éditeur est fermé, les tests en ligne de commande restent disponibles. N’ouvrir qu’une instance par répertoire de projet. Ne jamais exposer le serveur au réseau, publier son jeton, enregistrer les chemins privés dans Git ou exporter le plugin.
+- Les essais utilisent des données fictives ou des comptes dédiés. Vérifier la destination effective, y compris `override.cfg`, avant tout appel réseau. Aucune action sur une partie, un classement, une sauvegarde ou une session réelle de Kim. Les captures restent locales, cadrées sur le jeu, sans données personnelles.
+
+## Architecture du client
+
+- Respecter les frontières de `docs/CLIENT_GODOT.md` §3. HTTP et STOMP passent par les adaptateurs réseau. Les DTO traduisent les messages. Les contrôleurs coordonnent les intentions, les réponses et les états d’attente. Les vues reçoivent des données et émettent des signaux. Aucun appel réseau dans un composant graphique.
+- Une animation suit les ticks ou les snapshots. Aucune fin de tween, fréquence d’affichage ou collision visuelle ne décide des dégâts, du coût, de la victoire ou de la progression. Réutiliser le rendu commun au solo, à la coop et au versus. Garder les différences de transport hors des vues.
+- Extraire un composant cohérent avant d’alourdir un écran central. Préférer les ressources du catalogue, le thème partagé et la conversion de grille existante. Pas de nouvel autoload pour partager un état propre à une scène. À chaque revue, vérifier les dépendances introduites et les chemins d’erreur, déconnexion, reprise et destruction de scène concernés.
+
+## Refonte graphique
+
+- Distinguer le portage fidèle de l’existant et la refonte explicitement demandée. Pour le portage, conserver la référence web locale. Pour la refonte, définir une direction originale de fantasy médiévale en pixel art avec profondeur, éclairage et effets atmosphériques. Les jeux cités servent de repères de qualité. Ne reproduire aucun personnage, décor, sprite ou morceau protégé.
+- Avant de généraliser un nouveau style, réaliser une scène témoin à l’échelle de jeu avec décor, personnage, tour, ennemi, impact et interface. Comparer les images locales et faire valider par Kim uniquement le choix artistique initial ou un changement de direction. Documenter ensuite palette, échelle, pivots, lumière, silhouettes et rythme des animations retenus.
+- Garder les quatre saisons reconnaissables. Préserver la lecture des voies, cases, cibles, portées, PV et commandes même pendant un siège. Distinguer les états par forme ou mouvement en plus de la couleur. Contrôler les superpositions, le contraste, les bords du cadre et la lisibilité tactile.
+- Vérifier anticipation, contact synchronisé au tick, récupération, transitions, pause et reprise. Comparer le même scénario avant et après sur une vague dense. Mesurer temps d’image et fluidité sur la cible disponible. Viser 60 images/s selon l’ADR 0001 et signaler toute régression ou plateforme non mesurée. Un changement de moteur, de projection ou de chaîne de rendu structurante exige un ADR validé.
+
+## Validation autonome
+
+- Reproduire d’abord le problème, écrire un test de régression et constater l’échec. Après correction, relancer le cas ciblé puis les suites concernées. Pour Godot, exécuter `node scripts/tester-godot.mjs` depuis la racine et `node --test scripts/tester-godot.test.mjs scripts/visual-export/*.test.mjs`. Inspecter les erreurs moteur même avec un code de sortie nul. Une CI sans Godot ne valide pas le client.
+- Pour toute évolution visuelle, inspecter soi-même le rendu réel sur une scène locale représentative, en paysage compact et large. Contrôler les états pertinents, les interactions clavier, souris, manette ou tactiles et les images clés de l’animation. Comparer à la référence à cadrage égal. Une exécution sans affichage ne valide pas les pixels.
+- Pour une sauvegarde, vérifier une fermeture complète et une nouvelle session isolée. Pour le multijoueur, vérifier deux clients de test, la coupure et la reconnexion sur un backend local. Pour un contrat modifié, vérifier aussi les tests du serveur et des autres clients touchés.
+- Corriger et retester sans demander à Kim de répéter les scénarios courants. Rapporter les tests réellement exécutés, les résultats, les limites et les preuves utiles. Solliciter Kim seulement pour un arbitrage artistique ou produit, une décision structurante, une autorisation requise ou un appareil ou accès indispensable indisponible. Dans ce cas, donner un scénario court et le résultat attendu.
 
 ## Lisibilité
 
@@ -116,4 +142,4 @@ godot --headless --path client-godot --import
 godot --path client-godot
 ```
 
-Tests gdUnit4 et exports : voir `docs/CLIENT_GODOT.md` §7.
+Tests Godot et exports : voir `docs/CLIENT_GODOT.md` §7.
