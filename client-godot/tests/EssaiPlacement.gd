@@ -1,7 +1,7 @@
 extends SceneTree
 ## Parcours local sur les données des quatre cartes exportées avec les décors.
 
-const SCENE: PackedScene = preload("res://game/bench/EssaiPlacement.tscn")
+const SCENE: String = "res://game/bench/EssaiPlacement.tscn"
 
 
 func _initialize() -> void:
@@ -9,12 +9,19 @@ func _initialize() -> void:
 
 
 func _verifier() -> void:
-	var ecran: Control = SCENE.instantiate()
+	# Avec --script, Sound n’est enregistré qu’après la compilation du test.
+	var scene: PackedScene = load(SCENE) as PackedScene
+	if scene == null:
+		_echec("Scène de placement introuvable.")
+		return
+	# Le scénario enchaîne toutes les poses dans une seule image.
+	root.get_node("Sound").muted = true
+	var ecran: Control = scene.instantiate()
 	root.add_child(ecran)
 	var plan: MapView = ecran.get_node("%Plan")
 	var barre: TowerBar = ecran.get_node("%Tours")
 	var cartes: OptionButton = ecran.get_node("%Cartes")
-	var combat: BattleView = ecran.get_node("%Combat")
+	var combat: Node = ecran.get_node("%Combat")
 	var niveau: Button = ecran.get_node("%Niveau")
 	var annuler: Button = ecran.get_node("%Annuler")
 	var vider: Button = ecran.get_node("%Vider")
