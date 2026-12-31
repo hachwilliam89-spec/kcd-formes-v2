@@ -18,6 +18,7 @@ var ordre_mission: String = ""
 var heros_mission: String = ""
 var current_map_id: String = "desert"
 var preparer_mission_solkar: bool = false
+var reprise_solo: RepriseSolo
 var retour_atlas: bool = false
 
 
@@ -50,6 +51,12 @@ func goto_login() -> void:
 
 func goto_home() -> void:
 	_goto(HOME)
+
+
+func reprendre_solo(reprise: RepriseSolo) -> void:
+	if reprise.correspond(Config.api_base_url(), Session.player_id):
+		reprise_solo = reprise
+		goto_game(reprise.carte)
 
 
 func goto_game(map_id: String) -> void:
@@ -104,5 +111,7 @@ func bench_requested() -> bool:
 
 
 func _goto(path: String) -> void:
+	if path != GAME or est_campagne_solkar():
+		reprise_solo = null
 	# Différé : un changement de scène pendant un _ready() ou un signal est refusé.
 	get_tree().change_scene_to_file.call_deferred(path)

@@ -65,6 +65,11 @@ func _ready() -> void:
 	%Bench.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
 	%Bench.pressed.connect(Router.goto_bench)
 	_accueil.pressed.connect(_ouvrir_atlas.bind(_accueil, "Défendre le château", Router.goto_game))
+	var reprise: RepriseSolo = RepriseSolo.new(Config.api_base_url(), Session.player_id)
+	if not reprise.partie.is_empty():
+		%ReprendreSolo.show()
+		%ReprendreSolo.tooltip_text = MapNames.label(reprise.carte)
+		%ReprendreSolo.pressed.connect(Router.reprendre_solo.bind(reprise))
 	%Coop.pressed.connect(_ouvrir_atlas.bind(%Coop, "Ouvrir le salon coopératif", Router.goto_coop))
 	%Versus.pressed.connect(_ouvrir_atlas.bind(%Versus, "Ouvrir le salon versus", Router.goto_versus))
 	_retour.pressed.connect(_retour_menu)

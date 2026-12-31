@@ -25,6 +25,7 @@ const CELL_LABELS: Dictionary = {
 	MapLayoutDto.CellKind.CASTLE: "ton château",
 }
 
+var _sauvegarde: RepriseSolo
 var _layout: MapLayoutDto
 var _state: GameStateDto
 ## Meilleure vague du compte (GET /players/me) : déblocage des tours.
@@ -39,6 +40,7 @@ var _wave: WaveResultDto
 ## « Recommencer » demande une seconde touche pour confirmer.
 var _restart_armed: bool = false
 
+@onready var _reprendre: Button = %Reprendre
 @onready var _map_area: Control = %MapArea
 @onready var _map_view: MapView = %MapView
 @onready var _cadre_carte: NinePatchRect = %CadreCarte
@@ -73,6 +75,8 @@ func _ready() -> void:
 	_board_button.pressed.connect(func() -> void: _leaderboard.open(Router.current_map_id))
 	_restart.pressed.connect(_on_restart_pressed)
 	_hud.setup(_battle.catalog, Router.current_map_id)
+	_hud.bouton_pause.pressed.connect(_basculer_pause)
+	_reprendre.pressed.connect(_basculer_pause)
 	_wave_button.pressed.connect(_on_wave_pressed)
 	_cadre_carte.texture = TextureCache.get_texture(_battle.catalog.habillage.path_join("panel.png"))
 	_map_area.resized.connect(_fit_map)
@@ -82,9 +86,14 @@ func _ready() -> void:
 	_battle.bind(_ticks)
 	_ticks.tick_played.connect(_on_tick)
 	_ticks.finished.connect(_on_wave_finished)
-	if Router.ordre_mission.is_empty() and not Session.player_id.is_empty():
+	var reprise: bool = Router.reprise_solo != null
+	if not Router.est_campagne_solkar() and not Session.player_id.is_empty():
+		_sauvegarde = Router.reprise_solo
+		Router.reprise_solo = null
+		if _sauvegarde == null:
+			_sauvegarde = RepriseSolo.new(Config.api_base_url(), Session.player_id)
 		_tutoriel.ouvrir_compte(Session.player_id)
-		_tutoriel.ferme.connect(_ticks.reprendre)
+		_tutoriel.ferme.connect(_fermer_conseil)
 		_tutoriel.reglage_modifie.connect(_actualiser_conseils)
 		_conseils.pressed.connect(_tutoriel.basculer)
 		_revoir_tutoriel.pressed.connect(_on_revoir_tutoriel)
@@ -130,7 +139,34 @@ func _ready() -> void:
 	if Router.preparer_mission_solkar:
 		_ouvrir_conseil_solkar()
 		return
+	if reprise:
+		await _reprendre_partie()
+		return
 	await _new_game()
+
+
+func _reprendre_partie() -> void:
+	_set_busy(true)
+	_info.text = "Reprise de la partie…"
+	if _sauvegarde == null or not _sauvegarde.correspond(Config.api_base_url(), Session.player_id):
+		Router.goto_home()
+		return
+	var resultat: ApiResult = await Api.get_game(_sauvegarde.partie)
+	if not _sauvegarde.correspond(Config.api_base_url(), Session.player_id):
+		if Session.is_logged_in():
+			Router.goto_home()
+		return
+	var etat: GameStateDto = _sauvegarde.lire(resultat)
+	if etat == null:
+		_info.text = _sauvegarde.erreur
+		_wave_button.text = "Accueil" if _sauvegarde.partie.is_empty() else "Réessayer"
+		_wave_button.disabled = false
+		return
+	_afficher_etat(etat)
+	_set_busy(false)
+	Sound.music("game")
+	_info.text = "Choisis un bonus." if etat.awaiting_bonus_choice else "Partie reprise."
+	await _refresh_preview()
 
 
 func _ouvrir_conseil_solkar() -> void:
@@ -188,6 +224,9 @@ func _new_game() -> void:
 	if not _apply_state_result(result):
 		_set_busy(false)
 		return
+	if _sauvegarde != null and not _state.is_over() and _sauvegarde.correspond(
+			Config.api_base_url(), Session.player_id):
+		_sauvegarde.enregistrer(_state.game_id, _layout.id)
 	_set_busy(false)
 	if Router.ordre_mission.is_empty():
 		_info.text = "Choisis une défense, puis une case."
@@ -210,6 +249,54 @@ func _process(delta: float) -> void:
 
 
 # --- Entrées du joueur -------------------------------------------------------
+
+func _input(evenement: InputEvent) -> void:
+	if not _hud.bouton_pause.visible or %Menu.visible or _leaderboard.visible or _tutoriel.visible:
+		return
+	var commande: bool = false
+	if evenement is InputEventKey:
+		if evenement.ctrl_pressed or evenement.alt_pressed or evenement.meta_pressed:
+			return
+		var code: Key = evenement.physical_keycode if evenement.physical_keycode != KEY_NONE else evenement.keycode
+		commande = code == KEY_P or (_reprendre.visible and code in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER])
+	elif evenement is InputEventJoypadButton:
+		commande = evenement.button_index == JOY_BUTTON_START
+		if _reprendre.visible and evenement.button_index in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X]:
+			commande = true
+	if commande and evenement.is_pressed():
+		get_viewport().set_input_as_handled()
+		if not evenement.is_echo():
+			_basculer_pause()
+
+
+func _basculer_pause() -> void:
+	if not _ticks.playing or _tutoriel.visible or Router.est_campagne_solkar():
+		return
+	if _reprendre.visible:
+		_ticks.reprendre()
+	else:
+		_ticks.pause()
+	_actualiser_pause()
+
+
+func _fermer_conseil() -> void:
+	if not _reprendre.visible:
+		_ticks.reprendre()
+	_actualiser_pause()
+
+
+func _actualiser_pause() -> void:
+	var combat: bool = _ticks.playing and not Router.est_campagne_solkar()
+	var manuelle: bool = combat and _ticks.est_en_pause() and not _tutoriel.visible
+	_hud.bouton_pause.visible = combat and not _tutoriel.visible
+	_hud.bouton_pause.text = "▶" if manuelle else "Ⅱ"
+	_hud.bouton_pause.tooltip_text = "Reprendre (P)" if manuelle else "Pause (P)"
+	_reprendre.visible = manuelle
+	# Les animations saisonnières incluent des tweens liés aux enfants de la carte.
+	_map_view.process_mode = Node.PROCESS_MODE_DISABLED if _ticks.est_en_pause() else Node.PROCESS_MODE_INHERIT
+	if combat:
+		_hud.phase("PAUSE" if manuelle else "COMBAT")
+
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if Router.preparer_mission_solkar:
@@ -302,7 +389,17 @@ func _place_tower(cell: Vector2i, spec: TowerSpecDto) -> void:
 
 
 func _on_wave_pressed() -> void:
-	if _state != null and _state.is_over():
+	if _wave != null:
+		_wave_button.disabled = true
+		await _on_wave_finished()
+		return
+	if _state == null:
+		if _sauvegarde == null or _sauvegarde.partie.is_empty():
+			Router.goto_home()
+		else:
+			await _reprendre_partie()
+		return
+	if _state.is_over():
 		if not Router.ordre_mission.is_empty():
 			Router.goto_conseil_solkar()
 			return
@@ -336,7 +433,10 @@ func _on_wave_pressed() -> void:
 	_preview = null
 	_hud.phase("COMBAT")
 	_wave_button.hide()
+	if _sauvegarde != null and wave.game_status == "DEFEAT":
+		_sauvegarde.oublier()
 	_ticks.play(wave.ticks)
+	_actualiser_pause()
 
 
 func _on_tick(tick: TickDto) -> void:
@@ -351,6 +451,7 @@ func _on_tick(tick: TickDto) -> void:
 	_hud.set_castle(tick.castle_hp, _state.castle_max_hp)
 	if _tutoriel.ennemis(tick, _layout.id):
 		_ticks.pause()
+		_actualiser_pause()
 
 
 func _actualiser_gardien(ennemis: Array[EnemyStateDto]) -> void:
@@ -360,13 +461,17 @@ func _actualiser_gardien(ennemis: Array[EnemyStateDto]) -> void:
 
 
 func _on_wave_finished() -> void:
+	_actualiser_pause()
 	_actualiser_gardien([])
 	_hud.phase("PRÉPARATION")
 	_wave_button.show()
 	if not Router.ordre_mission.is_empty():
 		_terminer_mission()
 		return
-	_apply_state_result(await Api.get_game(_state.game_id))
+	if not _apply_state_result(await Api.get_game(_state.game_id)):
+		_wave_button.text = "Réessayer le bilan"
+		_wave_button.disabled = false
+		return
 	var previous_best: int = _best_wave
 	await _refresh_best_wave()
 	_set_busy(false)
@@ -493,14 +598,20 @@ func _apply_state_result(result: ApiResult) -> bool:
 		_info.text = result.error
 		return false
 	var state: GameStateDto = GameStateDto.from_variant(result.data)
-	if state == null:
+	if state == null or state.status.is_empty():
 		_info.text = "État de partie illisible"
 		return false
+	if state.is_over() and _sauvegarde != null and _sauvegarde.partie == state.game_id:
+		_sauvegarde.oublier()
+	_afficher_etat(state)
+	return true
+
+
+func _afficher_etat(state: GameStateDto) -> void:
 	_state = state
 	_battle.show_towers(_state.towers)
 	_rebuild_tower_card()
 	_refresh_hud()
-	return true
 
 
 ## Relit la meilleure vague du compte ; garde la valeur connue si l'appel échoue.
