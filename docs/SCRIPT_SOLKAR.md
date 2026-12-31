@@ -60,9 +60,9 @@ Version de travail, à relire avec [CAMPAIGN.md](CAMPAIGN.md), [LORE.md](LORE.md
 
 ```gdscript
 const REPLIQUES: Array[String] = [
-	"Maréchal, vous arrivez juste à temps. J’allais demander à nos marchands combien ils paieraient pour une route en flammes.",
-	"Les assaillants sont passés devant douze maisons ouvertes sans rien prendre. Ils creusaient sous mon palais. Je suis presque vexé.",
-	"Deux bornes retiennent la brèche. Brisez-les en dix assauts. Touchez les portraits de ceux que vous gardez au palais."
+	"Mes marchands veulent me louer vingt cavaliers. À ce prix-là, j’espère que les chevaux savent tirer à l’arc.",
+	"Je les ai payés. Il reste trois chariots sur la route. Le dernier a perdu une roue.",
+	"Les tours couvriront les chariots. Vous, remontez la route. Brisez les deux bornes avant la fin du dixième assaut."
 ]
 ```
 
@@ -115,9 +115,13 @@ Jouer les échanges des héros envoyés sur la route, dans l’ordre du tableau.
 
 ### Après la vague 1
 
-> **Kaïran** — C’est donc ça, une victoire. J’imaginais moins de poussière.
+> **Kaïran** — Le chariot sans roue ?
 >
-> **Zahir** — Ils ont testé nos tours. Demain, ils en viseront une.
+> **Zahir** — On l’a laissé. Les cavaliers ont fait monter les familles en selle.
+>
+> **Kaïran** — Ils sont rentrés à pied ?
+>
+> **Zahir** — Le dernier vient de passer la porte.
 
 ### Après la vague 3 — Les fondations
 
@@ -127,9 +131,11 @@ Jouer les échanges des héros envoyés sur la route, dans l’ordre du tableau.
 >
 > **Idriss** — Celle-ci est gravée. Et c’est vers elle qu’ils creusent.
 >
-> **Kaïran** — On m’a toujours dit que c’était une bénédiction.
+> **Kaïran** — À six ans, j’y ai posé la main. Mon père m’a fait jurer de la défendre.
 >
-> **Idriss** — Qui vous l’a dit ?
+> **Idriss** — Il vous a dit ce qu’elle gardait ?
+>
+> **Kaïran** — Il m’a dit où poser la main.
 
 ### Après la vague 5 — Le prisonnier
 
@@ -139,7 +145,7 @@ Jouer les échanges des héros envoyés sur la route, dans l’ordre du tableau.
 
 `[geste]` *Un garde lui lie les poignets. Sous la corde, une marque sombre.*
 
-> **Le garde** — Il s’est brûlé.
+> **Le garde** — Une brûlure. Il saigne sous le nœud.
 >
 > **Zahir** — Serre moins.
 >
@@ -155,11 +161,15 @@ Cette scène a lieu au plus tard au bilan qui précède la fermeture de la brèc
 
 > **Kaïran** — Il a parlé, votre prisonnier ?
 >
-> **Zahir** — Il a demandé de l’eau.
+> **Zahir** — Il a demandé si le dernier chariot était rentré.
 >
-> **Kaïran** — Il parle notre langue ?
+> **Kaïran** — Dans notre langue ?
 >
-> **Zahir** — Mieux que votre intendant.
+> **Zahir** — Oui. Je lui ai demandé comment il savait pour la roue.
+>
+> **Kaïran** — Et ?
+>
+> **Zahir** — Il ne savait rien pour la roue.
 
 ### Après la vague 9 — Le chevalier
 
@@ -354,6 +364,16 @@ Dans la scène 8, un porte-étendard remplace les soldats du Briseur devant le D
 > **Kaïran** — Sortez les blessés d’abord. Le registre ensuite. Moi, on verra.
 
 ---
+
+### Dernier échange des deux fins victorieuses
+
+Le garde tient encore la corde. Après le mot « rappeler », Kaïran revient à la question du prisonnier.
+
+> **Kaïran** — Garde. Quand il a demandé des nouvelles du dernier chariot…
+>
+> **Le garde** — Oui, Monseigneur ?
+>
+> **Kaïran** — De quel chariot parlait-il ?
 
 ## Ce que cette mission prépare
 
