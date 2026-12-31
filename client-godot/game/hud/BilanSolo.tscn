@@ -18,9 +18,9 @@ reliques = {
 "TOWER_REPAIR": "res://assets/bilan_solo/atelier.png"
 }
 relique_par_defaut = "res://assets/bilan_solo/tresor.png"
-icone_trophee = "res://assets/sprites/ui/icon_trophy.png"
-icone_defaite = "res://assets/sprites/ui/icon_defeat.png"
-icone_record = "res://assets/sprites/ui/icon_star_gold.png"
+icone_trophee = "res://assets/accueil/icons.png"
+icone_defaite = "res://assets/bilan_solo/fort.png"
+icone_record = "res://assets/hud/gem.png"
 filigrane = "res://assets/bilan_solo/filigrane.svg"
 bouton_dore = "res://assets/bilan_solo/btn-gold.png"
 

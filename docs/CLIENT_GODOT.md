@@ -57,7 +57,7 @@ client-godot/
     theme.tres            LE thème unique de l'UI (déclaré dans project.godot → gui/theme/custom)
     boot/ login/ home/    puis MapSelect, Hud, Coop, Versus, Leaderboard
   assets/                 HORS GIT, généré par scripts/sync-godot-assets.sh :
-    sprites/              sprites sous licence copiés de frontend-web/public/sprites
+    bestiary/             planches des combattants Phaser
     sounds/               bruitages et musiques copiés de frontend-web/public/sounds
     baked/<carte>/        sol (ground.png) + décor (decor.json, textures/) exportés du vrai GameScene web
   tests/                  gdUnit4
@@ -126,15 +126,15 @@ client-godot/
 - Les poses sont orientées à gauche. Chaque cadre mesure 80 × 76 pixels et son point d’ancrage au sol est à (40, 62) depuis le coin supérieur gauche. Les événements du serveur déclenchent les attaques et les réactions. Les ressources d’animation définissent seulement les poses et leur cadence.
 - **Le rendu reproduit le client web local.**
   - Sol et décor (terrain, emplacements, ruines, arbres, châteaux et portails peints par code) : **exportés du vrai `GameScene`** par `scripts/visual-export` (Chrome headless) — rien n'est redessiné à la main.
-  - Tours et ennemis reprennent les planches et les métadonnées de `fortifications.json` et `bestiary.json`. Les paramètres des tirs et des impacts de `GameScene.ts` sont repris dans `visual_catalog.tres`.
+  - Tours et ennemis reprennent les planches et les métadonnées de `fortifications.json` et `bestiary.json`. Les tirs et impacts reprennent les tracés de `BattleFx.ts` dans `EffetsTir.gd` et les durées de `GameScene.ts`.
   - En solo, les traces de `towerDamageEvents` et les auras de `bossAbilityEvents` rejoignent le même rendu que `sieges` en coop et en duel. Le serveur fixe la cible et le rayon. Une explosion produit une onde par assaillant et un impact par tour. La visée reste disponible jusqu’à la fin du geste, même après destruction de la tour.
   - `EffetsSiege` reprend les frappes des troupes et des quatre gardiens. `DragonSolaire` articule le cou et la tête à partir de la planche de Solkar. La jauge additionne les PV des gardiens présents. Le replay solo affiche aussi les tours étourdies et les flèches du château, dont les événements sont propres au solo. Les motifs de particules et les écailles sont simplifiés. Comparer les poses et les impacts à la référence web locale.
   - Le HUD solo reprend `frontend-web/app/battle.css`. Le conseil de Solkar réutilise ses cadres, couleurs, polices et états de boutons. Les variantes sont déclarées dans le thème commun.
   - Profondeur : même règle que le web (`1 + pied / 100`), barres de vie au-dessus des unités, puis projectiles et impacts.
   - `Grid.CELL_SIZE = 40`, comme le web : tailles et positions en pixels reprises telles quelles.
 - `node scripts/visual-export/verifier.mjs` contrôle les décors et leurs données après synchronisation. Vérifier également le rendu avec Godot local selon les règles de validation autonome du dépôt.
-- **Assets sous licence (CraftPix) jamais versionnés**, comme côté web : `client-godot/assets/` est ignoré par git. Les visuels référencent les fichiers par **chemin texte** : sans eux (clone frais, CI, Codex), le jeu tourne avec des formes colorées au lieu de planter.
-- Conséquence : un export qui doit contenir les vrais visuels se fait sur une machine qui a les assets (le Mac), ou en CI après restauration du bundle depuis un stockage privé.
+- **Ressources générées localement** : `client-godot/assets/` est ignoré par git. Les planches et décors proviennent du web actuel. Les visuels référencent les fichiers par **chemin texte** : sans eux (clone frais, CI, Codex), le jeu tourne avec des formes colorées au lieu de planter.
+- Conséquence : un export qui doit contenir les vrais visuels se fait sur une machine qui a les assets (le Mac), ou après export des décors Phaser depuis les ressources versionnées.
 - Les portraits originaux des quatre souverains sont versionnés dans `client-godot/ui/dialogue/portraits/`. Chaque duché (`valfleur`, `solkar`, `akagane`, `nordheim`) dispose d’une expression d’écoute et d’une expression de réaction. Les deux ressources par duché pointent vers une même planche.
 - Dans l’atlas solo, la fiche des Terres désolées propose « Mission de Solkar » à côté de la survie. Le conseil s’ouvre sur le plateau avant la création de la partie. Ses trois répliques mènent aux cartes de recrue de Zahir, Nayla et Idriss, puis le joueur peut déployer le héros ou le garder au palais. Pendant le déploiement, le client sélectionne la planche de recrue et affiche le nom et les PV d’après le journal du serveur. Chaque impact du journal déclenche un effet, et `impact.riposteEsquivee` déclenche la riposte de l’ennemi et le pas de côté du héros. Au palais, le journal du héros est vide.
 - La scène instancie `res://ui/dialogue/DialogueSouverain.tscn` et appelle `afficher_replique(nom, replique, portrait)`. Le portrait occupe 96 × 96 pixels dans la résolution de base.

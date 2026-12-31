@@ -4,7 +4,7 @@ Stack de prod : **Traefik mutualisé du VPS** (entrée 80/443, HTTPS automatique
 
 ## 1. Les assets (important)
 
-Les graphismes du jeu (`frontend-web/public/sprites/`, licence CraftPix Free) sont **gitignorés** : ils ne sont jamais poussés sur git. La licence autorise leur usage *dans le jeu déployé*, mais pas la redistribution des fichiers sources. On les transfère donc à part et ils sont **bakés dans l'image Docker du front** au build.
+Les graphismes de Phaser sont inclus dans le dépôt. Le transfert séparé concerne uniquement les musiques privées.
 
 Sur ta machine de dev (où les assets existent) :
 
@@ -17,7 +17,7 @@ Sur le VPS (une seule fois, puis à chaque changement d'assets) :
 
 ```bash
 cd ~/kcd-formes-v2
-./scripts/unpack-assets.sh            # restaure frontend-web/public/sprites/
+./scripts/unpack-assets.sh            # restaure les musiques privées
 ```
 
 ## 2. Configuration
@@ -47,6 +47,6 @@ Géré par le proxy mutualisé (Traefik + Let's Encrypt) : rien à configurer da
 - **`frontend-ci.yml`** : lint + typecheck + build du front (sans assets, ça suffit). Le nombre d'avertissements ESLint ne peut que baisser.
 - **`deploy.yml`** : à chaque push sur `main`, relance les tests du backend et du frontend, puis, s'ils passent, se connecte en SSH au VPS et relance la stack. Secrets à définir dans *Settings → Secrets and variables → Actions* :
   - `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (clé privée), `VPS_PORT` (optionnel), `VPS_APP_DIR` (optionnel, défaut `~/kcd-formes-v2`).
-  - Prérequis : dépôt déjà cloné sur le VPS et assets déjà déposés (étape 1).
+  - Prérequis : dépôt déjà cloné sur le VPS et musiques déposées pour la bande-son (étape 1).
 
 Flux : une branche par étape, créée depuis `main` ; le merge dans `main` (en terminal, une fois les tests verts) déclenche le déploiement. Si un test échoue, rien n'est déployé et la version en ligne reste en place. Relancer un ancien déploiement depuis l'onglet *Actions* remet en ligne exactement ce commit.

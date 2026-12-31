@@ -35,7 +35,7 @@ func _ready() -> void:
 	_nouvelle.pressed.connect(func() -> void: nouvelle_partie.emit())
 	_classement.pressed.connect(func() -> void: classement_demande.emit())
 	HabillageBataille.habiller_bilan(filigrane, bouton_dore)
-	_classement.icon = TextureCache.get_texture(icone_trophee)
+	_classement.icon = TextureCache.icone_cour(TextureCache.get_texture(icone_trophee), 3)
 	%Trophee.texture = _classement.icon
 	%ChateauTombe.texture = TextureCache.get_texture(icone_defaite)
 	%Etoile.texture = TextureCache.get_texture(icone_record)

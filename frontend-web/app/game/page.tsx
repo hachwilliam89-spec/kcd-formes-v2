@@ -1,5 +1,6 @@
 'use client'
 
+import IconeCour from '@/components/game/IconeCour'
 import { EnemyIcon } from '@/components/game/UnitIcon'
 import { BattleHeader, Defenses, BossBar, LandPanel, WaveBook, type BossHealth } from '@/components/game/BattleHud'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -580,11 +581,11 @@ export default function GamePage() {
             <div className="kcd-panel-titled font-pixel royal-rank">
                 <div className="relative mb-3">
                     <h2 className="kcd-title font-med text-lg flex items-center gap-2">
-                        <img src="/sprites/ui/icon_trophy.png" alt="" className="kcd-icon" style={{ height: 20 }} />
+                        <IconeCour index={3} taille={20} />
                         Classement
                     </h2>
                     <button autoFocus onClick={() => setShowLeaderboard(false)} aria-label="Fermer" className="absolute right-0 top-1/2 -translate-y-1/2">
-                        <img src="/sprites/ui/icon_close.png" alt="Fermer" className="kcd-icon" style={{ height: 18 }} />
+                        <IconeCour index={11} taille={18} libelle="Fermer" />
                     </button>
                 </div>
 
@@ -705,7 +706,7 @@ export default function GamePage() {
                 <button onClick={()=>router.push('/versus')}><Swords size={16}/> Versus</button>
                 {leaderboard && leaderboard.top.length > 0 && (
                     <button onClick={() => setShowLeaderboard(true)} className="kcd-btn kcd-btn--info text-xs py-1 px-2 flex items-center gap-1" title="Classement" aria-label="Classement">
-                        <img src="/sprites/ui/icon_trophy.png" alt="" className="kcd-icon" style={{ height: 14 }} />
+                        <IconeCour index={3} taille={14} />
                         <span>Classement</span>
                     </button>
                 )}
@@ -798,7 +799,7 @@ export default function GamePage() {
                 <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 font-pixel p-4">
                     <div className="kcd-panel-titled royal-rewards max-w-[92vw]">
                         <h2 className="kcd-title font-med text-lg mb-3 flex items-center gap-2">
-                            <img src="/sprites/ui/icon_trophy.png" alt="" className="kcd-icon" style={{ height: 20 }} />
+                            <IconeCour index={3} taille={20} />
                             Vague {waveNumber} repoussée
                         </h2>
                         <p className="text-xs text-[#8a6a2c] mb-3">
@@ -827,13 +828,13 @@ export default function GamePage() {
             {isGameOver && (
                 <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center font-pixel p-4">
                     <div className="kcd-panel-titled royal-end w-[400px] max-w-[92vw] text-center flex flex-col items-center gap-3">
-                        <img src="/sprites/ui/icon_defeat.png" alt="" className="kcd-icon" style={{ height: 64 }} />
+                        <img src="/home/fort.png" alt="" className="kcd-icon" style={{ height: 64 }} />
                         <h2 className="kcd-title font-med text-2xl">Château tombé</h2>
                         <p className="text-sm text-[#4a361a]">
                             Tu as tenu jusqu&apos;à la <b>vague {waveNumber}</b>.
                         </p>
                         <p className="text-sm text-[#5a3d16] flex items-center gap-2">
-                            <img src="/sprites/ui/icon_star_gold.png" alt="" className="kcd-icon" style={{ height: 18 }} />
+                            <img src="/hud/gem.png" alt="" className="kcd-icon" style={{ height: 18 }} />
                             Meilleure vague : <b>{bestWave}</b>
                         </p>
                         <button
@@ -850,7 +851,7 @@ export default function GamePage() {
                             onClick={() => setShowLeaderboard(true)}
                             className="kcd-btn text-sm py-1 w-full flex items-center justify-center gap-2"
                         >
-                            <img src="/sprites/ui/icon_trophy.png" alt="" className="kcd-icon" style={{ height: 16 }} />
+                            <IconeCour index={3} taille={16} />
                             Classement
                         </button>
                     </div>

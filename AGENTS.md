@@ -45,7 +45,7 @@ Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même f
 
 ## Transition Phaser → Godot
 
-- **Seule référence visuelle et sonore pour l’existant : les sources locales de `frontend-web/`.** Reprendre les composants, styles, polices, sprites, sons, textes et règles d’interface du web. Le contenu Godot historique est obsolète et ne sert pas de référence.
+- **Seule référence visuelle et sonore pour l’existant : les sources locales de `frontend-web/`.** Reprendre les composants, styles, polices, sprites, sons, textes et règles d’interface du web. Le contenu Godot historique est obsolète et ne sert pas de référence. Suivre WarMap, KingdomMenu, BattleHud, GameScene et BattleFx. Ne pas réintroduire les anciens packs. Pour chaque changement d’interface, comparer au même état Phaser en bureau (1440 × 710), tablette (1024 × 768 et 768 × 1024) et téléphone (844 × 390 et 390 × 844). Appliquer les seuils de kingdom.css, battle.css et fortifications.css, y compris les conditions de hauteur et de proportions.
 - Godot, l’éditeur, les tests headless, un aperçu sur la boucle locale et les captures du jeu sont autorisés pour vérifier le travail. Ne pas inspecter le jeu en production. Voir la validation autonome ci-dessous.
 - Limiter chaque changement aux fichiers nécessaires à l’étape. Pour les décors, conserver les exports du `GameScene` web. Les paramètres des tours, ennemis et tirs proviennent également du web.
 
@@ -95,7 +95,7 @@ Le code est écrit pour être relu par quelqu'un qui découvre le module.
 - **Cycle rouge → vert → nettoyage** pour tout nouveau comportement et tout bug : écrire le test, le voir échouer pour la bonne raison, corriger, relire.
 - Tester des comportements (JUnit 5 + AssertJ, `@DisplayName` en français), pas l'implémentation. Domaine et use cases se testent sans Spring, avec les doublures en mémoire de `src/test/java/com/kcdformes/testing/`.
 - Une règle qui dépend de la base, de HTTP ou de STOMP a aussi un test d'intégration `*IT`, sur un vrai PostgreSQL, sans mock.
-- Front web : Vitest et Testing Library, fichier `*.test.ts(x)` à côté du code testé, doublures dans `frontend-web/testing/`. Pas de test du rendu Phaser (`GameScene.ts`), ni de dépendance aux sprites ou aux musiques, absents du dépôt.
+- Front web : Vitest et Testing Library, fichier `*.test.ts(x)` à côté du code testé, doublures dans `frontend-web/testing/`. Pas de test du rendu Phaser (`GameScene.ts`), ni de dépendance aux musiques privées.
 - Tout endpoint qui touche une partie a un test d'accès par un autre joueur.
 - Un changement d'équilibrage se mesure avec `BalanceHarnessTest`, avant et après.
 - Couverture : 80 % des lignes au minimum, vérifiée par le build. Le nombre d'avertissements ESLint accepté par la CI ne peut que baisser.
@@ -136,7 +136,7 @@ docker compose up -d
 ```
 
 ```bash
-# Client Godot : visuels et sons du web (sprites et sons sous licence + décor exporté, hors git), import (obligatoire après un clone), lancement
+# Client Godot : visuels et sons du web (planches du web, sons et décor exporté, hors git), import (obligatoire après un clone), lancement
 ./scripts/sync-godot-assets.sh
 godot --headless --path client-godot --import
 godot --path client-godot

@@ -50,8 +50,6 @@ jobs:
             git fetch --all
             # Le commit testé, et non le dernier de main, qui a pu avancer entre-temps.
             git reset --hard ${{ github.sha }}
-            # Assets déjà présents sur le VPS (public/sprites/) ; on vérifie.
-            test -d frontend-web/public/sprites || { echo "Assets manquants — lance scripts/unpack-assets.sh"; exit 1; }
             # Le HTTPS et le routage sont assurés par le proxy mutualisé (stack /opt/edge).
             docker network inspect edge >/dev/null 2>&1 || { echo "Réseau edge absent — démarrer /opt/edge d'abord"; exit 1; }
             docker compose -f docker-compose.prod.yml --env-file .env up -d --build --remove-orphans

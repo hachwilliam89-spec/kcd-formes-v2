@@ -45,7 +45,5 @@ jobs:
       - name: Tests
         run: npm test
 
-      # Le build n'a PAS besoin des assets (public/sprites/) : ils sont référencés
-      # par URL. On valide que le bundle compile.
       - name: Build
         run: npm run build

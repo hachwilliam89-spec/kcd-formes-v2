@@ -78,7 +78,7 @@ npm run dev                 # http://localhost:3100
 
 La documentation de l'API est alors sur [localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html).
 
-Les sprites du jeu (CraftPix) sont sous licence et ne sont pas dans le dépôt : sur un clone, l'affichage des parties est donc incomplet. La version en ligne, elle, les contient.
+Les planches graphiques du web sont versionnées. Seules les musiques privées nécessitent un transfert séparé.
 
 ```bash
 (cd backend && ./mvnw test)              # tests unitaires et d'architecture (Java 21)

@@ -6,7 +6,7 @@ export default function NotFound() {
         <main className="relative min-h-screen overflow-hidden flex items-center justify-center p-4 font-pixel bg-[#0d0906] text-[#f0e2c4]">
             <div
                 className="absolute inset-0 opacity-70"
-                style={{ backgroundImage: "url('/home-bg.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}
+                style={{ backgroundImage: "url('/home/war-map.webp')", backgroundSize: 'cover', backgroundPosition: 'center' }}
             />
             <div className="absolute inset-0 bg-[#160f08]/80" />
 
