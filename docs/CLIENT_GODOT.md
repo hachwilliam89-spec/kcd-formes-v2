@@ -113,6 +113,8 @@ client-godot/
 - **Le rendu reproduit le client web local.**
   - Sol et décor (terrain, emplacements, ruines, arbres, châteaux et portails peints par code) : **exportés du vrai `GameScene`** par `scripts/visual-export` (Chrome headless) — rien n'est redessiné à la main.
   - Tours et ennemis reprennent les planches et les métadonnées de `fortifications.json` et `bestiary.json`. Les paramètres des tirs et des impacts de `GameScene.ts` sont repris dans `visual_catalog.tres`.
+  - En solo, les traces de `towerDamageEvents` et les auras de `bossAbilityEvents` rejoignent le même rendu que `sieges` en coop et en duel. Le serveur fixe la cible et le rayon. Une explosion produit une onde par assaillant et un impact par tour. La visée reste disponible jusqu’à la fin du geste, même après destruction de la tour.
+  - `EffetsSiege` reprend les frappes des troupes et des quatre gardiens. `DragonSolaire` articule le cou et la tête à partir de la planche de Solkar. La jauge additionne les PV des gardiens présents. Le replay solo affiche aussi les tours étourdies et les flèches du château, dont les événements sont propres au solo. Les motifs de particules et les écailles sont simplifiés. La fidélité visuelle reste à vérifier par Kim.
   - Le HUD solo reprend `frontend-web/app/battle.css`. Le conseil de Solkar réutilise ses cadres, couleurs, polices et états de boutons. Les variantes sont déclarées dans le thème commun.
   - Profondeur : même règle que le web (`1 + pied / 100`), barres de vie au-dessus des unités, puis projectiles et impacts.
   - `Grid.CELL_SIZE = 40`, comme le web : tailles et positions en pixels reprises telles quelles.
@@ -145,6 +147,7 @@ client-godot/
 - **Après un clone (ou si `.godot/` a été supprimé)** : `godot --headless --path client-godot --import` une fois, sinon les `class_name` (ApiResult, DTO…) ne sont pas encore enregistrés et les autoloads échouent au parsing. Ouvrir le projet dans l'éditeur a le même effet.
 - Lancer en local (backend sur `localhost:8080`) : `godot --path client-godot` (ou ouvrir `client-godot/project.godot` dans l'éditeur, F5).
 - Vérifier que tout compile sans erreur : `godot --headless --path client-godot --import`.
+- Après import, `godot --headless --path client-godot --script res://tests/Siege.gd` vérifie les traces solo et multijoueur, les ondes, la visée du dragon et la jauge de plusieurs boss.
 - Test sur téléphone en dev : surcharger l'URL dans `project.godot` (`network/api_base_url.android="http://<IP-du-Mac>:8080"`). Android bloque le HTTP en clair par défaut : à vérifier au premier export.
 - **Exports** (préréglages dans `client-godot/export_presets.cfg`, sans secret ; à lancer sur une machine qui a les assets) :
   ```bash

@@ -41,6 +41,11 @@ const DEATH_PITCH: Dictionary = {
 
 var defenses: Fortifications = Fortifications.new()
 var _carte: String
+var _siege: EffetsSiege = EffetsSiege.new(self)
+var _chateau: Vector2
+var _frappes: Array[Callable] = []
+var _chute: float = INF
+var _explosions: int = 0
 var _gauche: Dictionary = {}
 var _heros: AnimationHeros = AnimationHeros.new()
 var _player: TickPlayer
@@ -73,6 +78,8 @@ func bind(player: TickPlayer) -> void:
 ## Décor exporté (peut être null) et sens de la route (orientation des murs).
 func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 	_carte = layout.id
+	_chateau = Vector2(layout.castle)
+	_siege.saison = maxi(0, catalog.duches.find(_carte))
 	catalog.charger_planches()
 	defenses.charger(catalog.fortifications, catalog.saisons.get(_carte, "desert"))
 	_decor = decor
@@ -133,19 +140,39 @@ func _replay_tick(tick: TickDto) -> void:
 	if tick.heros != null:
 		var precedent: TickHerosDto = _player.previous.heros if _player.previous != null else null
 		_heros.suivre(tick.heros, precedent, catalog.heros.get(tick.heros.id), _time)
+	_siege.recevoir(tick, _time, _player.previous == null)
+	if _player.previous == null:
+		_enemy_fx.clear()
+		_gauche.clear()
+		_last_pos.clear()
+		_types.clear()
 	var attacking: Dictionary = {}
 	for enemy_id: String in tick.attackers:
 		attacking[enemy_id] = true
 	var by_id: Dictionary = {}
 	for enemy: EnemyStateDto in tick.enemies:
 		var avant: Vector2 = _last_pos.get(enemy.id, enemy.pos)
-		if not is_equal_approx(avant.x, enemy.pos.x):
+		if not _gauche.has(enemy.id):
+			var cellule: Vector2i = Vector2i(enemy.pos.round())
+			var sens: Vector2i = _road_dir.get(cellule, Vector2i.ZERO)
+			_gauche[enemy.id] = sens.x < 0
+		if absf(avant.x - enemy.pos.x) * Grid.CELL_SIZE >= 0.001:
 			_gauche[enemy.id] = enemy.pos.x < avant.x
 		by_id[enemy.id] = enemy
 		_types[enemy.id] = enemy.type
-		var wanted: String = "attack" if attacking.has(enemy.id) else "walk"
+		var visee: TraceSiege = tick.visees.get(enemy.id)
+		var wanted: String = "attack" if visee != null or attacking.has(enemy.id) else "walk"
 		var fx: Dictionary = _enemy_fx.get(enemy.id, {})
-		if fx.is_empty() or str(fx["state"]) != wanted:
+		# Terminer la pose même lorsque le premier coup a détruit la tour.
+		if _time < float(fx.get("fin", -INF)):
+			if visee != null:
+				fx["visee"] = visee
+			continue
+		if visee != null:
+			var visuel: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
+			var duree: float = float(visuel.attack_frames.y - visuel.attack_frames.x + 1) / visuel.attack_fps
+			_enemy_fx[enemy.id] = {"state": wanted, "since": _time, "fin": _time + duree, "visee": visee}
+		elif fx.is_empty() or str(fx["state"]) != wanted or fx.has("visee"):
 			_enemy_fx[enemy.id] = {"state": wanted, "since": _time}
 	# Le coup fatal est annoncé après la disparition de la cible.
 	if _player.previous != null and not tick.deaths.is_empty():
@@ -203,21 +230,32 @@ func _start_leaving(enemy_id: String, kind: String) -> void:
 func _jouer_sons_siege(tick: TickDto) -> void:
 	if not tick.tirs_chateau.is_empty():
 		_sound("shoot_arrow", 0.8, 1, 45)
-	for id: String in tick.sieges:
-		if _player.previous != null and _player.previous.sieges.get(id) == tick.sieges[id]:
+	for id: String in tick.visees:
+		var trace: TraceSiege = tick.visees[id]
+		if _player.previous != null and _player.previous.visees.has(id) and _player.previous.visees[id].genre == trace.genre:
 			continue
-		match _types.get(id):
+		match trace.type:
 			"CHARIOT":
 				_sound("shoot_frost", 0.55, 1, 240)
 			"TROLL":
 				_sound("catapult_impact", 0.55, 0.72, 200)
 			_:
-				if tick.sieges[id] == "CONTACT":
+				if trace.genre == "CONTACT":
 					_sound("impact_hit", 0.4, 1, 160)
 
 
 ## Tirs du tick, comme GameScene.drawEffects : un seul tir visible par tour et par tick.
 func _play_effects(tick: TickDto, enemies: Dictionary) -> void:
+	for id: String in tick.tirs_chateau:
+		var cible: EnemyStateDto = enemies.get(id)
+		var fleche: EffectVisual = catalog.effect("arrow")
+		if cible == null or fleche == null:
+			continue
+		var depart: Vector2 = Grid.grid_to_local(_chateau - Vector2(0, 0.6))
+		var arrivee: Vector2 = Grid.grid_to_local(cible.pos)
+		_projectiles.append({"effect": fleche, "from": depart, "to": arrivee, "since": _time,
+			"impact": "firearrow", "impact_at": cible.pos, "impact_scale": 0.95,
+			"impact_angle": rad_to_deg((arrivee - depart).angle()), "duree": 0.09})
 	var fired: Dictionary = {}
 	for hit: HitDto in tick.hits:
 		var tower: TowerDto = _towers.get(hit.tower_id)
@@ -304,11 +342,14 @@ func _process(delta: float) -> void:
 
 func _animate(delta: float) -> void:
 	_time += delta
+	while _explosions < 6 and _time >= _chute + _explosions * 0.11:
+		_spawn_impact("bigboom", _chateau + Vector2(randf_range(-1, 1), randf_range(-0.8, 0.8)), 2.6, 0)
+		_explosions += 1
 	_rayons.assign(_rayons.filter(func(rayon: Dictionary) -> bool:
 		return _time - float(rayon["debut"]) < 0.142))
 	var arrived: Array[Dictionary] = []
 	for p: Dictionary in _projectiles:
-		if _time - float(p["since"]) >= PROJECTILE_FLIGHT:
+		if _time - float(p["since"]) >= float(p.get("duree", PROJECTILE_FLIGHT)):
 			arrived.append(p)
 	for p: Dictionary in arrived:
 		_projectiles.erase(p)
@@ -386,11 +427,24 @@ func _render() -> void:
 			var center: Vector2 = Grid.grid_to_local(item["pos"])
 			if enemy.type == "DARK_KNIGHT":
 				center.y -= 12 + sin(_time * PI / 0.88) * 4
+			elif enemy.type == "BOSS_WARLORD" and _carte == "fourche":
+				center.y -= 4 + sin(_time / 0.31) * 3
 			_draw_enemy(enemy, visual, center)
 			bars.append({"x": center.x, "y": center.y - Grid.CELL_SIZE * visual.bar_radius_cells - BAR_GAP,
 				"w": Grid.CELL_SIZE * visual.bar_cells, "ratio": float(enemy.hp) / maxf(1.0, float(enemy.max_hp))})
 		elif item.has("dying"):
 			_draw_leaving(item["dying"])
+	if _player != null and _player.playing and _player.current != null:
+		for id: String in _player.current.tours_etourdies:
+			if _towers.has(id):
+				var case_tour: Rect2 = Grid.cell_rect(tower_cell(id))
+				draw_rect(case_tour, Color("64748b", 0.55))
+				draw_rect(case_tour.grow(-2), Color("94a3b8", 0.9), false, 2)
+	# Les tours au premier plan ne doivent pas masquer les frappes de siège.
+	_siege.dessiner_ondes(_time)
+	for frappe: Callable in _frappes:
+		frappe.call()
+	_frappes.clear()
 	for rayon: Dictionary in _rayons:
 		_dessiner_rayon(rayon)
 	for bar: Dictionary in bars:
@@ -445,10 +499,15 @@ func _unit_depth(foot_cell_y: float) -> float:
 ## Rangées de la forteresse exportée, selon les PV reçus (duchy.ts).
 func afficher_etat_chateau(pv: int, maximum: int) -> void:
 	_usure = 0
+	if pv > 0:
+		_chute = INF
 	if maximum <= 0 or pv >= maximum:
 		return
 	if pv <= 0:
 		_usure = 4
+		if is_inf(_chute):
+			_chute = _time
+			_explosions = 0
 	elif pv * 3 <= maximum:
 		_usure = 3
 	elif pv * 3 <= 2 * maximum:
@@ -576,11 +635,44 @@ func _draw_enemy(enemy: EnemyStateDto, visual: EnemyVisual, center: Vector2) -> 
 		return
 	var fx: Dictionary = _enemy_fx.get(enemy.id, {"state": "walk", "since": _time})
 	var elapsed: float = _time - float(fx["since"])
+	var attaque: bool = str(fx["state"]) == "attack" and _time < float(fx.get("fin", INF))
 	var frame: int = EnemyVisual.anim_frame(visual.attack_frames, visual.attack_fps, elapsed, true) \
-		if str(fx["state"]) == "attack" else EnemyVisual.anim_frame(visual.walk_frames, visual.walk_fps, elapsed, true)
+		if attaque else EnemyVisual.anim_frame(visual.walk_frames, visual.walk_fps, elapsed, true)
 	var side: float = Grid.CELL_SIZE * visual.display_cells
-	_draw_region(tex, visual.frame_rect(frame), center + Vector2(0, Grid.CELL_SIZE * visual.offset_cells),
-		Vector2(side, side), Vector2(0.5, 0.5), 0, _gauche.get(enemy.id, false))
+	var position_image: Vector2 = center + Vector2(0, Grid.CELL_SIZE * visual.offset_cells)
+	var gauche: bool = _gauche.get(enemy.id, false)
+	var trace: TraceSiege = fx.get("visee")
+	var pose: float = elapsed * visual.attack_fps
+	if trace == null or not attaque or visual.origines.is_empty():
+		_draw_region(tex, visual.frame_rect(frame), position_image, Vector2.ONE * side, Vector2.ONE * 0.5, 0, gauche)
+		return
+	var cible: Vector2 = Grid.grid_to_local(trace.cible)
+	var dragon: bool = enemy.type == "BOSS_WARLORD" and _carte == "desert"
+	var dx: float = cible.x - center.x
+	if not dragon and absf(dx) > 2 and (trace.genre == "CONTACT" or (pose >= 1 and pose < 8)):
+		gauche = dx < 0
+	var indice: int = mini(floori(pose), visual.origines.size() - 1)
+	if enemy.type == "TROLL":
+		indice = mini(6, indice)
+	var main: Vector2 = visual.origines[indice]
+	var depart: Vector2 = position_image + Vector2(-main.x if gauche else main.x, main.y)
+	var direction: Vector2 = depart.direction_to(cible)
+	if dragon and pose >= 3 and pose < 11:
+		if not fx.has("dragon") or fx.get("miroir") != gauche:
+			fx["miroir"] = gauche
+			fx["dragon"] = DragonSolaire.new()
+		var tete: DragonSolaire = fx["dragon"]
+		tete.viser(cible + Vector2.UP * 5 - position_image, gauche, pose, side / visual.frame_size.x)
+		depart = tete.dessiner(self, visual, position_image, gauche)
+		direction = tete.direction
+	else:
+		_draw_region(tex, visual.frame_rect(frame), position_image, Vector2.ONE * side, Vector2.ONE * 0.5, 0, gauche)
+		if dragon:
+			return
+	if enemy.type == "BOSS_WARLORD":
+		_frappes.append(_siege.gardien.bind(depart, cible + Vector2.UP * 5, pose, direction))
+	else:
+		_frappes.append(_siege.troupe.bind(trace, visual.variante, depart, cible, pose, gauche))
 
 
 ## Anneau au sol (GameScene.drawEnemies : strokeEllipse sous le Chevalier noir).
@@ -609,7 +701,7 @@ func _draw_projectile(p: Dictionary) -> void:
 	var effect: EffectVisual = p["effect"]
 	var from: Vector2 = p["from"]
 	var to: Vector2 = p["to"]
-	var t: float = clampf((_time - float(p["since"])) / PROJECTILE_FLIGHT, 0.0, 1.0)
+	var t: float = clampf((_time - float(p["since"])) / float(p.get("duree", PROJECTILE_FLIGHT)), 0.0, 1.0)
 	# Sprite dessiné pointe vers le haut : rotation = angle du vecteur + 90°.
 	_draw_region(effect.texture(), TextureCache.frame_rect(effect.texture(), effect.frame_size, effect.frame_at(_time - float(p["since"]))),
 		from.lerp(to, t), Vector2(Grid.CELL_SIZE * 0.18, Grid.CELL_SIZE * 0.5), Vector2(0.5, 0.5), (to - from).angle() + PI / 2.0)

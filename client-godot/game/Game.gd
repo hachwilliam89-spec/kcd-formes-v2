@@ -63,6 +63,7 @@ var _restart_armed: bool = false
 @onready var _revoir_tutoriel: Button = %RevoirTutoriel
 @onready var _fps: Label = %Fps
 
+var _gardien: BarreGardien = BarreGardien.new()
 var _fps_timer: float = 0.0
 
 
@@ -78,6 +79,7 @@ func _ready() -> void:
 	_cadre_carte.texture = TextureCache.get_texture(_battle.catalog.habillage.path_join("panel.png"))
 	_map_area.resized.connect(_fit_map)
 	_map_area.gui_input.connect(_on_map_input)
+	%Resume.get_parent().add_child(_gardien)
 	_battle.bind(_ticks)
 	_ticks.tick_played.connect(_on_tick)
 	_ticks.finished.connect(_on_wave_finished)
@@ -106,6 +108,7 @@ func _ready() -> void:
 	var decor: DecorSet = DecorSet.load_for(_layout.id)
 	_map_view.show_layout(_layout, decor.ground if decor != null else null)
 	_battle.setup(_layout, decor)
+	_gardien.presenter(decor)
 	_hud.presenter_carte(decor)
 	_season.setup(_layout, _battle)
 	_fit_map()
@@ -342,6 +345,7 @@ func _on_wave_pressed() -> void:
 
 
 func _on_tick(tick: TickDto) -> void:
+	_actualiser_gardien(tick.enemies)
 	_season.render(tick.terrain)
 	if tick.heros != null:
 		_info.text = "%s · %d/%d PV" % [NomsHeros.libelle(tick.heros.id), tick.heros.pv, tick.heros.pv_max]
@@ -352,7 +356,14 @@ func _on_tick(tick: TickDto) -> void:
 		_ticks.pause()
 
 
+func _actualiser_gardien(ennemis: Array[EnemyStateDto]) -> void:
+	_gardien.actualiser(ennemis)
+	%Resume.visible = not _gardien.visible
+	%Apercu.visible = not _gardien.visible
+
+
 func _on_wave_finished() -> void:
+	_actualiser_gardien([])
 	_hud.phase("PRÉPARATION")
 	_wave_button.show()
 	if not Router.ordre_mission.is_empty():

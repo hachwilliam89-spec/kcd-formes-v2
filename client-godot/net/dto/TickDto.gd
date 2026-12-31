@@ -1,15 +1,14 @@
 class_name TickDto
 extends RefCounted
 ## Un tick de vague tel que simulé par le serveur (WaveResponse.TickResponse).
-## Champs pas encore exploités par le client (siège, boss…) : à ajouter ici quand
-## une vue en aura besoin.
-
 var heros: TickHerosDto
 var tick: int = 0
 var enemies: Array[EnemyStateDto] = []
 var hits: Array[HitDto] = []
-## Ennemis qui frappent une tour ce tick (siège) : animation d'attaque.
-var sieges: Dictionary[String, String] = {}
+var visees: Dictionary[String, TraceSiege] = {}
+var ondes: Array[TraceSiege] = []
+var impacts: Array[TraceSiege] = []
+var tours_etourdies: Array[String] = []
 var tirs_chateau: Array[String] = []
 var attackers: Array[String] = []
 var deaths: Array[String] = []
@@ -33,11 +32,14 @@ static func from_variant(value: Variant) -> TickDto:
 	dto.hits = HitDto.list_from(body.get("damageEvents"))
 	for item: Variant in DtoParse.array(body.get("towerDamageEvents")):
 		var coup: Dictionary = DtoParse.dict(item)
-		var attaquant: String = str(coup.get("enemyId", ""))
-		dto.attackers.append(attaquant)
-		var genre: String = str(DtoParse.dict(coup.get("trace")).get("kind", ""))
-		if genre == "CONTACT" or genre == "RAY":
-			dto.sieges[attaquant] = genre
+		var trace: TraceSiege = TraceSiege.lire(coup.get("trace"))
+		if trace != null:
+			dto.ajouter_trace(trace)
+		elif coup.has("enemyId"):
+			dto.attackers.append(str(coup["enemyId"]))
+	for evenement: Variant in DtoParse.array(body.get("bossAbilityEvents")):
+		dto.ajouter_trace(TraceSiege.lire(DtoParse.dict(evenement).get("aura")))
+	dto.tours_etourdies = DtoParse.strings(body.get("stunnedTowers"))
 	dto.tirs_chateau = DtoParse.strings(body.get("castleAttacks"))
 	dto.deaths = DtoParse.strings(body.get("deaths"))
 	dto.reached_castle = DtoParse.strings(body.get("reachedCastle"))
@@ -45,3 +47,20 @@ static func from_variant(value: Variant) -> TickDto:
 	dto.castle_hp = int(body.get("castleHp", 0))
 	dto.terrain = TerrainSnapshotDto.from_variant(body.get("terrain"))
 	return dto
+
+
+func ajouter_trace(trace: TraceSiege) -> void:
+	if trace == null:
+		return
+	if trace.genre == "BURST" or trace.genre == "AURA":
+		# Une même explosion est rapportée pour chaque tour touchée.
+		if trace.genre == "BURST":
+			impacts.append(trace)
+		for onde: TraceSiege in ondes:
+			if onde.id == trace.id and onde.genre == trace.genre:
+				return
+		ondes.append(trace)
+		return
+	# Le rayon reste prioritaire même si la marche rencontre aussi un mur.
+	if trace.genre == "RAY" or not visees.has(trace.id):
+		visees[trace.id] = trace

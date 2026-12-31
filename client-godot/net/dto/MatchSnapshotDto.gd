@@ -32,6 +32,7 @@ var bonus_options: Array[BonusOptionDto] = []
 var status: String = ""
 var enemies: Array[EnemyStateDto] = []
 var towers: Array[TowerView] = []
+var sieges: Array[TraceSiege] = []
 var shots: Array[Shot] = []
 ## État saisonnier du plateau (null hors printemps / automne).
 var terrain: TerrainSnapshotDto
@@ -69,4 +70,8 @@ static func from_variant(value: Variant) -> MatchSnapshotDto:
 		shot.from = Vector2(float(raw.get("fromX", 0.0)), float(raw.get("fromY", 0.0)))
 		shot.to = Vector2(float(raw.get("toX", 0.0)), float(raw.get("toY", 0.0)))
 		dto.shots.append(shot)
+	for valeur: Variant in DtoParse.array(body.get("sieges")):
+		var trace: TraceSiege = TraceSiege.lire(valeur)
+		if trace != null:
+			dto.sieges.append(trace)
 	return dto

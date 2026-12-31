@@ -37,6 +37,7 @@ const CELL_LABELS: Dictionary = {
 
 var _stomp: StompClient
 var _match: MatchStateDto
+var _gardien: BarreGardien = BarreGardien.new()
 var _layout: MapLayoutDto
 var _layout_id: String = ""
 var _feed: SnapshotFeed = SnapshotFeed.new()
@@ -95,6 +96,9 @@ func _ready() -> void:
 	_chat.message_submitted.connect(_on_chat_submitted)
 	_map_area.resized.connect(_fit_map)
 	_map_area.gui_input.connect(_on_map_input)
+	_play.add_child(_gardien)
+	_play.move_child(_gardien, _stats.get_index() + 1)
+	_ticks.tick_played.connect(func(tick: TickDto) -> void: _gardien.actualiser(tick.enemies))
 	_battle.bind(_ticks)
 	_fps.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
 	# Le multijoueur n'applique pas les déblocages par vague (MatchService) : tout est proposé.
@@ -406,6 +410,7 @@ func _end_board() -> void:
 	if _end_panel.visible:
 		return
 	_ticks.stop()
+	_gardien.hide()
 	_tower_bar.busy = true
 	_tower_bar.refresh()
 	_rebuild_bonus_box(0, [])
@@ -606,6 +611,7 @@ func _load_layout(map_id: String) -> void:
 	var decor: DecorSet = DecorSet.load_for(layout.id)
 	_map_view.show_layout(layout, decor.ground if decor != null else null)
 	_battle.setup(layout, decor)
+	_gardien.presenter(decor)
 	_season.setup(layout, _battle)
 	_feed.castle = layout.castle
 	_title.text = "%s · %s" % [_mode_label(), MapNames.label(map_id)]
