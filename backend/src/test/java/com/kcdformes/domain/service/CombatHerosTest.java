@@ -241,6 +241,8 @@ class CombatHerosTest {
                 .toList();
         assertThat(paliers).extracting(MembreSolkar::degats).containsExactly(72, 72, 72, 84, 84, 84, 96, 96, 96, 108);
         assertThat(paliers).extracting(MembreSolkar::riposte).containsExactly(4, 4, 4, 3, 3, 3, 2, 2, 2, 1);
+        assertThat(paliers).extracting(MembreSolkar::xpProchainGrade)
+                .containsExactly(3, 3, 3, 6, 6, 6, 9, 9, 9, null);
         assertThat(paliers.getLast().grade()).isEqualTo(MembreSolkar.Grade.DIVIN);
         assertThat(paliers.getLast().etat().pv()).isEqualTo(17);
     }

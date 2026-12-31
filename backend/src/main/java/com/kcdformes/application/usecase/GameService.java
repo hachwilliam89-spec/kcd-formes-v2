@@ -301,7 +301,7 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
             var etat = membre.etat();
             var lieu = etat.progression() == null ? null : CombatHeros.positionReprise(membre.profil(), voie, etat);
             return new FicheHeros(etat.heros(), etat.pv(), membre.profil().pvMax(), etat.xp(), etat.indisponibilite(),
-                    membre.grade(), membre.degats(), membre.riposte(), etat.progression(), lieu, membre.ordre(), membre.ordresPossibles());
+                    membre.grade(), membre.xpProchainGrade(), membre.degats(), membre.riposte(), etat.progression(), lieu, membre.ordre(), membre.ordresPossibles());
         }).toList();
         return new GameStateResult(
                 game.getId(),

@@ -386,7 +386,8 @@ class SoloGameIT extends IntegrationTest {
         assertThat(bilan).containsEntry("gold", 250 + prime);
         var equipe = (List<Map<String, Object>>) bilan.get("escouade");
         assertThat(equipe).hasSize(3).allSatisfy(h -> {
-            assertThat(h).containsEntry("xp", 1).containsEntry("indisponibilite", 0);
+            assertThat(h).containsEntry("xp", 1).containsEntry("indisponibilite", 0)
+                    .containsEntry("grade", "RECRUE").containsEntry("xpProchainGrade", 3);
             assertThat(h.get("position")).isNotNull();
         });
         assertThat(call(HttpMethod.POST, mission, joueur, depart).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);

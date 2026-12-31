@@ -76,7 +76,19 @@ static func lire_mission(value: Variant) -> WaveResultDto:
 		tick.heros[heros.id] = heros
 		if heros.blessure or heros.riposte_esquivee:
 			tick.attackers.append(heros.cible)
+	# Synchroniser l’armé avec le premier impact effectivement joué. Une attaque
+	# annulée ne doit pas produire de projectile ni anticiper la cible suivante.
+	var amorces: Dictionary[String, TickDto] = {}
 	for instantane: TickDto in vague.ticks:
+		for geste: TickHerosDto in instantane.heros.values():
+			if geste.debut_attaque:
+				amorces[geste.id] = instantane
+			elif not geste.cible.is_empty() and amorces.has(geste.id):
+				var debut: TickDto = amorces[geste.id]
+				var pose: TickHerosDto = debut.heros[geste.id]
+				pose.preparation = (instantane.tick - debut.tick) * TickPlayer.TICK_SECONDS
+				pose.cible_visee = geste.cible
+				amorces.erase(geste.id)
 		if instantane.heros.size() != vague.ticks[0].heros.size():
 			return null
 	return vague

@@ -8,6 +8,10 @@ var pv_max: int
 var debut_attaque: bool
 var duel: String = ""
 var cible: String
+var degats: int = 0
+var preparation: float = 0.0
+var cible_visee: String = ""
+var ricochet: bool
 var blessure: bool
 var riposte_esquivee: bool
 var bouclier: int
@@ -29,6 +33,8 @@ static func lire(donnees: Dictionary) -> TickHerosDto:
 	etat.debut_attaque = bool(donnees.get("debutAttaque", false))
 	var impact: Dictionary = DtoParse.dict(donnees.get("impact"))
 	etat.cible = str(impact.get("ennemi", ""))
+	etat.degats = int(impact.get("degatsInfliges", 0))
+	etat.ricochet = not impact.is_empty() and etat.degats == 0
 	etat.blessure = int(impact.get("degatsSubis", 0)) > 0
 	etat.riposte_esquivee = bool(impact.get("riposteEsquivee", false))
 	etat.bouclier = int(donnees.get("bouclier", 0))

@@ -33,22 +33,33 @@ public record MembreSolkar(Recrue etat, Ordre ordre) {
     }
 
     public enum Grade {
-        RECRUE(6, 0), RARE(7, 1), LEGENDAIRE(8, 2), DIVIN(9, 3);
+        RECRUE(0, 6, 0), RARE(3, 7, 1), LEGENDAIRE(6, 8, 2), DIVIN(9, 9, 3);
 
+        private final int seuilXp;
         private final int puissanceEnDemis;
         private final int protection;
 
-        Grade(int puissanceEnDemis, int protection) {
+        Grade(int seuilXp, int puissanceEnDemis, int protection) {
+            this.seuilXp = seuilXp;
             this.puissanceEnDemis = puissanceEnDemis;
             this.protection = protection;
         }
     }
 
     public Grade grade() {
-        if (etat.xp() >= 9) return Grade.DIVIN;
-        if (etat.xp() >= 6) return Grade.LEGENDAIRE;
-        if (etat.xp() >= 3) return Grade.RARE;
-        return Grade.RECRUE;
+        Grade acquis = Grade.RECRUE;
+        for (Grade palier : Grade.values()) {
+            if (palier.seuilXp > etat.xp()) break;
+            acquis = palier;
+        }
+        return acquis;
+    }
+
+    public Integer xpProchainGrade() {
+        for (Grade palier : Grade.values()) {
+            if (palier.seuilXp > etat.xp()) return palier.seuilXp;
+        }
+        return null;
     }
 
     public int degats() {

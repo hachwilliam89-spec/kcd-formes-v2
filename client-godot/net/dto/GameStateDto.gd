@@ -68,6 +68,7 @@ class FicheHeros:
 	var pv: int
 	var pv_max: int
 	var xp: int
+	var prochain_seuil: int = 0
 	var grade: String
 	var riposte: int
 	var degats: int
@@ -80,6 +81,8 @@ class FicheHeros:
 		pv = int(fiche["pv"])
 		pv_max = int(fiche["pvMax"])
 		xp = int(fiche["xp"])
+		if fiche.get("xpProchainGrade") != null:
+			prochain_seuil = int(fiche["xpProchainGrade"])
 		grade = str(fiche["grade"])
 		riposte = int(fiche["riposte"])
 		degats = int(fiche["degats"])

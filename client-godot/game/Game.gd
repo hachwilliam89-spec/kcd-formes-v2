@@ -7,6 +7,7 @@ extends Control
 ## déblocages) ; MapView/BattleView dessinent, TickPlayer rejoue, Grid convertit.
 ## La barre de construction vient du catalogue du serveur (GET /api/v1/towers).
 
+const PROMOTIONS = preload("res://ui/campagne/PromotionsSolkar.gd")
 const REPLIQUES_SOLKAR = preload("res://ui/campagne/RepliquesSolkar.gd")
 const CONSEIL_SOLKAR: PackedScene = preload("res://ui/campagne/ConseilSolkar.tscn")
 
@@ -28,6 +29,9 @@ const CELL_LABELS: Dictionary = {
 
 var _dialogue_ouvert: bool = false
 var _file_repliques: Array[String] = []
+var _annonce: PanelContainer
+var _travelling: Tween
+var _grossissement: float = 1.0
 var _lecture_restante: float = 0.0
 var _layout: MapLayoutDto
 var _state: GameStateDto
@@ -149,14 +153,73 @@ func _changer_ordre(fiche: GameStateDto.FicheHeros) -> void:
 		_info.text += " · Retour sans soin, terrain perdu."
 
 
-func _afficher_ordre(fiche: GameStateDto.FicheHeros, pv: int) -> void:
+func _afficher_ordre(fiche: GameStateDto.FicheHeros, pv: int, action: String = "") -> void:
 	var bouton: Button = _boutons_heros[fiche.id]
-	var ordre: String = ORDRES[_ordres[fiche.id]]
+	if action.is_empty():
+		action = ORDRES[_ordres[fiche.id]]
 	if fiche.absence > 0:
-		ordre = "Repos %d" % fiche.absence
-	bouton.text = "%s · %s\n%d/%d PV · %d XP" % [
-		NomsHeros.libelle(fiche.id), ordre, pv, fiche.pv_max, fiche.xp]
+		action = "Repos %d" % fiche.absence
+	var xp := "%d XP" % fiche.xp
+	if fiche.prochain_seuil > 0:
+		xp = "%d/%d XP" % [fiche.xp, fiche.prochain_seuil]
+	bouton.text = "%s · %s\n%s · %s\n%d/%d PV" % [
+		NomsHeros.libelle(fiche.id), action, GRADES[fiche.grade], xp, pv, fiche.pv_max]
 	bouton.tooltip_text = "%s · %d dégâts · −%d PV par riposte" % [GRADES[fiche.grade], fiche.degats, fiche.riposte]
+
+
+func _promotions(avant: GameStateDto) -> void:
+	var tableau := PROMOTIONS.new()
+	_map_area.add_child(tableau)
+	var changement := false
+	for fiche: GameStateDto.FicheHeros in _state.escouade:
+		for ancienne: GameStateDto.FicheHeros in avant.escouade:
+			if fiche.id != ancienne.id or fiche.grade == ancienne.grade:
+				continue
+			changement = true
+			tableau.ajouter(NomsHeros.libelle(fiche.id), "%s → %s" % [GRADES[ancienne.grade], GRADES[fiche.grade]],
+				fiche.degats - ancienne.degats, _battle.catalog.poses_heros(fiche.id, ancienne.grade),
+				_battle.catalog.poses_heros(fiche.id, fiche.grade))
+	if changement:
+		_annonce = tableau
+	else:
+		tableau.queue_free()
+
+
+## Le bandeau reste hors de la route du Dragon et laisse passer les clics sur le plateau.
+func _annoncer(titre: String, texte: String, duree: float) -> void:
+	if is_instance_valid(_annonce):
+		_annonce.queue_free()
+	var panneau := PanelContainer.new()
+	_annonce = panneau
+	panneau.theme_type_variation = &"PanneauBataille"
+	panneau.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_area.add_child(panneau)
+	var colonne := VBoxContainer.new()
+	colonne.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panneau.add_child(colonne)
+	for contenu: String in [titre, texte]:
+		var ligne := Label.new()
+		ligne.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ligne.theme_type_variation = &"RepliqueConseil"
+		ligne.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ligne.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ligne.text = contenu
+		if contenu == titre:
+			ligne.add_theme_color_override("font_color", Color("ffcf71"))
+			ligne.add_theme_font_size_override("font_size", 18)
+		colonne.add_child(ligne)
+	panneau.anchor_left = 0.22
+	panneau.anchor_right = 0.94
+	panneau.offset_left = 0
+	panneau.offset_right = 0
+	panneau.modulate.a = 0.0
+	panneau.position.y = -18
+	var entree := panneau.create_tween()
+	entree.tween_property(panneau, "position:y", 10.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	entree.parallel().tween_property(panneau, "modulate:a", 1.0, 0.16)
+	entree.tween_interval(duree - 0.46)
+	entree.tween_property(panneau, "modulate:a", 0.0, 0.22)
+	entree.tween_callback(panneau.queue_free)
 
 
 func _preparer_sortie() -> void:
@@ -173,7 +236,7 @@ func _preparer_sortie() -> void:
 			_ordres[fiche.id] = fiche.ordre
 		var bouton: Button = Button.new()
 		bouton.theme_type_variation = &"CommandeBataille"
-		bouton.custom_minimum_size = Vector2(0, 52)
+		bouton.custom_minimum_size = Vector2(0, 68)
 		bouton.add_theme_font_size_override("font_size", 14)
 		bouton.expand_icon = true
 		bouton.add_theme_constant_override("icon_max_width", 42)
@@ -250,9 +313,10 @@ func _lire_intervention() -> void:
 	if lignes.is_empty():
 		return
 	var ligne: Array = lignes[0]
-	_info.text = "%s — %s" % [ligne[0], ligne[1]]
+	var texte := str(ligne[1])
 	# À 17 caractères par seconde, la phrase du Chevalier disparaissait avant la fin de la lecture.
-	_lecture_restante = clampf(_info.text.length() / 14.0, 2.5, 7.0)
+	_lecture_restante = clampf(texte.length() / 14.0, 2.5, 7.0)
+	_annoncer(str(ligne[0]), texte, _lecture_restante)
 
 
 func _dialogues_bilan() -> void:
@@ -420,6 +484,8 @@ func _place_tower(cell: Vector2i, spec: TowerSpecDto) -> void:
 
 
 func _on_wave_pressed() -> void:
+	if is_instance_valid(_annonce):
+		_annonce.queue_free()
 	if _state != null and _state.is_over():
 		if Router.est_campagne_solkar():
 			_nouveau_conseil()
@@ -471,33 +537,38 @@ func _on_tick(tick: TickDto) -> void:
 	_season.render(tick.terrain)
 	if _wave != null and _wave.interventions.has(tick.tick):
 		_interventions(tick.tick)
+	if tick.dragon.get("phase") == "ALERTE":
+		_cadrer_dragon()
 	if tick.dragon.get("phase") in ["FRAPPE", "RUPTURE"]:
 		_heros_a_la_borne = str(tick.dragon["heros"])
 	if not tick.heros.is_empty():
 		for fiche: GameStateDto.FicheHeros in _state.escouade:
 			if tick.heros.has(fiche.id):
 				var etat: TickHerosDto = tick.heros[fiche.id]
-				_afficher_ordre(fiche, etat.pv)
+				var action := ""
 				if fiche.id == _heros_a_la_borne:
-					_boutons_heros[fiche.id].text = "%s · Borne\n%d/%d PV · %d XP" % [
-						NomsHeros.libelle(fiche.id), etat.pv, etat.pv_max, fiche.xp]
+					action = "Borne"
 				elif not etat.duel.is_empty():
-					_boutons_heros[fiche.id].text = "%s · Duel\n%d/%d PV · %d XP" % [
-						NomsHeros.libelle(fiche.id), etat.pv, etat.pv_max, fiche.xp]
+					action = "Duel"
 				elif etat.charge >= 0:
-					_boutons_heros[fiche.id].text = "Éclipse · %d %%\n%d/%d PV · %d XP" % [
-						etat.charge, etat.pv, etat.pv_max, fiche.xp]
+					action = "Éclipse %d%%" % etat.charge
+				_afficher_ordre(fiche, etat.pv, action)
 	# PV du château en direct (siège) ; le reste du bandeau ne bouge qu'en fin de vague.
 	_battle.afficher_etat_chateau(tick.castle_hp, _state.castle_max_hp)
 	_hud.set_castle(tick.castle_hp, _state.castle_max_hp)
 
 
 func _on_wave_finished() -> void:
+	if _travelling != null:
+		_travelling.kill()
+		_travelling = null
+		_regler_plan(1.0)
 	_hud.phase("PRÉPARATION")
 	_wave_button.show()
 	if Router.est_campagne_solkar():
+		var avant := _state
 		_state = _wave.partie_finale
-		await _afficher_bilan_mission(_wave.gold_earned)
+		await _afficher_bilan_mission(_wave.gold_earned, avant)
 		return
 	var disponibles: Array[String] = _state.tours_disponibles
 	_apply_state_result(await Api.get_game(_state.game_id))
@@ -539,11 +610,13 @@ func _reparation_affichee() -> int:
 	return 0
 
 
-func _afficher_bilan_mission(or_gagne: int) -> void:
+func _afficher_bilan_mission(or_gagne: int, avant: GameStateDto = null) -> void:
 	_hud.phase("BILAN")
 	_battle.montrer_escouade(_state)
 	_battle.show_towers(_state.towers)
 	await _dialogues_bilan()
+	if avant != null:
+		_promotions(avant)
 	_rebuild_tower_card()
 	if not _state.is_over():
 		_preparer_sortie()
@@ -856,6 +929,21 @@ func _sync_tower_bar() -> void:
 	_tower_bar.refresh()
 
 
+## Gros plan bref au premier avertissement. La vue large revient même si la cible tombe.
+func _cadrer_dragon() -> void:
+	if _travelling != null:
+		_travelling.kill()
+	_travelling = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_travelling.tween_method(_regler_plan, 1.0, 1.48, 0.48)
+	_travelling.tween_interval(1.13)
+	_travelling.tween_method(_regler_plan, 1.48, 1.0, 0.55)
+
+
+func _regler_plan(valeur: float) -> void:
+	_grossissement = valeur
+	_fit_map()
+
+
 ## Centre la carte dans la zone disponible, à la plus grande échelle qui tient.
 func _fit_map() -> void:
 	if _layout == null:
@@ -866,7 +954,10 @@ func _fit_map() -> void:
 	if local.x <= 0.0 or local.y <= 0.0 or avail.x <= 0.0 or avail.y <= 0.0:
 		return
 	var factor: float = minf(avail.x / local.x, avail.y / local.y)
-	_map_view.scale = Vector2(factor, factor)
-	_map_view.position = (marge + (avail - local * factor) * 0.5).floor()
+	# À Solkar le Dragon est en haut à gauche. Ancrer ce coin pendant le gros plan
+	# et garder le cadre à la limite du plateau pour ne pas couper les personnages.
+	_map_view.scale = Vector2.ONE * factor * _grossissement
+	var surface := (local * _map_view.scale).min(avail)
+	_map_view.position = (marge + (avail - surface) * 0.5).floor()
 	_cadre_carte.position = _map_view.position - marge
-	_cadre_carte.size = local * factor + marge * 2
+	_cadre_carte.size = surface + marge * 2

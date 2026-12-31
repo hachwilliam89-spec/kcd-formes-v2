@@ -12,14 +12,16 @@ const PORTRAIT_ECOUTE: Texture2D = preload("res://ui/dialogue/portraits/solkar-e
 const PORTRAIT_REACTION: Texture2D = preload("res://ui/dialogue/portraits/solkar-reaction.tres")
 
 const REPLIQUES: Array[String] = [
-	"Maréchal, vous arrivez juste à temps. J’allais demander à nos marchands combien ils paieraient pour une route en flammes.",
-	"Les assaillants sont passés devant douze maisons ouvertes sans rien prendre. Ils creusaient sous mon palais. Je suis presque vexé.",
-	"Deux bornes retiennent la brèche. Brisez-les en dix assauts. Touchez les portraits de ceux que vous gardez au palais."
+	"Mes marchands veulent me louer vingt cavaliers. À ce prix-là, j’espère que les chevaux savent tirer à l’arc.",
+	"Je les ai payés. Il reste trois chariots sur la route. Le dernier a perdu une roue.",
+	"Les tours couvriront les chariots. Vous, remontez la route. Brisez les deux bornes avant la fin du dixième assaut."
 ]
 
 ## Une liste vide ouvre le conseil avec les trois ordres de départ.
 var lignes: Array = []
 var titre: String = "Conseil de Solkar"
+var _interprete: AnimatedSprite2D
+var _entree: Tween
 var _silence: bool = false
 var _index_replique: int = 0
 var _cartes: Dictionary[String, Button] = {}
@@ -92,10 +94,16 @@ func _avancer() -> void:
 
 
 func _afficher_replique() -> void:
+	if _entree != null:
+		_entree.kill()
+	_dialogue.modulate.a = 0.4
+	_entree = create_tween()
+	_entree.tween_property(_dialogue, "modulate:a", 1.0, 0.18)
 	if not lignes.is_empty():
 		var ligne: Array = lignes[_index_replique]
 		var nom: String = str(ligne[0])
 		_dialogue.afficher_replique(nom, str(ligne[1]), _portrait(nom))
+		_animer_interprete(nom)
 		_precedent.disabled = _index_replique == 0
 		_suivant.text = "Continuer" if _index_replique == lignes.size() - 1 else "Suivant"
 		return
@@ -111,9 +119,35 @@ func _afficher_replique() -> void:
 		_actualiser_ordre()
 
 
+func _animer_interprete(nom: String) -> void:
+	var cadre := _dialogue.get_node("%Portrait") as TextureRect
+	if _interprete == null:
+		_interprete = AnimatedSprite2D.new()
+		_interprete.position = Vector2(48, 42)
+		_interprete.scale = Vector2(1.9, 1.9)
+		cadre.add_child(_interprete)
+	_interprete.hide()
+	var poses: SpriteFrames = CATALOGUE.heros.get(nom.to_lower())
+	if poses == null:
+		return
+	cadre.texture = null
+	_interprete.sprite_frames = poses
+	_interprete.show()
+	_interprete.play(&"repos")
+
+
 func _portrait(nom: String) -> Texture2D:
 	if nom == "Kaïran":
 		return PORTRAIT_ECOUTE if _index_replique == 0 else PORTRAIT_REACTION
+	if nom in ["Le Briseur", "Le Dragon solaire"]:
+		var type := "BRISEUR" if nom == "Le Briseur" else "BOSS_WARLORD"
+		var visuel := CATALOGUE.combattant(type, "dragon_solkar", "desert")
+		if visuel.texture() == null:
+			return null
+		var portrait := AtlasTexture.new()
+		portrait.atlas = visuel.texture()
+		portrait.region = visuel.frame_rect(visuel.walk_frames.x)
+		return portrait
 	var poses: SpriteFrames = CATALOGUE.heros.get(nom.to_lower())
 	if poses == null:
 		return null

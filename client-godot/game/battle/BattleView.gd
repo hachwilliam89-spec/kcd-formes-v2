@@ -40,6 +40,7 @@ const DEATH_PITCH: Dictionary = {
 @export var play_sounds: bool = true
 
 var defenses: Fortifications = Fortifications.new()
+var _taille_carte: Vector2
 var _carte: String
 var _gauche: Dictionary = {}
 var _positions_heros: Array[TickHerosDto] = []
@@ -54,6 +55,9 @@ var _tower_fx: Dictionary = {}       # id → {aim, fired_at, channeling, channe
 var _enemy_fx: Dictionary = {}       # id → {state, since}
 var _last_pos: Dictionary = {}       # id ennemi → Vector2 (cases)
 var _types: Dictionary = {}          # id ennemi → type
+const DUREE_FRAPPE: float = 0.62
+var _frappes: Array[Dictionary] = []
+var _sorts: Array[Dictionary] = []
 var _rayons: Array[Dictionary] = []
 var _dying: Array[Dictionary] = []   # {visual, pos, since, frames, fps}
 var _projectiles: Array[Dictionary] = []
@@ -83,6 +87,7 @@ func bind(player: TickPlayer) -> void:
 ## Décor exporté (peut être null) et sens de la route (orientation des murs).
 func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 	_carte = layout.id
+	_taille_carte = Grid.map_size(layout.size())
 	catalog.charger_planches()
 	defenses.charger(catalog.fortifications, catalog.saisons.get(_carte, "desert"))
 	_decor = decor
@@ -167,17 +172,28 @@ func _replay_tick(tick: TickDto) -> void:
 		_cible_dragon = str(tick.dragon["heros"])
 		_instant_dragon = _time
 		if _phase_dragon in ["SOUFFLE", "TRAIT"]:
-			_spawn_impact("fireball", tick.heros[_cible_dragon].position, 1.4, 0)
+			_spawn_impact("fireball", tick.heros[_cible_dragon].position, 1.9, 0)
+			_sound("explosion", 0.7, 0.85, 180)
 		elif _phase_dragon in ["FRAPPE", "RUPTURE", "FERMETURE"]:
 			acteur = _cible_dragon
-			_spawn_impact("explosion", _entree(), 1.25, 0)
+			_spawn_impact("bigboom", _entree(), 2.4, 0)
 	var zahir: TickHerosDto = tick.heros.get("zahir")
 	if zahir != null and not zahir.phase.is_empty():
 		_phase_solaire = zahir.phase
+		if zahir.phase == "SEISME":
+			_sound("explosion", 0.85, 0.72, 200)
+		elif zahir.phase == "SOLEIL":
+			_sound("shoot_mage", 0.8, 0.85, 120)
+		else:
+			_sound("impact_hit", 0.9, 1.35, 100)
 		_debut_phase = _time
 		_zone_solaire.clear()
 		for point: Vector2 in zahir.cibles:
 			_zone_solaire.append(Grid.grid_to_local(point))
+			if zahir.phase == "SOLEIL":
+				_spawn_impact("bigboom", point, 1.7, 0)
+			elif zahir.phase == "LAMES":
+				_spawn_impact("heavy", point, 2.0, -35)
 		acteur = {"SEISME": "zahir", "SOLEIL": "idriss", "LAMES": "nayla"}[_phase_solaire]
 		_origine_phase = Grid.grid_to_local(tick.heros[acteur].position)
 	for heros: TickHerosDto in tick.heros.values():
@@ -202,16 +218,36 @@ func _replay_tick(tick: TickDto) -> void:
 			if tick.deaths.has(precedent.id):
 				by_id[precedent.id] = precedent
 	for heros: TickHerosDto in tick.heros.values():
-		if heros.cible.is_empty():
+		var id_cible := heros.cible if not heros.cible.is_empty() else heros.cible_visee
+		if id_cible.is_empty():
 			continue
-		# À l'instant de l'impact, l'interpolation part encore de la pose précédente.
-		var cible: EnemyStateDto = by_id.get(heros.cible)
-		var effet: String = "fireball" if heros.magie > 0 else "heavy"
-		var taille: float = 1.15 if heros.ouverture > 0 else 0.85
-		if _last_pos.has(heros.cible):
-			_spawn_impact(effet, _last_pos[heros.cible], taille, 0)
-		elif cible != null:
-			_spawn_impact(effet, cible.pos, taille, 0)
+		var cible: EnemyStateDto = by_id.get(id_cible)
+		if cible == null:
+			continue
+		var point: Vector2 = _last_pos.get(id_cible, cible.pos)
+		var precedent_heros := _precedent(heros.id)
+		var depart := heros.position if precedent_heros == null else precedent_heros.position
+		var origine := Grid.grid_to_local(depart) + _formation(heros.id)
+		var direction := Grid.grid_to_local(point) - origine
+		_animations[heros.id].orienter(direction, heros.id)
+		if heros.cible.is_empty():
+			if heros.id == "idriss":
+				_sorts.append({"source": origine + Vector2.UP * 21, "id": id_cible,
+					"debut": _time, "duree": heros.preparation})
+				_sound("shoot_mage", 0.55, 1.2, 150)
+			continue
+		_frappes.append({"id": heros.id, "cible": Grid.grid_to_local(point),
+			"debut": _time, "degats": heros.degats, "magie": heros.magie > 0})
+		if heros.ricochet:
+			_spawn_impact("frost", point, 0.95, 0)
+		elif heros.id == "idriss":
+			_spawn_impact("explosion", point, 1.45, 0)
+		elif heros.id == "zahir":
+			_spawn_impact("heavy", point, 1.9, rad_to_deg(direction.angle()) + 180)
+			_sound("catapult_impact", 0.45, 0.75, 120)
+		else:
+			_spawn_impact("heavy", point, 1.6 if heros.ouverture > 0 else 1.35,
+				-42.0 if heros.riposte_esquivee else 42.0)
 	for id_tour: String in tick.pv_tours:
 		var tour: TowerDto = _towers.get(id_tour)
 		if tour != null:
@@ -366,6 +402,10 @@ func _process(delta: float) -> void:
 
 func _animate(delta: float) -> void:
 	_time += delta
+	_sorts.assign(_sorts.filter(func(sort: Dictionary) -> bool:
+		return _time - float(sort["debut"]) < float(sort["duree"])))
+	_frappes.assign(_frappes.filter(func(coup: Dictionary) -> bool:
+		return _time - float(coup["debut"]) < DUREE_FRAPPE))
 	_rayons.assign(_rayons.filter(func(rayon: Dictionary) -> bool:
 		return _time - float(rayon["debut"]) < 0.142))
 	var arrived: Array[Dictionary] = []
@@ -395,9 +435,20 @@ func _render() -> void:
 	if catalog == null:
 		return
 	var items: Array[Dictionary] = []
+	if not _phase_solaire.is_empty() and _temps_phase() < 1.0:
+		var obscurite := 0.5
+		if _phase_solaire == "SEISME":
+			obscurite *= smoothstep(0.0, 0.7, _temps_phase())
+		elif _phase_solaire == "LAMES":
+			obscurite *= 1.0 - _temps_phase()
+		draw_rect(Rect2(Vector2.ZERO, _taille_carte), Color(0.075, 0.024, 0.16, obscurite))
 	if _decor != null:
 		for item: DecorSet.Item in _decor.items:
-			items.append({"depth": item.depth, "decor": item})
+			var profondeur := item.depth
+			if not _seuil.is_empty() and not item.chateau:
+				# La forteresse du seuil ne doit pas recouvrir le premier rang.
+				profondeur = minf(profondeur, DEPTH_UNITS - 0.01)
+			items.append({"depth": profondeur, "decor": item})
 	for tower: TowerDto in _towers.values():
 		var visual: TowerVisual = catalog.tower(tower.type)
 		var foot: float = 0.5 if visual.centered_on_road else 1.0
@@ -419,6 +470,8 @@ func _render() -> void:
 			_ajouter_heros(items, heros, heros.position)
 	for fx: Dictionary in _dying:
 		items.append({"depth": _unit_depth((fx["pos"] as Vector2).y + 0.75), "dying": fx})
+	if not _seuil.is_empty():
+		items.append({"depth": DEPTH_UNITS, "gardien": true})
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["depth"]) < float(b["depth"]))
 
 	# Repères au sol des unités (profondeur 0 du web), sous tout ce qui est trié.
@@ -431,6 +484,8 @@ func _render() -> void:
 	for item: Dictionary in items:
 		if item.has("decor"):
 			_draw_decor(item["decor"])
+		elif item.has("gardien"):
+			_dessiner_gardien()
 		elif item.has("tower"):
 			var tower: TowerDto = item["tower"]
 			var top: float = _draw_tower(tower)
@@ -459,6 +514,8 @@ func _render() -> void:
 	for rayon: Dictionary in _rayons:
 		_dessiner_rayon(rayon)
 	_dessiner_seuil()
+	for sort: Dictionary in _sorts:
+		_dessiner_sort(sort, positions)
 	_dessiner_eclipse()
 	for bar: Dictionary in bars:
 		_draw_bar(bar)
@@ -469,34 +526,88 @@ func _render() -> void:
 		var size: float = fx["size"]
 		_draw_region(effect.texture(), TextureCache.frame_rect(effect.texture(), effect.frame_size,
 			effect.frame_at(_time - float(fx["since"]))), fx["at"], Vector2(size, size), Vector2(0.5, 0.5), fx["angle"])
+	for coup: Dictionary in _frappes:
+		_dessiner_frappe(coup)
 
 
-func _entree() -> Vector2:
-	var cellule: Dictionary = _seuil["position"]
-	return Vector2(float(cellule["x"]), float(cellule["y"]))
+func _dessiner_sort(sort: Dictionary, positions: Dictionary) -> void:
+	var effet := catalog.effect("firearrow")
+	if effet == null or effet.texture() == null or not positions.has(sort["id"]):
+		return
+	var cible := Grid.grid_to_local(positions[sort["id"]])
+	var source: Vector2 = sort["source"]
+	var age := _time - float(sort["debut"])
+	var t := clampf(age / float(sort["duree"]), 0.0, 1.0)
+	var vol := smoothstep(0.35, 1.0, t)
+	var centre := source.lerp(cible, vol) + Vector2.UP * sin(PI * vol) * 13.0
+	var cadre := TextureCache.frame_rect(effet.texture(), effet.frame_size, effet.frame_at(age))
+	var cote := 12.0 + 26.0 * smoothstep(0.0, 0.45, t)
+	_draw_region(effet.texture(), cadre, centre, Vector2.ONE * cote, Vector2(0.5, 0.5), (source - cible).angle())
 
 
-func _dessiner_seuil() -> void:
+func _dessiner_frappe(coup: Dictionary) -> void:
+	var t := clampf((_time - float(coup["debut"])) / DUREE_FRAPPE, 0.0, 1.0)
+	var valeur := str(coup["degats"]) if coup["degats"] > 0 else "Bloqué"
+	var police := ThemeDB.fallback_font
+	var couleur := Color("ffce66")
+	var cote := 0.0
+	match coup["id"]:
+		"nayla":
+			cote = 23.0
+			couleur = Color("ffc0bf")
+		"idriss":
+			cote = -23.0
+			couleur = Color("84ecff")
+	if coup["magie"]:
+		couleur = Color("cda4ff")
+	if coup["degats"] == 0:
+		couleur = Color("ccd6e5")
+	var taille := 14 + roundi(6 * sin(PI * minf(t * 4, 1.0)))
+	var largeur := police.get_string_size(valeur, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
+	var point: Vector2 = coup["cible"]
+	point.x = maxf(8, point.x + cote - largeur * 0.5)
+	point.y -= 28.0 + 33.0 * ease(t, 0.4) + 10.0 * sin(t * PI)
+	couleur.a = 1.0 - smoothstep(0.62, 1.0, t)
+	draw_string_outline(police, point, valeur, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, 4, Color(0.08, 0.04, 0.1, couleur.a))
+	draw_string(police, point, valeur, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, couleur)
+
+
+func _centre_dragon(entree: Vector2) -> Vector2:
+	return entree + Vector2(56, -72 + 3 * sin(_time * 2.4))
+
+
+func _dessiner_gardien() -> void:
 	if _seuil.is_empty() or bool(_seuil["ferme"]):
 		return
 	var entree := Grid.grid_to_local(_entree())
 	var age := _time - _instant_dragon
-	var tir := _phase_dragon in ["VISEE", "TRAIT"]
 	var alerte := _phase_dragon in ["ALERTE", "VISEE"]
 	var impact := _phase_dragon in ["SOUFFLE", "TRAIT"] and age < 0.42
 	var or_solaire := Color("ffcb68")
 	var dragon := catalog.combattant("BOSS_WARLORD", "dragon_solkar", _carte)
 	# Le passage est en bord de carte. Recentrer la silhouette vers l’intérieur.
-	var centre := entree + Vector2(30, -54)
+	var centre := _centre_dragon(entree)
 	var texture := dragon.texture()
 	if texture != null:
-		var cadre := dragon.walk_frames.x
+		var cadre := EnemyVisual.anim_frame(dragon.walk_frames, dragon.walk_fps, _time, true)
 		if impact or alerte:
 			cadre = EnemyVisual.anim_frame(dragon.attack_frames, dragon.attack_fps, age, true)
 		var cote := dragon.display_cells * Grid.CELL_SIZE
 		_draw_region(texture, dragon.frame_rect(cadre), centre, Vector2(cote, cote), Vector2(0.5, 0.5), 0)
 	else:
 		draw_circle(centre, 19, or_solaire)
+
+
+func _dessiner_seuil() -> void:
+	if _seuil.is_empty() or bool(_seuil["ferme"]):
+		return
+	var entree := Grid.grid_to_local(_entree())
+	var centre := _centre_dragon(entree)
+	var age := _time - _instant_dragon
+	var tir := _phase_dragon in ["VISEE", "TRAIT"]
+	var alerte := _phase_dragon in ["ALERTE", "VISEE"]
+	var impact := _phase_dragon in ["SOUFFLE", "TRAIT"] and age < 0.42
+	var or_solaire := Color("ffcb68")
 	for i: int in 2:
 		var base := entree + Vector2(0, -27 if i == 0 else 40)
 		var pv := int(_seuil["premiere" if i == 0 else "seconde"])
@@ -515,7 +626,7 @@ func _dessiner_seuil() -> void:
 	var cible: TickHerosDto = _player.current.heros.get(_cible_dragon)
 	if cible == null or cible.pv == 0:
 		return
-	var visee := Grid.grid_to_local(cible.position)
+	var visee := Grid.grid_to_local(cible.position) + _formation(cible.id)
 	if tir:
 		# Le trait tombe à la verticale pour distinguer la seconde visée du souffle frontal.
 		var sommet := visee + Vector2.UP * 92
@@ -599,15 +710,19 @@ func _dessiner_niveau(niveau: int, centre: Vector2) -> void:
 		draw_polyline(etoile, Color("3a2a10"), 1)
 
 
+func _formation(id: String) -> Vector2:
+	match id:
+		"zahir": return Vector2(-5, -17)
+		"nayla": return Vector2(11, 18)
+		_: return Vector2.ZERO
+
+
 func _ajouter_heros(items: Array, etat: TickHerosDto, lieu: Vector2) -> void:
-	# Séparer les silhouettes qui occupent le même point de la route.
-	var decalage: Vector2 = _animations[etat.id].decalage_esquive(_time)
-	if etat.id == "zahir":
-		decalage += Vector2(-9, -12)
-	elif etat.id == "nayla":
-		decalage += Vector2(9, 12)
+	var decalage := _formation(etat.id) + _animations[etat.id].decalage_esquive(_time)
+	if etat.id == "nayla":
 		var origine := Grid.grid_to_local(lieu)
 		decalage += _traversee(origine) - origine
+	decalage += _animations[etat.id].mouvement_attaque(_time)
 	var profondeur := _unit_depth(lieu.y + 0.76 + decalage.y / Grid.CELL_SIZE)
 	items.append({"depth": profondeur, "heros": etat, "centre": Grid.grid_to_local(lieu) + decalage})
 

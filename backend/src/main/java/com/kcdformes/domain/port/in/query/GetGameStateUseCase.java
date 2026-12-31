@@ -22,7 +22,7 @@ public interface GetGameStateUseCase {
     // availableBonuses : les options à proposer dans ce cas — sans elles, un
     // rechargement pendant un palier rouvrait une modale de choix VIDE (la liste
     // n'arrivait auparavant que dans la réponse de vague), bloquant la partie.
-    record FicheHeros(String heros, int pv, int pvMax, int xp, int indisponibilite, Grade grade, int degats, int riposte, Double progression,
+    record FicheHeros(String heros, int pv, int pvMax, int xp, int indisponibilite, Grade grade, Integer xpProchainGrade, int degats, int riposte, Double progression,
                       TickHeros position, Ordre ordre, List<Ordre> ordresPossibles) {}
 
     record GameStateResult(UUID gameId, UUID castleId, GameMap map, int waveNumber, int gold, String status,
