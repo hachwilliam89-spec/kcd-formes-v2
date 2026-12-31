@@ -49,7 +49,9 @@ var _towers: Array[TowerDto] = []
 var _subscribed_match: String = ""
 ## Abonnements propres au match courant (résiliés en le quittant).
 var _match_subs: Array[String] = []
-var _bonus_count: int = -1
+var _bonus_count: int = 0
+var _choix_en_attente: bool = false
+var _attente_snapshot: bool = true
 var _last_wave: int = 0
 var _since_state: float = 0.0
 var _reconnect_pending: bool = false
@@ -77,7 +79,7 @@ var _fps_timer: float = 0.0
 @onready var _grille: GrilleMulti = $Layout
 @onready var _stats: Label = %Stats
 @onready var _tower_bar: TowerBar = %TowerBar
-@onready var _bonus_box: VBoxContainer = %BonusBox
+@onready var _bonus_box: BonusMulti = %BonusBox
 @onready var _chat: ChatBox = %Chat
 @onready var _info: Label = %ErreurSalon
 @onready var _back: Button = %Back
@@ -369,7 +371,9 @@ func _watch_feed(delta: float) -> void:
 func _on_message(destination: String, body: Variant) -> void:
 	if destination == "/user/queue/errors":
 		_grille.afficher_avis(str(DtoParse.dict(body).get("error", "Action refusée par le serveur")))
-		_set_bonus_buttons_enabled(true) # choix refusé : on peut réessayer
+		if _choix_en_attente:
+			_choix_en_attente = false
+			_bonus_box.activer(not _attente_snapshot)
 		return
 	if _match != null and destination == _game_topic(_match.id):
 		_since_state = 0.0
@@ -493,6 +497,8 @@ func _refresh_lobby() -> void:
 ## Actions réseau possibles seulement connecté.
 func _set_online(online: bool) -> void:
 	if not online:
+		_attente_snapshot = true
+		_bonus_box.activer(false)
 		_tower_bar.busy = true
 		_tower_bar.refresh()
 	_create.disabled = not online
@@ -500,7 +506,6 @@ func _set_online(online: bool) -> void:
 	_ready_button.disabled = not online
 	_start.disabled = not online or _match == null or not _match.can_start
 	_chat.set_enabled(online)
-	_set_bonus_buttons_enabled(online)
 	%Entete.phase("EN COMBAT" if online else "RECONNEXION")
 	for choix: Button in %Cartes.get_children():
 		choix.disabled = not online
@@ -513,7 +518,7 @@ func _start_board() -> void:
 	_map_view.effacer_survol()
 	_feed = SnapshotFeed.new()
 	_feed.castle = _layout.castle if _layout != null else Vector2i(-1, -1)
-	_bonus_count = -1
+	_attente_snapshot = true
 	_since_state = 0.0
 	_lobby.visible = false
 	_end_panel.visible = false
@@ -540,7 +545,7 @@ func _end_board() -> void:
 	_gardien.hide()
 	_tower_bar.busy = true
 	_tower_bar.refresh()
-	_rebuild_bonus_box(0, [])
+	_actualiser_bonus(0, [])
 	_clear_resume_code()
 	_status.text = "Partie terminée."
 	_info.text = ""
@@ -574,50 +579,32 @@ func _apply_snapshot(snap: MatchSnapshotDto) -> void:
 	_tower_bar.placed = _towers
 	_tower_bar.busy = snap.status != "RUNNING"
 	_tower_bar.refresh()
-	if snap.pending_bonuses != _bonus_count:
-		_rebuild_bonus_box(snap.pending_bonuses, snap.bonus_options)
+	if snap.status == "RUNNING":
+		_actualiser_bonus(snap.pending_bonuses, snap.bonus_options)
 	_after_snapshot(snap)
 	if snap.status == "FINISHED":
 		_end_board()
 
 
-## Bonus de palier : options et libellés fournis par le serveur dans le snapshot.
-func _rebuild_bonus_box(count: int, options: Array[BonusOptionDto]) -> void:
-	_bonus_count = count
-	for child: Node in _bonus_box.get_children():
-		_bonus_box.remove_child(child)
-		child.queue_free()
-	_bonus_box.visible = count > 0 and not options.is_empty()
-	if not _bonus_box.visible:
+## Après une coupure, seul le nouvel état du plateau fait foi. Aucun renvoi automatique.
+func _actualiser_bonus(nombre: int, options: Array[BonusOptionDto]) -> void:
+	if _attente_snapshot or nombre < _bonus_count:
+		_choix_en_attente = false
+	_attente_snapshot = false
+	if nombre == 0 and _bonus_count == 0:
 		return
-	var heading: Label = Label.new()
-	heading.theme_type_variation = &"SmallLabel"
-	heading.text = "Bonus à choisir : %d" % count
-	_bonus_box.add_child(heading)
-	for option: BonusOptionDto in options:
-		var button: Button = Button.new()
-		button.custom_minimum_size.y = 36
-		button.text = option.label
-		button.tooltip_text = option.description
-		button.theme_type_variation = &"CommandeBataille"
-		button.pressed.connect(_on_bonus.bind(option.type))
-		_bonus_box.add_child(button)
+	_bonus_count = nombre
+	_bonus_box.presenter(nombre, options)
+	_bonus_box.activer(not _choix_en_attente)
 
 
-## Un choix à la fois : les boutons se réactivent au snapshot suivant (nouveau
-## compte de bonus) ou si le serveur refuse le choix.
-func _on_bonus(bonus_type: String) -> void:
-	if _match == null or not _stomp.is_open():
+func _on_bonus(type: String) -> void:
+	if _attente_snapshot or _choix_en_attente or _bonus_count <= 0:
 		return
-	_set_bonus_buttons_enabled(false)
-	_stomp.send("/app/match/%s/bonus" % _match.id, {"type": bonus_type})
-
-
-func _set_bonus_buttons_enabled(enabled: bool) -> void:
-	for child: Node in _bonus_box.get_children():
-		var button: Button = child as Button
-		if button != null:
-			button.disabled = not enabled
+	if _match == null or _match.status != "RUNNING" or not _stomp.is_open():
+		return
+	_choix_en_attente = _stomp.send("/app/match/%s/bonus" % _match.id, {"type": type})
+	_bonus_box.activer(not _choix_en_attente)
 
 
 func _on_cell_tapped(cell: Vector2i) -> void:
@@ -673,7 +660,7 @@ func _leave_match() -> void:
 	_towers = []
 	_battle.show_towers(_towers)
 	_feed = SnapshotFeed.new()
-	_rebuild_bonus_box(0, [])
+	_actualiser_bonus(0, [])
 	_chat.clear_messages()
 	_grille.afficher_partie(false)
 	_info = %ErreurSalon

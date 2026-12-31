@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Reliques" format=3]
+
+[ext_resource type="Script" path="res://visuals/Reliques.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+illustrations = {
+"CASTLE_REPAIR": "res://assets/bilan_solo/fort.png",
+"GOLD_INJECTION": "res://assets/bilan_solo/tresor.png",
+"TOWER_REPAIR": "res://assets/bilan_solo/atelier.png"
+}
+par_defaut = "res://assets/bilan_solo/tresor.png"

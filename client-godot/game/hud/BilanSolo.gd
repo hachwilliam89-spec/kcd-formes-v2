@@ -8,8 +8,7 @@ signal nouvelle_partie
 signal classement_demande
 
 ## Correspondance visuelle de RewardIcon.tsx. Les options viennent du serveur.
-@export var reliques: Dictionary[String, String] = {}
-@export_file("*.png") var relique_par_defaut: String
+@export var reliques: Reliques
 @export_file("*.png") var icone_trophee: String
 @export_file("*.png") var icone_defaite: String
 @export_file("*.png") var icone_record: String
@@ -93,8 +92,7 @@ func _remplir_options(options: Array[BonusOptionDto]) -> void:
 		corps.offset_right = -12
 		corps.offset_bottom = -12
 		var relique: TextureRect = TextureRect.new()
-		var illustration: String = reliques.get(option.type, relique_par_defaut)
-		relique.texture = TextureCache.get_texture(illustration)
+		relique.texture = reliques.texture(option.type)
 		relique.custom_minimum_size = Vector2(48, 48)
 		relique.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		relique.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
