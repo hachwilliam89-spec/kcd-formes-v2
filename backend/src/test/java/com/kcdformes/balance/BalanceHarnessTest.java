@@ -545,7 +545,11 @@ class BalanceHarnessTest {
         int palaisDebout = 0;
         int essais = 0;
         int[] vie = new int[3];
-        for (long seed = 0; seed < RUNS_PER_SETUP * 4 && essais < RUNS_PER_SETUP; seed++) {
+        // Les vingt premiers tirages admissibles de la référence 7a579cc, pour comparer à terrain égal.
+        var tirages = difficulte == Difficulte.FACILE
+                ? List.of(0, 1, 2, 3, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22)
+                : List.of(0, 1, 2, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 22, 25, 27, 28, 30, 31);
+        for (long seed : tirages) {
             var carte = MapCatalog.buildMap("desert");
             var palais = new Castle(UUID.randomUUID(), "Solkar");
             int or = Game.STARTING_GOLD;
@@ -555,6 +559,7 @@ class BalanceHarnessTest {
             for (int numero = 1; numero <= 10 && !palais.isDestroyed(); numero++) {
                 if (numero == 9) {
                     if (seuil.frappes() != 2 || equipe.stream().anyMatch(m -> m.etat().pv() == 0)) break;
+
                     essais++;
                     var survivants = new ArrayList<MembreSolkar>();
                     for (int i = 0; i < equipe.size(); i++) {

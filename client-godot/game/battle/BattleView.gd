@@ -166,9 +166,9 @@ func _replay_tick(tick: TickDto) -> void:
 		_phase_dragon = str(tick.dragon["phase"])
 		_cible_dragon = str(tick.dragon["heros"])
 		_instant_dragon = _time
-		if _phase_dragon == "SOUFFLE":
+		if _phase_dragon in ["SOUFFLE", "TRAIT"]:
 			_spawn_impact("fireball", tick.heros[_cible_dragon].position, 1.4, 0)
-		elif _phase_dragon != "ALERTE":
+		elif _phase_dragon in ["FRAPPE", "RUPTURE", "FERMETURE"]:
 			acteur = _cible_dragon
 			_spawn_impact("explosion", _entree(), 1.25, 0)
 	var zahir: TickHerosDto = tick.heros.get("zahir")
@@ -468,8 +468,9 @@ func _dessiner_seuil() -> void:
 		return
 	var entree := Grid.grid_to_local(_entree())
 	var age := _time - _instant_dragon
-	var alerte := _phase_dragon == "ALERTE"
-	var souffle := _phase_dragon == "SOUFFLE" and age < 0.42
+	var tir := _phase_dragon in ["VISEE", "TRAIT"]
+	var alerte := _phase_dragon in ["ALERTE", "VISEE"]
+	var impact := _phase_dragon in ["SOUFFLE", "TRAIT"] and age < 0.42
 	var or_solaire := Color("ffcb68")
 	var dragon := catalog.combattant("BOSS_WARLORD", "dragon_solkar", _carte)
 	# Le passage est en bord de carte. Recentrer la silhouette vers l’intérieur.
@@ -477,7 +478,7 @@ func _dessiner_seuil() -> void:
 	var texture := dragon.texture()
 	if texture != null:
 		var cadre := dragon.walk_frames.x
-		if souffle or alerte:
+		if impact or alerte:
 			cadre = EnemyVisual.anim_frame(dragon.attack_frames, dragon.attack_fps, age, true)
 		var cote := dragon.display_cells * Grid.CELL_SIZE
 		_draw_region(texture, dragon.frame_rect(cadre), centre, Vector2(cote, cote), Vector2(0.5, 0.5), 0)
@@ -496,13 +497,23 @@ func _dessiner_seuil() -> void:
 		draw_polyline(pierre, or_solaire, 1.5, true)
 		for point: int in pv:
 			draw_circle(base + Vector2(0, -7 - point * 9), 3, or_solaire)
-	if not (alerte or souffle) or _player == null or _player.current == null:
+	if not (alerte or impact) or _player == null or _player.current == null:
 		return
 	var cible: TickHerosDto = _player.current.heros.get(_cible_dragon)
 	if cible == null or cible.pv == 0:
 		return
 	var visee := Grid.grid_to_local(cible.position)
-	if alerte:
+	if tir:
+		# Le trait tombe à la verticale pour distinguer la seconde visée du souffle frontal.
+		var sommet := visee + Vector2.UP * 92
+		if alerte:
+			draw_arc(visee, 18, 0, TAU, 32, or_solaire, 2, true)
+			draw_arc(visee, 11 + 4 * sin(age * 14), 0, TAU, 24, or_solaire, 2, true)
+			draw_dashed_line(sommet, visee, or_solaire, 2, 4)
+		else:
+			draw_line(sommet, visee, or_solaire, 10, true)
+			draw_line(sommet, visee, Color.WHITE, 3, true)
+	elif alerte:
 		draw_arc(visee, 19 + 3 * sin(age * 14), 0, TAU, 32, Color("ff633a"), 3, true)
 		draw_dashed_line(centre, visee, or_solaire, 2, 5)
 	else:

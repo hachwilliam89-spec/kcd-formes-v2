@@ -522,6 +522,20 @@ func _on_wave_finished() -> void:
 	await _refresh_preview()
 
 
+# Écart entre les deux instantanés du serveur. À la reprise, seul le bilan est disponible.
+func _reparation_affichee() -> int:
+	if _wave == null or _wave.ticks.is_empty():
+		return 0
+	var dernier: TickDto = _wave.ticks.back()
+	var zahir: TickHerosDto = dernier.heros.get("zahir")
+	if zahir == null or zahir.pv == 0:
+		return 0
+	for fiche: GameStateDto.FicheHeros in _state.escouade:
+		if fiche.id == zahir.id:
+			return fiche.pv - zahir.pv
+	return 0
+
+
 func _afficher_bilan_mission(or_gagne: int) -> void:
 	_hud.phase("BILAN")
 	_battle.montrer_escouade(_state)
@@ -530,6 +544,9 @@ func _afficher_bilan_mission(or_gagne: int) -> void:
 	_rebuild_tower_card()
 	if not _state.is_over():
 		_preparer_sortie()
+		var reparation := _reparation_affichee()
+		if reparation > 0:
+			_info.text += " · Cuirasse +%d PV" % reparation
 		if or_gagne > 0:
 			_info.text += " · +%d or" % or_gagne
 		_wave = null

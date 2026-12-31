@@ -16,6 +16,9 @@ import java.util.UUID;
 /** État d’une sortie au contact, limité à une vague et à une voie. */
 public final class CombatHeros {
     private static final double DISTANCE_CONTACT = 0.65;
+    private static final double POSITION_BORNE = 1.5;
+    private static final double PORTEE_TRAIT = 6.0;
+    private static final int REPARATION_MAX = 8;
     private static final double TOLERANCE_CONTACT = 1e-8;
     private static final int DEGATS_RIPOSTE = 7;
     private static final int INTERVALLE_LAMES_TICKS = 2;
@@ -45,6 +48,7 @@ public final class CombatHeros {
     private final List<Position> voie;
     private double progression;
     private int pv;
+    private int pertesAuContact;
     private UUID ciblePreparee;
     private int tickImpact;
     private int repriseAuTick;
@@ -88,11 +92,15 @@ public final class CombatHeros {
 
     void maintenirBorne() { maintienBorne = true; }
 
-    boolean auSeuil() {
-        return vivant() && progression <= 1.5 + portee;
+    boolean exposeAuTrait() {
+        return vivant() && progression > POSITION_BORNE + DISTANCE_CONTACT && progression <= PORTEE_TRAIT;
     }
 
-    void subirSouffle(int degats) {
+    boolean auSeuil() {
+        return vivant() && progression <= POSITION_BORNE + portee;
+    }
+
+    void subirAttaqueDragon(int degats) {
         pv = Math.max(0, pv - degats);
     }
 
@@ -102,6 +110,13 @@ public final class CombatHeros {
 
     Recrue bilan(Recrue recrue, Difficulte difficulte) {
         return recrue.apresSortie(pv, progression, esquiveDisponible, difficulte);
+    }
+
+    Recrue bilanEscouade(Recrue recrue, Difficulte difficulte) {
+        // La cuirasse se reforme après le combat, sans réparer les brûlures du Dragon.
+        if (profil != ProfilHeros.ZAHIR || !vivant()) return bilan(recrue, difficulte);
+        int reparation = Math.min(REPARATION_MAX, pertesAuContact / 2);
+        return recrue.apresSortie(pv + reparation, progression, esquiveDisponible, difficulte);
     }
 
     double limiterAvanceEnnemie(double avant, double souhaitee) {
@@ -183,6 +198,7 @@ public final class CombatHeros {
             degatsSubis = Math.min(pv, groupe.riposte(tick, this, cible, riposte));
         }
         pv -= degatsSubis;
+        pertesAuContact += degatsSubis;
         return new Impact(ennemi.getId(), degatsInfliges, degatsSubis, ennemiElimine, esquive);
     }
 

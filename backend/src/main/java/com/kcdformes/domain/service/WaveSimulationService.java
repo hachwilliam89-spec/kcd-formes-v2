@@ -158,7 +158,7 @@ public class WaveSimulationService {
         var bilan = ordres.stream().map(membre -> {
             var combat = combattants.get(membre.etat().heros());
             Recrue etat = combat == null ? membre.etat().auPalais(membre.profil())
-                    : combat.bilan(membre.etat(), difficulte);
+                    : combat.bilanEscouade(membre.etat(), difficulte);
             return membre.apresVague(etat);
         }).toList();
         return new ResultatEscouade(resultat, List.copyOf(journal), bilan, dragon.seuil(), dragon.journal());

@@ -451,6 +451,9 @@ class SoloGameIT extends IntegrationTest {
                 .getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(call(HttpMethod.GET, "/games/solkar", joueur, null).getBody()).isEqualTo(bilan);
         var phases = (List<Map<String, Object>>) fin.get("dragon");
-        assertThat(phases).extracting(e -> e.get("phase")).containsExactly("ALERTE", "SOUFFLE", "FERMETURE");
+        assertThat(phases).extracting(e -> e.get("phase"))
+                .containsExactly("ALERTE", "SOUFFLE", "VISEE", "TRAIT", "FERMETURE");
+        assertThat(phases.get(2)).containsEntry("heros", "idriss");
+        assertThat(phases.get(3)).containsEntry("heros", "idriss");
     }
 }

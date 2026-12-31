@@ -431,4 +431,69 @@ class CombatHerosTest {
         assertThat(resultat.heros()).allMatch(t -> t.impact() == null);
         assertThat(resultat.vague().castleDamageTaken()).isPositive();
     }
+
+    @Test
+    @DisplayName("Zahir reconstitue la moitié des PV perdus en ripostes uniquement au bilan")
+    void cuirasseDeSable() {
+        var carte = MapCatalog.buildMap("desert");
+        for (int pv : List.of(84, 5)) {
+            var recrue = new Recrue("zahir", pv, 1.0, 0, 0, true);
+            var zahir = new MembreSolkar(recrue, CombatHeros.Ordre.TENIR);
+            var vague = new Wave(1, List.of(creerEnnemi(carte, EnemyType.TROLL, 0)));
+            var resultat = simulation.simulerEscouade(carte, vague, palais(), List.of(zahir), Difficulte.NORMAL);
+            assertThat(resultat.heros().getLast().pv()).isEqualTo(pv == 84 ? 72 : 0);
+            assertThat(resultat.membres().getFirst().etat().pv()).isEqualTo(pv == 84 ? 78 : 0);
+        }
+    }
+
+    @Test
+    @DisplayName("Le souffle vise le garde puis le Dragon annonce et frappe l’arrière avant l’ouverture")
+    void tirSurArriere() {
+        for (var difficulte : List.of(Difficulte.FACILE, Difficulte.NORMAL)) {
+            var carte = MapCatalog.buildMap("desert");
+            var garde = enLigne("zahir", 8, 1);
+            var mage = enLigne("idriss", 8, 2.8).commander(CombatHeros.Ordre.DEPLOYER);
+            var vague = new Wave(9, List.of(creerEnnemi(carte, EnemyType.GOBLIN, 40)));
+            var resultat = simulation.simulerEscouade(carte, vague, palais(), List.of(garde, mage),
+                    difficulte, new SeuilSolkar(3));
+            assertThat(resultat.dragon()).extracting(DragonSolaire.Evenement::tick).containsExactly(1, 13, 14, 24, 25);
+            assertThat(resultat.dragon()).extracting(DragonSolaire.Evenement::heros)
+                    .containsExactly("zahir", "zahir", "idriss", "idriss", "idriss");
+            assertThat(resultat.membres().getFirst().etat().pv()).isEqualTo(difficulte == Difficulte.FACILE ? 45 : 40);
+            assertThat(resultat.membres().getLast().etat().pv()).isEqualTo(difficulte == Difficulte.FACILE ? 43 : 36);
+        }
+    }
+
+    @Test
+    @DisplayName("La cuirasse plafonne la récupération même après douze ripostes")
+    void plafondCuirasse() {
+        var resultat = combat(List.of(enLigne("zahir", 0, 1)), EnemyType.TROLL);
+        assertThat(resultat.heros().getLast().pv()).isEqualTo(2);
+        assertThat(resultat.membres().getFirst().etat().pv()).isEqualTo(10);
+    }
+
+    @Test
+    @DisplayName("Le trait vise la position, même si Nayla est en retrait et Idriss hors de portée")
+    void traitSurNayla() {
+        var carte = MapCatalog.buildMap("desert");
+        var groupe = List.of(enLigne("zahir", 8, 1).commander(CombatHeros.Ordre.DEPLOYER),
+                enLigne("nayla", 8, 6), enLigne("idriss", 8, 7));
+        var vague = new Wave(9, List.of(creerEnnemi(carte, EnemyType.GOBLIN, 40)));
+        var bilan = simulation.simulerEscouade(carte, vague, palais(), groupe, Difficulte.NORMAL, new SeuilSolkar(3));
+        assertThat(bilan.dragon()).extracting(DragonSolaire.Evenement::heros)
+                .containsExactly("zahir", "zahir", "nayla", "nayla", "zahir");
+        assertThat(bilan.membres().get(1).etat().pv()).isEqualTo(36);
+        assertThat(bilan.membres().get(2).etat().pv()).isEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("Idriss isolé peut tomber après le souffle et avant sa frappe sur la dernière borne")
+    void traitFatal() {
+        var carte = MapCatalog.buildMap("desert");
+        var mage = new MembreSolkar(new Recrue("idriss", 24, 2.8, 8, 0, true), CombatHeros.Ordre.DEPLOYER);
+        var vague = new Wave(9, List.of(creerEnnemi(carte, EnemyType.GOBLIN, 40)));
+        var bilan = simulation.simulerEscouade(carte, vague, palais(), List.of(mage), Difficulte.NORMAL, new SeuilSolkar(3));
+        assertThat(bilan.seuil().frappes()).isEqualTo(3);
+        assertThat(bilan.membres().getFirst().etat()).isEqualTo(new Recrue("idriss", 0, null, 8, 3, true));
+    }
 }

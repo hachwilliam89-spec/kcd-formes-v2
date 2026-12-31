@@ -7,30 +7,34 @@ import com.kcdformes.domain.model.SeuilSolkar;
 import com.kcdformes.domain.service.CombatHeros.Ordre;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /** Une seule ouverture par vague. Le Dragon fixe ne figure jamais dans la liste des ennemis. */
 public final class DragonSolaire {
-    public enum Phase { ALERTE, SOUFFLE, FRAPPE, RUPTURE, FERMETURE }
+    public enum Phase { ALERTE, SOUFFLE, VISEE, TRAIT, FRAPPE, RUPTURE, FERMETURE }
     public record Evenement(int tick, Phase phase, String heros, SeuilSolkar.Vue seuil) {}
 
     private static final int DELAI_SOUFFLE = 12;
     private static final int DELAI_OUVERTURE = 24;
     private final Position entree;
     private final Set<String> assaillants;
-    private final int degats;
+    private final int degatsSouffle;
+    private final int degatsTrait;
     private final List<Evenement> journal = new ArrayList<>();
     private SeuilSolkar seuil;
     private CombatHeros cible;
+    private CombatHeros arriere;
     private int debut;
     private boolean termine;
 
     DragonSolaire(Position entree, SeuilSolkar seuil, List<MembreSolkar> ordres, Difficulte difficulte) {
         this.entree = entree;
         this.seuil = seuil;
-        this.degats = difficulte == Difficulte.FACILE ? 5 : 10;
+        this.degatsSouffle = difficulte == Difficulte.FACILE ? 5 : 10;
+        this.degatsTrait = difficulte == Difficulte.FACILE ? 7 : 14;
         this.assaillants = ordres.stream().filter(m -> m.ordre() == Ordre.DEPLOYER)
                 .map(m -> m.etat().heros()).collect(Collectors.toSet());
     }
@@ -54,8 +58,18 @@ public final class DragonSolaire {
             annoncer(tick, Phase.ALERTE, cible);
         } else if (tick == debut + DELAI_SOUFFLE) {
             if (cible.vivant()) {
-                cible.subirSouffle(degats);
+                cible.subirAttaqueDragon(degatsSouffle);
                 annoncer(tick, Phase.SOUFFLE, cible);
+            }
+        } else if (tick == debut + DELAI_SOUFFLE + 1) {
+            // Le trait passe au-dessus de la première ligne. La garde ne détourne que le souffle.
+            arriere = groupe.stream().filter(CombatHeros::exposeAuTrait)
+                    .max(Comparator.comparingDouble(CombatHeros::progression)).orElse(null);
+            if (arriere != null) annoncer(tick, Phase.VISEE, arriere);
+        } else if (tick == debut + DELAI_OUVERTURE - 1) {
+            if (arriere != null && arriere.vivant()) {
+                arriere.subirAttaqueDragon(degatsTrait);
+                annoncer(tick, Phase.TRAIT, arriere);
             }
         } else if (tick == debut + DELAI_OUVERTURE) {
             termine = true;
