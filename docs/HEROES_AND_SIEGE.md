@@ -60,7 +60,7 @@ Ces identités sont des propositions. Les compétences indiquent une intention t
 | Valfleur · Garde verdoyante | Aldric | Chevalier | Interpose son grand bouclier pour protéger les compagnons derrière lui |
 | Valfleur | Lysandre | Archère sylvestre | Aligne plusieurs assaillants avec une flèche perforante |
 | Valfleur | Maëlle | Druidesse | Entretient un soin progressif et immobilise avec des racines |
-| Solkar · Enfants du soleil | Zahir | Gardien du désert | Reforme sa cuirasse de sable entre les chocs |
+| Solkar · Enfants du soleil | Zahir | Gardien du désert | Reforme sa cuirasse de sable au bilan |
 | Solkar | Nayla | Danseuse aux sabres | Esquive, puis frappe rapidement avec deux lames |
 | Solkar | Idriss | Astromancien | Tire des projectiles solaires qui explosent au contact |
 | Akagane · Lames écarlates | Renji | Samouraï | Pare un coup de mêlée et riposte |
@@ -115,6 +115,8 @@ Suivre la progression **le long de l’itinéraire**, en particulier dans les la
 ### Règles jouables du seuil de Solkar
 
 - **Dragon solaire**. Le Gardien reste à la brèche. Avancer engage une attaque à portée de la borne, située à 1,5 case de l’entrée sur la route. Tenir seul n’engage rien. Quand un allié avance, un défenseur qui tient au seuil attire le souffle en priorité. À égalité, l’ordre est Zahir, Nayla, Idriss. Le Dragon annonce sa cible, puis frappe 12 ticks plus tard pour 5 PV en Facile ou 10 en Normal. Il garde sa cible même si elle tombe avant le souffle.
+- **Trait solaire**. Un tick après le souffle, le Dragon vise le héros vivant le plus éloigné parmi ceux qui se trouvent à plus de 2,15 cases et jusqu’à 6 cases de la brèche, le long de la route. Dix ticks après la visée, le trait frappe cette cible pour 7 PV en Facile ou 14 en Normal. Il ne change pas de cible si elle tombe. La garde ne détourne pas ce tir. Un héros isolé à distance peut subir les deux attaques avant l’ouverture.
+- **Cuirasse de sable**. Au bilan d’une sortie en escouade, Zahir vivant récupère la moitié des PV effectivement perdus en ripostes pendant cette vague, arrondie à l’entier inférieur et plafonnée à 8 PV. Les dégâts du Dragon, les pertes antérieures et les coups absorbés par le bouclier sont exclus. Aucune récupération au palais par ce mécanisme.
 - **Bornes**. Au 24e tick après l’alerte, un assaillant vivant à portée frappe, en priorité un autre héros que la cible. Un héros seul peut encaisser et frapper. Une seule ouverture par vague. Le héros qui frappe maintient la borne et laisse les renforts aux autres héros et aux tours jusqu’au bilan. Les dégâts sur les deux bornes persistent, à raison de deux frappes par borne.
 - **Fermeture**. Au quatrième coup, la pierre du palais rappelle les ennemis présents et interrompt les arrivées. Aucun or ni mort pour les rappelés. Le Dragon est libéré. Une chute du palais au même tick prime. En escouade, la brèche encore ouverte au bilan 10 entraîne une défaite même si le palais tient. Le Briseur reste prévu pour une étape ultérieure.
 
