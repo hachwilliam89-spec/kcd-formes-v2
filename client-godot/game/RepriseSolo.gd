@@ -39,6 +39,10 @@ func correspond(serveur: String, compte: String) -> bool:
 	return not _section.is_empty() and _section == _cle(serveur, compte)
 
 
+func disponible_sur(duche: String) -> bool:
+	return not partie.is_empty() and carte == duche
+
+
 func enregistrer(id: String, duche: String) -> void:
 	if _section.is_empty() or not _id_valide(id) or duche.is_empty():
 		return

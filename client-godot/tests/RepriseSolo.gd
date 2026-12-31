@@ -22,6 +22,9 @@ func _initialize() -> void:
 	_verifier(RepriseSolo.new("serveur", "bob", fichier).partie.is_empty(), "Autre compte")
 	_verifier(RepriseSolo.new("autre", "alice", fichier).partie.is_empty(), "Autre serveur")
 	_verifier(not retour.correspond("serveur", "bob"), "Changement de compte pendant la requête")
+	_verifier(retour.disponible_sur("desert"), "Même carte après redémarrage")
+	_verifier(not retour.disponible_sur("hiver"), "Autre carte")
+	_verifier(not bob.disponible_sur("desert"), "Aucune survie pour ce compte")
 	bob.enregistrer(PARTIE, "hiver")
 	ailleurs.enregistrer(PARTIE, "automne")
 	var etat: Dictionary = {"gameId": PARTIE, "status": "IN_PROGRESS", "waveNumber": 5,

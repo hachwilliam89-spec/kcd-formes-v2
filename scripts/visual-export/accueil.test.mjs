@@ -22,3 +22,11 @@ test('Les ancres ne redimensionnent pas le titre et le logo après leur mise en 
         assert.equal(ancre('top'), ancre('bottom'), nom)
     }
 })
+
+test('Depuis l’atlas solo, la carte sauvegardée propose la reprise avant toute création', () => {
+    const accueil = lire('Home.gd')
+    const fiche = accueil.split('func _ouvrir_fiche(')[1].split('\nfunc ')[0]
+    const lancement = accueil.split('func _lancer_partie(')[1].split('\nfunc ')[0]
+    assert.match(fiche, /_jouer.text = "Reprendre la survie" if _reprise\.disponible_sur\(carte\)/)
+    assert.match(lancement, /if _declencheur == _accueil and _reprise\.disponible_sur\(_carte_choisie\):\s+Router\.reprendre_solo\(_reprise\)\s+return\s+_lancer\.call\(_carte_choisie\)/)
+})

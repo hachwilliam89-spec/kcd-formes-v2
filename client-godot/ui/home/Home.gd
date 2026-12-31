@@ -8,6 +8,7 @@ var _duches: Dictionary[String, Dictionary] = {}
 var _declencheur: Button
 var _bouton_livre: Button
 var _lancer: Callable
+var _reprise: RepriseSolo
 var _carte_choisie: String = ""
 var _requete_apercu: int = 0
 var _chargement_cartes: bool = false
@@ -65,11 +66,11 @@ func _ready() -> void:
 	%Bench.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
 	%Bench.pressed.connect(Router.goto_bench)
 	_accueil.pressed.connect(_ouvrir_atlas.bind(_accueil, "Défendre le château", Router.goto_game))
-	var reprise: RepriseSolo = RepriseSolo.new(Config.api_base_url(), Session.player_id)
-	if not reprise.partie.is_empty():
+	_reprise = RepriseSolo.new(Config.api_base_url(), Session.player_id)
+	if not _reprise.partie.is_empty():
 		%ReprendreSolo.show()
-		%ReprendreSolo.tooltip_text = MapNames.label(reprise.carte)
-		%ReprendreSolo.pressed.connect(Router.reprendre_solo.bind(reprise))
+		%ReprendreSolo.tooltip_text = MapNames.label(_reprise.carte)
+		%ReprendreSolo.pressed.connect(Router.reprendre_solo.bind(_reprise))
 	%Coop.pressed.connect(_ouvrir_atlas.bind(%Coop, "Ouvrir le salon coopératif", Router.goto_coop))
 	%Versus.pressed.connect(_ouvrir_atlas.bind(%Versus, "Ouvrir le salon versus", Router.goto_versus))
 	_retour.pressed.connect(_retour_menu)
@@ -165,6 +166,8 @@ func _ajouter_carte(carte: String, titre: String, blasons: Texture2D, index: int
 
 func _ouvrir_fiche(carte: String) -> void:
 	_carte_choisie = carte
+	if _declencheur == _accueil:
+		_jouer.text = "Reprendre la survie" if _reprise.disponible_sur(carte) else "Défendre le château"
 	_requete_apercu += 1
 	var requete: int = _requete_apercu
 	var duche: Dictionary = _duches.get(carte, {})
@@ -306,6 +309,9 @@ func _retour_livre() -> void:
 
 func _lancer_partie() -> void:
 	_jouer.disabled = true
+	if _declencheur == _accueil and _reprise.disponible_sur(_carte_choisie):
+		Router.reprendre_solo(_reprise)
+		return
 	_lancer.call(_carte_choisie)
 
 

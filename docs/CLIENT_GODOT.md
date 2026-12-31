@@ -87,7 +87,7 @@ client-godot/
 **Pause et reprise en survie solo**
 
 - Pendant le replay, le bouton du bandeau, P ou Start suspendent et reprennent la lecture. Le voile « Reprendre », Échap, Espace et Entrée permettent aussi de repartir. Les ennemis, les tirs et la météo restent sur l’image courante. Une bulle du tutoriel garde la main jusqu’à sa fermeture. La campagne et le multijoueur conservent leurs commandes.
-- Après une fermeture ou un retour à l’accueil, « Reprendre la survie » relit la partie avec `GET /games/{id}`. Le serveur a déjà simulé la vague entière. On retrouve les tours, les PV, l’or et le choix de bonus éventuel au dernier état enregistré. Le replay interrompu ne redémarre pas.
+- Après une fermeture ou un retour à l’accueil, « Reprendre la survie » est disponible sur l’accueil et sur la fiche du même duché dans « Survie solo ». Les deux accès relisent la partie avec `GET /games/{id}`. Le serveur a déjà simulé la vague entière. On retrouve les tours, les PV, l’or et le choix de bonus éventuel au dernier état enregistré. Le replay interrompu ne redémarre pas.
 - `user://solo.cfg` ne garde que les identifiants de partie et de carte pour chaque couple serveur et compte. Une nouvelle survie créée avec succès remplace ce raccourci. Une défaite ou une partie inaccessible le retire. En cas d’erreur réseau ou de session expirée, il reste disponible. « Réessayer le bilan » relit l’état sans relancer la vague.
 
 **STOMP** sur WebSocket brut `/ws` (pas de SockJS) :
