@@ -46,6 +46,8 @@ var _chargement_cartes: bool = false
 
 
 func _ready() -> void:
+	%TestBoss.visible = OS.is_debug_build()
+	%TestBoss.pressed.connect(Router.ouvrir_essai_siege)
 	_deconnexion.text = Session.username if not Session.username.is_empty() else "Déconnexion"
 	_deconnexion.pressed.connect(_deconnecter)
 	var icones: Texture2D = TextureCache.get_texture(IMAGES + "icons.png")

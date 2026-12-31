@@ -32,7 +32,11 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 	var scene: Node = get_tree().current_scene
 	if scene != null and scene.scene_file_path in [LOGIN, HOME]:
 		get_viewport().set_input_as_handled()
-		_goto(ESSAI_SIEGE)
+		ouvrir_essai_siege()
+
+
+func ouvrir_essai_siege() -> void:
+	_goto(ESSAI_SIEGE)
 
 
 func goto_login() -> void:
