@@ -128,11 +128,11 @@ client-godot/
   - Sol et décor (terrain, emplacements, ruines, arbres, châteaux et portails peints par code) : **exportés du vrai `GameScene`** par `scripts/visual-export` (Chrome headless) — rien n'est redessiné à la main.
   - Tours et ennemis reprennent les planches et les métadonnées de `fortifications.json` et `bestiary.json`. Les paramètres des tirs et des impacts de `GameScene.ts` sont repris dans `visual_catalog.tres`.
   - En solo, les traces de `towerDamageEvents` et les auras de `bossAbilityEvents` rejoignent le même rendu que `sieges` en coop et en duel. Le serveur fixe la cible et le rayon. Une explosion produit une onde par assaillant et un impact par tour. La visée reste disponible jusqu’à la fin du geste, même après destruction de la tour.
-  - `EffetsSiege` reprend les frappes des troupes et des quatre gardiens. `DragonSolaire` articule le cou et la tête à partir de la planche de Solkar. La jauge additionne les PV des gardiens présents. Le replay solo affiche aussi les tours étourdies et les flèches du château, dont les événements sont propres au solo. Les motifs de particules et les écailles sont simplifiés. La fidélité visuelle reste à vérifier par Kim.
+  - `EffetsSiege` reprend les frappes des troupes et des quatre gardiens. `DragonSolaire` articule le cou et la tête à partir de la planche de Solkar. La jauge additionne les PV des gardiens présents. Le replay solo affiche aussi les tours étourdies et les flèches du château, dont les événements sont propres au solo. Les motifs de particules et les écailles sont simplifiés. Comparer les poses et les impacts à la référence web locale.
   - Le HUD solo reprend `frontend-web/app/battle.css`. Le conseil de Solkar réutilise ses cadres, couleurs, polices et états de boutons. Les variantes sont déclarées dans le thème commun.
   - Profondeur : même règle que le web (`1 + pied / 100`), barres de vie au-dessus des unités, puis projectiles et impacts.
   - `Grid.CELL_SIZE = 40`, comme le web : tailles et positions en pixels reprises telles quelles.
-- `node scripts/visual-export/verifier.mjs` contrôle les décors et leurs données après synchronisation. Les vérifications automatisées se limitent à la ligne de commande. Kim vérifie le rendu de l’application.
+- `node scripts/visual-export/verifier.mjs` contrôle les décors et leurs données après synchronisation. Vérifier également le rendu avec Godot local selon les règles de validation autonome du dépôt.
 - **Assets sous licence (CraftPix) jamais versionnés**, comme côté web : `client-godot/assets/` est ignoré par git. Les visuels référencent les fichiers par **chemin texte** : sans eux (clone frais, CI, Codex), le jeu tourne avec des formes colorées au lieu de planter.
 - Conséquence : un export qui doit contenir les vrais visuels se fait sur une machine qui a les assets (le Mac), ou en CI après restauration du bundle depuis un stockage privé.
 - Les portraits originaux des quatre souverains sont versionnés dans `client-godot/ui/dialogue/portraits/`. Chaque duché (`valfleur`, `solkar`, `akagane`, `nordheim`) dispose d’une expression d’écoute et d’une expression de réaction. Les deux ressources par duché pointent vers une même planche.
@@ -154,8 +154,29 @@ client-godot/
 
 ## 7. Tests, CI, distribution
 
-- Tests unitaires : gdUnit4 (au minimum `TickPlayer`, `Grid`, désérialisation des DTO, parseur STOMP).
-- CI : GitHub Actions, Godot en mode headless (`godot --headless --export-release <preset> <sortie>`).
+### Vérification locale
+
+Depuis la racine, avec Godot 4.7 et Node disponibles, utiliser les commandes suivantes.
+
+```bash
+node scripts/visual-export/verifier.mjs
+node --test scripts/tester-godot.test.mjs scripts/visual-export/*.test.mjs
+node scripts/tester-godot.mjs
+```
+
+Le dernier contrôle copie le projet et les ressources dans un répertoire temporaire, sans cache, export, extension MCP ou surcharge réseau locale. Il isole les préférences et la session, importe le projet puis lance chaque script autonome de `client-godot/tests/` dans un processus distinct. Chaque étape dispose de 45 secondes. Une erreur moteur même avec code zéro, une expiration ou un test en échec font échouer la commande. Consulter les avertissements. Le test de placement nécessite les décors synchronisés. Ne pas publier ces ressources.
+
+Pour une modification visuelle, compléter par une inspection locale du jeu avec les mêmes données et instants de comparaison. Suivre la section « Validation autonome » de [AGENTS.md](../AGENTS.md). Ne jamais déduire une validation graphique des seuls tests sans affichage.
+
+### MCP local facultatif
+
+Codex et Claude Code utilisent le même éditeur War Seasons via le serveur `godot`. Sur le Mac configuré, ouvrir le projet avec `./scripts/ouvrir-godot-mcp.command`. Le lanceur rend GNU `timeout` accessible au processus Godot pour les tâches headless. Vérifier la connexion via `codex mcp get godot` (configuration), `claude mcp get godot` (état) puis `get_project_info` (projet actif). Si le serveur était absent au démarrage du client, reconnecter le MCP ou rouvrir le fil après ouverture de l’éditeur.
+
+L’extension [rackrot/godot-mcp v0.1.1](https://github.com/rackrot/godot-mcp/tree/v0.1.1) est installée localement dans `client-godot/addons/godot_mcp/`. Son activation dans `project.godot` et le port sont propres au poste. Vérifier le diff avant tout commit. Le relais local `.codex/godot-local.mjs` communique en stdio et lit à chaque requête le jeton renouvelé par l’éditeur dans `.godot/godot_mcp/headers.json`. Il contacte exclusivement `http://127.0.0.1:6581/mcp`. Ne pas partager le jeton. Garder les configurations machine hors Git. Pour désactiver le service, fermer l’éditeur ou désactiver le plugin dans les paramètres du projet. Les tests fonctionnent sans MCP.
+
+### Distribution visée
+
+- Exports Godot en mode headless (`godot --headless --export-release <preset> <sortie>`). Les workflows GitHub actuels ne lancent pas la suite Godot.
   - Export web → fichiers statiques servis sous `/jouer`.
   - Export Android → APK signé (keystore en secret CI), servi en téléchargement comme celui d'Equilibre.
   - iOS : Xcode sur le Mac, compte Apple Developer seulement au moment de publier.
@@ -181,7 +202,7 @@ client-godot/
   - `siege.json` fournit des positions et des événements fictifs à `TickPlayer` et `BattleView`. Aucune partie créée, aucun score enregistré. Les séquences servent à contrôler le rendu des coups, sans reproduire la simulation du domaine. Vérifier les données avec `node --test scripts/visual-export/siege.test.mjs`.
 - **Banc de perf** (`game/bench/`, bouton « Banc de perf » visible si `war_seasons/debug/show_fps`, ou `-- --bench` / `?bench`) : rejoue hors ligne la vague du banc web (`scripts/perf-bench/wave.ts`, partagé : 200 ennemis, 32 tours, graine 1, jusqu'à 129 à l'écran) avec les vraies vues du jeu. Mesure : durée des images (ce que voit le joueur), CPU du jeu (rejeu + dessin, chronométré dans `BattleView`), CPU et GPU de rendu. Résultat à l'écran, dans la console (`BENCH {...}`) et dans `user://bench_*.json`. Durée = somme des images (une mise en arrière-plan ne fausse plus le FPS) ; les sorties de l'appli pendant la mesure sont comptées (`interruptions`) : une mesure valable en a 0.
 - **Tester l'export web sur un téléphone** : Godot web exige un contexte sécurisé (HTTPS ou `localhost`), une IP locale en HTTP est refusée. Servir `build/web` (`python3 -m http.server 8060 -d client-godot/build/web`) et l'exposer en HTTPS par un tunnel temporaire (`cloudflared tunnel --url http://localhost:8060`), puis ouvrir `https://<tunnel>/?bench`, téléphone en paysage, sans quitter le navigateur pendant la mesure.
-- Tests unitaires gdUnit4 : pas encore en place (les vérifications du spike sont faites par des scènes de test jetables).
+- Les tests actuels sont des scripts SceneTree autonomes. gdUnit4 n’est pas installé.
 
 ## 8. Jalons
 
@@ -215,7 +236,7 @@ Lecture : sur CPU, Godot consomme ≈ 2,7× plus que Phaser sur cette scène (�
 - [x] Saisons dans Godot (solo, coop, versus) : état de chaque tick (`terrain` des ticks et des snapshots), annonce de la vague suivante entre deux vagues (`GET /games/{id}/waves/next`), précisions « berge inondable » et « brume : −1 portée » sur les cases et la fiche de tour.
 - [x] HUD du solo, comme le web : or, PV du château en direct pendant la vague, vague, aperçu de la suivante (`GET /games/{id}/waves/next` : types, nouveautés cerclées d'or, Boss), bouton « Lancer la vague N » / « Choisis un bonus », bilan de vague (or gagné, PV perdus), classement, recommencer avec confirmation.
 - [x] Son, comme le web : musique de menu et de partie, bruitages des tirs, impacts, morts (hauteur selon le gabarit), destructions de tours, pose, erreur, lancement de vague, victoire, défaite ; mêmes intervalles anti-rafale ; menu « Son » (couper, Musique de fond, Bruitages) à l'accueil, en solo et en multijoueur. Coupé dans le banc de perf.
-- [x] Tutoriel contextuel du solo (construction, ennemis, astuces, réglages par compte). Validation visuelle par Kim à faire.
+- [x] Tutoriel contextuel du solo (construction, ennemis, astuces, réglages par compte).
 - [x] Coop complète (chat, fin de partie, reconnexion en cours de vague).
 - [x] Versus (STOMP) : envois depuis `GET /api/v1/versus/sends`, revenu, aperçu de la grille adverse, victoire / défaite ; écrans coop et versus sur un socle commun (`MatchScreen`).
 - [ ] Bascule : `/jouer` sert l'export web Godot, suppression du code de jeu de `frontend-web`.

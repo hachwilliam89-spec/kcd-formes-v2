@@ -3,6 +3,11 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	# Les dépendances de la scène utilisent les autoloads, absents à la compilation de --script.
+	_verifier.call_deferred()
+
+
+func _verifier() -> void:
 	var barre: TowerBar = TowerBar.new()
 	var carte: MapLayoutDto = MapLayoutDto.from_variant({
 		"id": "essai", "width": 5, "height": 5, "castle": {"x": 4, "y": 4},
@@ -18,7 +23,7 @@ func _initialize() -> void:
 	})
 	barre.gold = 73
 	barre.setup([archer, barrage])
-	var pose: ApercuPose = ApercuPose.new()
+	var pose: RefCounted = load("res://game/battle/ApercuPose.gd").new()
 	var correct: bool = barre.motif_refus(archer, carte, libre).is_empty()
 	correct = correct and not barre.motif_refus(archer, carte, route).is_empty()
 	correct = correct and barre.motif_refus(barrage, carte, route).is_empty()

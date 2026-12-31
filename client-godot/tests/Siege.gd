@@ -3,6 +3,11 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	# Les dépendances de la scène utilisent les autoloads, absents à la compilation de --script.
+	_verifier.call_deferred()
+
+
+func _verifier() -> void:
 	var rayon: Dictionary = {"enemyId": "dragon", "type": "BOSS_WARLORD", "kind": "RAY",
 		"x": 4.5, "y": 2, "tx": 1, "ty": 3, "radius": 0}
 	var contact: Dictionary = rayon.merged({"kind": "CONTACT", "tx": 5}, true)
@@ -45,10 +50,11 @@ func _initialize() -> void:
 		{"id": "a", "type": "BOSS_WARLORD", "hp": 10, "maxHp": 100},
 		{"id": "b", "type": "BOSS_WARLORD", "hp": 90, "maxHp": 150},
 		{"id": "c", "type": "ORC", "hp": 80, "maxHp": 80}]})
-	var barre: BarreGardien = BarreGardien.new()
+	var barre: Control = load("res://game/hud/BarreGardien.gd").new()
 	barre.actualiser(groupe.enemies)
 	var cumul: bool = barre.visible and is_equal_approx(barre.jauge.ratio, 0.4)
-	barre.actualiser([])
+	var aucun_ennemi: Array[EnemyStateDto] = []
+	barre.actualiser(aucun_ennemi)
 	var masquee: bool = not barre.visible
 	barre.free()
 	if not cumul or not masquee:
