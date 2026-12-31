@@ -104,6 +104,24 @@ client-godot/
 - Une reconnexion conserve l’étape. « Compris » retire les conseils pour la partie. « Passer le tuto » crée le marqueur local `user://heraut_desactive`, commun aux deux modes. Les messages des joueurs restent dans le fil.
 - Le test isolé `tests/Multijoueur.gd` couvre les scènes, la copie manuelle, le changement de salon et les deux parcours du Héraut.
 
+**Commandes du multijoueur**
+
+`game/multi/CommandesMulti.gd` distribue chaque appui à une seule cible de `Match.tscn`. Le code du salon et le chat gardent la saisie. Dans une fenêtre, les flèches et la croix parcourent ses commandes visibles et actives. B libère d’abord la saisie. Le panneau latéral prend la main seulement quand il recouvre le plateau. Start ouvre le menu sans interrompre le match.
+
+| Action | Clavier | Manette |
+|---|---|---|
+| Viser | Flèches, ZQSD ou WASD selon le clavier | Stick gauche ou croix |
+| Choisir une tour | 1 à 5, pavé numérique compris | LB ou RB |
+| Valider, revenir | Entrée, Échap | A, B |
+| Parcourir les commandes | Tab ou Maj + Tab | Y puis croix |
+| Parcourir les envois en versus | Tab | X |
+| Couper ou rétablir le son | M | LT |
+| Ouvrir l’aide | ? ou « Commandes » dans le menu | Select |
+
+Sans curseur, la première validation affiche la visée. La suivante passe par le même signal que le clic sur la carte. X déplace le focus sans envoyer de créature. Seuls les déplacements se répètent à la manette. Les boutons disponibles viennent des barres existantes et la validation reste au serveur.
+
+`tests/CommandesMulti.gd` injecte des événements dans les deux scènes sans connexion. Comparaison locale des captures de visée, focus et aide avec la grille CSS et le tableau de `BattleHud.tsx` en 390 × 844, 854 × 480, 844 × 390 et 1440 × 720. L’aide Godot conserve des colonnes égales et des caractères de taille fixe. Sa hauteur et les retours à la ligne diffèrent du navigateur. Sur les fenêtres courtes, le tableau défile jusqu’à « Fermer ». La référence HTML isolée ne reproduit pas une partie Phaser complète. Manette physique, tactile sur appareil et exports mobiles et web non vérifiés.
+
 **Formats du multijoueur**
 
 Les pages `frontend-web/app/coop/page.tsx` et `frontend-web/app/versus/page.tsx` définissent le contenu. `BattleHud.tsx` et la cascade complète de `frontend-web/app/battle.css` définissent les panneaux. Dans Godot, `GrilleMulti.gd` affecte leurs emplacements et `BandeauMulti.gd` présente les données des snapshots sans commande de pause.

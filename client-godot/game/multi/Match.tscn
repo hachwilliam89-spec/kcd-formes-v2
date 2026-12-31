@@ -16,6 +16,9 @@
 [ext_resource type="Script" path="res://game/multi/GrilleMulti.gd" id="grille"]
 [ext_resource type="Script" path="res://game/multi/BandeauMulti.gd" id="bandeau"]
 
+[ext_resource type="Script" path="res://game/multi/CommandesMulti.gd" id="commandes"]
+[ext_resource type="Script" path="res://game/multi/AideMulti.gd" id="aide"]
+
 [node name="Match" type="Panel"]
 layout_mode = 3
 anchors_preset = 15
@@ -382,6 +385,12 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ColonneBataille"
 
+[node name="Commandes" type="Button" parent="Layout/Menu/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CommandeBataille"
+text = "Commandes"
+
 [node name="Quitter" type="Button" parent="Layout/Menu/Options"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -429,3 +438,16 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"CommandeBataille"
 text = "Retour au menu"
+
+[node name="Aide" type="ColorRect" parent="Layout"]
+unique_name_in_owner = true
+visible = false
+z_index = 7
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.02, 0.08, 0.76)
+script = ExtResource("aide")
+
+[node name="NavigationMulti" type="Node" parent="Layout"]
+script = ExtResource("commandes")
