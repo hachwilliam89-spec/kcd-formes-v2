@@ -20,6 +20,7 @@
 
 [ext_resource type="Script" path="res://game/multi/CommandesMulti.gd" id="commandes"]
 [ext_resource type="Script" path="res://game/hud/AideCommandes.gd" id="aide"]
+[ext_resource type="Script" path="res://game/hud/solo/AvisPlateau.gd" id="avis"]
 
 [ext_resource type="Script" path="res://game/multi/BilanDuel.gd" id="bilan"]
 
@@ -62,7 +63,7 @@ unique_name_in_owner = true
 script = ExtResource("4_battle")
 catalog = ExtResource("5_catalog")
 
-[node name="CadreCarte" type="NinePatchRect" parent="Layout/MapArea"]
+[node name="CadreCarte" type="NinePatchRect" parent="Layout/MapArea" groups=["plateau"]]
 unique_name_in_owner = true
 mouse_filter = 2
 draw_center = false
@@ -71,7 +72,8 @@ patch_margin_top = 18
 patch_margin_right = 18
 patch_margin_bottom = 18
 
-[node name="Centrage" type="CenterContainer" parent="Layout/MapArea/CadreCarte"]
+[node name="CentrageBonus" type="CenterContainer" parent="Layout/MapArea/CadreCarte"]
+unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 1.0
 offset_top = 8.0
@@ -79,19 +81,44 @@ offset_bottom = 8.0
 mouse_filter = 2
 z_index = 2
 
-[node name="BonusBox" type="PanelContainer" parent="Layout/MapArea/CadreCarte/Centrage"]
+[node name="BonusBox" type="PanelContainer" parent="Layout/MapArea/CadreCarte/CentrageBonus"]
 unique_name_in_owner = true
 visible = false
 theme_type_variation = &"BandeauBonus"
 script = ExtResource("bonus")
 reliques = ExtResource("reliques")
 
-[node name="Ligne" type="HBoxContainer" parent="Layout/MapArea/CadreCarte/Centrage/BonusBox"]
+[node name="Ligne" type="HBoxContainer" parent="Layout/MapArea/CadreCarte/CentrageBonus/BonusBox"]
 theme_type_variation = &"LigneBonus"
 mouse_filter = 2
 
-[node name="Titre" type="Label" parent="Layout/MapArea/CadreCarte/Centrage/BonusBox/Ligne"]
+[node name="Titre" type="Label" parent="Layout/MapArea/CadreCarte/CentrageBonus/BonusBox/Ligne"]
 theme_type_variation = &"TitreBonus"
+
+[node name="Info" type="PanelContainer" parent="Layout/MapArea/CadreCarte"]
+unique_name_in_owner = true
+visible = false
+z_index = 2
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -14.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"BandeauBonus"
+script = ExtResource("avis")
+duree = 3.0
+
+[node name="Message" type="Label" parent="Layout/MapArea/CadreCarte/Info"]
+texture_filter = 2
+theme_type_variation = &"DetailsBataille"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Fps" type="Label" parent="Layout/MapArea"]
 unique_name_in_owner = true
@@ -173,6 +200,7 @@ columns = 4
 
 [node name="Create" type="Button" parent="Layout/Salon/Scroll/Box/Lobby"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_type_variation = &"LancementBataille"
 text = "Créer une partie"
@@ -191,8 +219,10 @@ layout_mode = 2
 
 [node name="Code" type="LineEdit" parent="Layout/Salon/Scroll/Box/Lobby/JoinRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"CodeInvitation"
 placeholder_text = "CODE"
 max_length = 6
 alignment = 1
@@ -226,6 +256,7 @@ toggle_mode = true
 
 [node name="Start" type="Button" parent="Layout/Salon/Scroll/Box/Lobby"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_type_variation = &"LancementBataille"
 text = "Démarrer"
@@ -387,15 +418,6 @@ unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("8_chat")
 
-[node name="Info" type="Label" parent="Layout/MapArea"]
-unique_name_in_owner = true
-layout_mode = 0
-theme_type_variation = &"Rubrique"
-horizontal_alignment = 1
-autowrap_mode = 3
-z_index = 1
-mouse_filter = 2
-
 [node name="Menu" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 0
@@ -424,7 +446,7 @@ layout_mode = 2
 theme_type_variation = &"CommandeBataille"
 text = "Retour au combat"
 
-[node name="EndPanel" type="ColorRect" parent="Layout"]
+[node name="EndPanel" type="ColorRect" parent="Layout" groups=["voile"]]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -437,8 +459,6 @@ color = Color(0, 0, 0, 0.75)
 script = ExtResource("bilan")
 icone_trophee = "res://assets/accueil/icons.png"
 icone_defaite = "res://assets/bilan_solo/fort.png"
-filigrane = "res://assets/bilan_solo/filigrane.svg"
-bouton_dore = "res://assets/bilan_solo/btn-gold.png"
 
 [node name="Centre" type="CenterContainer" parent="Layout/EndPanel"]
 layout_mode = 1
@@ -451,10 +471,6 @@ mouse_filter = 2
 
 [node name="Panneau" type="PanelContainer" parent="Layout/EndPanel/Centre"]
 theme_type_variation = &"PanneauBilan"
-
-[node name="Cadre" type="Panel" parent="Layout/EndPanel/Centre/Panneau"]
-mouse_filter = 2
-theme_type_variation = &"CadreBilan"
 
 [node name="DefilementDuel" type="ScrollContainer" parent="Layout/EndPanel/Centre/Panneau"]
 unique_name_in_owner = true
@@ -495,16 +511,17 @@ autowrap_mode = 3
 
 [node name="Replay" type="Button" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
 unique_name_in_owner = true
-theme_type_variation = &"NouvelleSurvie"
+theme_type_variation = &"ActionRoyale"
 custom_minimum_size = Vector2(0, 48)
 text = "Rejouer"
 
 [node name="Home" type="Button" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
 unique_name_in_owner = true
 theme_type_variation = &"CommandeBilan"
+custom_minimum_size = Vector2(0, 40)
 text = "Retour au menu"
 
-[node name="Aide" type="ColorRect" parent="Layout"]
+[node name="Aide" type="ColorRect" parent="Layout" groups=["voile"]]
 unique_name_in_owner = true
 visible = false
 z_index = 7
@@ -518,4 +535,4 @@ script = ExtResource("aide")
 [node name="NavigationMulti" type="Node" parent="Layout"]
 script = ExtResource("commandes")
 
-[connection signal="choisi" from="Layout/MapArea/CadreCarte/Centrage/BonusBox" to="." method="_on_bonus"]
+[connection signal="choisi" from="Layout/MapArea/CadreCarte/CentrageBonus/BonusBox" to="." method="_on_bonus"]

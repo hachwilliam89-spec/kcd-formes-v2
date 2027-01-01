@@ -6,15 +6,10 @@ var combat: bool = false
 var duel: bool = false
 var panneau_ouvert: bool = false
 var _zones: Dictionary = {}
-@onready var _duree_avis: Timer = Timer.new()
 
 
 func _ready() -> void:
 	duel = has_node("SendBox")
-	%BonusBox.visibility_changed.connect(_placer_avis)
-	add_child(_duree_avis)
-	_duree_avis.one_shot = true
-	_duree_avis.timeout.connect(func() -> void: %Info.text = "")
 	%Plus.pressed.connect(ouvrir.bind(true))
 	%Fermer.pressed.connect(ouvrir.bind(false))
 	%Retour.pressed.connect(%Menu.hide)
@@ -23,6 +18,8 @@ func _ready() -> void:
 	%Voile.gui_input.connect(_hors_panneau)
 	%Entete.menu_demande.connect(func() -> void: %Menu.visible = not %Menu.visible)
 	get_viewport().size_changed.connect(disposer)
+	for fenetre: Control in [%AccueilSalon, %Salon, %Menu]:
+		ThemeAccueil.adoucir_textes(fenetre, true)
 	if duel:
 		%Gauche.move_child($Gauche/Adversaire, 2)
 		move_child($SendBox, %Voile.get_index())
@@ -52,11 +49,10 @@ func afficher_avis(texte: String) -> void:
 		%ErreurSalon.text = texte
 		return
 	%Info.text = texte
-	_duree_avis.start(3.0)
 
 
 func afficher_partie(active: bool) -> void:
-	_duree_avis.stop()
+	%Info.text = ""
 	combat = active
 	%Aide.hide()
 	panneau_ouvert = false
@@ -76,13 +72,13 @@ func _placer(element: Control, zone: Rect2) -> void:
 
 
 func disposer() -> void:
-	adapter_format(Vector2(get_window().size))
+	adapter_format(PixelsCss.fenetre(get_window()))
 
 
 func adapter_format(fenetre: Vector2) -> void:
 	if fenetre.x <= 0 or fenetre.y <= 0:
 		return
-	# Les seuils CSS utilisent la fenêtre réelle. Le projet travaille en unités 640 × 360.
+	# Les seuils CSS utilisent les pixels logiques de la fenêtre. Le projet travaille en unités 640 × 360.
 	var facteur: float = maxf(1, maxf(420 / fenetre.x, 340 / fenetre.y))
 	size = (fenetre * facteur).round()
 	scale = get_viewport_rect().size / size
@@ -95,7 +91,7 @@ func adapter_format(fenetre: Vector2) -> void:
 	%Voile.hide()
 	if duel:
 		$SendBox.visible = combat
-	_placer(%Menu, _centre(Vector2(290, 155)))
+	_placer(%Menu, _centre(Vector2(290, %Menu.get_combined_minimum_size().y)))
 	if not combat:
 		_placer(%AccueilSalon, Rect2(5, 5, size.x - 10, 52))
 		var avec_code: bool = %Invitation.visible
@@ -126,6 +122,7 @@ func adapter_format(fenetre: Vector2) -> void:
 	%Fermer.visible = not large
 	%Domaine.visible = not duel and (large or portrait)
 	%Description.visible = size.y > 630
+	_ranger_bonus(large)
 	if large:
 		_placer(%Gauche, _zones.gauche)
 	else:
@@ -134,14 +131,15 @@ func adapter_format(fenetre: Vector2) -> void:
 		_placer(%Voile, Rect2(Vector2.ZERO, size))
 		_placer(%Gauche, _centre(Vector2(360, size.y * 0.9)))
 	ouvrir(panneau_ouvert)
-	_placer_avis()
 
 
-func _placer_avis() -> void:
-	# Garder le refus lisible sans recouvrir les choix encore proposés.
-	var en_bas: bool = %BonusBox.visible
-	%Info.grow_vertical = Control.GROW_DIRECTION_BEGIN if en_bas else Control.GROW_DIRECTION_END
-	%Info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if en_bas else Control.PRESET_TOP_WIDE)
+## Sur grand écran, le choix de bonus tient dans le pied : en haut du plateau, il couvrait
+## des cases de pose tant que le joueur n'avait pas choisi.
+func _ranger_bonus(large: bool) -> void:
+	var place: Control = %Equipe if large else %CentrageBonus
+	if %BonusBox.get_parent() != place:
+		%BonusBox.reparent(place, false)
+	%BonusBox.adapter(large)
 
 
 func _centre(dimensions: Vector2) -> Rect2:

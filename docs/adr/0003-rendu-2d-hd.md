@@ -69,3 +69,12 @@ Contrôle du 1er janvier 2027 après l’intégration des attaques, en 1920 × 1
 - Dans l’application sans synchronisation verticale, Solkar donne 7,79 ms en moyenne, 10,61 ms au 95ᵉ centile et un pic à 40,31 ms.
 - En automne, deux lectures successives sans synchronisation verticale donnent 9,30 ms puis 9,27 ms en moyenne avant et après correction. Le 95ᵉ centile passe de 12,91 à 12,50 ms et le maximum de 16,14 à 18,07 ms. Une lecture par version ne suffit pas pour attribuer ces écarts au changement.
 - Les captures d’automne en 844 × 390 et 1920 × 1080 montrent la jauge du Seigneur écarlate entière en haut du plan proche au crépuscule. La marge de deux pixels logiques reprend celle de `drawEnemyHpBar` du client web. Le portrait et le paysage très large et court restent à contrôler pour ce cas.
+
+Ajout de la météo en relief et de la vie du décor, mesuré le 1er janvier 2027 en rendu logiciel (sans carte graphique), même scène avant et après. Ces durées ne valent que par comparaison, la mesure sur une vraie carte graphique reste à faire.
+
+| Scène | Appels de rendu avant | Après | Durée d’une image avant | Après |
+|---|---|---|---|---|
+| Printemps, crue | 896 | 337 | 99 ms | 111 ms |
+| Automne, boue et brume | 1721 | 167 | 103 ms | 117 ms |
+| Solkar, calme | 156 | 164 | 99 ms | 100 ms |
+| La Fourche, calme | 186 | 194 | 99 ms | 107 ms |

@@ -2,8 +2,12 @@ extends MatchScreen
 
 class Transport extends StompClient:
 	var choix: Array[String] = []
+	var poses: int = 0
 
 	func send(destination: String, corps: Dictionary = {}) -> bool:
+		if destination == "/app/match/essai/tower":
+			poses += 1
+			return true
 		assert(destination == "/app/match/essai/bonus")
 		choix.append(corps.type)
 		return true

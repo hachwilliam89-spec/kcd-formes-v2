@@ -43,10 +43,25 @@ func _verifier() -> void:
 			assert(ecran.get_node("%Chat").is_visible_in_tree())
 			ecran.get_node("%Fermer").pressed.emit()
 			assert(not ecran.get_node("%Chat").is_visible_in_tree())
+	grille.adapter_format(Vector2(1440, 810))
+	await process_frame
+	await process_frame
+	var ruban: TextureRect = ecran.get_node("%Entete")._ruban
+	var titres: Control = ruban.get_child(0)
+	assert(is_equal_approx(ruban.size.y, ruban.size.x * 84 / 416), "Le ruban garde les proportions du web")
+	assert(titres.get_child(1).get_rect().end.y <= ruban.size.y * 0.78, "« EN COMBAT » tient dans la partie rouge")
+	assert(ecran.get_node("%Home").custom_minimum_size.y >= 40, "Même hauteur de touche que le bilan solo")
+	# Le contrôleur, absent ici, cale ce cadre sur la carte.
+	ecran.get_node("%CadreCarte").size = Vector2(600, 480)
 	grille.afficher_avis("Or insuffisant")
-	assert(ecran.get_node("%Info").text == "Or insuffisant")
+	await process_frame
+	var avis: Control = ecran.get_node("%Info")
+	var plateau: Rect2 = Rect2(Vector2.ZERO, ecran.get_node("%CadreCarte").size).grow(-10)
+	assert(avis.visible and avis.text == "Or insuffisant")
+	assert(plateau.encloses(avis.get_rect()), "Le refus se lit à l’intérieur du cadre")
+	assert(avis.size.y < 50, "Un refus court tient sur une ligne dès son premier affichage")
 	await create_timer(3.2).timeout
-	assert(ecran.get_node("%Info").text.is_empty(), "Un refus ne doit pas masquer le plateau durablement")
+	assert(not avis.visible, "Un refus ne doit pas masquer le plateau durablement")
 	ecran.queue_free()
 	await process_frame
 	quit()

@@ -10,11 +10,12 @@ static func charger(dossier: String = DOSSIER) -> void:
 	if theme.has_stylebox("panel", "PanneauBataille"):
 		return
 	_police(theme, dossier, "Grenze", ["TitreBataille", "VagueBataille", "LancementBataille",
-		"ModeBataille", "OrBataille", "TitreConseil", "CommandeAtlas", "TitreAtlas", "NomFanion", "SortieAccueil", "NouvelleSurvie", "TitreBonus"])
+		"ModeBataille", "OrBataille", "TitreConseil", "CommandeAtlas", "TitreAtlas", "NomFanion", "SortieAccueil", "TitreBonus",
+		"HeadingLabel", "TitleLabel"])
 	_police(theme, dossier, "Geist", ["DetailsBataille", "Rubrique", "CommandeBataille", "PhaseBataille",
-		"RepliqueConseil", "TexteBilan", "DescriptionRenfort", "CommandeBilan", "ErreurBilan",
-		"ChoixBonus", "LegendeAtlas"])
-	_bonus(theme)
+		"RepliqueConseil", "TexteBilan", "ErreurBilan", "LegendeAtlas", "LienConseils",
+		"TexteInfobulle", "SmallButton", "SmallLabel", "LineEdit", "ChatLog"])
+	_curseur(theme)
 	var panneau: StyleBoxTexture = _cadre(dossier.path_join("panel.png"), 30, 8)
 	if panneau != null:
 		panneau.content_margin_left = 12
@@ -24,14 +25,17 @@ static func charger(dossier: String = DOSSIER) -> void:
 		entete.content_margin_top = 2
 		entete.content_margin_bottom = 2
 		theme.set_stylebox("panel", "EnteteBataille", entete)
-	var case_normale: StyleBoxTexture = _cadre(dossier.path_join("slot.png"), 12, 4)
-	var active: StyleBoxTexture = _cadre(dossier.path_join("active.png"), 18, 4)
+	var case_normale: StyleBoxTexture = _cadre(dossier.path_join("slot.png"), 12, 6)
+	var active: StyleBoxTexture = _cadre(dossier.path_join("active.png"), 18, 6)
 	var lancement: StyleBoxTexture = _cadre(dossier.path_join("btn-crimson.png"), 8, 6)
 	for etat: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var survol: bool = etat != "normal" and etat != "disabled"
 		var touche: StyleBoxTexture = active if survol else case_normale
 		if touche != null:
+			touche.content_margin_left = 10
+			touche.content_margin_right = 10
 			theme.set_stylebox(etat, "CommandeBataille", touche)
+			theme.set_stylebox(etat, "SmallButton", touche)
 		var cramoisi: StyleBoxTexture = lancement
 		if etat == "hover":
 			cramoisi = _cadre(dossier.path_join("btn-crimson-hover.png"), 8, 6)
@@ -44,53 +48,29 @@ static func charger(dossier: String = DOSSIER) -> void:
 	theme.set_stylebox("panel", "EcranBataille", fond)
 
 
-static func habiller_bilan(filigrane: String, bouton_dore: String) -> void:
-	var theme: Theme = ThemeDB.get_project_theme()
-	var ornement: StyleBoxTexture = _cadre(filigrane, 43, 0)
-	if ornement != null:
-		theme.set_stylebox("panel", "CadreBilan", ornement)
-	var bouton: StyleBoxTexture = _cadre(bouton_dore, 5, 6)
-	if bouton == null:
-		return
-	var survol: StyleBoxTexture = bouton.duplicate()
-	survol.modulate_color = Color(1.13, 1.13, 1.13)
-	theme.set_stylebox("normal", "NouvelleSurvie", bouton)
-	theme.set_stylebox("pressed", "NouvelleSurvie", bouton)
-	theme.set_stylebox("hover", "NouvelleSurvie", survol)
-	theme.set_stylebox("hover_pressed", "NouvelleSurvie", survol)
-
-
-static func _bonus(theme: Theme) -> void:
-	var fond: StyleBoxFlat = StyleBoxFlat.new()
-	fond.bg_color = Color("15272c")
-	fond.set_border_width_all(2)
-	fond.border_color = Color("edc372")
-	fond.set_content_margin_all(10)
-	theme.set_stylebox("panel", "BandeauBonus", fond)
-	# Le filet et le reflet intérieur de .kcd-btn restent fixes quand le texte élargit la touche.
-	var tuile: Image = Image.create_empty(8, 56, false, Image.FORMAT_RGBA8)
-	tuile.fill(Color("b8945e"))
-	tuile.fill_rect(Rect2i(1, 1, 6, 54), Color("142126"))
-	tuile.fill_rect(Rect2i(2, 2, 4, 1), Color("58686c"))
-	for ligne: int in range(3, 53):
-		var teinte: Color = Color("314b54").lerp(Color("243b47"), (ligne - 3) / 24.0)
-		if ligne >= 28:
-			teinte = Color("1e303b").lerp(Color("182433"), (ligne - 28) / 24.0)
-		tuile.fill_rect(Rect2i(3, ligne, 2, 1), teinte)
-	var touche: StyleBoxTexture = StyleBoxTexture.new()
-	touche.texture = ImageTexture.create_from_image(tuile)
-	touche.set_texture_margin_all(3)
-	touche.set_content_margin_all(5)
-	touche.content_margin_left = 9
-	touche.content_margin_right = 9
-	theme.set_stylebox("normal", "ChoixBonus", touche)
-	var survol: StyleBoxTexture = touche.duplicate()
-	survol.modulate_color = Color(1.16, 1.16, 1.16)
-	for etat: String in ["hover", "pressed", "hover_pressed"]:
-		theme.set_stylebox(etat, "ChoixBonus", survol)
-	var attente: StyleBoxTexture = touche.duplicate()
-	attente.modulate_color = Color(0.77, 0.77, 0.77)
-	theme.set_stylebox("disabled", "ChoixBonus", attente)
+## Curseurs de réglage : rail sombre, partie réglée et bouton dorés (`accent-color`).
+static func _curseur(theme: Theme) -> void:
+	var rail: StyleBoxFlat = StyleBoxFlat.new()
+	rail.bg_color = Color("3b3b3b")
+	rail.set_corner_radius_all(4)
+	rail.content_margin_top = 4
+	rail.content_margin_bottom = 4
+	var regle: StyleBoxFlat = rail.duplicate()
+	regle.bg_color = Color("edb64a")
+	theme.set_stylebox("slider", "HSlider", rail)
+	theme.set_stylebox("grabber_area", "HSlider", regle)
+	theme.set_stylebox("grabber_area_highlight", "HSlider", regle)
+	var bouton: GradientTexture2D = GradientTexture2D.new()
+	bouton.width = 16
+	bouton.height = 16
+	bouton.fill = GradientTexture2D.FILL_RADIAL
+	bouton.fill_from = Vector2(0.5, 0.5)
+	bouton.fill_to = Vector2(1, 0.5)
+	bouton.gradient = Gradient.new()
+	bouton.gradient.offsets = PackedFloat32Array([0.9, 1.0])
+	bouton.gradient.colors = PackedColorArray([Color("edb64a"), Color("edb64a", 0)])
+	for etat: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		theme.set_icon(etat, "HSlider", bouton)
 
 
 static func _cadre(chemin: String, bord: int, marge: int) -> StyleBoxTexture:
@@ -114,4 +94,4 @@ static func _police(theme: Theme, dossier: String, nom: String, variantes: Array
 	if police == null:
 		return
 	for variante: String in variantes:
-		theme.set_font("font", variante, police)
+		theme.set_font("normal_font" if variante == "ChatLog" else "font", variante, police)

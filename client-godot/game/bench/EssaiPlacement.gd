@@ -71,7 +71,7 @@ func _choisir(modele: TowerSpecDto) -> void:
 	_combat.apercu.selection = ""
 	%Niveau.disabled = true
 	%Niveau.text = "Sélectionne une tour posée"
-	_info.text = "Pose libre · aucun débit\n" + _barre.describe(modele)
+	_info.text = "Pose libre · aucun débit\n%s\n%s" % [TowerNames.label(modele.type), _barre.fiche(modele)]
 
 
 func _activer(cellule: Vector2i) -> void:
@@ -106,8 +106,8 @@ func _actualiser() -> void:
 			var modele: TowerSpecDto = _barre.spec_of(tour.type)
 			%Niveau.disabled = tour.level >= modele.levels.size()
 			%Niveau.text = "Niveau maximum" if %Niveau.disabled else "Passer au niveau %d" % (tour.level + 1)
-			_info.text = "%s · niv. %d\nPortée %.2f · dégâts %d\nClique à côté pour fermer." % [
-				TowerNames.niveau(tour.type, tour.level), tour.level, tour.range_cells, tour.damage]
+			_info.text = "%s · niv. %d\nPortée %s · dégâts %d\nClique à côté pour fermer." % [
+				TowerNames.niveau(tour.type, tour.level), tour.level, Nombres.francais(tour.range_cells), tour.damage]
 			return
 	var choix: TowerSpecDto = _barre.selected_spec()
 	if choix != null:

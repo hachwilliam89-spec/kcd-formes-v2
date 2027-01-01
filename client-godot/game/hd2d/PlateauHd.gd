@@ -10,6 +10,7 @@ const FOCALE: Shader = preload("res://game/hd2d/focale.gdshader")
 var camera: CadreHd = CadreHd.new()
 var combat: CombatHd = CombatHd.new()
 var relief: ReliefHd = ReliefHd.new()
+var intemperies: IntemperiesHd = IntemperiesHd.new()
 var _disposition: MapLayoutDto
 var _taille: Vector2
 
@@ -30,9 +31,13 @@ func installer(disposition: MapLayoutDto, catalogue: VisualCatalog, lecteur: Tic
 	add_child(camera)
 	camera.make_current()
 	var cadre: Rect2 = Rect2(Vector2(-0.9, -1.5), Vector2(disposition.size()) + Vector2(1.8, 2.4))
+	cadre = cadre.expand(Vector2(PalaisHd.bord_droit(disposition) + 0.6, 0))
 	camera.cadrer(cadre)
 	add_child(relief)
 	relief.construire(carte, disposition, decor["motifs"])
+	add_child(intemperies)
+	intemperies.installer(disposition)
+	_animer_le_decor(carte, decor["motifs"])
 	var ambiance: AmbianceHd = AmbianceHd.new()
 	add_child(ambiance)
 	var heure: String = "crepuscule" if histoire else "jour"
@@ -46,6 +51,20 @@ func installer(disposition: MapLayoutDto, catalogue: VisualCatalog, lecteur: Tic
 	_finir_image(SaisonHd.lumiere(carte, heure))
 
 
+func _animer_le_decor(carte: String, motifs: Array) -> void:
+	var vie: Dictionary = SaisonHd.fiche(carte)["vie"]
+	relief.aerer(vie)
+	var vegetation: VegetationHd = VegetationHd.new()
+	add_child(vegetation)
+	vegetation.semer(relief, _disposition, motifs, vie["vegetation"])
+	var souffles: SoufflesHd = SoufflesHd.new()
+	add_child(souffles)
+	souffles.installer(relief, motifs, vie["fumee"])
+	var vols: VolsHd = VolsHd.new()
+	add_child(vols)
+	vols.lancer(vie["vols"], _disposition, vegetation.fleurs)
+
+
 func _finir_image(lumiere: Dictionary) -> void:
 	var effet: ColorRect = ColorRect.new()
 	effet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -53,12 +72,20 @@ func _finir_image(lumiere: Dictionary) -> void:
 	matiere.shader = FOCALE
 	matiere.set_shader_parameter("rais", lumiere["soleil"])
 	matiere.set_shader_parameter("force_rais", lumiere["rais"])
+	var chaleur: float = SaisonHd.fiche(_disposition.id)["vie"]["chaleur"]
+	matiere.set_shader_parameter("chaleur", 0.0 if MouvementReduit.actif else chaleur)
 	effet.material = matiere
 	add_child(effet)
 	var jauges: JaugesHd = JaugesHd.new()
 	jauges.camera = camera
 	jauges.combat = combat
 	add_child(jauges)
+
+
+## Flaques sur la route, ronds de pluie sur l'eau et la boue : de 0 (sec) à 1 (averse).
+func mouiller(force: float) -> void:
+	relief.mouiller(force)
+	intemperies.pleuvoir(force)
 
 
 func case_sous(point: Vector2) -> Vector2i:

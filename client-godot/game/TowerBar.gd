@@ -61,7 +61,7 @@ func refresh() -> void:
 			prix.text = "Vague %d" % spec.unlock_wave if _locked(spec) else "%d or" % spec.cost
 			button.text = ""
 			libelle.modulate = Color("acb3c2") if _locked(spec) else Color.WHITE
-		button.tooltip_text = describe(spec)
+		button.tooltip_text = indication(spec)
 		button.disabled = busy or not unavailable_reason(spec).is_empty()
 
 
@@ -111,33 +111,43 @@ func count_of(type: String) -> int:
 
 ## Pourquoi la tour ne peut pas être posée maintenant ; "" si rien ne l'empêche.
 func unavailable_reason(spec: TowerSpecDto) -> String:
-	var label: String = TowerNames.label(spec.type)
+	var motif: String = _empechement(spec)
+	if motif.is_empty():
+		return ""
+	return "%s : %s." % [TowerNames.label(spec.type), motif.left(1).to_lower() + motif.substr(1)]
+
+
+func _empechement(spec: TowerSpecDto) -> String:
 	if _locked(spec):
-		return "%s : se débloque en atteignant la vague %d." % [label, spec.unlock_wave]
+		return "Se débloque à la vague %d" % spec.unlock_wave
 	if spec.max_count > 0 and count_of(spec.type) >= spec.max_count:
-		return "%s : %d au maximum en même temps." % [label, spec.max_count]
+		return "%d au maximum en même temps" % spec.max_count
 	if gold < spec.cost:
-		return "%s : %d or requis (tu en as %d)." % [label, spec.cost, gold]
+		return "Il te manque %d or" % (spec.cost - gold)
 	return ""
 
 
-## Fiche courte : coût, stats au niveau 1, et la raison d'indisponibilité s'il y en a une.
-func describe(spec: TowerSpecDto) -> String:
-	var label: String = TowerNames.label(spec.type)
+## Infobulle d'une case : ce qui manque pour poser la tour, sinon ses chiffres. Le panneau
+## montre déjà le nom et le prix de chaque tour, et la fiche de celle qui est choisie.
+func indication(spec: TowerSpecDto) -> String:
+	var motif: String = _empechement(spec)
+	if not motif.is_empty():
+		return motif
+	return "" if spec == selected_spec() else fiche(spec)
+
+
+## Chiffres au niveau 1.
+func fiche(spec: TowerSpecDto) -> String:
 	var stats: TowerSpecDto.Level = spec.level(1)
-	var hp: int = stats.max_hp if stats != null else 0
-	var text: String
+	if stats == null:
+		return ""
 	if spec.on_corridor:
-		text = "%s · %d or\nPV %d · se pose sur la route, %d au maximum" % [label, spec.cost, hp, spec.max_count]
-	else:
-		var damage: int = stats.damage if stats != null else 0
-		var reach: float = stats.range_cells if stats != null else 0.0
-		text = "%s · %d or\nDégâts %d · portée %.1f · PV %d" % [label, spec.cost, damage, reach, hp]
-	var reason: String = unavailable_reason(spec)
-	return text if reason.is_empty() else "%s\n%s" % [text, reason]
+		return "%d\u00a0PV · se pose sur la route, %d au maximum" % [stats.max_hp, spec.max_count]
+	return "Dégâts %d · portée %s · %d\u00a0PV" % [stats.damage, Nombres.francais(stats.range_cells), stats.max_hp]
 
 
-## Indication commune au survol et au clic, sans anticiper le débit du serveur.
+## Règle commune au survol, qui colore la case, et au clic, qui explique le
+## refus. Elle n'anticipe pas le débit du serveur.
 func motif_refus(spec: TowerSpecDto, carte: MapLayoutDto, cellule: Vector2i) -> String:
 	for tour: TowerDto in placed:
 		if tour.cell == cellule:
@@ -155,6 +165,8 @@ func _locked(spec: TowerSpecDto) -> bool:
 
 
 func _on_toggled(pressed: bool, spec: TowerSpecDto) -> void:
+	for case_tour: Node in get_children():
+		(case_tour as Button).tooltip_text = indication(catalog[case_tour.get_index()])
 	if pressed:
 		tower_selected.emit(spec)
 

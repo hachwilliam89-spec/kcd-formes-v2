@@ -37,19 +37,18 @@ func _ready() -> void:
 
 	_panel = PanelContainer.new()
 	_layer.add_child(_panel)
-	# Fond du thème rendu opaque : le menu passe devant d'autres commandes.
-	var style: StyleBoxFlat = _panel.get_theme_stylebox(&"panel") as StyleBoxFlat
-	if style != null:
-		style = style.duplicate() as StyleBoxFlat
-		style.bg_color.a = 1.0
-		_panel.add_theme_stylebox_override(&"panel", style)
+	_panel.theme_type_variation = &"PanneauBilan"
+	var margins: MarginContainer = MarginContainer.new()
+	margins.theme_type_variation = &"MargesBilan"
+	_panel.add_child(margins)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.custom_minimum_size = Vector2(170, 0)
-	_panel.add_child(box)
+	box.custom_minimum_size = Vector2(230, 0)
+	margins.add_child(box)
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
 	var title: Label = Label.new()
 	title.text = "Son"
+	title.theme_type_variation = &"TitreFenetre"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	_mute = Button.new()
@@ -58,6 +57,7 @@ func _ready() -> void:
 	head.add_child(_mute)
 	_music = _slider(box, "Musique de fond", Sound.set_music_level)
 	_sfx = _slider(box, "Bruitages", Sound.set_sfx_level)
+	ThemeAccueil.adoucir_textes(_panel, true)
 	pressed.connect(_toggle)
 	Sound.changed.connect(_sync)
 	_sync()
@@ -88,10 +88,12 @@ func _toggle() -> void:
 
 ## Sous le bouton s'il y a la place, sinon au-dessus ; toujours dans la fenêtre.
 func _place() -> void:
+	# Le menu garde sa taille en pixels logiques quand la fenêtre grandit.
+	_panel.scale = Vector2.ONE * PixelsCss.echelle(get_window())
 	_panel.reset_size()
-	var menu: Vector2 = _panel.get_combined_minimum_size()
+	var menu: Vector2 = _panel.get_combined_minimum_size() * _panel.scale
 	var view: Vector2 = get_viewport().get_visible_rect().size
-	var button: Rect2 = Rect2(get_global_transform_with_canvas().origin, size)
+	var button: Rect2 = get_global_transform_with_canvas() * Rect2(Vector2.ZERO, size)
 	var y: float = button.end.y + MARGIN
 	if y + menu.y > view.y - MARGIN:
 		y = button.position.y - MARGIN - menu.y
@@ -112,7 +114,7 @@ func _on_outside_input(event: InputEvent) -> void:
 func _slider(box: VBoxContainer, label_text: String, setter: Callable) -> HSlider:
 	var label: Label = Label.new()
 	label.text = label_text
-	label.theme_type_variation = &"SmallLabel"
+	label.theme_type_variation = &"DetailsBataille"
 	box.add_child(label)
 	var slider: HSlider = HSlider.new()
 	slider.min_value = 0.0

@@ -21,7 +21,7 @@ func _input(evenement: InputEvent) -> void:
 
 ## Du premier plan vers le fond.
 func _panneaux_plein_ecran() -> Array[Control]:
-	return [%TutorielSolo, %Leaderboard, %BilanSolo]
+	return [%Leaderboard, %BilanSolo]
 
 
 func _ceder_la_place(panneau: Control) -> void:
@@ -54,11 +54,23 @@ func _clavier(touche: InputEventKey) -> bool:
 		if not touche.echo:
 			%Reprendre.pressed.emit()
 		return true
+	if not combinaison and not touche.echo and _conseil_repond(code == KEY_ESCAPE, code in [KEY_ENTER, KEY_KP_ENTER]):
+		%TutorielSolo.fermer()
+		return true
 	return super(touche)
 
 
+## Le conseil passe avant la visée, mais laisse un bouton parcouru recevoir la validation.
+func _conseil_repond(retour: bool, validation: bool) -> bool:
+	if not %TutorielSolo.visible or _raccourcis_suspendus():
+		return false
+	return retour or (validation and not get_viewport().gui_get_focus_owner() is BaseButton)
+
+
 func _action(bouton: JoyButton) -> void:
-	if _fenetre() != %Reprendre:
+	if _conseil_repond(bouton == JOY_BUTTON_B, bouton == JOY_BUTTON_A):
+		%TutorielSolo.fermer()
+	elif _fenetre() != %Reprendre:
 		super(bouton)
 	elif bouton in [JOY_BUTTON_START, JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X]:
 		%Reprendre.pressed.emit()

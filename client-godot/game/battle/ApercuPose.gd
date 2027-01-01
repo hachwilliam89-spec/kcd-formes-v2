@@ -76,8 +76,7 @@ func dessiner(combat: BattleView, tours: Dictionary) -> void:
 
 func _previsualiser(combat: BattleView, modele: TowerSpecDto, cellule: Vector2i) -> void:
 	combat.placer_repere(_vue.repere(cellule))
-	var motif: String = _barre.motif_refus(modele, _carte, cellule)
-	var possible: bool = motif.is_empty()
+	var possible: bool = _barre.motif_refus(modele, _carte, cellule).is_empty()
 	var couleur: Color = Color("5bbd3a") if possible else Color("d64545")
 	var cadre: Rect2 = Grid.cell_rect(cellule)
 	combat.draw_rect(cadre, Color(couleur, 0.3))
@@ -90,7 +89,10 @@ func _previsualiser(combat: BattleView, modele: TowerSpecDto, cellule: Vector2i)
 	var teinte_pose: Color = Color(Color.WHITE, 0.6) if possible else Color("ff7070", 0.4)
 	combat.placer_repere(_vue.repere(cellule, true))
 	var haut: float = combat.dessiner_tour(_silhouette, teinte_pose)
-	var texte: String = "%d or%s" % [modele.cost, _saison.cell_note(cellule)] if possible else motif
+	# Le rouge suffit au survol ; un clic explique le refus en bas du plateau.
+	if not possible:
+		return
+	var texte: String = "%d or%s" % [modele.cost, _saison.cell_note(cellule)]
 	var police: Font = ThemeDB.fallback_font
 	var largeur: float = police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	var x: float = clampf(cadre.get_center().x - largeur / 2, 3, _vue.local_size().x - largeur - 3)
@@ -98,7 +100,7 @@ func _previsualiser(combat: BattleView, modele: TowerSpecDto, cellule: Vector2i)
 	combat.draw_string_outline(police, position, texte,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color("1a1006"))
 	combat.draw_string(police, position, texte,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, OR if possible else Color("ffb4a8"))
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, OR)
 
 
 func _portee(combat: BattleView, cellule: Vector2i, portee: float,

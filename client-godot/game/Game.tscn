@@ -108,6 +108,7 @@ size_flags_horizontal = 3
 theme_type_variation = &"HudPanneauColonne"
 
 [node name="TitreBestiaire" type="Label" parent="Layout/Gauche/Livre/DefilementLivre/ContenuLivre"]
+unique_name_in_owner = true
 texture_filter = 2
 theme_type_variation = &"HudRubriqueBestiaire"
 text = "BESTIAIRE"
@@ -181,7 +182,7 @@ theme_type_variation = &"HudCadrePlateau"
 unique_name_in_owner = true
 mouse_filter = 2
 
-[node name="Surface" type="Control" parent="Layout/MapArea"]
+[node name="Surface" type="Control" parent="Layout/MapArea" groups=["plateau"]]
 unique_name_in_owner = true
 z_index = 3
 mouse_filter = 2
@@ -381,6 +382,9 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("50_gardien")
 
+[node name="TutorielSolo" parent="Layout" instance=ExtResource("31_tutoriel")]
+unique_name_in_owner = true
+
 [node name="Menu" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
 visible = false
@@ -452,10 +456,10 @@ mode = 1
 unique_name_in_owner = true
 script = ExtResource("52_commandes")
 
-[node name="BilanSolo" parent="." instance=ExtResource("32_bilan")]
+[node name="BilanSolo" parent="." groups=["voile"] instance=ExtResource("32_bilan")]
 unique_name_in_owner = true
 
-[node name="Leaderboard" type="Control" parent="."]
+[node name="Leaderboard" type="Control" parent="." groups=["voile"]]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -465,6 +469,3 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("22_board")
-
-[node name="TutorielSolo" parent="." instance=ExtResource("31_tutoriel")]
-unique_name_in_owner = true

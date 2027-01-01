@@ -15,6 +15,8 @@ const MAX_MESSAGES: int = 100
 const MAX_LENGTH: int = 300
 const MINE_COLOR: Color = Color("#f2c14e")
 const OTHER_COLOR: Color = Color("#8fc7ff")
+const HERAUT: Color = Color("#ffda90")
+const FOND_HERAUT: Color = Color("#691f2a")
 
 const COOP: Array[Array] = [
 	["plateau", "Bienvenue ! Défendez ensemble votre château contre les vagues."],
@@ -55,8 +57,8 @@ func _ready() -> void:
 	suivant.custom_minimum_size.y = 34
 	passer.text = "Passer le tuto ×"
 	passer.pressed.connect(_passer)
-	for bouton: Button in [passer, suivant]:
-		bouton.theme_type_variation = &"CommandeBataille"
+	passer.theme_type_variation = &"LienConseils"
+	suivant.theme_type_variation = &"LancementBataille"
 	entete.add_child(passer)
 	_log = RichTextLabel.new()
 	_log.custom_minimum_size = Vector2(0, 40)
@@ -65,6 +67,7 @@ func _ready() -> void:
 	_log.selection_enabled = true
 	_log.bbcode_enabled = false
 	_log.theme_type_variation = &"ChatLog"
+	_log.texture_filter = TEXTURE_FILTER_LINEAR
 	add_child(_log)
 
 	suivant.pressed.connect(_avancer)
@@ -82,6 +85,7 @@ func _ready() -> void:
 	_send.theme_type_variation = &"CommandeBataille"
 	_send.pressed.connect(_submit)
 	_ligne.add_child(_send)
+	ThemeAccueil.adoucir_textes(self, true)
 	_commandes()
 	_input.text_changed.connect(_actualiser_envoi)
 
@@ -147,10 +151,11 @@ func _commandes() -> void:
 func _redessiner() -> void:
 	_log.clear()
 	for index: int in range(_etape + 1):
-		_log.push_bgcolor(Color("#e6d6ab"))
-		_log.push_color(Color("#43310f"))
-		_log.add_text("Le Héraut : " + str(_conseils[index][1]))
+		_log.push_bgcolor(FOND_HERAUT)
+		_log.push_color(HERAUT)
+		_log.add_text("Le Héraut : ")
 		_log.pop()
+		_log.add_text(str(_conseils[index][1]))
 		_log.pop()
 		_log.newline()
 	for entree: Dictionary in _messages:
@@ -180,3 +185,5 @@ func _submit() -> void:
 	_input.clear()
 	_actualiser_envoi("")
 	message_submitted.emit(text)
+	# Les touches reviennent au jeu : sinon 1 à 5 s'écriraient dans le chat.
+	get_viewport().gui_release_focus()

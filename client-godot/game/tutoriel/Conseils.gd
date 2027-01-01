@@ -67,7 +67,7 @@ const ASTUCES: Dictionary = {
 	],
 	"spring": [
 		"Les Jardins éveillés",
-		"Le château est au cœur du lac : tous les ennemis finissent sur ses deux ponts. Terre fertile : chaque ennemi tué rapporte +%s %% d’or. Les berges (roseaux, vaguelette) se construisent mais sont inondables : aux vagues %s, la crue en noie une partie : leurs tours ne tirent plus pendant la vague, mais aucun ennemi ne peut les atteindre. Le côté noyé change à chaque crue.",
+		"Défends les deux ponts du lac. Les berges se construisent, mais la crue en noie une partie aux vagues %s : leurs tours ne tirent plus, et ne risquent rien. Terre fertile : chaque ennemi tué rapporte +%s %% d’or.",
 	],
 	"flood": [
 		"Crue annoncée",
@@ -87,7 +87,7 @@ const ASTUCES: Dictionary = {
 	],
 	"autumn": [
 		"Le Val des feuilles",
-		"Un raccourci coupe le serpentin. La boue brune ralentit les ennemis (pas les Trolls ni les boss) : couvre-la bien. La brume blanche coûte %s case de portée aux tours qu’elle recouvre, mais les cache : elles encaissent %s %% de dégâts en moins (Sapeurs, rayons, boss). Les deux changent de place à chaque vague — une averse annonce le changement : regarde le plateau avant de lancer la vague.",
+		"La boue brune ralentit les ennemis, sauf les Trolls et les boss : couvre-la bien. La brume blanche retire %s case de portée à tes tours, mais leur évite %s %% des dégâts. Les deux changent de place à chaque vague.",
 	],
 	"combat": [
 		"Pendant les vagues",

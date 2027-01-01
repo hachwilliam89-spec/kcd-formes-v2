@@ -119,7 +119,6 @@ func _construire_commandes(ligne: HBoxContainer, joueur: String) -> void:
 	ligne.add_child(commandes)
 	_joueur = _pictogramme(commandes, 3, joueur, &"HudJoueur", 35)
 	_volume = HSlider.new()
-	_volume.theme_type_variation = &"HudVolume"
 	_volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_volume.tooltip_text = "Volume général"
 	_volume.accessibility_name = _volume.tooltip_text

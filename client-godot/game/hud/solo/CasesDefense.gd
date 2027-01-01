@@ -61,7 +61,7 @@ func refresh() -> void:
 			continue
 		var verrouillee: bool = _locked(spec)
 		case_tour.intituler(TowerNames.label(spec.type), &"HudCaseDefense")
-		case_tour.tooltip_text = describe(spec)
+		case_tour.tooltip_text = indication(spec)
 		case_tour.accessibility_name = TowerNames.label(spec.type)
 		case_tour.disabled = busy or verrouillee
 		if case_tour.illustration == null:

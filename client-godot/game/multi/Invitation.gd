@@ -19,7 +19,7 @@ func _ready() -> void:
 	duche.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(duche)
 	var titre: Label = Label.new()
-	titre.theme_type_variation = &"SmallLabel"
+	titre.theme_type_variation = &"DetailsBataille"
 	titre.text = "Code d’invitation"
 	add_child(titre)
 	var ligne: HBoxContainer = HBoxContainer.new()
@@ -34,7 +34,7 @@ func _ready() -> void:
 	ligne.add_child(copier)
 	aide.text = "Sélectionne le code et copie-le pour inviter un ami."
 	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	aide.theme_type_variation = &"SmallLabel"
+	aide.theme_type_variation = &"DetailsBataille"
 	add_child(aide)
 
 
