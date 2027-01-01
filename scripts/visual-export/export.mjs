@@ -21,7 +21,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
-import { CATALOG_OPTIONS, loadCatalog, catalogScript, NEXT_ENV_DEFINE } from '../lib/catalog.mjs'
+import { CATALOG_OPTIONS, loadCatalog, catalogScript, enregistrerPlacement, NEXT_ENV_DEFINE } from '../lib/catalog.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '../..')
@@ -58,11 +58,7 @@ await build({
 const catalogue = await loadCatalog(opt)
 const CATALOG_JS = catalogScript(catalogue)
 // Le plateau d’essai hors ligne reprend le catalogue qui a servi aux décors.
-if (!opt.bench && !opt.reference) {
-    fs.mkdirSync(opt.out, { recursive: true })
-    const { towers, maps } = catalogue
-    fs.writeFileSync(path.join(opt.out, 'placement.json'), JSON.stringify({ towers, maps }))
-}
+if (!opt.bench && !opt.reference) enregistrerPlacement(catalogue, opt.out)
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.webp': 'image/webp' }
 const server = http.createServer((req, res) => {
