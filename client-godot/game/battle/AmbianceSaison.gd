@@ -59,9 +59,14 @@ func _init() -> void:
 	_sol.draw.connect(_dessiner_sol)
 	add_child(_sol)
 	_ciel = Node2D.new()
-	_ciel.z_index = 2
+	_ciel.name = "Grains"
 	_ciel.draw.connect(_dessiner_grains)
 	add_child(_ciel)
+
+
+## Le calque du sol reste derrière les unités ; celui des grains passe devant.
+func placer_grains(calque: Control) -> void:
+	_ciel.reparent(calque, false)
 
 
 ## `plateau` oriente la dérive vers le pointeur ; null = pas de vent.

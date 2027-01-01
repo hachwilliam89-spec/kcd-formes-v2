@@ -44,6 +44,8 @@ const DEATH_PITCH: Dictionary = {
 
 var defenses: Fortifications = Fortifications.new()
 var apercu: ApercuPose = ApercuPose.new()
+## Météo et brume, au-dessus des unités ; SeasonView y range ses propres calques.
+var ciel: CielPlateau = CielPlateau.new()
 var _ambiance: AmbianceSaison
 var _carte: String
 var _siege: EffetsSiege = EffetsSiege.new(self)
@@ -77,6 +79,10 @@ var _time: float = 0.0
 var _cpu_usec: int = 0
 
 
+func _init() -> void:
+	add_child(ciel)
+
+
 func bind(player: TickPlayer) -> void:
 	_player = player
 	_player.tick_played.connect(_on_tick)
@@ -103,12 +109,14 @@ func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 
 
 func _installer_ambiance(taille: Vector2) -> void:
+	ciel.size = taille
 	MouvementReduit.relire()
 	if _ambiance == null:
 		_ambiance = AmbianceSaison.new()
 		# Le halo et la chaleur éclairent le sol ; les grains ont leur propre calque au-dessus.
 		_ambiance.show_behind_parent = true
 		add_child(_ambiance)
+		_ambiance.placer_grains(ciel)
 	_ambiance.installer(catalog.saisons.get(_carte, ""), taille, get_parent() as MapView)
 
 
