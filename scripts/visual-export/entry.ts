@@ -97,21 +97,13 @@ async function exportMap() {
             depth: img.depth, anim,
         })
     }
-    // Le web trace certains repères d'unités (anneau du Chevalier noir) à la
-    // profondeur 0 : ils restent visibles sauf si un calque de sol plein écran
-    // est posé au-dessus (terrain saisonnier à 0.3). Godot applique la même règle.
-    const groundCoversDepth0 = scene.children.list.some((raw) => {
-        const o = raw as Obj & { displayWidth?: number; displayHeight?: number; alpha?: number }
-        return o.visible && o.depth > 0 && o.depth < GROUND_MAX_DEPTH
-            && (o.displayWidth ?? 0) >= 790 && (o.displayHeight ?? 0) >= 630 && (o.alpha ?? 1) >= 0.99
-    })
     hidden.forEach((o) => o.setVisible(false))
     await new Promise((r) => setTimeout(r, 300))
     const ground = await snapshot()
     hidden.forEach((o) => o.setVisible(true))
     win.__export = {
         map: MAP.id, cellSize: 40, width: 800, height: 640,
-        ground, textures, items, kinds, groundCoversDepth0,
+        ground, textures, items, kinds,
         presentation: {
             nom: MAP.name, description: MAP_THEMES[MAP.id]?.challenge, tours: TOWER_ROLE,
             bestiaire: Object.fromEntries(Object.keys(ENEMY_TUTORIAL).map(type => [type, enemyEntry(type, MAP.id)])),

@@ -48,6 +48,7 @@ client-godot/
     battle/BattleView.gd  vue du combat, reproduction de GameScene.ts : décor, tours, ennemis, tirs, impacts, triés par profondeur
     battle/EffetsTir.gd   trajectoires, rayons, impacts et échafaudage des améliorations
     battle/AmbianceSaison.gd  grains de saison, halo du soleil et ondes de chaleur, créés par BattleView
+    battle/LevitationChevalier.gd  ombre, anneau et particules du Chevalier noir, et sa hauteur de vol
     battle/CielPlateau.gd  calque commun à la météo et à la brume, au-dessus des unités, coupé au bord du plateau et sous le cadre doré (pas de z_index)
     battle/MouvementReduit.gd préférence système « réduire les animations »
     battle/DecorSet.gd    sol + décor exportés du web (assets/baked/<carte>/)
@@ -59,7 +60,7 @@ client-godot/
     VisualCatalog.gd + visual_catalog.tres   catalogue des visuels du combat (valeurs reprises de GameScene.ts) :
     (les planches du bestiaire se chargent à la première lecture, plateau ouvert ou non ; `tests/BarreEnvoi.gd`)
       TowerVisual.gd      socle + arme pivotante, planche animée (Mage) ou image orientée (Mur)
-      EnemyVisual.gd      planche 96 px (marche / mort / attaque), taille, décalage, barre de vie, anneau au sol
+      EnemyVisual.gd      planche 96 px (marche / mort / attaque), taille, décalage, barre de vie
     TextureCache.gd       chargement tolérant : asset absent → null → forme de repli
   ui/
     theme.tres            LE thème unique de l'UI (déclaré dans project.godot → gui/theme/custom)
@@ -210,6 +211,7 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
   - Choix validé pour Godot, le rayon et l’impact du mage passent du bleu glacé `#8feaff` au bleu électrique `#52afff` puis au violet arcane `#e7a6ff`. Le sceau apparaît au niveau 2. Le rayon dure 142 ms et l’orbe revient au repos après 195 ms sans tir.
   - Une montée de niveau sur une tour déjà présente déclenche un échafaudage de 850 ms. Le premier état reçu et les répétitions ne le déclenchent pas. La pause du replay suspend tous ces effets.
   - `AmbianceSaison` reprend `initWeather` : 36 pétales ou feuilles, 90 flocons, 70 grains de sable, halo et chaleur de l’été. Aucun effet sur le jeu. `densite` réduit le nombre de grains pour un appareil modeste. La pause la suspend. Le halo et la chaleur ne sont plus figés dans le sol exporté : relancer `sync-godot-assets.sh` après cette évolution, sinon ils apparaissent deux fois l’été. Le balancement des arbres et les décors animés du web restent figés dans le sol.
+  - `LevitationChevalier` reprend `hoverKnight` : le Chevalier noir flotte entre 8 et 16 pixels, son ombre rétrécit quand il monte et six particules tournent autour de l’anneau. Un décalage tiré de son identifiant évite que toute la vague monte d’un bloc. L’ensemble est tracé sous toutes les unités, sur les quatre cartes. `tests/ChevalierNoir.gd` couvre ces règles.
   - Si le système demande de réduire les animations, la météo, le château, les tours et les lévitations restent immobiles. L’éclat du château, l’échafaudage et les particules des tirs sont supprimés. Les crues, la pluie et les frappes de siège ne suivent pas encore cette préférence.
   - Le château rougit 120 ms à chaque perte de PV reçue. Une réparation, la reprise d’une partie ou un changement de plateau ne déclenchent rien. Il passe à 25 % d’opacité quand la case visée, constructible, se trouve derrière ses toits. `tests/Chateau.gd` couvre ces cas.
   - En solo, les traces de `towerDamageEvents` et les auras de `bossAbilityEvents` rejoignent le même rendu que `sieges` en coop et en duel. Le serveur fixe la cible et le rayon. Une explosion produit une onde par assaillant et un impact par tour. La visée reste disponible jusqu’à la fin du geste, même après destruction de la tour.

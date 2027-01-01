@@ -426,11 +426,12 @@ func _render() -> void:
 		items.append({"depth": _unit_depth((fx["pos"] as Vector2).y + 0.75), "dying": fx})
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["depth"]) < float(b["depth"]))
 
-	# Repères au sol des unités (profondeur 0 du web), sous tout ce qui est trié.
-	if _decor == null or not _decor.ground_covers_depth0:
-		for item: Dictionary in items:
-			if item.has("enemy"):
-				_draw_ring(catalog.enemy((item["enemy"] as EnemyStateDto).type), Grid.grid_to_local(item["pos"]))
+	# Ombres et particules au sol (profondeur 0 du web), sous tout ce qui est trié.
+	for item: Dictionary in items:
+		var chevalier: EnemyStateDto = item.get("enemy")
+		if chevalier != null and chevalier.type == "DARK_KNIGHT":
+			var moment: float = LevitationChevalier.instant(_time, chevalier.id)
+			LevitationChevalier.dessiner_sol(self, Grid.grid_to_local(item["pos"]), moment)
 
 	var bars: Array[Dictionary] = []
 	for item: Dictionary in items:
@@ -456,7 +457,7 @@ func _render() -> void:
 			var visual: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
 			var center: Vector2 = Grid.grid_to_local(item["pos"])
 			if enemy.type == "DARK_KNIGHT":
-				center.y -= 12 + (0.0 if MouvementReduit.actif else sin(_time * PI / 0.88) * 4)
+				center.y -= LevitationChevalier.hauteur(LevitationChevalier.instant(_time, enemy.id))
 			elif enemy.type == "BOSS_WARLORD" and _carte == "fourche" and not MouvementReduit.actif:
 				center.y -= 4 + sin(_time / 0.31) * 3
 			_draw_enemy(enemy, visual, center)
@@ -687,19 +688,6 @@ func _draw_enemy(enemy: EnemyStateDto, visual: EnemyVisual, center: Vector2) -> 
 		_frappes.append(_siege.gardien.bind(depart, cible + Vector2.UP * 5, pose, direction))
 	else:
 		_frappes.append(_siege.troupe.bind(trace, visual.variante, depart, cible, pose, gauche))
-
-
-## Anneau au sol (GameScene.drawEnemies : strokeEllipse sous le Chevalier noir).
-func _draw_ring(visual: EnemyVisual, center: Vector2) -> void:
-	if visual.ring_color.a <= 0.0:
-		return
-	var radii: Vector2 = visual.ring_size_cells * Grid.CELL_SIZE * 0.5
-	var at: Vector2 = center + Vector2(0, Grid.CELL_SIZE * visual.ring_offset_cells)
-	var points: PackedVector2Array = PackedVector2Array()
-	for i: int in range(33):
-		var a: float = TAU * i / 32.0
-		points.append(at + Vector2(cos(a) * radii.x, sin(a) * radii.y))
-	draw_polyline(points, visual.ring_color, visual.ring_width)
 
 
 func _draw_leaving(fx: Dictionary) -> void:
