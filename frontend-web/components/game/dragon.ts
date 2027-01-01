@@ -1,5 +1,5 @@
 import type Phaser from 'phaser'
-import { actors, enemyKey } from './siege'
+import { actors, enemyKey, firstAttack } from './siege'
 
 const { PI, sin, cos, atan2, hypot, round, min, max } = Math
 const actor = actors.BOSS_WARLORD
@@ -9,6 +9,12 @@ const count = 48
 const step = PI*2/count
 const rootX = 77, rootY = 84
 const lengths = [22,33,45]
+
+// Colonne et rangée de la pose d'attaque dont on garde le corps et la tête.
+export function dragonBody() {
+    const frame = firstAttack('BOSS_WARLORD')+5
+    return [frame%actor.columns,Math.floor(frame/actor.columns)]
+}
 
 // Repère du cou dans la planche d'origine. Une seule pose détermine
 // le dessin de la mâchoire et le départ du jet, y compris en miroir.
@@ -47,6 +53,7 @@ export function prepareDragon(textures:Phaser.Textures.TextureManager) {
     const source = textures.get('enemy-'+enemyKey('BOSS_WARLORD',1)).getSourceImage() as HTMLImageElement
     const atlas = document.createElement('canvas')
     const n = actor.size
+    const [column,row] = dragonBody()
     atlas.width = atlas.height = n*12
     const g = atlas.getContext('2d')!
     g.imageSmoothingEnabled = false
@@ -57,7 +64,7 @@ export function prepareDragon(textures:Phaser.Textures.TextureManager) {
         g.beginPath()
         g.rect(0,0,n,n)
         g.clip()
-        g.drawImage(source,5*n,2*n,n,n,0,0,n,n)
+        g.drawImage(source,column*n,row*n,n,n,0,0,n,n)
         // Détourage le long du bord de l'aile et du brassard.
         g.save()
         g.beginPath()
@@ -99,7 +106,7 @@ export function prepareDragon(textures:Phaser.Textures.TextureManager) {
         for(const [a,b] of [[-31,-17],[-12,-17],[0,-14],[8,-7],[6,-4],[0,-4],[-3,0],[-1,4],[-1,10],[-9,5],[-25,3],[-19,-2],[-38,-10]])g.lineTo(a,b)
         g.closePath()
         g.clip()
-        g.drawImage(source,5*n,2*n,n,n,-124,-94,n,n)
+        g.drawImage(source,column*n,row*n,n,n,-124,-94,n,n)
         g.restore()
     }
     const texture = textures.addCanvas(key,atlas)!

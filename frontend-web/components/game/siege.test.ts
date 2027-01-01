@@ -129,7 +129,7 @@ it('associe les cartes aux quatre planches et aux points de frappe des boss', ()
     expect(new Set(effects).size).toBe(4)
 })
 
-import { aimDragon, dragonPose } from './dragon'
+import { aimDragon, dragonBody, dragonPose } from './dragon'
 import { combatStep, travelLeft } from './siege'
 
 it('conserve le cap en montée puis pivote au premier pas du retour',()=>{
@@ -170,4 +170,10 @@ it('rentre le cou à courte portée et limite le pivot entre deux images',()=>{
     expect(near.dx).toBeLessThan(far.dx)
     const back=aimDragon(-100,10,false,6,far.index)
     expect(Math.cos(back.angle-far.angle)).toBeGreaterThan(.85)
+})
+
+it('prend le corps du dragon qui souffle dans la rangée d’attaque de sa planche',()=>{
+    const {columns,walk,death} = actors.BOSS_WARLORD
+    const [x,y] = dragonBody()
+    expect(y*columns+x).toBe(walk+death+5)
 })
