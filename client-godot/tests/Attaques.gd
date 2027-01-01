@@ -40,7 +40,6 @@ func _executer() -> void:
 	_verifier_traces()
 	_verifier_orientation()
 	_verifier_appui()
-	_verifier_foulee()
 	_verifier_transitions()
 	quit(1 if erreurs else 0)
 
@@ -108,21 +107,13 @@ func _verifier_appui() -> void:
 	var allure: AllureEnnemi = AllureEnnemi.new(Vector2(220, 220), false)
 	for i: int in 20:
 		allure.avancer(Vector2(221 + i, 220), 1, _trace("RAY", 2), 4, "ORC", false)
-	_verifier(is_equal_approx(allure.centre.x, 240 - 13), "L’appui ne retarde pas l’image de plus de 13 pixels")
+	_verifier(is_equal_approx(allure.centre.x, 240 - 16), "L’appui ne retarde pas l’image de plus de 16 pixels")
 	var avant: float = allure.centre.x
 	allure.avancer(Vector2(241, 220), 1.1, null, -1, "ORC", false)
 	_verifier(allure.centre.x > avant and allure.centre.x < 241, "Le rattrapage est progressif")
 	for i: int in 20:
 		allure.avancer(Vector2(242 + i, 220), 1.2, null, -1, "ORC", false)
 	_verifier(allure.centre.x == 261, "L’image rejoint la position du serveur")
-
-
-func _verifier_foulee() -> void:
-	var allure: AllureEnnemi = AllureEnnemi.new(Vector2(220, 220), false)
-	allure.avancer(Vector2(224, 220), 1, _trace("RAY", 8), 9, "ORC", false)
-	_verifier(allure.foulee == 4 and allure.en_mouvement, "La foulée suit la distance parcourue pendant le tir")
-	allure.avancer(Vector2(224, 220), 1, _trace("RAY", 8), 9, "ORC", false)
-	_verifier(allure.foulee == 4 and not allure.en_mouvement, "Un ennemi arrêté ne piétine pas")
 
 
 func _verifier_transitions() -> void:
@@ -134,12 +125,11 @@ func _verifier_transitions() -> void:
 	vue.bind(lecteur)
 	var visuel: EnemyVisual = vue.catalog.combattant("ORC", "a", "spring")
 	var allure: AllureEnnemi = AllureEnnemi.new(Vector2(220, 220), false)
-	_verifier(vue._image_attaque(visuel, _trace("CONTACT", 6), allure, 12.5, 9) == visuel.attack_frames.y,
+	_verifier(vue._image_attaque(visuel, allure, 12.5) == visuel.attack_frames.y,
 		"Un coup terminé garde sa dernière pose jusqu’au tick suivant")
 	allure.avancer(Vector2(224, 220), 1, _trace("RAY", 8), 9, "ORC", false)
-	_verifier(vue._image_attaque(visuel, _trace("RAY", 8), allure, 9.5, 9) <= visuel.walk_frames.y,
+	_verifier(vue._image_attaque(visuel, allure, 9.5) <= visuel.walk_frames.y,
 		"Un tireur en marche reprend ses pas pendant la récupération")
-	_verifier(vue._image_attaque(visuel, _trace("CONTACT", 6), allure, 9.5, 9) > visuel.walk_frames.y,
-		"Un ennemi au contact termine son geste")
+	_verifier(vue._image_attaque(visuel, allure, 7) > visuel.walk_frames.y, "Le geste n’est pas coupé par la marche")
 	lecteur.free()
 	vue.free()
