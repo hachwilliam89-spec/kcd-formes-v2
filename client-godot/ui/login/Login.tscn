@@ -153,6 +153,12 @@ theme_type_variation = &"SaisieArdoise"
 placeholder_text = "joueur@exemple.fr"
 virtual_keyboard_type = 5
 
+[node name="AideCourriel" type="Label" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
+unique_name_in_owner = true
+theme_type_variation = &"AideConnexion"
+text = "Pas besoin d’un vrai e-mail : une adresse inventée suffit."
+autowrap_mode = 3
+
 [node name="LibelleMotDePasse" type="Label" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
 theme_type_variation = &"ChampConnexion"
 text = "Mot de passe"
@@ -162,6 +168,12 @@ unique_name_in_owner = true
 theme_type_variation = &"SaisieArdoise"
 virtual_keyboard_type = 6
 secret = true
+
+[node name="AideMotDePasse" type="Label" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
+unique_name_in_owner = true
+theme_type_variation = &"AideConnexion"
+text = "Retiens-le bien : il ne peut pas être récupéré."
+autowrap_mode = 3
 
 [node name="Error" type="Label" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
 unique_name_in_owner = true

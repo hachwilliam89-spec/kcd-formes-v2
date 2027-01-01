@@ -84,8 +84,10 @@ func _appliquer_mode() -> void:
 	var inscription: bool = _mode == Mode.REGISTER
 	_email.visible = inscription
 	%LibelleCourriel.visible = inscription
+	%AideCourriel.visible = inscription
+	%AideMotDePasse.visible = inscription
 	_titre.text = "Rejoins le royaume" if inscription else "Bon retour"
-	_phrase.text = ("Un nom, un email, un mot de passe, et tu joues." if inscription
+	_phrase.text = ("Ton compte garde ton classement." if inscription
 		else "Tes parties et ton classement t’attendent.")
 	_bascule.text = "J’ai déjà un compte" if inscription else "Je n’ai pas de compte"
 	_apply_submit_label()
