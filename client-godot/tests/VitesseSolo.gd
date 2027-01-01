@@ -1,11 +1,18 @@
 extends SceneTree
 ## Vague accélérée : mêmes ticks, même ordre et même bilan qu'à la vitesse normale,
-## choix gardé à la vague suivante et bruitages répétés plus espacés.
+## choix gardé à la vague suivante et autant de sons par seconde.
 
 const REGLAGE_API: String = "war_seasons/network/api_base_url"
 const DELAI_MS: int = 15000
 const TICKS: int = 24
-const ESPACE_MS: int = 60
+const RAFALE_MS: int = 4000
+## Rafales serrées, courantes et lentes : période des coups et délai minimal, en ms de jeu.
+const DEFENSES: Dictionary = {
+	"essai_serre": {"periode": 40, "delai": 60},
+	"essai_courant": {"periode": 210, "delai": 75},
+	"essai_mage": {"periode": 170, "delai": 300},
+	"essai_lent": {"periode": 840, "delai": 95},
+}
 
 var _serveur: Node
 var _jeu: Control
@@ -31,7 +38,7 @@ func _verifier() -> void:
 	_exiger(is_equal_approx(Engine.time_scale, 1.0), "La fin de vague rend la vitesse normale")
 	var suivante: Dictionary = await _jouer_une_vague()
 	_exiger(suivante.duree < normale.duree * 0.7, "Le choix est gardé à la vague suivante")
-	await _espacer_les_bruitages(son)
+	await _comparer_les_bruitages(son)
 	_jeu.queue_free()
 	_serveur.queue_free()
 	await process_frame
@@ -71,25 +78,39 @@ func _jouer_une_vague() -> Dictionary:
 	return {"ticks": _joues.size(), "duree": duree, "or": gain, "pertes": pv_avant - _jeu._state.castle_hp}
 
 
-## Deux coups identiques séparés de 90 ms : tous deux audibles à la vitesse normale, un seul en accéléré.
-func _espacer_les_bruitages(son: Node) -> void:
-	son._streams["essai"] = AudioStreamWAV.new()
+## Même rafale en x1 puis en x2, où les coups arrivent deux fois plus serrés.
+func _comparer_les_bruitages(son: Node) -> void:
+	for cle: String in DEFENSES:
+		son._streams[cle] = AudioStreamWAV.new()
 	son.muted = false
-	_exiger(await _coups_entendus(son) == 2, "La vitesse normale garde tous les bruitages")
+	var normale: float = await _sons_par_seconde(son, 1.0)
 	_jeu._vitesse.appliquer(true, _jeu._battle)
-	_exiger(await _coups_entendus(son) == 1, "La vague accélérée espace les bruitages répétés")
+	var rapide: float = await _sons_par_seconde(son, 2.0)
+	_exiger(absf(rapide / normale - 1.0) < 0.25, "Autant de sons par seconde en x1 qu'en x2 : %.1f et %.1f" % [normale, rapide])
+	print("Sons par seconde : %.1f en x1, %.1f en x2" % [normale, rapide])
 	_jeu._vitesse.appliquer(false, _jeu._battle)
 	son.muted = true
+	var filtre: RefCounted = load("res://game/battle/BruitagesRapides.gd").new()
+	_exiger(filtre.laisser_passer("isole", 60, 0) and filtre.laisser_passer("isole", 60, 1000),
+		"Un coup isolé reste audible en accéléré")
 
 
-func _coups_entendus(son: Node) -> int:
-	son._last_played.erase("essai")
-	var premiere_voix: int = son._next_voice
-	_jeu._battle._sound("essai", 1.0, 1.0, ESPACE_MS)
-	OS.delay_msec(90)
-	_jeu._battle._sound("essai", 1.0, 1.0, ESPACE_MS)
-	await process_frame
-	return posmod(son._next_voice - premiere_voix, son.VOICES)
+func _sons_par_seconde(son: Node, acceleration: float) -> float:
+	var prochains: Dictionary = {}
+	var departs: int = 0
+	var voix: int = son._next_voice
+	var debut: int = Time.get_ticks_msec()
+	var duree: float = RAFALE_MS / acceleration
+	while Time.get_ticks_msec() - debut < duree:
+		var temps_de_jeu: float = (Time.get_ticks_msec() - debut) * acceleration
+		for cle: String in DEFENSES:
+			if temps_de_jeu >= prochains.get(cle, 0.0):
+				prochains[cle] = prochains.get(cle, 0.0) + DEFENSES[cle].periode
+				_jeu._battle._sound(cle, 1.0, 1.0, DEFENSES[cle].delai)
+		departs += posmod(son._next_voice - voix, son.VOICES)
+		voix = son._next_voice
+		await process_frame
+	return departs * 1000.0 / duree
 
 
 func _attendre_la_main() -> void:

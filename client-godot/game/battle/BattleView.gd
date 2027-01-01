@@ -39,8 +39,8 @@ const DEATH_PITCH: Dictionary = {
 @export var label_color: Color = Color(0.1, 0.08, 0.06)
 ## Bruitages du combat (coupés par le banc de perf, comme sur le web).
 @export var play_sounds: bool = true
-## Multiplie le délai minimal entre deux bruitages identiques (replay accéléré).
-var espacement_bruitages: float = 1.0
+## Replay accéléré : filtre des bruitages répétés, null à la vitesse normale.
+var bruitages_rapides: BruitagesRapides
 
 var defenses: Fortifications = Fortifications.new()
 var apercu: ApercuPose = ApercuPose.new()
@@ -376,8 +376,11 @@ func _lancer(type: String, niveau: int, depart: Vector2, cellule: Vector2, diame
 
 
 func _sound(sound: String, level: float, rate: float, gap_ms: int) -> void:
-	if play_sounds:
-		Sound.play(sound, level, rate, roundi(gap_ms * espacement_bruitages))
+	if not play_sounds:
+		return
+	if bruitages_rapides != null and not bruitages_rapides.laisser_passer(sound, gap_ms, Time.get_ticks_msec()):
+		return
+	Sound.play(sound, level, rate, gap_ms)
 
 
 func _spawn_impact(key: String, cell_pos: Vector2, scale_cells: float, angle_deg: float, niveau: int = 1,
