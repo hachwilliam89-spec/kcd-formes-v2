@@ -1,0 +1,105 @@
+name: Godot CI
+
+on:
+  pull_request:
+    branches: [main]
+    # Le client reprend les planches et les styles du web, et le catalogue du backend :
+    # un changement de leur côté peut casser ses tests.
+    paths: &chemins
+      - client-godot/**
+      - scripts/**
+      - frontend-web/**
+      - backend/**
+      - docker/**
+      - docker-compose.prod.yml
+      - .github/workflows/deploy.yml
+      - .github/workflows/godot-ci.yml
+  # Après chaque merge : plusieurs branches vertes séparément peuvent se contredire.
+  # Ce workflow ne déploie rien.
+  push:
+    branches: [main]
+    paths: *chemins
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GODOT_VERSION: 4.7-stable
+  # Somme publiée avec la version (SHA512-SUMS.txt) : à changer avec GODOT_VERSION.
+  GODOT_SHA512: b639ca9c1ddea39bb3df89bd5283a51ca6047467abe6b25e9436566f2b2082ede633025073989ecf39c7d5d3c2493d80ea13e3af6dd5e261bbf89e462d6d2214
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: kcdformes_test
+          POSTGRES_USER: kcd_user
+          POSTGRES_PASSWORD: testpassword
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          java-version: "21"
+          distribution: temurin
+          cache: maven
+
+      - name: Installer Godot
+        run: |
+          nom="Godot_v${GODOT_VERSION}_linux.x86_64"
+          curl -sSLf --retry 3 -o "$RUNNER_TEMP/godot.zip" \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/${nom}.zip"
+          echo "$GODOT_SHA512  $RUNNER_TEMP/godot.zip" | sha512sum --check
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mv "$RUNNER_TEMP/godot/$nom" "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+
+      # Les cartes et les tours des tests viennent du backend, comme en jeu : aucune
+      # copie versionnée ne peut se périmer. Ses propres tests sont dans backend-ci.yml.
+      - name: Lancer le backend
+        working-directory: backend
+        run: |
+          ./mvnw -B -q -DskipTests package
+          java -jar target/backend-*.jar > "$RUNNER_TEMP/backend.log" 2>&1 &
+          curl -sSf -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors \
+            http://localhost:8080/api/v1/maps || { cat "$RUNNER_TEMP/backend.log"; exit 1; }
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/kcdformes_test
+          SPRING_DATASOURCE_USERNAME: kcd_user
+          SPRING_DATASOURCE_PASSWORD: testpassword
+          JWT_SECRET: test_secret_key_at_least_32_chars_long
+
+      - name: Préparer les ressources des tests
+        run: ./scripts/preparer-tests-godot.sh
+
+      # Les deux suites découvrent leurs fichiers : un nouveau test est lancé sans
+      # toucher à ce workflow.
+      - name: Tests des scripts
+        run: node --test scripts/*.test.mjs scripts/visual-export/*.test.mjs
+
+      - name: Tests Godot
+        if: ${{ !cancelled() }}
+        run: node scripts/tester-godot.mjs
