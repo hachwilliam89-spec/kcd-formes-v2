@@ -41,6 +41,18 @@ describe('AuthForm', () => {
         expect(handleRegister).toHaveBeenCalledExactlyOnceWith('kim', 'kim@exemple.fr', 'motdepasse')
     })
 
+    it('dit à l’inscription seulement qu’un vrai e-mail est inutile et que le mot de passe ne se récupère pas', async () => {
+        const user = userEvent.setup()
+        render(<AuthForm />)
+        await user.click(screen.getByRole('button', { name: 'S’inscrire' }))
+        expect(screen.getByText('Pas besoin d’un vrai e-mail : une adresse inventée suffit.')).toBeTruthy()
+        expect(screen.getByText('Ton compte garde ton classement.')).toBeTruthy()
+        expect(screen.getByText(/il ne peut pas être récupéré/)).toBeTruthy()
+        await user.click(screen.getByRole('button', { name: 'Se connecter' }))
+        expect(screen.queryByText(/adresse inventée/)).toBeNull()
+        expect(screen.queryByText(/récupéré/)).toBeNull()
+    })
+
     it('change d’onglet sans replier le formulaire ni perdre le pseudo', async () => {
         const user = userEvent.setup()
         render(<AuthForm />)

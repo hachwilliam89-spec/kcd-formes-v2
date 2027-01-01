@@ -66,6 +66,11 @@ func _verifier_connexion() -> void:
 		_attendre((ecran.get_node("%Formulaire") as Control).visible, "« Jouer » ouvre le compte")
 		_attendre((ecran.get_node("%Email") as Control).visible != connu,
 			"Inscription à la première visite, connexion ensuite")
+		_attendre((ecran.get_node("%PhraseCompte") as Label).text.contains("garde ton classement") != connu,
+			"L’inscription dit à quoi sert le compte")
+		for aide: String in ["%AideCourriel", "%AideMotDePasse"]:
+			_attendre(ecran.has_node(aide) and (ecran.get_node(aide) as Control).is_visible_in_tree() != connu,
+				"%s accompagne l’inscription seulement" % aide)
 		ecran.queue_free()
 		await process_frame
 	session.compte_connu = false
