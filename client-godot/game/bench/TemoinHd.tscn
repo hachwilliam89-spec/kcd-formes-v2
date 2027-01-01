@@ -1,0 +1,168 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/bench/TemoinHd.gd" id="1_temoin"]
+[ext_resource type="Resource" path="res://visuals/visual_catalog.tres" id="2_catalogue"]
+[ext_resource type="Script" path="res://game/hd2d/CadreHd.gd" id="3_cadre"]
+[ext_resource type="Script" path="res://game/hd2d/AmbianceHd.gd" id="4_ambiance"]
+[ext_resource type="Script" path="res://game/hd2d/ReliefHd.gd" id="5_relief"]
+[ext_resource type="Script" path="res://game/hd2d/CombatHd.gd" id="6_combat"]
+[ext_resource type="Script" path="res://game/TickPlayer.gd" id="7_lecteur"]
+[ext_resource type="Script" path="res://game/hd2d/JaugesHd.gd" id="8_jauges"]
+[ext_resource type="Shader" path="res://game/hd2d/focale.gdshader" id="9_focale"]
+
+[sub_resource type="ShaderMaterial" id="matiere_focale"]
+shader = ExtResource("9_focale")
+
+[sub_resource type="StandardMaterial3D" id="matiere_survol"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.45, 0.45)
+
+[sub_resource type="PlaneMesh" id="carreau"]
+material = SubResource("matiere_survol")
+size = Vector2(0.9, 0.9)
+
+[node name="TemoinHd" type="Node"]
+script = ExtResource("1_temoin")
+catalogue = ExtResource("2_catalogue")
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+script = ExtResource("3_cadre")
+
+[node name="Ambiance" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_ambiance")
+
+[node name="Relief" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_relief")
+
+[node name="Combat" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_combat")
+
+[node name="Survol" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+cast_shadow = 0
+mesh = SubResource("carreau")
+
+[node name="Lecteur" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("7_lecteur")
+
+[node name="Finition" type="CanvasLayer" parent="."]
+
+[node name="Focale" type="ColorRect" parent="Finition"]
+unique_name_in_owner = true
+material = SubResource("matiere_focale")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Interface" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="Jauges" type="Control" parent="Interface"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("8_jauges")
+
+[node name="Marges" type="MarginContainer" parent="Interface"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="Plaque" type="PanelContainer" parent="Interface/Marges"]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"EnteteBataille"
+
+[node name="Lignes" type="VBoxContainer" parent="Interface/Marges/Plaque"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Titre" type="Label" parent="Interface/Marges/Plaque/Lignes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DetailsBataille"
+text = "Palais de Solkar"
+horizontal_alignment = 1
+
+[node name="PlaqueDragon" type="PanelContainer" parent="Interface/Marges"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"EnteteBataille"
+
+[node name="LignesDragon" type="VBoxContainer" parent="Interface/Marges/PlaqueDragon"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Nom" type="Label" parent="Interface/Marges/PlaqueDragon/LignesDragon"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DetailsBataille"
+text = "Dragon solaire"
+horizontal_alignment = 1
+
+[node name="Commandes" type="HBoxContainer" parent="Interface/Marges"]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 8
+
+[node name="Saison" type="Button" parent="Interface/Marges/Commandes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Autre saison"
+
+[node name="Heure" type="Button" parent="Interface/Marges/Commandes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Crépuscule"
+
+[node name="Plan" type="Button" parent="Interface/Marges/Commandes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Plan proche"
+
+[node name="Effets" type="Button" parent="Interface/Marges/Commandes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+toggle_mode = true
+button_pressed = true
+text = "Finition"
+
+[node name="Pause" type="Button" parent="Interface/Marges/Commandes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+toggle_mode = true
+text = "Pause"
+
+[node name="Aide" type="Label" parent="Interface/Marges"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"DetailsBataille"
+horizontal_alignment = 1

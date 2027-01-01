@@ -20,6 +20,8 @@ var current_map_id: String = "desert"
 var preparer_mission_solkar: bool = false
 var reprise_solo: RepriseSolo
 var retour_atlas: bool = false
+## Au lancement du jeu, l’accueil s’ouvre sur son titre avant le menu.
+var ouvrir_sur_titre: bool = false
 
 
 func _ready() -> void:

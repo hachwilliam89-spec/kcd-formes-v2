@@ -2,6 +2,14 @@
 
 [ext_resource type="Script" path="res://ui/home/DecorAccueil.gd" id="1_decor"]
 [ext_resource type="Script" path="res://ui/home/AnimationAccueil.gd" id="5_animation"]
+[ext_resource type="PackedScene" path="res://ui/home/ReliefAccueil.tscn" id="6_relief"]
+[ext_resource type="Shader" path="res://ui/home/panorama/finition.gdshader" id="7_finition"]
+[ext_resource type="Script" path="res://ui/home/AideTouches.gd" id="8_aide"]
+
+[sub_resource type="ShaderMaterial" id="Finition"]
+resource_local_to_scene = true
+shader = ExtResource("7_finition")
+shader_parameter/temps = 0.0
 
 [sub_resource type="Gradient" id="Gradient_ciel"]
 colors = PackedColorArray(0.078, 0.157, 0.318, 1, 0.031, 0.043, 0.106, 1)
@@ -11,8 +19,8 @@ gradient = SubResource("Gradient_ciel")
 fill_to = Vector2(0, 1)
 
 [sub_resource type="Gradient" id="Gradient_voile"]
-offsets = PackedFloat32Array(0, 0.17, 0.74, 0.88, 1)
-colors = PackedColorArray(0.039, 0.071, 0.208, 0.204, 0.039, 0.071, 0.208, 0, 0.039, 0.047, 0.129, 0, 0.039, 0.047, 0.129, 0.55, 0.031, 0.043, 0.106, 1)
+offsets = PackedFloat32Array(0, 0.17, 0.6, 0.92, 1)
+colors = PackedColorArray(0.039, 0.071, 0.208, 0.204, 0.039, 0.071, 0.208, 0, 0.035, 0.043, 0.118, 0, 0.035, 0.043, 0.118, 0.66, 0.035, 0.043, 0.118, 0.7)
 
 [sub_resource type="GradientTexture2D" id="Texture_voile"]
 gradient = SubResource("Gradient_voile")
@@ -35,13 +43,38 @@ mouse_filter = 2
 texture = SubResource("Texture_ciel")
 expand_mode = 1
 
+[node name="Vue" type="SubViewport" parent="."]
+unique_name_in_owner = true
+own_world_3d = true
+size = Vector2i(1280, 720)
+render_target_update_mode = 4
+
+[node name="Relief" parent="Vue" instance=ExtResource("6_relief")]
+unique_name_in_owner = true
+
+[node name="Calque" type="SubViewport" parent="."]
+unique_name_in_owner = true
+disable_3d = true
+transparent_bg = true
+size = Vector2i(1672, 941)
+render_target_update_mode = 0
+
+[node name="AnimationAccueil" type="Node2D" parent="Calque"]
+unique_name_in_owner = true
+script = ExtResource("5_animation")
+
 [node name="Monde" type="TextureRect" parent="."]
 unique_name_in_owner = true
-layout_mode = 0
+texture_filter = 2
+material = SubResource("Finition")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
 expand_mode = 1
 
-[node name="Voile" type="TextureRect" parent="Monde"]
+[node name="Voile" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -49,10 +82,6 @@ anchor_bottom = 1.0
 mouse_filter = 2
 texture = SubResource("Texture_voile")
 expand_mode = 1
-
-[node name="AnimationAccueil" type="Node2D" parent="Monde"]
-unique_name_in_owner = true
-script = ExtResource("5_animation")
 
 [node name="Titre" type="TextureRect" parent="."]
 unique_name_in_owner = true
@@ -79,18 +108,6 @@ theme_type_variation = &"TitleLabel"
 text = "War Seasons"
 horizontal_alignment = 1
 
-[node name="OrnementGauche" type="TextureRect" parent="."]
-unique_name_in_owner = true
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="OrnementDroit" type="TextureRect" parent="."]
-unique_name_in_owner = true
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
 [node name="Epee" type="TextureRect" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -107,3 +124,9 @@ patch_margin_top = 16
 patch_margin_right = 16
 patch_margin_bottom = 16
 draw_center = false
+
+[node name="Aide" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("8_aide")

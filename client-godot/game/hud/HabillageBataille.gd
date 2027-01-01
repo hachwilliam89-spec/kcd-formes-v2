@@ -10,10 +10,10 @@ static func charger(dossier: String = DOSSIER) -> void:
 	if theme.has_stylebox("panel", "PanneauBataille"):
 		return
 	_police(theme, dossier, "Grenze", ["TitreBataille", "VagueBataille", "LancementBataille",
-		"ModeBataille", "OrBataille", "TitreConseil", "CommandeAtlas", "TitreAtlas", "SortieAccueil", "NouvelleSurvie", "TitreBonus"])
+		"ModeBataille", "OrBataille", "TitreConseil", "CommandeAtlas", "TitreAtlas", "NomFanion", "SortieAccueil", "NouvelleSurvie", "TitreBonus"])
 	_police(theme, dossier, "Geist", ["DetailsBataille", "Rubrique", "CommandeBataille", "PhaseBataille",
 		"RepliqueConseil", "TexteBilan", "DescriptionRenfort", "CommandeBilan", "ErreurBilan",
-		"ChoixBonus"])
+		"ChoixBonus", "LegendeAtlas"])
 	_bonus(theme)
 	var panneau: StyleBoxTexture = _cadre(dossier.path_join("panel.png"), 30, 8)
 	if panneau != null:

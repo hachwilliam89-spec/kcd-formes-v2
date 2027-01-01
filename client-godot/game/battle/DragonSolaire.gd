@@ -78,14 +78,20 @@ func dessiner(vue: CanvasItem, visuel: EnemyVisual, centre: Vector2, gauche: boo
 			if largeur > 1:
 				var ton: int = clampi(roundi(3 - y * 1.9 / rayon + sin(y * 2.7 + i) * 0.65), 1, 5)
 				vue.draw_rect(Rect2(bord + Vector2.RIGHT, Vector2(2 * largeur - 1, 1)), palette[ton])
-	var museau: Vector2 = origine + gueule * facteur
+	var bout: Vector2 = museau(visuel, centre, gauche)
 	var rotation: Transform2D = Transform2D(angle, Vector2.ZERO)
 	if cos(angle) < -0.001:
 		rotation.y *= -1
-	vue.draw_set_transform_matrix(Transform2D(0, facteur, 0, museau) * rotation * Transform2D(-0.16, Vector2.ZERO))
+	vue.draw_set_transform_matrix(Transform2D(0, facteur, 0, bout) * rotation * Transform2D(-0.16, Vector2.ZERO))
 	_decoupe(vue, texture, _tete, source + Vector2(124, 94))
 	vue.draw_set_transform_matrix(Transform2D.IDENTITY)
-	return museau
+	return bout
+
+
+## Bout du museau, d’où sort la flamme, pour une planche centrée en `centre`.
+func museau(visuel: EnemyVisual, centre: Vector2, gauche: bool) -> Vector2:
+	var unite: float = visuel.display_cells * Grid.CELL_SIZE / visuel.frame_size.x
+	return centre + (gueule - Vector2(72, 72)) * Vector2(-unite if gauche else unite, unite)
 
 
 func _decoupe(vue: CanvasItem, texture: Texture2D, points: PackedVector2Array, origine: Vector2) -> void:

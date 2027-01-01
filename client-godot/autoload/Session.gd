@@ -13,6 +13,9 @@ const SECTION: String = "session"
 var token: String = ""
 var player_id: String = ""
 var username: String = ""
+## Un compte a déjà servi sur cet appareil : l’accueil propose alors la connexion
+## plutôt que l’inscription. Aucun nom n’est gardé après une déconnexion.
+var compte_connu: bool = false
 
 
 func _ready() -> void:
@@ -27,6 +30,7 @@ func open(auth: AuthResponseDto) -> void:
 	token = auth.token
 	player_id = auth.player_id
 	username = auth.username
+	compte_connu = true
 	_save()
 	changed.emit()
 
@@ -35,7 +39,9 @@ func clear() -> void:
 	token = ""
 	player_id = ""
 	username = ""
-	if FileAccess.file_exists(FILE_PATH):
+	if compte_connu:
+		_save()
+	elif FileAccess.file_exists(FILE_PATH):
 		DirAccess.remove_absolute(FILE_PATH)
 	changed.emit()
 
@@ -45,6 +51,7 @@ func _save() -> void:
 	cfg.set_value(SECTION, "token", token)
 	cfg.set_value(SECTION, "player_id", player_id)
 	cfg.set_value(SECTION, "username", username)
+	cfg.set_value(SECTION, "compte_connu", compte_connu)
 	var err: Error = cfg.save_encrypted_pass(FILE_PATH, _key())
 	if err != OK:
 		push_warning("Session non sauvegardée : %s" % error_string(err))
@@ -59,6 +66,7 @@ func _load() -> void:
 	token = str(cfg.get_value(SECTION, "token", ""))
 	player_id = str(cfg.get_value(SECTION, "player_id", ""))
 	username = str(cfg.get_value(SECTION, "username", ""))
+	compte_connu = bool(cfg.get_value(SECTION, "compte_connu", is_logged_in()))
 
 
 func _key() -> String:

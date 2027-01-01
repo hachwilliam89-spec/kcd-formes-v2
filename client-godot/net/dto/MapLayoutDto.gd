@@ -106,6 +106,10 @@ func is_corridor(cell: Vector2i) -> bool:
 	return _road.has(cell)
 
 
+func is_water(cell: Vector2i) -> bool:
+	return _water.has(cell)
+
+
 func size() -> Vector2i:
 	return Vector2i(width, height)
 

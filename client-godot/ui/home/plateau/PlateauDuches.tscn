@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/home/plateau/PlateauDuches.gd" id="1_plateau"]
+[ext_resource type="Shader" path="res://ui/home/plateau/ciel.gdshader" id="2_ciel"]
+[ext_resource type="Shader" path="res://ui/home/plateau/forteresse.gdshader" id="3_forteresse"]
+[ext_resource type="Texture2D" path="res://ui/home/panorama/fond.webp" id="4_fond"]
+[ext_resource type="Texture2D" path="res://ui/home/panorama/chateau.webp" id="5_chateau"]
+
+[sub_resource type="Environment" id="Environnement"]
+background_mode = 1
+background_color = Color(0.0667, 0.176, 0.345, 1)
+
+[sub_resource type="QuadMesh" id="SurfaceCiel"]
+size = Vector2(190, 107)
+
+[sub_resource type="ShaderMaterial" id="MateriauCiel"]
+render_priority = 0
+shader = ExtResource("2_ciel")
+shader_parameter/dessin = ExtResource("4_fond")
+shader_parameter/temps = 0.0
+
+[sub_resource type="QuadMesh" id="SurfaceForteresse"]
+size = Vector2(27, 24.958)
+
+[sub_resource type="ShaderMaterial" id="MateriauForteresse"]
+render_priority = -2
+shader = ExtResource("3_forteresse")
+shader_parameter/dessin = ExtResource("5_chateau")
+shader_parameter/temps = 0.0
+
+[node name="PlateauDuches" type="Node3D"]
+script = ExtResource("1_plateau")
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+environment = SubResource("Environnement")
+fov = 26.0
+near = 1.0
+far = 300.0
+
+[node name="Soleil" type="DirectionalLight3D" parent="."]
+unique_name_in_owner = true
+shadow_enabled = true
+shadow_bias = 0.05
+shadow_normal_bias = 1.0
+directional_shadow_mode = 0
+directional_shadow_max_distance = 80.0
+
+[node name="Ciel" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -21, -92)
+cast_shadow = 0
+material_override = SubResource("MateriauCiel")
+mesh = SubResource("SurfaceCiel")
+
+[node name="Forteresse" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.6, -32)
+cast_shadow = 0
+material_override = SubResource("MateriauForteresse")
+mesh = SubResource("SurfaceForteresse")

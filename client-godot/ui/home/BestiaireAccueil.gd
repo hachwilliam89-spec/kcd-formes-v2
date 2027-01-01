@@ -5,6 +5,9 @@ extends VBoxContainer
 
 const VISUELS: VisualCatalog = preload("res://visuals/visual_catalog.tres")
 
+## Mesure de la maquette : un centième de la largeur de l’image.
+var unite: float = 4.0
+
 var _carte: String
 var _entrees: Dictionary
 var _portrait: Hud.EnemyIcon
@@ -17,22 +20,7 @@ func presenter(carte: String) -> void:
 	_entrees = DtoParse.dict(DecorSet.lire_presentation(carte).get("bestiaire"))
 	VISUELS.charger_planches()
 
-	_portrait = Hud.EnemyIcon.new()
-	_portrait.custom_minimum_size = Vector2.ONE * 104
-	_portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_portrait.anime = not AnimationAccueil.mouvement_reduit()
-	add_child(_portrait)
-
-	_nom = Label.new()
-	_nom.theme_type_variation = &"TitreAtlas"
-	_nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(_nom)
-	_description = Label.new()
-	_description.theme_type_variation = &"DetailsBataille"
-	_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_description.custom_minimum_size.y = 56
-	add_child(_description)
+	_presenter_la_fiche()
 	add_child(HSeparator.new())
 
 	var liste: HFlowContainer = HFlowContainer.new()
@@ -46,7 +34,7 @@ func presenter(carte: String) -> void:
 		bouton.theme_type_variation = &"CommandeBataille"
 		bouton.toggle_mode = true
 		bouton.button_group = groupe
-		bouton.custom_minimum_size = Vector2.ONE * 48
+		bouton.custom_minimum_size = Vector2.ONE * 7.0 * unite
 		bouton.tooltip_text = str(fiche.get("title", EnemyNames.label(type)))
 		bouton.accessibility_name = bouton.tooltip_text
 		liste.add_child(bouton)
@@ -59,6 +47,31 @@ func presenter(carte: String) -> void:
 		if liste.get_child_count() == 1:
 			bouton.button_pressed = true
 			_selectionner(type)
+
+
+## Portrait à gauche et texte à droite : la fiche et la liste tiennent sans défiler.
+func _presenter_la_fiche() -> void:
+	var fiche: HBoxContainer = HBoxContainer.new()
+	fiche.add_theme_constant_override("separation", roundi(2.0 * unite))
+	add_child(fiche)
+	_portrait = Hud.EnemyIcon.new()
+	_portrait.custom_minimum_size = Vector2.ONE * 15.0 * unite
+	_portrait.anime = not AnimationAccueil.mouvement_reduit()
+	fiche.add_child(_portrait)
+
+	var textes: VBoxContainer = VBoxContainer.new()
+	textes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	textes.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fiche.add_child(textes)
+	_nom = Label.new()
+	_nom.theme_type_variation = &"TitreAtlas"
+	textes.add_child(_nom)
+	_description = Label.new()
+	_description.theme_type_variation = &"DetailsBataille"
+	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_description.custom_minimum_size.y = 6.0 * unite
+	textes.add_child(_description)
+	ThemeAccueil.adoucir_textes(fiche)
 
 
 func _selectionner(type: String) -> void:

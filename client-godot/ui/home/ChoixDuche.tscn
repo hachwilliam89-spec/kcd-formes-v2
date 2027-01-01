@@ -1,0 +1,127 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/home/ChoixDuche.gd" id="1_choix"]
+[ext_resource type="Script" path="res://ui/home/Cranes.gd" id="2_cranes"]
+[ext_resource type="Script" path="res://ui/home/PortraitGardien.gd" id="3_portrait"]
+[ext_resource type="Texture2D" path="res://ui/dialogue/blasons/planche-souverains.png" id="4_blasons"]
+
+[sub_resource type="AtlasTexture" id="BlasonSolkar"]
+atlas = ExtResource("4_blasons")
+region = Rect2(467, 720, 220, 280)
+filter_clip = true
+
+[node name="ChoixDuche" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_choix")
+
+[node name="RetourDuches" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+theme_type_variation = &"RetourAccueil"
+
+[node name="PanneauDuche" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+theme_type_variation = &"FeuilleAccueil"
+
+[node name="ColonneDuche" type="VBoxContainer" parent="PanneauDuche"]
+unique_name_in_owner = true
+
+[node name="Surtitre" type="Label" parent="PanneauDuche/ColonneDuche"]
+unique_name_in_owner = true
+theme_type_variation = &"SurtitreDuche"
+horizontal_alignment = 1
+
+[node name="NomDuche" type="Label" parent="PanneauDuche/ColonneDuche"]
+unique_name_in_owner = true
+theme_type_variation = &"TitreDuche"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Difficulte" type="HBoxContainer" parent="PanneauDuche/ColonneDuche"]
+unique_name_in_owner = true
+alignment = 1
+
+[node name="Cranes" type="Control" parent="PanneauDuche/ColonneDuche/Difficulte"]
+unique_name_in_owner = true
+script = ExtResource("2_cranes")
+
+[node name="Niveau" type="Label" parent="PanneauDuche/ColonneDuche/Difficulte"]
+unique_name_in_owner = true
+theme_type_variation = &"TexteDuche"
+
+[node name="Description" type="Label" parent="PanneauDuche/ColonneDuche"]
+unique_name_in_owner = true
+size_flags_horizontal = 4
+theme_type_variation = &"TexteDuche"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Ecart" type="Control" parent="PanneauDuche/ColonneDuche"]
+custom_minimum_size = Vector2(0, 1)
+
+[node name="Gardien" type="VBoxContainer" parent="PanneauDuche/ColonneDuche"]
+unique_name_in_owner = true
+
+[node name="Filet" type="ColorRect" parent="PanneauDuche/ColonneDuche/Gardien"]
+custom_minimum_size = Vector2(0, 0.5)
+color = Color(0.6, 0.459, 0.298, 0.5)
+
+[node name="Ligne" type="HBoxContainer" parent="PanneauDuche/ColonneDuche/Gardien"]
+alignment = 1
+
+[node name="PortraitGardien" type="Control" parent="PanneauDuche/ColonneDuche/Gardien/Ligne"]
+unique_name_in_owner = true
+script = ExtResource("3_portrait")
+
+[node name="Textes" type="VBoxContainer" parent="PanneauDuche/ColonneDuche/Gardien/Ligne"]
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Libelle" type="Label" parent="PanneauDuche/ColonneDuche/Gardien/Ligne/Textes"]
+theme_type_variation = &"LibelleGardien"
+text = "Boss"
+
+[node name="NomGardien" type="Label" parent="PanneauDuche/ColonneDuche/Gardien/Ligne/Textes"]
+unique_name_in_owner = true
+theme_type_variation = &"NomGardien"
+
+[node name="FiletBas" type="ColorRect" parent="PanneauDuche/ColonneDuche/Gardien"]
+custom_minimum_size = Vector2(0, 0.5)
+color = Color(0.6, 0.459, 0.298, 0.5)
+
+[node name="Defendre" type="Button" parent="PanneauDuche/ColonneDuche"]
+unique_name_in_owner = true
+theme_type_variation = &"BoutonCramoisi"
+text = "Défendre le château"
+
+[node name="MissionSolkar" type="Button" parent="PanneauDuche/ColonneDuche"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"BoutonDiscret"
+theme_override_constants/icon_max_width = 14
+text = "Mission de Solkar"
+icon = SubResource("BlasonSolkar")
+expand_icon = true
+
+[node name="BarreDuches" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+
+[node name="Precedent" type="Button" parent="BarreDuches"]
+unique_name_in_owner = true
+focus_mode = 0
+theme_type_variation = &"SaisonBlason"
+tooltip_text = "Duché précédent"
+icon_alignment = 1
+
+[node name="Suivant" type="Button" parent="BarreDuches"]
+unique_name_in_owner = true
+focus_mode = 0
+theme_type_variation = &"SaisonBlason"
+tooltip_text = "Duché suivant"
+icon_alignment = 1

@@ -13,8 +13,6 @@ const DEPTH_UNITS: float = 1.0
 ## Délai d'attaque d'un ennemi arrivé au château avant de disparaître.
 const REACHED_SECONDS: float = 0.6
 const BAR_HEIGHT: float = 4.0
-## Écart maximal entre les cycles de marche de deux ennemis, en secondes.
-const DECALAGE_MARCHE: float = 2.0
 const DUREE_ECLAT_CHATEAU: float = 0.12
 const TEINTE_ECLAT_CHATEAU: Color = Color("ff9982")
 const PV_INCONNUS: int = -1
@@ -63,7 +61,7 @@ var _decor: DecorSet
 var _road_dir: Dictionary = {}       # Vector2i → Vector2i (sens de déplacement des ennemis)
 var _towers: Dictionary = {}         # id → TowerDto
 var _tower_fx: Dictionary = {}       # id → état visuel, conservé entre deux instantanés
-var _enemy_fx: Dictionary = {}       # id → {state, since}
+var _gestes: Dictionary = {}         # id ennemi → GesteEnnemi
 var _last_pos: Dictionary = {}       # id ennemi → Vector2 (cases)
 var _types: Dictionary = {}          # id ennemi → type
 var _rayons: Array[Dictionary] = []
@@ -209,7 +207,7 @@ func _replay_tick(tick: TickDto) -> void:
 	if _player.previous == null:
 		for etat: Dictionary in _tower_fx.values():
 			etat.erase("dernier_eclat")
-		_enemy_fx.clear()
+		_gestes.clear()
 		_allures.clear()
 		_last_pos.clear()
 		_types.clear()
@@ -221,24 +219,9 @@ func _replay_tick(tick: TickDto) -> void:
 		by_id[enemy.id] = enemy
 		_types[enemy.id] = enemy.type
 		var visee: TraceSiege = tick.visees.get(enemy.id)
-		var wanted: String = "attack" if visee != null or attacking.has(enemy.id) else "walk"
-		var fx: Dictionary = _enemy_fx.get(enemy.id, {})
-		# Terminer la pose même lorsque le premier coup a détruit la tour.
-		if _time < float(fx.get("fin", -INF)):
-			if visee != null:
-				fx["visee"] = visee
-			continue
-		if visee != null:
-			var visuel: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
-			var duree: float = float(visuel.attack_frames.y - visuel.attack_frames.x + 1) / visuel.attack_fps
-			if _est_dragon(enemy.type):
-				duree += DragonSolaire.PROLONGATION
-			_enemy_fx[enemy.id] = {"state": wanted, "since": _time, "fin": _time + duree, "visee": visee}
-		elif fx.is_empty() and wanted == "walk":
-			# Cycles décalés : les ennemis d’une file ne lèvent pas le pied ensemble.
-			_enemy_fx[enemy.id] = {"state": wanted, "since": _time - randf() * DECALAGE_MARCHE}
-		elif fx.is_empty() or str(fx["state"]) != wanted or fx.has("visee"):
-			_enemy_fx[enemy.id] = {"state": wanted, "since": _time}
+		var visuel: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
+		_geste(enemy.id).suivre(visee, attacking.has(enemy.id), _time,
+			GesteEnnemi.duree(enemy.type, _carte, visuel))
 	# Le coup fatal est annoncé après la disparition de la cible.
 	if _player.previous != null and not tick.deaths.is_empty():
 		for precedent: EnemyStateDto in _player.previous.enemies:
@@ -280,7 +263,7 @@ func _start_leaving(enemy_id: String, kind: String) -> void:
 	var allure: AllureEnnemi = _allures.get(enemy_id)
 	_allures.erase(enemy_id)
 	_types.erase(enemy_id)
-	_enemy_fx.erase(enemy_id)
+	_gestes.erase(enemy_id)
 	if visual.texture() == null:
 		return
 	var dying: bool = kind == "die"
@@ -289,7 +272,7 @@ func _start_leaving(enemy_id: String, kind: String) -> void:
 	var sol: float = centre.y
 	if allure != null:
 		sol = allure.centre.y
-		centre = allure.centre + Vector2.UP * _hauteur_vol(type, enemy_id)
+		centre = allure.centre + Vector2.UP * GesteEnnemi.hauteur_vol(type, enemy_id, _carte, _time)
 	_dying.append({
 		"visual": visual, "gauche": allure != null and allure.a_gauche, "centre": centre,
 		"depth": _unit_depth(sol / Grid.CELL_SIZE + 0.25), "since": _time,
@@ -486,7 +469,7 @@ func _render() -> void:
 			var enemy: EnemyStateDto = item["enemy"]
 			var visual: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
 			var allure: AllureEnnemi = item["allure"]
-			var center: Vector2 = allure.centre + Vector2.UP * _hauteur_vol(enemy.type, enemy.id)
+			var center: Vector2 = allure.centre + Vector2.UP * GesteEnnemi.hauteur_vol(enemy.type, enemy.id, _carte, _time)
 			_draw_enemy(enemy, visual, center, allure)
 			bars.append({"x": center.x, "y": maxf(2, center.y - Grid.CELL_SIZE * visual.bar_radius_cells - BAR_GAP),
 				"w": Grid.CELL_SIZE * visual.bar_cells, "ratio": float(enemy.hp) / maxf(1.0, float(enemy.max_hp))})
@@ -672,6 +655,12 @@ func _draw_tower_fallback(tower: TowerDto, visual: TowerVisual, tint: Color) -> 
 	return center.y - side * 0.5
 
 
+func _geste(id: String) -> GesteEnnemi:
+	if not _gestes.has(id):
+		_gestes[id] = GesteEnnemi.new(_time)
+	return _gestes[id]
+
+
 ## Sens, appui et foulée de l’ennemi pour cette image, créés à sa première apparition.
 func _suivre_allure(enemy: EnemyStateDto, sol: Vector2) -> AllureEnnemi:
 	var allure: AllureEnnemi = _allures.get(enemy.id)
@@ -679,29 +668,11 @@ func _suivre_allure(enemy: EnemyStateDto, sol: Vector2) -> AllureEnnemi:
 		var sens: Vector2i = _road_dir.get(Vector2i(enemy.pos.round()), Vector2i.ZERO)
 		allure = AllureEnnemi.new(sol, sens.x < 0)
 		_allures[enemy.id] = allure
-	var fx: Dictionary = _enemy_fx.get(enemy.id, {})
-	var pose: float = AllureEnnemi.SANS_POSE
-	if fx.has("visee"):
-		pose = (_time - float(fx["since"])) * catalog.combattant(enemy.type, enemy.id, _carte).attack_fps
-	allure.avancer(sol, _time, fx.get("visee"), pose, enemy.type, _est_dragon(enemy.type) or _vole(enemy.type))
+	var geste: GesteEnnemi = _geste(enemy.id)
+	var sans_appui: bool = GesteEnnemi.est_dragon(enemy.type, _carte) or GesteEnnemi.vole(enemy.type, _carte)
+	allure.avancer(sol, _time, geste.visee, geste.pose(_time, catalog.combattant(enemy.type, enemy.id, _carte)),
+		enemy.type, sans_appui)
 	return allure
-
-
-func _est_dragon(type: String) -> bool:
-	return type == "BOSS_WARLORD" and _carte == "desert"
-
-
-## La Veilleuse des glaces plane au-dessus du chemin.
-func _vole(type: String) -> bool:
-	return type == "BOSS_WARLORD" and _carte == "fourche"
-
-
-func _hauteur_vol(type: String, id: String) -> float:
-	if type == "DARK_KNIGHT":
-		return LevitationChevalier.hauteur(LevitationChevalier.instant(_time, id))
-	if _vole(type) and not MouvementReduit.actif:
-		return 4 + sin(_time / 0.31) * 3
-	return 0.0
 
 
 func _draw_enemy(enemy: EnemyStateDto, visual: EnemyVisual, center: Vector2, allure: AllureEnnemi) -> void:
@@ -709,77 +680,36 @@ func _draw_enemy(enemy: EnemyStateDto, visual: EnemyVisual, center: Vector2, all
 	if tex == null:
 		draw_circle(center, Grid.CELL_SIZE * visual.radius_cells, visual.color)
 		return
-	var fx: Dictionary = _enemy_fx.get(enemy.id, {"state": "walk", "since": _time})
-	var elapsed: float = _time - float(fx["since"])
+	var geste: GesteEnnemi = _geste(enemy.id)
 	var taille: Vector2 = Vector2(allure.largeur, 1) * Grid.CELL_SIZE * visual.display_cells
 	var position_image: Vector2 = center + Vector2(0, Grid.CELL_SIZE * visual.offset_cells)
-	var trace: TraceSiege = fx.get("visee")
-	if trace == null or visual.origines.is_empty():
-		var en_marche: bool = str(fx["state"]) != "attack"
-		var image: int = visual.image_marche(allure.distance, elapsed, allure.arrete) if en_marche \
-			else EnemyVisual.anim_frame(visual.attack_frames, visual.attack_fps, elapsed, true)
-		_draw_region(tex, visual.frame_rect(image), position_image, taille, Vector2.ONE * 0.5, 0, allure.a_gauche)
+	var frappe: bool = geste.visee != null and not visual.origines.is_empty()
+	if frappe and GesteEnnemi.est_dragon(enemy.type, _carte):
+		_dessiner_dragon(geste, visual, position_image, allure)
 		return
-	# Un coup terminé garde sa dernière pose jusqu’au tick suivant, sans pas de marche parasite.
-	var pose: float = elapsed * visual.attack_fps
-	if _est_dragon(enemy.type):
-		pose = DragonSolaire.pose_du_souffle(elapsed, visual.attack_fps)
-		_dessiner_dragon(trace, visual, fx, pose, position_image, allure)
-		return
-	_draw_region(tex, visual.frame_rect(_image_attaque(visual, allure, pose)), position_image, taille,
+	_draw_region(tex, visual.frame_rect(geste.image(_time, visual, allure)), position_image, taille,
 		Vector2.ONE * 0.5, 0, allure.a_gauche)
-	var depart: Vector2 = position_image + _main(enemy.type, visual, pose) * Vector2(-allure.largeur if allure.a_gauche else allure.largeur, 1)
-	# Le web ne fait avancer l’effet entre deux poses que pour les gardiens, les trolls et le chevalier.
-	var pose_effet: float = floorf(pose) if enemy.type in ["GOBLIN", "ORC", "SAPEUR"] else pose
-	_frappes.append(_siege.frapper.bind(trace, visual.variante, pose_effet, depart, _echelle(visual), allure.a_gauche, Vector2.ZERO))
+	if not frappe:
+		return
+	var pose: float = geste.pose(_time, visual)
+	var depart: Vector2 = position_image + GesteEnnemi.main(enemy.type, visual, allure, pose)
+	_frappes.append(_siege.frapper.bind(geste.visee, visual.variante, GesteEnnemi.pose_effet(enemy.type, pose), depart,
+		GesteEnnemi.echelle(visual), allure.a_gauche, Vector2.ZERO))
 
 
-func _echelle(visual: EnemyVisual) -> float:
-	return visual.display_cells * Grid.CELL_SIZE / visual.frame_size.x
-
-
-## Le coup est porté les pieds plantés, puis les pas reprennent pendant la récupération.
-func _image_attaque(visual: EnemyVisual, allure: AllureEnnemi, pose: float) -> int:
-	if pose >= AllureEnnemi.DERNIERE_POSE_APPUI and allure.en_mouvement and visual.foulee > 0:
-		return visual.image_marche(allure.distance, 0, false)
-	return mini(visual.attack_frames.x + floori(pose), visual.attack_frames.y)
-
-
-## Point de départ du coup sur l’image. La faille part de la pose où le marteau touche le sol,
-## et les gardiens gardent leur geste tendu jusqu’à la fin.
-func _main(type: String, visual: EnemyVisual, pose: float) -> Vector2:
-	var indice: int = mini(floori(pose), visual.origines.size() - 1)
-	if type == "TROLL":
-		indice = mini(6, indice)
-	elif type == "BOSS_WARLORD":
-		indice = mini(8, indice)
-	return visual.origines[indice]
-
-
-func _dessiner_dragon(trace: TraceSiege, visual: EnemyVisual, fx: Dictionary, pose: float, centre: Vector2,
-		allure: AllureEnnemi) -> void:
-	# En marche, le cou se dresse dès l’élan : le corps garde ses pas.
-	if pose < (2.0 if allure.en_mouvement else 3.0) or pose >= 11:
-		var image: int = mini(visual.attack_frames.x + floori(pose), visual.attack_frames.y)
-		if allure.en_mouvement:
-			image = visual.image_marche(allure.distance, 0, false)
+func _dessiner_dragon(geste: GesteEnnemi, visual: EnemyVisual, centre: Vector2, allure: AllureEnnemi) -> void:
+	var pose: float = DragonSolaire.pose_du_souffle(geste.ecoule(_time), visual.attack_fps)
+	var image: int = GesteEnnemi.image_dragon(visual, allure, pose)
+	if not GesteEnnemi.cou_dresse(allure, pose):
 		var taille: Vector2 = Vector2(allure.largeur, 1) * Grid.CELL_SIZE * visual.display_cells
 		_draw_region(visual.texture(), visual.frame_rect(image), centre, taille, Vector2.ONE * 0.5, 0, allure.a_gauche)
 		return
-	if not fx.has("dragon") or fx.get("miroir") != allure.a_gauche:
-		fx["miroir"] = allure.a_gauche
-		fx["dragon"] = DragonSolaire.new()
-	var tete: DragonSolaire = fx["dragon"]
-	var visee: Vector2 = Grid.grid_to_local(trace.cible) + EffetsSiege.VISEE_GARDIEN
-	var pose_visible: float = 7.0 if MouvementReduit.actif else pose
-	tete.viser(visee - centre, allure.a_gauche, pose_visible, _echelle(visual))
-	# En marche, le corps vient du cycle de pas : seuls le cou et la tête visent la tour.
-	# À l’arrêt, l’aile et la queue bougent pendant le jet.
-	var corps: int = visual.attack_frames.x + clampi(floori(pose_visible), 5, 8)
-	if allure.en_mouvement:
-		corps = visual.image_marche(allure.distance, 0, false)
-	var gueule: Vector2 = tete.dessiner(self, visual, centre, allure.a_gauche, corps)
-	_frappes.append(_siege.frapper.bind(trace, visual.variante, pose, gueule, _echelle(visual), allure.a_gauche, tete.direction))
+	var tete: DragonSolaire = geste.tete(allure.a_gauche)
+	var visee: Vector2 = Grid.grid_to_local(geste.visee.cible) + EffetsSiege.VISEE_GARDIEN
+	var echelle: float = GesteEnnemi.echelle(visual)
+	tete.viser(visee - centre, allure.a_gauche, 7.0 if MouvementReduit.actif else pose, echelle)
+	var gueule: Vector2 = tete.dessiner(self, visual, centre, allure.a_gauche, image)
+	_frappes.append(_siege.frapper.bind(geste.visee, visual.variante, pose, gueule, echelle, allure.a_gauche, tete.direction))
 
 
 func _draw_leaving(fx: Dictionary) -> void:

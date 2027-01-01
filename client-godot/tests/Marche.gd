@@ -112,6 +112,12 @@ func _verifier_appui() -> void:
 
 
 func _verifier_souffle() -> void:
+	var dragon: EnemyVisual = EnemyVisual.new()
+	dragon.attack_frames = Vector2i(24, 35)
+	var immobile: AllureEnnemi = AllureEnnemi.new(Vector2.ZERO, false)
+	for pose_jet: int in range(5, 9):
+		_verifier(GesteEnnemi.image_dragon(dragon, immobile, pose_jet) == 24 + pose_jet,
+			"Le dragon immobile anime son aile et sa queue pendant le jet, pose %d" % pose_jet)
 	var precedente: float = -1
 	for i: int in 110:
 		var pose: float = DragonSolaire.pose_du_souffle(i * 0.01, 17)

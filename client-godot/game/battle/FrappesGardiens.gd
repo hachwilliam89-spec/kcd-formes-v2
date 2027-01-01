@@ -67,14 +67,21 @@ func _marque(centre: Vector2, pose: float) -> void:
 		_trait(centre, centre + Vector2.from_angle(i * PI / 3 + pose * 0.14) * 10, _teinte, 2)
 
 
+## Le web peint l’ombre, la teinte et le reflet segment par segment : l’ombre du suivant
+## recouvre alors presque tout. Ici chaque couleur est posée d’un bout à l’autre, sur la même forme.
 func _lance(cible: Vector2, t: float) -> void:
 	var pointe: Vector2 = cible + Vector2(0, 5 - 96 * maxf(0, 1 - t * 3))
-	for i: int in range(0, 50, 2):
-		var rayon: float = minf(i * 0.36, (50 - i) * 0.51) + 1
-		var centre: Vector2 = pointe + Vector2.UP * i
-		_point(centre, _ombre, rayon * 2 + 2)
-		_point(centre + Vector2.LEFT, _teinte, rayon * 1.65)
-		_point(centre + Vector2.LEFT * rayon * 0.5, CLAIR, rayon * 0.7)
+	for couche: int in 3:
+		for i: int in range(0, 50, 2):
+			var rayon: float = minf(i * 0.36, (50 - i) * 0.51) + 1
+			var centre: Vector2 = pointe + Vector2.UP * i
+			match couche:
+				0:
+					_point(centre, _ombre, rayon * 2 + 2)
+				1:
+					_point(centre + Vector2.LEFT, _teinte, rayon * 1.65)
+				_:
+					_point(centre + Vector2.LEFT * rayon * 0.5, CLAIR, rayon * 0.7)
 	if t < 0.3:
 		return
 	for i: int in range(-3, 4):
@@ -134,10 +141,16 @@ func brasier(cible: Vector2, pose: float) -> void:
 func _croissant(depart: Vector2, cible: Vector2, t: float) -> void:
 	var axe: Vector2 = depart.direction_to(cible)
 	var centre: Vector2 = depart.lerp(cible, minf(1, 0.12 + t * 2))
-	for i: int in range(-22, 23):
-		var angle: float = i / 18.0
-		var point: Vector2 = centre + (axe.rotated(angle) - axe) * 31
-		var taille: float = 1 + 9 * cos(angle)
-		_point(point, _ombre, taille * 1.6)
-		_point(point, _teinte, taille)
-		_point(point + axe * 3, CLAIR, taille * 0.45)
+	# Une couleur après l’autre, pour la même raison que la lance.
+	for couche: int in 3:
+		for i: int in range(-22, 23):
+			var angle: float = i / 18.0
+			var point: Vector2 = centre + (axe.rotated(angle) - axe) * 31
+			var taille: float = 1 + 9 * cos(angle)
+			match couche:
+				0:
+					_point(point, _ombre, taille * 1.6)
+				1:
+					_point(point, _teinte, taille)
+				_:
+					_point(point + axe * 3, CLAIR, taille * 0.45)
