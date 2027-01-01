@@ -17,6 +17,11 @@ var renfort_choisi: bool = false
 var statut: String = "IN_PROGRESS"
 ## Statut de la partie une fois la prochaine vague jouée.
 var statut_apres_vague: String = "IN_PROGRESS"
+var catalogue: Array = [{"type": "ARCHER", "cost": 50, "unlockWave": 0, "levels": []}]
+var cases_constructibles: Array = []
+var tours: Array = []
+## Durée du replay, en ticks.
+var ticks: int = 1
 var _ecoute: TCPServer = TCPServer.new()
 var _connexions: Array[StreamPeerTCP] = []
 var _recus: Dictionary[StreamPeerTCP, String] = {}
@@ -43,7 +48,7 @@ func _process(_delta: float) -> void:
 		if disponibles > 0:
 			_recus[connexion] += connexion.get_utf8_string(disponibles)
 		if _est_complete(_recus[connexion]):
-			_traiter(connexion, _recus[connexion].get_slice("\r\n", 0))
+			_traiter(connexion, _recus[connexion].get_slice("\r\n", 0), _recus[connexion].get_slice("\r\n\r\n", 1))
 			_connexions.erase(connexion)
 			_recus.erase(connexion)
 
@@ -56,7 +61,7 @@ func _est_complete(requete: String) -> bool:
 	return taille == null or requete.substr(fin + 4).to_utf8_buffer().size() >= int(taille.get_string(1))
 
 
-func _traiter(connexion: StreamPeerTCP, ligne: String) -> void:
+func _traiter(connexion: StreamPeerTCP, ligne: String, corps: String) -> void:
 	var chemin: String = ligne.get_slice(" ", 1)
 	if chemin.ends_with("/waves/start") or chemin.ends_with("/campagne/mission"):
 		_lancer(connexion, chemin.ends_with("/mission"))
@@ -73,12 +78,21 @@ func _traiter(connexion: StreamPeerTCP, ligne: String) -> void:
 	elif chemin.ends_with("/bonus/choose"):
 		renfort_choisi = true
 		_repondre(connexion, 200, _etat())
+	elif chemin.ends_with("/towers") and ligne.begins_with("POST"):
+		_poser(connexion, JSON.parse_string(corps))
 	elif chemin.ends_with("/towers"):
-		_repondre(connexion, 200, [{"type": "ARCHER", "cost": 50, "unlockWave": 0, "levels": []}])
+		_repondre(connexion, 200, catalogue)
 	elif chemin.ends_with("/players/me"):
 		_repondre(connexion, 200, {"bestWave": vague})
 	else:
-		_repondre(connexion, 200, {"id": "hiver", "width": 3, "height": 3, "castle": {"x": 2, "y": 1}})
+		_repondre(connexion, 200, {"id": "hiver", "width": 3, "height": 3, "castle": {"x": 2, "y": 1},
+			"buildableCells": cases_constructibles})
+
+
+func _poser(connexion: StreamPeerTCP, demande: Dictionary) -> void:
+	demande["id"] = "tour-%d" % tours.size()
+	tours.append(demande)
+	_repondre(connexion, 201, demande)
 
 
 func _lancer(connexion: StreamPeerTCP, mission: bool) -> void:
@@ -97,9 +111,12 @@ func _lancer(connexion: StreamPeerTCP, mission: bool) -> void:
 	if code_lancement >= 500:
 		_repondre(connexion, code_lancement, null)
 		return
+	var replay: Array = []
+	for numero: int in ticks:
+		replay.append({"tick": numero, "castleHp": _chateau()})
 	var resultat: Dictionary = {"number": vague, "status": "VICTORY", "goldEarned": 15,
 		"castleHp": _chateau(), "castleMaxHp": 100, "gameStatus": statut,
-		"ticks": [{"tick": 0, "castleHp": _chateau()}]}
+		"ticks": replay}
 	_repondre(connexion, 200, {"vague": resultat, "heros": [], "partie": _etat()} if mission else resultat)
 
 
@@ -110,7 +127,7 @@ func _chateau() -> int:
 func _etat() -> Dictionary:
 	var palier: bool = statut == "IN_PROGRESS" and vague > 0 and vague % 5 == 0 and not renfort_choisi
 	return {"gameId": PARTIE, "status": statut, "waveNumber": vague, "gold": 100 + 15 * vague,
-		"castleHp": _chateau(), "castleMaxHp": 100, "map": {"towers": []}, "awaitingBonusChoice": palier,
+		"castleHp": _chateau(), "castleMaxHp": 100, "map": {"towers": tours}, "awaitingBonusChoice": palier,
 		"availableBonuses": [{"type": "CASTLE_REPAIR", "label": "Maçons"}] if palier else []}
 
 
