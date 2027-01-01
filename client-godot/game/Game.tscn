@@ -21,6 +21,8 @@
 [ext_resource type="Script" path="res://game/hud/solo/PanneauDefenses.gd" id="47_defenses"]
 [ext_resource type="Script" path="res://game/hud/solo/PiedSolo.gd" id="48_pied"]
 [ext_resource type="Script" path="res://game/hud/solo/GardienSolo.gd" id="50_gardien"]
+[ext_resource type="Script" path="res://game/hud/AideCommandes.gd" id="51_aide"]
+[ext_resource type="Script" path="res://game/hud/solo/CommandesSolo.gd" id="52_commandes"]
 [ext_resource type="Texture2D" path="res://game/hud/solo/icones/epees.svg" id="49_epees"]
 [ext_resource type="PackedScene" path="res://game/tutoriel/TutorielSolo.tscn" id="31_tutoriel"]
 
@@ -381,6 +383,13 @@ theme_type_variation = &"HudPanneau"
 [node name="Actions" type="VBoxContainer" parent="Layout/Menu"]
 theme_type_variation = &"HudListe"
 
+[node name="Commandes" type="Button" parent="Layout/Menu/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Commandes"
+theme_type_variation = &"CommandeBataille"
+
 [node name="Board" type="Button" parent="Layout/Menu/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -396,6 +405,7 @@ text = "Recommencer"
 theme_type_variation = &"CommandeBataille"
 
 [node name="Audio" type="Button" parent="Layout/Menu/Actions"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Son"
@@ -422,6 +432,18 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Quitter"
 theme_type_variation = &"CommandeBataille"
+
+[node name="Aide" type="ColorRect" parent="Layout"]
+unique_name_in_owner = true
+visible = false
+z_index = 7
+color = Color(0.03, 0.02, 0.08, 0.76)
+script = ExtResource("51_aide")
+mode = 1
+
+[node name="CommandesSolo" type="Node" parent="Layout"]
+unique_name_in_owner = true
+script = ExtResource("52_commandes")
 
 [node name="BilanSolo" parent="." instance=ExtResource("32_bilan")]
 unique_name_in_owner = true

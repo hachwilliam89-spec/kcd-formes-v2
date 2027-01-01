@@ -19,7 +19,7 @@
 [ext_resource type="Script" path="res://game/multi/BandeauMulti.gd" id="bandeau"]
 
 [ext_resource type="Script" path="res://game/multi/CommandesMulti.gd" id="commandes"]
-[ext_resource type="Script" path="res://game/multi/AideMulti.gd" id="aide"]
+[ext_resource type="Script" path="res://game/hud/AideCommandes.gd" id="aide"]
 
 [ext_resource type="Script" path="res://game/multi/BilanDuel.gd" id="bilan"]
 
