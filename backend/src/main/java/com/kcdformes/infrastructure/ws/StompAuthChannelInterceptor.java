@@ -4,7 +4,7 @@ import com.kcdformes.infrastructure.config.JwtTokenFactory;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessagingException;
-import org.springframework.messaging.simp.stomp.StompCommand;
+import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
@@ -36,7 +36,9 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
         StompHeaderAccessor accessor =
                 MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
 
-        if (accessor != null && StompCommand.CONNECT.equals(accessor.getCommand())) {
+        // Le type couvre CONNECT et STOMP, deux trames équivalentes depuis STOMP 1.1 : ne
+        // tester que CONNECT laissait entrer un client anonyme par l'autre.
+        if (accessor != null && accessor.getMessageType() == SimpMessageType.CONNECT) {
             String header = accessor.getFirstNativeHeader("Authorization");
             if (header == null || !header.startsWith("Bearer ")) {
                 throw new MessagingException("Token manquant : connexion WebSocket refusée");
