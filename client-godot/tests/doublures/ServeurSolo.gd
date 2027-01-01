@@ -19,6 +19,7 @@ var statut: String = "IN_PROGRESS"
 var statut_apres_vague: String = "IN_PROGRESS"
 var catalogue: Array = [{"type": "ARCHER", "cost": 50, "unlockWave": 0, "levels": []}]
 var cases_constructibles: Array = []
+var taille: Vector2i = Vector2i(3, 3)
 var tours: Array = []
 ## Or dépensé en améliorations.
 var depenses: int = 0
@@ -98,7 +99,7 @@ func _traiter(connexion: StreamPeerTCP, ligne: String, corps: String) -> void:
 	elif chemin.ends_with("/players/me"):
 		_repondre(connexion, 200, {"bestWave": vague})
 	else:
-		_repondre(connexion, 200, {"id": "hiver", "width": 3, "height": 3, "castle": {"x": 2, "y": 1},
+		_repondre(connexion, 200, {"id": "hiver", "width": taille.x, "height": taille.y, "castle": {"x": 2, "y": 1},
 			"buildableCells": cases_constructibles})
 
 
