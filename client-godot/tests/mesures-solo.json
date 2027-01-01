@@ -1,0 +1,849 @@
+[
+  {
+    "taille": [
+      1100,
+      665
+    ],
+    "mesures": {
+      "zones": {
+        "entete": [
+          4.98,
+          4.98,
+          1090.03,
+          60
+        ],
+        "gauche": [
+          4.98,
+          69.97,
+          196,
+          525.06
+        ],
+        "plateau": [
+          205.97,
+          69.97,
+          688.06,
+          525.06
+        ],
+        "defenses": [
+          899.02,
+          69.97,
+          196,
+          525.06
+        ],
+        "pied": [
+          4.98,
+          600.02,
+          1090.03,
+          60
+        ]
+      },
+      "titre": 18,
+      "vague": 23.61,
+      "phase": 10,
+      "pv": 13,
+      "or_": 24,
+      "texte": 11,
+      "fiche": 12,
+      "role": 12,
+      "chiffres": 12,
+      "case_defense": 19,
+      "case_bestiaire": 16,
+      "prix": 16,
+      "verrou": 12,
+      "lancement": 18,
+      "blason": 43.88,
+      "vie": 187,
+      "jauge": 11.97,
+      "marge_vie": 6.65,
+      "banniere": 292.59,
+      "touche": 38,
+      "volume": 66,
+      "ecart_commandes": 6.6,
+      "panorama": 33.25,
+      "rangee_bestiaire": 42,
+      "hauteur_bestiaire": 186.2,
+      "socle": 73.14,
+      "sprite_socle": 68.9,
+      "portrait_bestiaire": 33.12,
+      "portrait_apercu": 40.32,
+      "portrait_defense": 56.16,
+      "retrait_defense": 5.03,
+      "ecart_defense": 5.88,
+      "ecart_panneau": 3,
+      "rune_defenses": null,
+      "mode_visible": false,
+      "joueur_visible": false,
+      "indication_visible": false
+    }
+  },
+  {
+    "taille": [
+      1280,
+      720
+    ],
+    "mesures": {
+      "zones": {
+        "entete": [
+          5.39,
+          5.39,
+          1269.22,
+          60
+        ],
+        "gauche": [
+          5.39,
+          70.78,
+          196,
+          578.44
+        ],
+        "plateau": [
+          206.78,
+          70.78,
+          866.44,
+          578.44
+        ],
+        "defenses": [
+          1078.61,
+          70.78,
+          196,
+          578.44
+        ],
+        "pied": [
+          5.39,
+          654.61,
+          1269.22,
+          60
+        ]
+      },
+      "titre": 18,
+      "vague": 25.56,
+      "phase": 10,
+      "pv": 13,
+      "or_": 25.92,
+      "texte": 11,
+      "fiche": 12,
+      "role": 12,
+      "chiffres": 12,
+      "case_defense": 19,
+      "case_bestiaire": 17.28,
+      "prix": 16,
+      "verrou": 12,
+      "lancement": 18,
+      "blason": 47.52,
+      "vie": 217.59,
+      "jauge": 12.95,
+      "marge_vie": 7.2,
+      "banniere": 316.8,
+      "touche": 40.31,
+      "volume": 76.8,
+      "ecart_commandes": 7.68,
+      "panorama": 36,
+      "rangee_bestiaire": 42,
+      "hauteur_bestiaire": 201.6,
+      "socle": 79.19,
+      "sprite_socle": 68.9,
+      "portrait_bestiaire": 33.12,
+      "portrait_apercu": 40.32,
+      "portrait_defense": 56.16,
+      "retrait_defense": 5.03,
+      "ecart_defense": 5.88,
+      "ecart_panneau": 3,
+      "rune_defenses": 16.55,
+      "mode_visible": true,
+      "joueur_visible": false,
+      "indication_visible": true
+    }
+  },
+  {
+    "taille": [
+      1366,
+      768
+    ],
+    "mesures": {
+      "zones": {
+        "entete": [
+          5.75,
+          5.75,
+          1354.5,
+          62.97
+        ],
+        "gauche": [
+          5.75,
+          74.47,
+          207.63,
+          619.06
+        ],
+        "plateau": [
+          219.13,
+          74.47,
+          927.75,
+          619.06
+        ],
+        "defenses": [
+          1152.63,
+          74.47,
+          207.63,
+          619.06
+        ],
+        "pied": [
+          5.75,
+          699.28,
+          1354.5,
+          62.97
+        ]
+      },
+      "titre": 18.43,
+      "vague": 27.26,
+      "phase": 10,
+      "pv": 13.82,
+      "or_": 27.65,
+      "texte": 11,
+      "fiche": 12,
+      "role": 12,
+      "chiffres": 12,
+      "case_defense": 19,
+      "case_bestiaire": 18.44,
+      "prix": 16,
+      "verrou": 12,
+      "lancement": 18.43,
+      "blason": 50.69,
+      "vie": 232.22,
+      "jauge": 13.81,
+      "marge_vie": 7.68,
+      "banniere": 337.91,
+      "touche": 43,
+      "volume": 81.95,
+      "ecart_commandes": 8.2,
+      "panorama": 38.39,
+      "rangee_bestiaire": 42,
+      "hauteur_bestiaire": 215.04,
+      "socle": 84.47,
+      "sprite_socle": 68.9,
+      "portrait_bestiaire": 33.12,
+      "portrait_apercu": 40.32,
+      "portrait_defense": 56.16,
+      "retrait_defense": 5.38,
+      "ecart_defense": 6.33,
+      "ecart_panneau": 3,
+      "rune_defenses": 17.66,
+      "mode_visible": true,
+      "joueur_visible": false,
+      "indication_visible": true
+    }
+  },
+  {
+    "taille": [
+      1440,
+      720
+    ],
+    "mesures": {
+      "zones": {
+        "entete": [
+          5.39,
+          5.39,
+          1429.22,
+          60
+        ],
+        "gauche": [
+          5.39,
+          70.78,
+          218.88,
+          578.44
+        ],
+        "plateau": [
+          229.66,
+          70.78,
+          980.69,
+          578.44
+        ],
+        "defenses": [
+          1215.73,
+          70.78,
+          218.88,
+          578.44
+        ],
+        "pied": [
+          5.39,
+          654.61,
+          1429.22,
+          60
+        ]
+      },
+      "titre": 18,
+      "vague": 25.56,
+      "phase": 10,
+      "pv": 13,
+      "or_": 25.92,
+      "texte": 11,
+      "fiche": 12,
+      "role": 12,
+      "chiffres": 12,
+      "case_defense": 19,
+      "case_bestiaire": 19.44,
+      "prix": 16,
+      "verrou": 12,
+      "lancement": 18,
+      "blason": 47.52,
+      "vie": 244.8,
+      "jauge": 12.95,
+      "marge_vie": 7.2,
+      "banniere": 316.8,
+      "touche": 40.31,
+      "volume": 86.39,
+      "ecart_commandes": 8.64,
+      "panorama": 36,
+      "rangee_bestiaire": 42,
+      "hauteur_bestiaire": 201.6,
+      "socle": 79.19,
+      "sprite_socle": 68.9,
+      "portrait_bestiaire": 33.12,
+      "portrait_apercu": 40.32,
+      "portrait_defense": 56.16,
+      "retrait_defense": 5.72,
+      "ecart_defense": 6.77,
+      "ecart_panneau": 3,
+      "rune_defenses": 16.55,
+      "mode_visible": true,
+      "joueur_visible": false,
+      "indication_visible": true
+    }
+  },
+  {
+    "taille": [
+      1440,
+      900
+    ],
+    "mesures": {
+      "zones": {
+        "entete": [
+          6.75,
+          6.75,
+          1426.5,
+          73.8
+        ],
+        "gauche": [
+          6.75,
+          87.3,
+          218.88,
+          725.41
+        ],
+        "plateau": [
+          232.38,
+          87.3,
+          975.25,
+          725.41
+        ],
+        "defenses": [
+          1214.38,
+          87.3,
+          218.88,
+          725.41
+        ],
+        "pied": [
+          6.75,
+          819.45,
+          1426.5,
+          73.8
+        ]
+      },
+      "titre": 21.6,
+      "vague": 31.95,
+      "phase": 10.8,
+      "pv": 16.2,
+      "or_": 32.4,
+      "texte": 12,
+      "fiche": 12.6,
+      "role": 13.32,
+      "chiffres": 14,
+      "case_defense": 19,
+      "case_bestiaire": 19.44,
+      "prix": 16,
+      "verrou": 12,
+      "lancement": 21.6,
+      "blason": 59.39,
+      "vie": 244.8,
+      "jauge": 16.19,
+      "marge_vie": 9,
+      "banniere": 396,
+      "touche": 50.39,
+      "volume": 86.39,
+      "ecart_commandes": 8.64,
+      "panorama": 72,
+      "rangee_bestiaire": 55.8,
+      "hauteur_bestiaire": 252,
+      "socle": 99,
+      "sprite_socle": 84.8,
+      "portrait_bestiaire": 42.24,
+      "portrait_apercu": 56,
+      "portrait_defense": 56.16,
+      "retrait_defense": 5.72,
+      "ecart_defense": 6.77,
+      "ecart_panneau": 6.3,
+      "rune_defenses": 20.69,
+      "mode_visible": true,
+      "joueur_visible": false,
+      "indication_visible": true
+    }
+  },
+  {
+    "taille": [
+      1536,
+      864
+    ],
+    "mesures": {
+      "zones": {
+        "entete": [
+          6.47,
+          6.47,
+          1523.06,
+          70.84
+        ],
+        "gauche": [
+          6.47,
+          83.78,
+          233.47,
+          696.44
+        ],
+        "plateau": [
+          246.41,
+          83.78,
+          1043.19,
+          696.44
+        ],
+        "defenses": [
+          1296.06,
+          83.78,
+          233.47,
+          696.44
+        ],
+        "pied": [
+          6.47,
+          786.69,
+          1523.06,
+          70.84
+        ]
+      },
+      "titre": 20.74,
+      "vague": 30.67,
+      "phase": 10.37,
+      "pv": 15.55,
+      "or_": 31.1,
+      "texte": 12,
+      "fiche": 12.1,
+      "role": 12.79,
+      "chiffres": 14,
+      "case_defense": 19,
+      "case_bestiaire": 20.74,
+      "prix": 16,
+      "verrou": 12,
+      "lancement": 20.74,
+      "blason": 57.02,
+      "vie": 261.11,
+      "jauge": 15.55,
+      "marge_vie": 8.64,
+      "banniere": 380.16,
+      "touche": 48.38,
+      "volume": 92.16,
+      "ecart_commandes": 9.22,
+      "panorama": 69.11,
+      "rangee_bestiaire": 53.56,
+      "hauteur_bestiaire": 241.92,
+      "socle": 95.03,
+      "sprite_socle": 84.8,
+      "portrait_bestiaire": 42.24,
+      "portrait_apercu": 56,
+      "portrait_defense": 56.16,
+      "retrait_defense": 6.16,
+      "ecart_defense": 7.33,
+      "ecart_panneau": 6.05,
+      "rune_defenses": 19.86,
+      "mode_visible": true,
+      "joueur_visible": false,
+      "indication_visible": true
+    }
+  },
+  {
+    "taille": [
+      1600,
+      900
+    ],
+    "mesures": {
+      "zones": {
+        "entete": [
+          6.75,
+          6.75,
+          1586.5,
+          73.8
+        ],
+        "gauche": [
+          6.75,
+          87.3,
+          243.19,
+          725.41
+        ],
+        "plateau": [
+          256.69,
+          87.3,
+          1086.63,
+          725.41
+        ],
+        "defenses": [
+          1350.06,
+          87.3,
+          243.19,
+          725.41
+        ],
+        "pied": [
+          6.75,
+          819.45,
+          1586.5,
+          73.8
+        ]
+      },
+      "titre": 21.6,
+      "vague": 31.95,
+      "phase": 10.8,
+      "pv": 16.2,
+      "or_": 32.4,
+      "texte": 12,
+      "fiche": 12.6,
+      "role": 13.32,
+      "chiffres": 14,
+      "case_defense": 21.6,
+      "case_bestiaire": 21.6,
+      "prix": 16,
+      "verrou": 12,
+      "lancement": 21.6,
+      "blason": 59.39,
+      "vie": 272,
+      "jauge": 16.19,
+      "marge_vie": 9,
+      "banniere": 396,
+      "touche": 50.39,
+      "volume": 96,
+      "ecart_commandes": 9.6,
+      "panorama": 72,
+      "rangee_bestiaire": 55.8,
+      "hauteur_bestiaire": 252,
+      "socle": 99,
+      "sprite_socle": 84.8,
+      "portrait_bestiaire": 42.24,
+      "portrait_apercu": 56,
+      "portrait_defense": 72,
+      "retrait_defense": 12.91,
+      "ecart_defense": 14.89,
+      "ecart_panneau": 6.3,
+      "rune_defenses": 20.69,
+      "mode_visible": true,
+      "joueur_visible": true,
+      "indication_visible": true
+    }
+  },
+  {
+    "taille": [
+      1680,
+      1050
+    ],
+    "mesures": {
+      "zones": {
+        "entete": [
+          7.88,
+          7.88,
+          1664.25,
+          86.09
+        ],
+        "gauche": [
+          7.88,
+          101.84,
+          255.36,
+          846.31
+        ],
+        "plateau": [
+          271.11,
+          101.84,
+          1137.78,
+          846.31
+        ],
+        "defenses": [
+          1416.77,
+          101.84,
+          255.36,
+          846.31
+        ],
+        "pied": [
+          7.88,
+          956.03,
+          1664.25,
+          86.09
+        ]
+      },
+      "titre": 25.2,
+      "vague": 37.28,
+      "phase": 12.6,
+      "pv": 18.9,
+      "or_": 36,
+      "texte": 12,
+      "fiche": 14.7,
+      "role": 15.54,
+      "chiffres": 14,
+      "case_defense": 25.2,
+      "case_bestiaire": 22,
+      "prix": 16,
+      "verrou": 12,
+      "lancement": 25.2,
+      "blason": 69.3,
+      "vie": 285.59,
+      "jauge": 18.89,
+      "marge_vie": 10.5,
+      "banniere": 462,
+      "touche": 54,
+      "volume": 100.8,
+      "ecart_commandes": 10.08,
+      "panorama": 84,
+      "rangee_bestiaire": 65.09,
+      "hauteur_bestiaire": 294,
+      "socle": 115.5,
+      "sprite_socle": 84.8,
+      "portrait_bestiaire": 42.24,
+      "portrait_apercu": 56,
+      "portrait_defense": 72,
+      "retrait_defense": 13.64,
+      "ecart_defense": 15.81,
+      "ecart_panneau": 7.35,
+      "rune_defenses": 24.14,
+      "mode_visible": true,
+      "joueur_visible": true,
+      "indication_visible": true
+    }
+  },
+  {
+    "taille": [
+      1920,
+      1080
+    ],
+    "mesures": {
+      "zones": {
+        "entete": [
+          96,
+          8.09,
+          1728,
+          86.39
+        ],
+        "gauche": [
+          96,
+          102.58,
+          270,
+          874.84
+        ],
+        "plateau": [
+          374.09,
+          102.58,
+          1171.81,
+          874.84
+        ],
+        "defenses": [
+          1554,
+          102.58,
+          270,
+          874.84
+        ],
+        "pied": [
+          96,
+          985.52,
+          1728,
+          86.39
+        ]
+      },
+      "titre": 23,
+      "vague": 38.34,
+      "phase": 15.12,
+      "pv": 19.44,
+      "or_": 37.8,
+      "texte": 15.12,
+      "fiche": 15.12,
+      "role": 15.12,
+      "chiffres": 15.12,
+      "case_defense": 23,
+      "case_bestiaire": 23,
+      "prix": 15.12,
+      "verrou": 15.12,
+      "lancement": 23,
+      "blason": 70,
+      "vie": 310,
+      "jauge": 19.44,
+      "marge_vie": 10.8,
+      "banniere": 475.19,
+      "touche": 54,
+      "volume": 102,
+      "ecart_commandes": 11.52,
+      "panorama": 86.39,
+      "rangee_bestiaire": 66,
+      "hauteur_bestiaire": 302.4,
+      "socle": 118.8,
+      "sprite_socle": 84.8,
+      "portrait_bestiaire": 42.24,
+      "portrait_apercu": 56,
+      "portrait_defense": 97.2,
+      "retrait_defense": 9.67,
+      "ecart_defense": 8.64,
+      "ecart_panneau": 7.56,
+      "rune_defenses": 24.83,
+      "mode_visible": true,
+      "joueur_visible": true,
+      "indication_visible": true
+    }
+  },
+  {
+    "taille": [
+      2560,
+      1440
+    ],
+    "mesures": {
+      "zones": {
+        "entete": [
+          171.19,
+          10,
+          2217.63,
+          115.19
+        ],
+        "gauche": [
+          171.19,
+          135.19,
+          316.8,
+          1169.63
+        ],
+        "plateau": [
+          497.98,
+          135.19,
+          1564.03,
+          1169.63
+        ],
+        "defenses": [
+          2072.02,
+          135.19,
+          316.8,
+          1169.63
+        ],
+        "pied": [
+          171.19,
+          1314.81,
+          2217.63,
+          115.19
+        ]
+      },
+      "titre": 30.24,
+      "vague": 51.12,
+      "phase": 20.16,
+      "pv": 20,
+      "or_": 50.4,
+      "texte": 20.16,
+      "fiche": 20.16,
+      "role": 20.16,
+      "chiffres": 20.16,
+      "case_defense": 30.24,
+      "case_bestiaire": 30.24,
+      "prix": 20.16,
+      "verrou": 20.16,
+      "lancement": 30.24,
+      "blason": 70,
+      "vie": 310,
+      "jauge": 20,
+      "marge_vie": 12,
+      "banniere": 633.59,
+      "touche": 54,
+      "volume": 102,
+      "ecart_commandes": 12,
+      "panorama": 115.19,
+      "rangee_bestiaire": 66,
+      "hauteur_bestiaire": 403.2,
+      "socle": 130,
+      "sprite_socle": 84.8,
+      "portrait_bestiaire": 42.24,
+      "portrait_apercu": 56,
+      "portrait_defense": 97.2,
+      "retrait_defense": 11.55,
+      "ecart_defense": 10.44,
+      "ecart_panneau": 9,
+      "rune_defenses": 26,
+      "mode_visible": true,
+      "joueur_visible": true,
+      "indication_visible": true
+    }
+  },
+  {
+    "taille": [
+      3440,
+      1440
+    ],
+    "mesures": {
+      "zones": {
+        "entete": [
+          611.19,
+          10,
+          2217.63,
+          115.19
+        ],
+        "gauche": [
+          611.19,
+          135.19,
+          316.8,
+          1169.63
+        ],
+        "plateau": [
+          937.98,
+          135.19,
+          1564.03,
+          1169.63
+        ],
+        "defenses": [
+          2512.02,
+          135.19,
+          316.8,
+          1169.63
+        ],
+        "pied": [
+          611.19,
+          1314.81,
+          2217.63,
+          115.19
+        ]
+      },
+      "titre": 30.24,
+      "vague": 51.12,
+      "phase": 20.16,
+      "pv": 20,
+      "or_": 50.4,
+      "texte": 20.16,
+      "fiche": 20.16,
+      "role": 20.16,
+      "chiffres": 20.16,
+      "case_defense": 30.24,
+      "case_bestiaire": 30.24,
+      "prix": 20.16,
+      "verrou": 20.16,
+      "lancement": 30.24,
+      "blason": 70,
+      "vie": 310,
+      "jauge": 20,
+      "marge_vie": 12,
+      "banniere": 633.59,
+      "touche": 54,
+      "volume": 102,
+      "ecart_commandes": 12,
+      "panorama": 115.19,
+      "rangee_bestiaire": 66,
+      "hauteur_bestiaire": 403.2,
+      "socle": 130,
+      "sprite_socle": 84.8,
+      "portrait_bestiaire": 42.24,
+      "portrait_apercu": 56,
+      "portrait_defense": 97.2,
+      "retrait_defense": 11.55,
+      "ecart_defense": 10.44,
+      "ecart_panneau": 9,
+      "rune_defenses": 26,
+      "mode_visible": true,
+      "joueur_visible": true,
+      "indication_visible": true
+    }
+  }
+]

@@ -36,7 +36,11 @@ func actualiser(ennemis: Array[EnemyStateDto]) -> void:
 	visible = maximum > 0
 	if not visible:
 		return
-	var groupe: String = " ×%d" % nombre if nombre > 1 else ""
-	_titre.text = "%s%s    %d / %d" % [_nom, groupe, pv, maximum]
+	_montrer(nombre, pv, maximum)
 	jauge.ratio = float(pv) / maximum
 	jauge.queue_redraw()
+
+
+func _montrer(nombre: int, pv: int, maximum: int) -> void:
+	var groupe: String = " ×%d" % nombre if nombre > 1 else ""
+	_titre.text = "%s%s    %d / %d" % [_nom, groupe, pv, maximum]

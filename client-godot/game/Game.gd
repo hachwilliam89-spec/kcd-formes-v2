@@ -1,6 +1,6 @@
 extends Control
-## Écran de jeu solo : bandeau (or, château, vague, aperçu de la suivante), carte,
-## pose de tours au tap, replay des vagues, classement.
+## Écran de jeu solo : pose de tours au tap, replay des vagues, renforts, classement.
+## GrilleSolo dispose les panneaux du HUD (game/hud/solo/) autour du plateau.
 ##
 ## Contrôleur : il relaie les intentions du joueur à l'API et transmet les
 ## réponses aux vues. Le serveur décide de tout (pose, combat, or, bonus,
@@ -43,19 +43,21 @@ var _vague_a_verifier: bool = false
 var _restart_armed: bool = false
 
 @onready var _reprendre: Button = %Reprendre
-@onready var _map_area: Control = %MapArea
+@onready var _map_area: CadrePlateau = %MapArea
 @onready var _map_view: MapView = %MapView
-@onready var _cadre_carte: NinePatchRect = %CadreCarte
 @onready var _battle: BattleView = %BattleView
 @onready var _season: SeasonView = %SeasonView
 @onready var _ticks: TickPlayer = %TickPlayer
-@onready var _title: Label = %MapTitle
-@onready var _hud: Hud = %Hud
+@onready var _hud: BandeauSolo = %Hud
+@onready var _duche: PanneauDuche = %Duche
+@onready var _livre: LivreBestiaire = %Livre
+@onready var _defenses: PanneauDefenses = %Droite
+@onready var _pied: PiedSolo = %Pied
 @onready var _tower_bar: TowerBar = %TowerBar
 @onready var _wave_button: Button = %WaveButton
 @onready var _bilan: BilanSolo = %BilanSolo
 @onready var _tower_card: VBoxContainer = %TowerCard
-@onready var _info: Label = %Info
+@onready var _info: AvisPlateau = %Info
 @onready var _back: Button = %Back
 @onready var _board_button: Button = %Board
 @onready var _restart: Button = %Restart
@@ -65,13 +67,10 @@ var _restart_armed: bool = false
 @onready var _revoir_tutoriel: Button = %RevoirTutoriel
 @onready var _fps: Label = %Fps
 
-var _gardien: BarreGardien = BarreGardien.new()
 var _fps_timer: float = 0.0
 
 
 func _ready() -> void:
-	resized.connect(_adapter_plateau)
-	_adapter_plateau()
 	_back.pressed.connect(_on_quit)
 	_board_button.visible = not Router.est_campagne_solkar()
 	_board_button.pressed.connect(_ouvrir_classement)
@@ -83,15 +82,15 @@ func _ready() -> void:
 	_leaderboard.visibility_changed.connect(_actualiser_focus)
 	_tutoriel.visibility_changed.connect(_actualiser_focus)
 	_restart.pressed.connect(_on_restart_pressed)
-	_hud.setup(_battle.catalog, Router.current_map_id)
+	_info.conserver = _attend_une_action
+	_presenter_panneaux(null)
+	_hud.menu_demande.connect(func() -> void: %Menu.visible = not %Menu.visible)
 	_hud.bouton_pause.pressed.connect(_basculer_pause)
 	_reprendre.pressed.connect(_basculer_pause)
 	_wave_button.pressed.connect(_on_wave_pressed)
-	_cadre_carte.texture = TextureCache.get_texture(_battle.catalog.habillage.path_join("panel.png"))
-	_map_area.resized.connect(_fit_map)
+	_map_area.surface_changee.connect(_placer_carte)
 	_map_view.ecouter(_map_area)
 	_map_view.case_activee.connect(_on_cell_tapped)
-	%Resume.get_parent().add_child(_gardien)
 	_battle.bind(_ticks)
 	_ticks.tick_played.connect(_on_tick)
 	_ticks.finished.connect(_on_wave_finished)
@@ -110,7 +109,6 @@ func _ready() -> void:
 		_revoir_tutoriel.show()
 		_actualiser_conseils()
 	_fps.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
-	_title.text = "Solkar" if Router.est_campagne_solkar() else MapNames.label(Router.current_map_id)
 	_info.text = "Chargement de la carte…"
 
 	var layout_result: ApiResult = await Api.get_map_layout(Router.current_map_id)
@@ -125,11 +123,10 @@ func _ready() -> void:
 	var decor: DecorSet = DecorSet.load_for(_layout.id)
 	_map_view.show_layout(_layout, decor.ground if decor != null else null)
 	_battle.setup(_layout, decor)
-	_gardien.presenter(decor)
-	_hud.presenter_carte(decor)
+	_presenter_panneaux(decor)
 	_season.setup(_layout, _battle)
 	_battle.apercu.configurer(_layout, _map_view, _tower_bar, _season)
-	_fit_map()
+	_placer_carte(_map_area.surface)
 
 	var catalog_result: ApiResult = await Api.get_tower_catalog()
 	if not catalog_result.ok:
@@ -189,7 +186,6 @@ func _ouvrir_conseil_solkar() -> void:
 	add_child(conseil)
 	# Le clavier reste dans le conseil durant le choix de recrue.
 	$Layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
-	%Menu.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 
 
 func _engager_mission(ordre: String, heros: String, conseil: ConseilSolkar) -> void:
@@ -199,24 +195,15 @@ func _engager_mission(ordre: String, heros: String, conseil: ConseilSolkar) -> v
 	conseil.hide()
 	conseil.queue_free()
 	$Layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
-	%Menu.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	await _new_game()
 
 
-## Le HUD web mesure 665 pixels de haut sur la capture de référence.
-func _adapter_plateau() -> void:
-	var facteur: float = minf(size.y / 665.0, size.x / 1100.0)
-	if facteur <= 0:
-		return
-	$Layout.scale = Vector2.ONE * facteur
-	var taille: Vector2 = size / facteur - Vector2.ONE * 10
-	var largeur: float = clampf(taille.x * 0.152, 196, 264)
-	# Comme sur le web en grand paysage, les panneaux restent près du plateau.
-	taille.x = minf(taille.x, maxf(1100, taille.y * 1.1 + largeur * 2.0))
-	$Layout.position = Vector2((size.x - taille.x * facteur) * 0.5, 5 * facteur)
-	$Layout.size = taille
-	$Layout/Milieu/Gauche.custom_minimum_size.x = largeur
-	$Layout/Milieu/Droite.custom_minimum_size.x = largeur
+func _presenter_panneaux(decor: DecorSet) -> void:
+	var carte: String = Router.current_map_id
+	_duche.presenter(_battle.catalog, carte, decor)
+	_livre.presenter(_battle.catalog, carte, decor)
+	_defenses.presenter(_battle.catalog, decor)
+	_pied.presenter(_battle.catalog, carte, decor)
 
 
 func _new_game() -> void:
@@ -230,7 +217,7 @@ func _new_game() -> void:
 	_ticks.reset()
 	Sound.music("game")
 	_preview = null
-	_hud.show_preview(null)
+	_annoncer_vague()
 	_info.text = "Création de la partie…"
 	var result: ApiResult = await Api.create_game("Château de %s" % Session.username, _layout.id)
 	if not _apply_state_result(result):
@@ -242,7 +229,7 @@ func _new_game() -> void:
 		_sauvegarde.enregistrer(_state.game_id, _layout.id)
 	_set_busy(false)
 	if Router.ordre_mission.is_empty():
-		_info.text = "Choisis une défense, puis une case."
+		_info.text = ""
 		_tutoriel.plateau(_layout)
 	else:
 		var ordre: String = "en première ligne" if Router.ordre_mission == "DEPLOYER" else "au palais"
@@ -301,14 +288,12 @@ func _fermer_conseil() -> void:
 func _actualiser_pause() -> void:
 	var combat: bool = _ticks.playing and not Router.est_campagne_solkar()
 	var manuelle: bool = combat and _ticks.est_en_pause() and not _tutoriel.visible
-	_hud.bouton_pause.visible = combat and not _tutoriel.visible
-	_hud.bouton_pause.text = "▶" if manuelle else "Ⅱ"
-	_hud.bouton_pause.tooltip_text = "Reprendre (P)" if manuelle else "Pause (P)"
+	_hud.presenter_pause(combat and not _tutoriel.visible, manuelle)
 	_reprendre.visible = manuelle
 	# Les animations saisonnières incluent des tweens liés aux enfants de la carte.
 	_map_view.process_mode = Node.PROCESS_MODE_DISABLED if _ticks.est_en_pause() else Node.PROCESS_MODE_INHERIT
 	if combat:
-		_hud.phase("PAUSE" if manuelle else "COMBAT")
+		_hud.phase("PAUSE" if manuelle else "EN COMBAT")
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -352,7 +337,7 @@ func _revenir_en_arriere() -> void:
 		_select_tower("")
 	else:
 		_tower_bar.clear_selection()
-		_hud.presenter_tour(null)
+		_defenses.choisir(null)
 		_map_view.effacer_survol()
 
 
@@ -362,11 +347,8 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 	var tower: TowerDto = _battle.tour_affichee(cell)
 	if _battle.apercu.inspecter(tower):
 		_select_tower(_battle.apercu.selection)
-		_info.text = "Choisis une défense, puis une case."
-		if not _battle.apercu.selection.is_empty():
-			_info.text = "Touche une case libre pour fermer la fiche."
-			if not _ticks.playing:
-				_tutoriel.astuce("upgrade")
+		if not _battle.apercu.selection.is_empty() and not _ticks.playing:
+			_tutoriel.astuce("upgrade")
 		return
 	var spec: TowerSpecDto = _tower_bar.selected_spec()
 	if _tower_bar.busy or spec == null:
@@ -382,8 +364,7 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 func _on_tower_selected(spec: TowerSpecDto) -> void:
 	if not _battle.apercu.selection.is_empty():
 		_select_tower("")
-	_hud.presenter_tour(spec)
-	_info.text = "Choisis une défense, puis une case."
+	_defenses.choisir(spec)
 
 
 func _place_tower(cell: Vector2i, spec: TowerSpecDto) -> void:
@@ -448,16 +429,17 @@ func _on_wave_pressed() -> void:
 		await _verifier_vague()
 		return
 	_wave = wave
-	_info.text = "Vague %d en cours…" % wave.number
+	_info.text = ""
 	if mission and Router.ordre_mission == "RESTER_AU_PALAIS":
-		_info.text += " · %s au palais" % NomsHeros.libelle(Router.heros_mission)
+		_info.text = "%s au palais" % NomsHeros.libelle(Router.heros_mission)
 	_hud.set_wave(wave.number)
 	_preview = null
-	_hud.phase("COMBAT")
+	_hud.phase("EN COMBAT")
 	_wave_button.hide()
 	if _sauvegarde != null and wave.game_status == "DEFEAT":
 		_sauvegarde.oublier()
 	_ticks.play(wave.ticks)
+	_actualiser_consigne()
 	_actualiser_pause()
 
 
@@ -491,10 +473,10 @@ func _verifier_vague() -> void:
 func _on_tick(tick: TickDto) -> void:
 	if tick.destroyed_towers.has(_battle.apercu.selection):
 		_select_tower("")
-	_actualiser_gardien(tick.enemies)
+	_pied.actualiser_gardien(tick.enemies)
 	_season.render(tick.terrain)
 	if tick.heros != null:
-		_info.text = "%s · %d/%d PV" % [NomsHeros.libelle(tick.heros.id), tick.heros.pv, tick.heros.pv_max]
+		_pied.consigne("%s · %d/%d PV" % [NomsHeros.libelle(tick.heros.id), tick.heros.pv, tick.heros.pv_max])
 	# PV du château en direct (siège) ; le reste du bandeau ne bouge qu'en fin de vague.
 	_battle.afficher_etat_chateau(tick.castle_hp, _state.castle_max_hp)
 	_hud.set_castle(tick.castle_hp, _state.castle_max_hp)
@@ -503,15 +485,10 @@ func _on_tick(tick: TickDto) -> void:
 		_actualiser_pause()
 
 
-func _actualiser_gardien(ennemis: Array[EnemyStateDto]) -> void:
-	_gardien.actualiser(ennemis)
-	%Resume.visible = not _gardien.visible
-	%Apercu.visible = not _gardien.visible
-
-
 func _on_wave_finished() -> void:
 	_actualiser_pause()
-	_actualiser_gardien([])
+	_pied.actualiser_gardien([])
+	_actualiser_consigne()
 	_hud.phase("PRÉPARATION")
 	_wave_button.show()
 	if not Router.ordre_mission.is_empty():
@@ -585,12 +562,22 @@ func _refresh_preview() -> void:
 	if not result.ok or _ticks.playing or _state.game_id != partie or _state.wave_number != vague:
 		return
 	_preview = WavePreviewDto.from_variant(result.data)
-	_hud.show_preview(_preview)
+	_annoncer_vague()
 	_season.render(null, _preview.terrain if _preview != null else null)
 	if not _battle.apercu.selection.is_empty():
 		_rebuild_tower_card()
 	_refresh_hud()
 	_conseils_prevision()
+
+
+func _annoncer_vague() -> void:
+	_duche.prevoir(_preview.terrain if _preview != null else null)
+	_livre.annoncer(_preview)
+	var noms: PackedStringArray = []
+	if _preview != null:
+		for type: String in _preview.enemy_types:
+			noms.append(_livre.nom(type))
+	_pied.annoncer(_preview, noms)
 
 
 func _conseils_prevision() -> void:
@@ -664,7 +651,6 @@ func _actualiser_focus() -> void:
 	var occupe: bool = _bilan.visible or _leaderboard.visible or _tutoriel.visible
 	var mode: Control.FocusBehaviorRecursive = Control.FOCUS_BEHAVIOR_DISABLED if occupe else Control.FOCUS_BEHAVIOR_INHERITED
 	$Layout.focus_behavior_recursive = mode
-	%Menu.focus_behavior_recursive = mode
 	var au_premier_plan: bool = not _leaderboard.visible and not _tutoriel.visible
 	_bilan.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if au_premier_plan else Control.FOCUS_BEHAVIOR_DISABLED
 	_bilan.cadrer_focus()
@@ -711,15 +697,18 @@ func _refresh_best_wave() -> void:
 
 func _refresh_hud() -> void:
 	_battle.afficher_etat_chateau(_state.castle_hp, _state.castle_max_hp)
-	var affichee: int = _preview.wave_number if _preview != null else _state.wave_number
-	_hud.show_state(_state.gold, _state.castle_hp, _state.castle_max_hp, affichee)
 	var next: int = _preview.wave_number if _preview != null else _state.wave_number + 1
+	var affichee: int = _state.wave_number if _state.is_over() else next
+	_hud.show_state(_state.gold, _state.castle_hp, _state.castle_max_hp, affichee)
 	if _state.is_over():
 		_wave_button.text = "Nouvelle partie" if Router.ordre_mission.is_empty() else "Retour au conseil"
 	elif _state.awaiting_bonus_choice:
-		_wave_button.text = "★ Choisis un bonus"
+		_wave_button.text = "Choisis un bonus"
+		_hud.phase("RÉCOMPENSE")
 	else:
-		_wave_button.text = "⚔ Lancer la vague %d" % next
+		_wave_button.text = "Lancer la vague %d" % next
+		if not _ticks.playing and Router.ordre_mission.is_empty():
+			_hud.phase("PRÉPARATION")
 	_set_busy(_busy)
 
 
@@ -743,12 +732,28 @@ func _set_busy(busy: bool) -> void:
 func _select_tower(tower_id: String) -> void:
 	_battle.apercu.selection = tower_id
 	_rebuild_tower_card()
+	_actualiser_consigne()
 	if _tower_card.visible:
 		# Le panneau latéral défile : amener la fiche à l'écran une fois mise en page.
 		await get_tree().process_frame
 		var scroll: ScrollContainer = _tower_card.get_parent().get_parent() as ScrollContainer
 		if scroll != null and _tower_card.visible:
 			scroll.ensure_control_visible(_tower_card)
+
+
+func _actualiser_consigne() -> void:
+	if _ticks.playing:
+		_pied.consigne(PiedSolo.COMBAT)
+	elif _battle.apercu.selection.is_empty():
+		_pied.consigne(PiedSolo.PREPARATION)
+	else:
+		_pied.consigne("Touche une case libre pour fermer la fiche.")
+
+
+## Un avis reste affiché quand le joueur doit répondre : rien d'autre ne le rappelle.
+func _attend_une_action() -> bool:
+	var bilan_en_attente: bool = _wave != null and not _ticks.playing
+	return _state == null or _vague_a_verifier or bilan_en_attente or _state.status == "MISSION_ACCOMPLIE"
 
 
 func _selected_tower() -> TowerDto:
@@ -769,8 +774,7 @@ func _rebuild_tower_card() -> void:
 	_upgrade_button = null
 	_targeting_buttons.clear()
 	var tower: TowerDto = _selected_tower()
-	_tower_card.visible = tower != null
-	_tower_bar.visible = tower == null
+	_defenses.inspecter(tower != null)
 	if tower == null:
 		# Tour détruite en combat ou partie relancée : la sélection tombe.
 		_battle.apercu.selection = ""
@@ -887,17 +891,11 @@ func _sync_tower_bar() -> void:
 	_tower_bar.refresh()
 
 
-## Centre la carte dans la zone disponible, à la plus grande échelle qui tient.
-func _fit_map() -> void:
-	if _layout == null:
-		return
+## Met la carte à l'échelle de la surface que le HUD lui laisse.
+func _placer_carte(surface: Rect2) -> void:
 	var local: Vector2 = _map_view.local_size()
-	var marge: Vector2 = Vector2(6, 6) if _cadre_carte.texture != null else Vector2.ZERO
-	var avail: Vector2 = _map_area.size - marge * 2
-	if local.x <= 0.0 or local.y <= 0.0 or avail.x <= 0.0 or avail.y <= 0.0:
+	if local.x <= 0.0 or local.y <= 0.0:
 		return
-	var factor: float = minf(avail.x / local.x, avail.y / local.y)
-	_map_view.scale = Vector2(factor, factor)
-	_map_view.position = (marge + (avail - local * factor) * 0.5).floor()
-	_cadre_carte.position = _map_view.position - marge
-	_cadre_carte.size = local * factor + marge * 2
+	var facteur: float = minf(surface.size.x / local.x, surface.size.y / local.y)
+	_map_view.scale = Vector2.ONE * facteur
+	_map_view.position = surface.position + (surface.size - local * facteur) * 0.5
