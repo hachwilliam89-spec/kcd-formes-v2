@@ -10,8 +10,8 @@ extends Node2D
 ## n'est repeint que quand cet état change.
 ##
 ## Enfant de MapView placé AVANT BattleView : les calques de sol passent sous les
-## unités ; la brume et la météo vont dans BattleView.ciel, au-dessus, dans l’ordre du web
-## (DEPTH_PUDDLES -1.5, sol 0.3, DEPTH_WATER 0.35, DEPTH_FOG 3, DEPTH_RAIN 58).
+## unités, brume comprise ; la météo va dans BattleView.ciel, au-dessus, dans l’ordre du web
+## (DEPTH_PUDDLES -1.5, sol 0.3, DEPTH_WATER 0.35, DEPTH_FOG 0.4, DEPTH_RAIN 58).
 ## Mêmes graines que le web là où il en a une : mêmes flaques, même boue, même eau.
 
 const CELL: float = Grid.CELL_SIZE
@@ -72,7 +72,7 @@ var _mud_root: Node2D
 var _alert: Layer
 var _flood_root: Node2D
 var _ground_fx: Layer
-var _fog_root: Node2D
+var _fog_root: CalquePlateau
 var _sky_root: Node2D
 var _rain_shade: Layer
 var _hail_shade: Layer
@@ -199,12 +199,11 @@ func _reset() -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
-	for calque: Node2D in [_fog_root, _sky_root]:
-		if calque != null:
-			calque.get_parent().remove_child(calque)
-			calque.queue_free()
 	_fog_root = null
-	_sky_root = null
+	if _sky_root != null:
+		_sky_root.get_parent().remove_child(_sky_root)
+		_sky_root.queue_free()
+		_sky_root = null
 	_key = ""
 	_current_fog.clear()
 	_alert_cells = []
@@ -231,16 +230,27 @@ func _reset() -> void:
 	_wakes.clear()
 	if _season.is_empty():
 		return
-	_puddle_root = _node("Puddles")
-	_mud_root = _node("Mud")
-	_alert = _layer("BankAlert", _paint_alert)
-	_flood_root = _node("Flood")
-	_ground_fx = _layer("GroundFx", _paint_ground_fx)
-	_fog_root = _node("Fog", _battle.ciel)
+	var sol: Node = self
+	if _battle.plateau != null:
+		var toile: SubViewport = SubViewport.new()
+		toile.disable_3d = true
+		toile.transparent_bg = true
+		toile.size = Vector2i(_size)
+		add_child(toile)
+		_battle.plateau.relief.couvrir_sol(toile.get_texture())
+		sol = toile
+	_puddle_root = _node("Puddles", sol)
+	_mud_root = _node("Mud", sol)
+	_alert = _layer("BankAlert", _paint_alert, sol)
+	_flood_root = _node("Flood", sol)
+	_ground_fx = _layer("GroundFx", _paint_ground_fx, sol)
+	_fog_root = CalquePlateau.new()
+	_fog_root.name = "Fog"
+	_fog_root.size = _size
+	sol.add_child(_fog_root)
 	_sky_root = _node("Sky", _battle.ciel)
 	# Comme sur le web, la pluie tombe sous les grains d’ambiance.
-	_battle.ciel.move_child(_fog_root, 0)
-	_battle.ciel.move_child(_sky_root, 1)
+	_battle.ciel.move_child(_sky_root, 0)
 	_rain_shade = _layer("RainShade", _paint_shade.bind(Color("18263a")), _sky_root)
 	_rain_shade.modulate.a = 0.0
 	_hail_shade = _layer("HailShade", _paint_shade.bind(Color("2c3a4a")), _sky_root)
@@ -873,13 +883,14 @@ func _mud_strokes(cells: Array[Vector2i]) -> Array[Dictionary]:
 
 # --- Automne : brume ---------------------------------------------------------------
 
-## Brume : voile blanc sur les cases qu'elle couvre, au-dessus des tours qu'elle
-## pénalise ; le chemin n'en garde qu'un léger voile. Peinte en basse résolution puis
+## Brume : voile blanc au sol sur les cases qu'elle couvre, sous les unités ; les tours
+## qu'elle pénalise portent un pictogramme (MarqueBrume). Le chemin n'en garde qu'un léger voile. Peinte en basse résolution puis
 ## agrandie avec lissage, en deux couches qui dérivent en sens contraires.
 func _set_fog(cells: Array[Vector2i]) -> void:
 	_current_fog.clear()
 	for c: Vector2i in cells:
 		_current_fog[c] = true
+	_battle.signaler_brume(cells if _layout.seasonal_rules.fog_range_penalty > 0.0 else ([] as Array[Vector2i]))
 	var visible: Array[Vector2i] = cells.filter(func(c: Vector2i) -> bool: return not _layout.is_corridor(c))
 	var signature: String = _cells_key(visible)
 	if signature == _fog_signature:

@@ -36,6 +36,11 @@ func adapter_format(fenetre: Vector2) -> void:
 	var surface: Vector2 = MesuresSolo.surface(fenetre)
 	size = surface
 	scale = get_viewport_rect().size / surface
+	# Ces deux fenêtres reprennent les tailles CSS du web, comme le HUD.
+	for fenetre_solo: Control in [%BilanSolo, %TutorielSolo]:
+		fenetre_solo.set_anchors_preset(PRESET_TOP_LEFT)
+		fenetre_solo.size = surface
+		fenetre_solo.scale = scale
 	if mesures != null and mesures.taille == surface:
 		return
 	mesures = MesuresSolo.calculer(surface)
@@ -44,6 +49,7 @@ func adapter_format(fenetre: Vector2) -> void:
 	%Duche.adapter(mesures)
 	%Livre.adapter(mesures)
 	%Droite.adapter(mesures)
+	%Atelier.adapter(mesures)
 	%Pied.adapter(mesures)
 	queue_sort()
 	queue_redraw()
@@ -60,6 +66,7 @@ func _notification(evenement: int) -> void:
 		return
 	for nom: String in _panneaux:
 		fit_child_in_rect(_panneaux[nom], mesures.zones[nom])
+	fit_child_in_rect(%Atelier, mesures.zones.defenses)
 	# Sous le bouton du menu, aligné sur le bord intérieur du bandeau.
 	var entete: Rect2 = mesures.zones.entete
 	var droite: float = entete.end.x - 10 - mesures.taille.x / 100

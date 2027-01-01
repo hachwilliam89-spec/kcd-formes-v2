@@ -8,6 +8,7 @@
 
 - Code, commentaires, commits et docs en **français**.
 - Commits : `type(portée): description` — types utilisés : `feat`, `fix`, `balance`, `refactor`, `test`, `docs`, `chore`.
+- **GitHub**. Pour les PR, les branches distantes et la CI, utiliser directement la CLI `gh` et Git. Le connecteur a déjà renvoyé une liste vide à tort et un refus HTTP 403 lors de la création d’une PR. Avant une écriture, confirmer le compte actif avec `gh auth status --hostname github.com` et le dépôt avec `gh repo view --json nameWithOwner,viewerPermission`. Ne jamais afficher de jeton. Après une erreur, vérifier l’état distant avant de réessayer pour éviter les doublons.
 - Merges Git **uniquement en terminal**, jamais via l'interface web GitHub (pertes de fichiers constatées).
 - **`main` = production** : chaque push sur `main` qui touche la prod (`backend/`, `frontend-web/`, `docker/`, Compose de prod, `deploy.yml`) déploie automatiquement sur le serveur, une fois les tests repassés. On n'y travaille jamais directement.
 - **Une branche par étape**, créée depuis `main`, préfixe `feature/` (ou `fix/`, `docs/`) : ex. `feature/maps-endpoint`, `feature/godot-map-render`, `feature/godot-wave-replay`. Push de la branche pour la sauvegarder.
@@ -40,6 +41,7 @@ Tower defense médiéval-fantasy, quatre cartes saisonnières. Solo en survie in
 |---|---|---|
 | [0001](docs/adr/0001-client-de-jeu-godot.md) | Client de jeu unique Godot 4 (GDScript) pour mobile + web ; Next.js gardé comme site vitrine | Accepté, sous réserve du spike |
 | [0002](docs/adr/0002-proxy-mutualise-traefik.md) | Proxy HTTP(S) mutualisé du VPS (Traefik, dépôt `vps-edge`) ; KCD déclare ses routes par labels | Accepté |
+| [0003](docs/adr/0003-rendu-2d-hd.md) | Combat en 2D HD : décor en relief, sprites pixel art debout, rendu Compatibility conservé | Accepté, sous réserve de la fluidité en export web |
 
 Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même format) + ligne dans ce tableau.
 

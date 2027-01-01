@@ -35,17 +35,17 @@ test('La démonstration couvre les quatre gardiens, toutes les troupes et le ch�
 })
 
 test('Le test des boss est accessible dans le menu avant et après connexion', () => {
-    for (const [ecran, menu] of [['login/Login', 'Accueil'], ['home/Home', 'Menu']]) {
+    for (const ecran of ['login/Login', 'home/Home']) {
         const scene = readFileSync(new URL(`../../client-godot/ui/${ecran}.tscn`, import.meta.url), 'utf8')
         const bouton = scene.split('\n\n').find(bloc => bloc.includes('text = "Test des boss"'))
         assert.ok(bouton, ecran)
-        assert.ok(bouton.includes(`type="Button" parent="${menu}"`), ecran)
+        assert.ok(bouton.includes(`type="Button" parent="Essais"`), ecran)
         assert.ok(bouton.includes('visible = false'), 'Le bouton reste masqué par défaut hors développement')
     }
 })
 
 test('Les contours de siège évitent les constructeurs interdits dans les constantes de Godot 4.7', () => {
-    for (const script of ['DragonSolaire', 'EffetsSiege']) {
+    for (const script of ['DragonSolaire', 'EffetsSiege', 'FrappesTroupes', 'FrappesGardiens']) {
         const source = readFileSync(new URL(`../../client-godot/game/battle/${script}.gd`, import.meta.url), 'utf8')
         assert.doesNotMatch(source, /^\s*const\s+\w+[^=\n]*=\s*PackedVector2Array\s*\(/m,
             `${script} doit initialiser les contours au chargement`)

@@ -9,9 +9,12 @@ const ECLAIRAGES: Dictionary[String, Color] = {
 	"autumn": Color("#ef6c336b"), "fourche": Color("#81d8ff55"),
 }
 
+## Mesure de la maquette : un centième de la largeur de l’image.
+var unite: float = 4.0
+
 var _atlas: Fortifications = Fortifications.new()
 var _defenses: HFlowContainer
-var _niveaux: HBoxContainer
+var _niveaux: GridContainer
 var _saisons: HFlowContainer
 var _role: Label
 var _etat: Label
@@ -35,10 +38,16 @@ func _ready() -> void:
 	_defenses = _rangee()
 	_role = _libelle(self, "", &"DetailsBataille")
 	_role.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_niveaux = HBoxContainer.new()
-	_niveaux.alignment = BoxContainer.ALIGNMENT_CENTER
+	_niveaux = GridContainer.new()
+	resized.connect(_disposer_niveaux)
 	add_child(_niveaux)
 	_saisons = _rangee()
+
+
+## Trois niveaux côte à côte, ou l’un sous l’autre sur un écran en hauteur.
+func _disposer_niveaux() -> void:
+	var ecran: Vector2 = get_viewport_rect().size
+	_niveaux.columns = 3 if ecran.x > ecran.y else 1
 
 
 func charger() -> void:
@@ -60,6 +69,11 @@ func charger() -> void:
 	if not resultat_cartes.ok or cartes.is_empty():
 		_signaler(resultat_cartes.error if not resultat_cartes.ok else "Aucun terrain disponible.")
 		return
+	presenter(defenses, cartes)
+
+
+func presenter(defenses: Array[TowerSpecDto], cartes: Array) -> void:
+	_reessayer.hide()
 	_etat.hide()
 	if not _saison in cartes:
 		_saison = str(cartes.front())
@@ -68,7 +82,7 @@ func charger() -> void:
 	for defense: TowerSpecDto in defenses:
 		var bouton: Button = _choix(_defenses, groupe_defenses, TowerNames.label(defense.type))
 		bouton.expand_icon = true
-		bouton.add_theme_constant_override("icon_max_width", 22)
+		bouton.add_theme_constant_override("icon_max_width", roundi(3.0 * unite))
 		bouton.pressed.connect(_selectionner_defense.bind(defense))
 		_boutons_defense[defense.type] = bouton
 		if _defense == null or defense.type == "ARCHER":
@@ -126,17 +140,17 @@ func _afficher_defense() -> void:
 func _ajouter_niveau(niveau: TowerSpecDto.Level, prix: int, mur: bool) -> void:
 	var panneau: PanelContainer = PanelContainer.new()
 	panneau.theme_type_variation = &"PanneauArsenal"
-	panneau.custom_minimum_size.x = 154
+	panneau.custom_minimum_size.x = 19.0 * unite
 	panneau.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_niveaux.add_child(panneau)
 	var fiche: VBoxContainer = VBoxContainer.new()
-	fiche.theme_type_variation = &"ColonneBataille"
+	fiche.add_theme_constant_override("separation", roundi(0.3 * unite))
 	panneau.add_child(fiche)
-	_libelle(fiche, "%d murs maximum" % _defense.max_count if mur else "Niveau %d" % niveau.level, &"Rubrique")
+	_ligne(fiche, "%d murs maximum" % _defense.max_count if mur else "Niveau %d" % niveau.level, "%d or" % prix, &"Rubrique")
 
 	var illustration: TextureRect = TextureRect.new()
 	illustration.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	illustration.custom_minimum_size.y = 96
+	illustration.custom_minimum_size.y = 7.8 * unite
 	illustration.texture = _halo(ECLAIRAGES.get(_saison, Color("#f783a950")))
 	fiche.add_child(illustration)
 	var portrait: PortraitTour = PortraitTour.new()
@@ -151,16 +165,18 @@ func _ajouter_niveau(niveau: TowerSpecDto.Level, prix: int, mur: bool) -> void:
 
 	var titre: Label = _libelle(fiche, TowerNames.niveau(_defense.type, niveau.level), &"TitreBataille")
 	titre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	titre.custom_minimum_size.y = 30
-	_libelle(fiche, "%d or" % prix, &"Rubrique")
+	titre.custom_minimum_size.y = 2.4 * unite
 	fiche.add_child(HSeparator.new())
 	if not mur:
-		_statistique(fiche, "Dégâts", str(niveau.damage))
-		_statistique(fiche, "Portée", str(niveau.range_cells).replace(".", ","))
-	_statistique(fiche, "PV", str(niveau.max_hp))
+		_ligne(fiche, "Dégâts", str(niveau.damage), &"DetailsBataille")
+		_ligne(fiche, "Portée", str(niveau.range_cells).replace(".", ","), &"DetailsBataille")
+	_ligne(fiche, "PV", str(niveau.max_hp), &"DetailsBataille")
 
 
 func _signaler(message: String) -> void:
+	# Une réponse tardive ne doit pas recouvrir un catalogue déjà affiché.
+	if _defense != null:
+		return
 	_etat.text = message
 	_reessayer.show()
 
@@ -176,7 +192,8 @@ func _choix(parent: Control, groupe: ButtonGroup, texte: String) -> Button:
 	var bouton: Button = Button.new()
 	bouton.text = texte
 	bouton.theme_type_variation = &"CommandeBataille"
-	bouton.custom_minimum_size.y = 28
+	bouton.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	bouton.custom_minimum_size.y = 3.2 * unite
 	bouton.toggle_mode = true
 	bouton.button_group = groupe
 	parent.add_child(bouton)
@@ -187,18 +204,19 @@ func _libelle(parent: Control, texte: String, style: StringName) -> Label:
 	var etiquette: Label = Label.new()
 	etiquette.text = texte
 	etiquette.theme_type_variation = style
+	etiquette.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	parent.add_child(etiquette)
 	return etiquette
 
 
-func _statistique(parent: Control, nom: String, valeur: String) -> void:
+func _ligne(parent: Control, nom: String, valeur: String, style: StringName) -> void:
 	var ligne: HBoxContainer = HBoxContainer.new()
 	parent.add_child(ligne)
-	var titre: Label = _libelle(ligne, nom, &"DetailsBataille")
+	var titre: Label = _libelle(ligne, nom, style)
 	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_libelle(ligne, valeur, &"DetailsBataille")
+	_libelle(ligne, valeur, style)
 
 
 static func _halo(teinte: Color) -> GradientTexture2D:

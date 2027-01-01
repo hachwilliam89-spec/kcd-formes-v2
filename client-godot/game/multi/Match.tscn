@@ -50,6 +50,7 @@ size_flags_horizontal = 3
 [node name="MapView" type="Node2D" parent="Layout/MapArea"]
 unique_name_in_owner = true
 script = ExtResource("2_mapview")
+en_relief = true
 palette = ExtResource("3_palette")
 
 [node name="SeasonView" type="Node2D" parent="Layout/MapArea/MapView"]
@@ -127,7 +128,7 @@ script = ExtResource("30_audio")
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"CommandeBataille"
-text = "← Retour"
+text = "‹ Retour"
 
 [node name="Salon" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
@@ -426,6 +427,7 @@ text = "Retour au combat"
 [node name="EndPanel" type="ColorRect" parent="Layout"]
 unique_name_in_owner = true
 visible = false
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -439,6 +441,7 @@ filigrane = "res://assets/bilan_solo/filigrane.svg"
 bouton_dore = "res://assets/bilan_solo/btn-gold.png"
 
 [node name="Centre" type="CenterContainer" parent="Layout/EndPanel"]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -505,6 +508,7 @@ text = "Retour au menu"
 unique_name_in_owner = true
 visible = false
 z_index = 7
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

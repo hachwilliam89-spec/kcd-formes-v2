@@ -71,6 +71,9 @@
       "ecart_defense": 5.88,
       "ecart_panneau": 3,
       "rune_defenses": null,
+      "atelier_titre": 19,
+      "atelier_ecart": 8,
+      "atelier_portrait": 68,
       "mode_visible": false,
       "joueur_visible": false,
       "indication_visible": false
@@ -148,6 +151,9 @@
       "ecart_defense": 5.88,
       "ecart_panneau": 3,
       "rune_defenses": 16.55,
+      "atelier_titre": 21.12,
+      "atelier_ecart": 8,
+      "atelier_portrait": 68,
       "mode_visible": true,
       "joueur_visible": false,
       "indication_visible": true
@@ -225,6 +231,9 @@
       "ecart_defense": 6.33,
       "ecart_panneau": 3,
       "rune_defenses": 17.66,
+      "atelier_titre": 22.54,
+      "atelier_ecart": 8,
+      "atelier_portrait": 68,
       "mode_visible": true,
       "joueur_visible": false,
       "indication_visible": true
@@ -302,6 +311,9 @@
       "ecart_defense": 6.77,
       "ecart_panneau": 3,
       "rune_defenses": 16.55,
+      "atelier_titre": 23.76,
+      "atelier_ecart": 10,
+      "atelier_portrait": 80,
       "mode_visible": true,
       "joueur_visible": false,
       "indication_visible": true
@@ -379,6 +391,9 @@
       "ecart_defense": 6.77,
       "ecart_panneau": 6.3,
       "rune_defenses": 20.69,
+      "atelier_titre": 23.76,
+      "atelier_ecart": 10,
+      "atelier_portrait": 80,
       "mode_visible": true,
       "joueur_visible": false,
       "indication_visible": true
@@ -456,6 +471,9 @@
       "ecart_defense": 7.33,
       "ecart_panneau": 6.05,
       "rune_defenses": 19.86,
+      "atelier_titre": 25.34,
+      "atelier_ecart": 10,
+      "atelier_portrait": 80,
       "mode_visible": true,
       "joueur_visible": false,
       "indication_visible": true
@@ -533,6 +551,9 @@
       "ecart_defense": 14.89,
       "ecart_panneau": 6.3,
       "rune_defenses": 20.69,
+      "atelier_titre": 26,
+      "atelier_ecart": 10,
+      "atelier_portrait": 80,
       "mode_visible": true,
       "joueur_visible": true,
       "indication_visible": true
@@ -610,6 +631,9 @@
       "ecart_defense": 15.81,
       "ecart_panneau": 7.35,
       "rune_defenses": 24.14,
+      "atelier_titre": 26,
+      "atelier_ecart": 10,
+      "atelier_portrait": 80,
       "mode_visible": true,
       "joueur_visible": true,
       "indication_visible": true
@@ -687,6 +711,9 @@
       "ecart_defense": 8.64,
       "ecart_panneau": 7.56,
       "rune_defenses": 24.83,
+      "atelier_titre": 26,
+      "atelier_ecart": 10,
+      "atelier_portrait": 80,
       "mode_visible": true,
       "joueur_visible": true,
       "indication_visible": true
@@ -764,6 +791,9 @@
       "ecart_defense": 10.44,
       "ecart_panneau": 9,
       "rune_defenses": 26,
+      "atelier_titre": 26,
+      "atelier_ecart": 10,
+      "atelier_portrait": 80,
       "mode_visible": true,
       "joueur_visible": true,
       "indication_visible": true
@@ -841,6 +871,9 @@
       "ecart_defense": 10.44,
       "ecart_panneau": 9,
       "rune_defenses": 26,
+      "atelier_titre": 26,
+      "atelier_ecart": 10,
+      "atelier_portrait": 80,
       "mode_visible": true,
       "joueur_visible": true,
       "indication_visible": true

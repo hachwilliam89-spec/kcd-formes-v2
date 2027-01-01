@@ -4,10 +4,11 @@ extends SceneTree
 
 const REGLAGE_API: String = "war_seasons/network/api_base_url"
 const DELAI_MS: int = 8000
+const NIVEAUX: Array = [{"level": 1, "damage": 12, "range": 3.0, "maxHp": 150, "upgradeCost": 100}]
 const CATALOGUE: Array = [
-	{"type": "ARCHER", "cost": 50, "unlockWave": 0, "levels": []},
-	{"type": "MAGE", "cost": 60, "unlockWave": 0, "levels": []},
-	{"type": "BALLISTA", "cost": 60, "unlockWave": 10, "levels": []},
+	{"type": "ARCHER", "cost": 50, "unlockWave": 0, "levels": NIVEAUX},
+	{"type": "MAGE", "cost": 60, "unlockWave": 0, "levels": NIVEAUX},
+	{"type": "BALLISTA", "cost": 60, "unlockWave": 10, "levels": NIVEAUX},
 ]
 
 var _serveur: Node
@@ -70,7 +71,7 @@ func _choisir_une_tour() -> void:
 
 
 func _inspecter_une_tour() -> void:
-	var fiche: Control = _jeu._tower_card
+	var fiche: Control = _jeu._atelier
 	_jeu._on_cell_tapped(Vector2i(1, 2))
 	_exiger(fiche.visible, "La fiche de la tour est ouverte")
 	var visee: Vector2i = _survol()

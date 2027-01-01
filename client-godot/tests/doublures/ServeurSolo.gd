@@ -19,7 +19,13 @@ var statut: String = "IN_PROGRESS"
 var statut_apres_vague: String = "IN_PROGRESS"
 var catalogue: Array = [{"type": "ARCHER", "cost": 50, "unlockWave": 0, "levels": []}]
 var cases_constructibles: Array = []
+var taille: Vector2i = Vector2i(3, 3)
 var tours: Array = []
+## Or dépensé en améliorations.
+var depenses: int = 0
+var priorites_demandees: Array[String] = []
+## Dégâts de siège infligés au neuvième tick du replay.
+var siege: Array = []
 ## Durée du replay, en ticks.
 var ticks: int = 1
 var _ecoute: TCPServer = TCPServer.new()
@@ -80,17 +86,26 @@ func _traiter(connexion: StreamPeerTCP, ligne: String, corps: String) -> void:
 		_repondre(connexion, 200, _etat())
 	elif chemin.ends_with("/towers") and ligne.begins_with("POST"):
 		_poser(connexion, JSON.parse_string(corps))
+	elif chemin.ends_with("/upgrade"):
+		tours[0]["level"] += 1
+		depenses += 100
+		_repondre(connexion, 200, tours[0])
+	elif chemin.ends_with("/targeting"):
+		tours[0]["targetingMode"] = JSON.parse_string(corps)["mode"]
+		priorites_demandees.append(tours[0]["targetingMode"])
+		_repondre(connexion, 200, tours[0])
 	elif chemin.ends_with("/towers"):
 		_repondre(connexion, 200, catalogue)
 	elif chemin.ends_with("/players/me"):
 		_repondre(connexion, 200, {"bestWave": vague})
 	else:
-		_repondre(connexion, 200, {"id": "hiver", "width": 3, "height": 3, "castle": {"x": 2, "y": 1},
+		_repondre(connexion, 200, {"id": "hiver", "width": taille.x, "height": taille.y, "castle": {"x": 2, "y": 1},
 			"buildableCells": cases_constructibles})
 
 
 func _poser(connexion: StreamPeerTCP, demande: Dictionary) -> void:
 	demande["id"] = "tour-%d" % tours.size()
+	demande["type"] = demande["towerType"]
 	tours.append(demande)
 	_repondre(connexion, 201, demande)
 
@@ -113,7 +128,8 @@ func _lancer(connexion: StreamPeerTCP, mission: bool) -> void:
 		return
 	var replay: Array = []
 	for numero: int in ticks:
-		replay.append({"tick": numero, "castleHp": _chateau()})
+		replay.append({"tick": numero, "castleHp": _chateau(),
+			"towerDamageEvents": siege if numero == 8 else []})
 	var resultat: Dictionary = {"number": vague, "status": "VICTORY", "goldEarned": 15,
 		"castleHp": _chateau(), "castleMaxHp": 100, "gameStatus": statut,
 		"ticks": replay}
@@ -126,7 +142,7 @@ func _chateau() -> int:
 
 func _etat() -> Dictionary:
 	var palier: bool = statut == "IN_PROGRESS" and vague > 0 and vague % 5 == 0 and not renfort_choisi
-	return {"gameId": PARTIE, "status": statut, "waveNumber": vague, "gold": 100 + 15 * vague,
+	return {"gameId": PARTIE, "status": statut, "waveNumber": vague, "gold": 100 + 15 * vague - depenses,
 		"castleHp": _chateau(), "castleMaxHp": 100, "map": {"towers": tours}, "awaitingBonusChoice": palier,
 		"availableBonuses": [{"type": "CASTLE_REPAIR", "label": "Maçons"}] if palier else []}
 

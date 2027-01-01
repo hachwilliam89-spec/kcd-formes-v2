@@ -75,6 +75,7 @@ func dessiner(combat: BattleView, tours: Dictionary) -> void:
 
 
 func _previsualiser(combat: BattleView, modele: TowerSpecDto, cellule: Vector2i) -> void:
+	combat.placer_repere(_vue.repere(cellule))
 	var motif: String = _barre.motif_refus(modele, _carte, cellule)
 	var possible: bool = motif.is_empty()
 	var couleur: Color = Color("5bbd3a") if possible else Color("d64545")
@@ -87,6 +88,7 @@ func _previsualiser(combat: BattleView, modele: TowerSpecDto, cellule: Vector2i)
 	_silhouette.cell = cellule
 	_silhouette.type = modele.type
 	var teinte_pose: Color = Color(Color.WHITE, 0.6) if possible else Color("ff7070", 0.4)
+	combat.placer_repere(_vue.repere(cellule, true))
 	var haut: float = combat.dessiner_tour(_silhouette, teinte_pose)
 	var texte: String = "%d or%s" % [modele.cost, _saison.cell_note(cellule)] if possible else motif
 	var police: Font = ThemeDB.fallback_font
@@ -110,6 +112,7 @@ func _portee(combat: BattleView, cellule: Vector2i, portee: float,
 
 
 func _marquer(combat: BattleView, tour: TowerDto, choisie: bool) -> void:
+	combat.placer_repere(_vue.repere(tour.cell))
 	var cadre: Rect2 = Grid.cell_rect(tour.cell).grow(-1)
 	_portee(combat, tour.cell, tour.range_cells, OR if choisie else CREME, 0.8 if choisie else 0.5)
 	if not choisie:

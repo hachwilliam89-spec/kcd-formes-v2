@@ -3,6 +3,8 @@ extends Hud
 
 signal menu_demande
 
+const MENU: Texture2D = preload("res://game/hud/solo/icones/menu.svg")
+
 @onready var _ligne: BoxContainer = BoxContainer.new()
 @onready var _accueil: HBoxContainer = HBoxContainer.new()
 @onready var _vie: VBoxContainer = VBoxContainer.new()
@@ -65,7 +67,9 @@ func construire(catalogue: VisualCatalog, mode: String, joueur: String) -> void:
 	son.pressed.connect(func() -> void: Sound.set_muted(not Sound.muted))
 	Sound.changed.connect(_actualiser_son.bind(son))
 	_actualiser_son(son)
-	var menu: Button = _commande(_commandes, "☰")
+	var menu: Button = _commande(_commandes, "")
+	menu.icon = MENU
+	menu.accessibility_name = "Menu de partie"
 	menu.tooltip_text = "Menu de partie"
 	menu.pressed.connect(menu_demande.emit)
 

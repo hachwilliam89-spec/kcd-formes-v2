@@ -1,49 +1,44 @@
 extends Control
-## Le menu et l’atlas partagent le panorama du web. L’API fournit les cartes
-## disponibles et leurs voies. Les positions des blasons servent à l’interface.
+## Titre, menu, livres et choix du duché. Ce contrôleur relie les écrans au serveur : les vues
+## ne font que montrer des données et émettre des intentions.
 
 const IMAGES: String = "res://assets/accueil/"
-var _cartes: Dictionary[String, Button] = {}
-var _duches: Dictionary[String, Dictionary] = {}
+const AIDE_TITRE: Array[Array] = [["Entrée", "Jouer"]]
+const AIDE_MENU: Array[Array] = [["vertical", "Choisir"], ["Entrée", "Valider"], ["Échap", "Accueil"]]
+const AIDE_DUCHES: Array[Array] = [["horizontal", "Changer de duché"], ["Entrée", "Défendre"], ["Échap", "Menu"]]
+const AIDE_LIVRE: Array[Array] = [["Échap", "Menu"]]
+const LEGENDES: Dictionary[StringName, String] = {
+	&"Solo": "Tiens le plus de vagues possible, seul face au siège.",
+	&"ReprendreSolo": "Retrouve ta défense là où tu l’as laissée.",
+	&"Coop": "Défendez à deux la même carte.",
+	&"Versus": "Défends ta voie et envoie des ennemis à ton adversaire.",
+	&"Classement": "Les meilleures défenses du royaume.",
+	&"Bestiaire": "Tout savoir sur les ennemis.",
+	&"Arsenal": "Les tours et leurs améliorations.",
+}
+
+var _cartes: Array[String] = []
 var _declencheur: Button
 var _bouton_livre: Button
+var _libelle: String = ""
 var _lancer: Callable
 var _reprise: RepriseSolo
-var _carte_choisie: String = ""
-var _requete_apercu: int = 0
 var _chargement_cartes: bool = false
+var _sur_titre: bool = false
 
 @onready var _decor: DecorAccueil = %DecorAccueil
 @onready var _menu: VBoxContainer = %Menu
 @onready var _compte: HBoxContainer = %Compte
 @onready var _deconnexion: Button = %Deconnexion
 @onready var _cour: HBoxContainer = %Cour
-@onready var _bestiaire: Button = %Bestiaire
-@onready var _arsenal: Button = %Arsenal
+@onready var _bestiaire: FanionAccueil = %Bestiaire
+@onready var _arsenal: FanionAccueil = %Arsenal
 @onready var _livres: LivresAccueil = %LivresAccueil
-@onready var _ouvrir_scores: Button = %Classement
-@onready var _scores: LeaderboardPanel = %PanneauClassement
-@onready var _atlas: Control = %Atlas
-@onready var _autres_cartes: HBoxContainer = %AutresCartes
+@onready var _ouvrir_scores: FanionAccueil = %Classement
+@onready var _duches: ChoixDuche = %ChoixDuche
 @onready var _accueil: Button = %Solo
-@onready var _retour: Button = %Retour
-@onready var _indication: Label = %Indication
-@onready var _erreur: Label = %Erreur
-@onready var _reessayer: Button = %Reessayer
-@onready var _fiche: ColorRect = %Fiche
-@onready var _fermer: Button = %Fermer
-@onready var _nom: Label = %Nom
-@onready var _saison: Label = %Saison
-@onready var _difficulte: Label = %Difficulte
-@onready var _gardien: Label = %Gardien
-@onready var _forteresse: TextureRect = %Forteresse
-@onready var _description: Label = %Description
-@onready var _apercu: Control = %Apercu
-@onready var _plan: MapView = %Plan
-@onready var _etat_apercu: Label = %EtatApercu
-@onready var _voies: Button = %Voies
-@onready var _jouer: Button = %Jouer
-@onready var _mission: Button = %MissionSolkar
+@onready var _entrer: Button = %Entrer
+@onready var _legende: Label = %Legende
 
 
 func _ready() -> void:
@@ -55,53 +50,107 @@ func _ready() -> void:
 	_deconnexion.pressed.connect(_deconnecter)
 	var icones: Texture2D = TextureCache.get_texture(IMAGES + "icons.png")
 	_deconnexion.icon = TextureCache.icone_cour(icones, 7)
-	_illustrer_livre(_ouvrir_scores, icones, 3)
-	_illustrer_livre(_bestiaire, icones, 4)
-	_illustrer_livre(_arsenal, icones, 5)
+	_ouvrir_scores.icon = TextureCache.icone_cour(icones, 3)
+	_bestiaire.icon = TextureCache.icone_cour(icones, 4)
+	_arsenal.icon = TextureCache.icone_cour(icones, 5)
 	_bestiaire.pressed.connect(_ouvrir_livre.bind(_bestiaire))
 	_arsenal.pressed.connect(_ouvrir_livre.bind(_arsenal))
 	_livres.ferme.connect(_retour_livre)
-	_ouvrir_scores.pressed.connect(_ouvrir_classement)
-	_scores.visibility_changed.connect(_fermer_classement)
+	_ouvrir_scores.pressed.connect(_ouvrir_livre.bind(_ouvrir_scores))
 	%Bench.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
 	%Bench.pressed.connect(Router.goto_bench)
-	_accueil.pressed.connect(_ouvrir_atlas.bind(_accueil, "Défendre le château", Router.goto_game))
+	_accueil.pressed.connect(_ouvrir_duches.bind(_accueil, "Défendre le château", Router.goto_game))
 	_reprise = RepriseSolo.new(Config.api_base_url(), Session.player_id)
 	if not _reprise.partie.is_empty():
 		%ReprendreSolo.show()
 		%ReprendreSolo.tooltip_text = MapNames.label(_reprise.carte)
 		%ReprendreSolo.pressed.connect(Router.reprendre_solo.bind(_reprise))
-	%Coop.pressed.connect(_ouvrir_atlas.bind(%Coop, "Ouvrir le salon coopératif", Router.goto_coop))
-	%Versus.pressed.connect(_ouvrir_atlas.bind(%Versus, "Ouvrir le salon versus", Router.goto_versus))
-	_retour.pressed.connect(_retour_menu)
-	_fermer.pressed.connect(_fermer_fiche)
-	_reessayer.pressed.connect(_charger_cartes)
-	_voies.toggled.connect(_afficher_voies)
-	_jouer.pressed.connect(_lancer_partie)
-	_mission.pressed.connect(Router.goto_conseil_solkar)
-	_apercu.resized.connect(_adapter_apercu)
+	%Coop.pressed.connect(_ouvrir_duches.bind(%Coop, "Ouvrir le salon coopératif", Router.goto_coop))
+	%Versus.pressed.connect(_ouvrir_duches.bind(%Versus, "Ouvrir le salon versus", Router.goto_versus))
+	_duches.duche_change.connect(_montrer_duche)
+	_duches.defendre_demande.connect(_lancer_partie)
+	_duches.mission_demandee.connect(_lancer_mission)
+	_duches.retour_demande.connect(_retour_menu)
+	_duches.reessai_demande.connect(_charger_cartes)
+	(%Manette as ManetteAccueil).retour.connect(_revenir)
 	_decor.monde_redimensionne.connect(_adapter_monde)
-	_decor.suivre_commandes(_menu, _deconnexion)
+	_entrer.pressed.connect(_ouvrir_menu)
+	_menu.visibility_changed.connect(func() -> void: %Essais.visible = _menu.visible)
+	_suivre_legendes()
+	_decor.suivre_commandes(_menu)
 	_adapter_monde()
-	_accueil.grab_focus()
+	if Router.ouvrir_sur_titre and not Router.retour_atlas:
+		_afficher_titre()
+		_decor.jouer_ouverture()
+	else:
+		_decor.afficher_menu(false)
+		_decor.aider(AIDE_MENU)
+		_accueil.grab_focus()
+	Router.ouvrir_sur_titre = false
 	Sound.music("menu")
 	if Router.retour_atlas:
 		Router.retour_atlas = false
-		await _ouvrir_atlas(_accueil, "Défendre le château", Router.goto_game)
-		if _atlas.visible and _cartes.has(Router.current_map_id):
-			_ouvrir_fiche(Router.current_map_id)
+		await _ouvrir_duches(_accueil, "Défendre le château", Router.goto_game)
 
 
-func _ouvrir_atlas(bouton: Button, libelle: String, action: Callable) -> void:
+func _afficher_titre() -> void:
+	_basculer_titre(true)
+	_legende.text = "Bon retour, %s" % Session.username if not Session.username.is_empty() else ""
+	_decor.afficher_titre()
+	_decor.aider(AIDE_TITRE)
+	_entrer.grab_focus()
+
+
+func _ouvrir_menu() -> void:
+	Sound.play("ui_click", 0.5)
+	_basculer_titre(false)
+	_decor.afficher_menu()
+	_decor.aider(AIDE_MENU)
+	_accueil.grab_focus()
+
+
+## Le titre ne montre que « Jouer ». Les modes et la cour arrivent avec le menu.
+func _basculer_titre(titre: bool) -> void:
+	_sur_titre = titre
+	_entrer.visible = titre
+	for commande: Button in [_accueil, %Coop, %Versus]:
+		commande.visible = not titre
+	%ReprendreSolo.visible = not titre and not _reprise.partie.is_empty()
+	_cour.visible = not titre
+	_deconnexion.visible = not titre
+
+
+func _suivre_legendes() -> void:
+	for groupe: Node in [_menu, _cour]:
+		for enfant: Node in groupe.get_children():
+			var bouton: Button = enfant as Button
+			if bouton == null or not LEGENDES.has(bouton.name):
+				continue
+			bouton.focus_entered.connect(_legender.bind(bouton))
+			bouton.mouse_entered.connect(_legender.bind(bouton))
+			bouton.mouse_exited.connect(_legender_le_focus)
+
+
+func _legender(bouton: Button) -> void:
+	_legende.text = LEGENDES[bouton.name]
+
+
+func _legender_le_focus() -> void:
+	var bouton: Control = get_viewport().gui_get_focus_owner()
+	if bouton is Button and LEGENDES.has(bouton.name):
+		_legender(bouton as Button)
+
+
+func _ouvrir_duches(bouton: Button, libelle: String, action: Callable) -> void:
 	_declencheur = bouton
+	_libelle = libelle
 	_lancer = action
-	_jouer.text = libelle
-	_menu.hide()
-	_cour.hide()
-	_atlas.show()
-	_decor.afficher_atlas(true)
-	_retour.grab_focus()
+	_masquer_commandes(true)
+	_decor.aider(AIDE_DUCHES)
+	_duches.ouvrir(bouton.text, Router.current_map_id, bouton == _accueil, _libelle_action)
 	if _cartes.is_empty():
+		# La traversée des nuages commence sans attendre la réponse du serveur.
+		_decor.afficher_duche(Router.current_map_id)
 		await _charger_cartes()
 
 
@@ -109,260 +158,136 @@ func _charger_cartes() -> void:
 	if _chargement_cartes:
 		return
 	_chargement_cartes = true
-	_reessayer.hide()
-	_erreur.hide()
-	_indication.text = "Chargement des cartes…"
+	_duches.attendre()
 	var resultat: ApiResult = await Api.list_maps()
 	_chargement_cartes = false
-	var cartes: Array = DtoParse.array(resultat.data)
-	if not resultat.ok or cartes.is_empty():
-		_indication.text = ""
-		_erreur.text = resultat.error if not resultat.ok else "Aucun terrain disponible."
-		_erreur.show()
-		_reessayer.show()
-		if _atlas.visible:
-			_reessayer.grab_focus()
+	var cartes: Array[String] = _ordonner(DtoParse.strings(resultat.data)) if resultat.ok else []
+	if cartes.is_empty():
+		_duches.signaler(resultat.error if not resultat.ok else "Aucun terrain disponible.")
 		return
-
-	var blasons: Texture2D = TextureCache.get_texture("res://assets/hud/crests.png")
-	for index: int in range(DecorAccueil.DUCHES.size()):
-		var duche: Dictionary = DecorAccueil.DUCHES[index]
-		var carte: String = duche["id"]
-		if carte in cartes:
-			_duches[carte] = duche
-			_ajouter_carte(carte, str(duche["titre"]), blasons, index)
-	for carte: Variant in cartes:
-		if carte is String and not _cartes.has(carte):
-			_ajouter_carte(carte, MapNames.label(carte), null, -1)
-
-	_retablir_indication()
-	_adapter_monde()
+	_cartes = cartes
+	_duches.proposer(cartes, Router.current_map_id)
 
 
-func _ajouter_carte(carte: String, titre: String, blasons: Texture2D, index: int) -> void:
-	var bouton: Button = BlasonAtlas.new() if blasons != null else Button.new()
-	bouton.theme_type_variation = &"FlatButton"
-	bouton.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	bouton.tooltip_text = titre
-	bouton.accessibility_name = titre
-	if blasons != null:
-		var texture: AtlasTexture = AtlasTexture.new()
-		texture.atlas = blasons
-		var largeur: float = blasons.get_width() / float(DecorAccueil.DUCHES.size())
-		texture.region = Rect2(largeur * index, 0, largeur, blasons.get_height())
-		(bouton as BlasonAtlas).blason = texture
-	else:
-		bouton.text = titre
-
-	var parent: Control = _atlas if _duches.has(carte) else _autres_cartes
-	parent.add_child(bouton)
-	bouton.pressed.connect(_ouvrir_fiche.bind(carte))
-	bouton.focus_entered.connect(_afficher_indication.bind(titre))
-	bouton.mouse_entered.connect(_afficher_indication.bind(titre))
-	bouton.focus_exited.connect(_retablir_indication)
-	bouton.mouse_exited.connect(_retablir_indication)
-	_cartes[carte] = bouton
+## Les duchés suivent l’ordre du panorama. Une carte que l’accueil ne connaît pas vient après.
+func _ordonner(cartes: Array[String]) -> Array[String]:
+	var ordre: Array[String] = []
+	for duche: Dictionary in DecorAccueil.DUCHES:
+		if duche["id"] in cartes:
+			ordre.append(duche["id"])
+	for carte: String in cartes:
+		if not carte in ordre:
+			ordre.append(carte)
+	return ordre
 
 
-func _ouvrir_fiche(carte: String) -> void:
-	_carte_choisie = carte
-	if _declencheur == _accueil:
-		_jouer.text = "Reprendre la survie" if _reprise.disponible_sur(carte) else "Défendre le château"
-	_requete_apercu += 1
-	var requete: int = _requete_apercu
-	var duche: Dictionary = _duches.get(carte, {})
-	_nom.text = MapNames.label(carte)
-	var informations: PackedStringArray = str(duche.get("saison", "")).split(" · ", false, 1)
-	_saison.text = informations[0] if not informations.is_empty() else ""
-	_difficulte.text = informations[1] if informations.size() == 2 else ""
-	_difficulte.visible = not _difficulte.text.is_empty()
-	_description.text = str(duche.get("terrain", ""))
-	_saison.visible = not _saison.text.is_empty()
-	_description.visible = not _description.text.is_empty()
-	_atlas.hide()
-	_compte.hide()
-	_fiche.show()
-	_fermer.grab_focus()
-	_plan.hide()
-	_forteresse.hide()
-	_gardien.hide()
-	_etat_apercu.text = "Chargement de la carte…"
-	_etat_apercu.show()
-	_voies.disabled = true
-	_voies.set_pressed_no_signal(false)
-	_afficher_voies(false)
-	_jouer.disabled = true
-	_mission.visible = carte == Router.CARTE_SOLKAR and _declencheur == _accueil
-	_mission.disabled = true
-
-	var resultat: ApiResult = await Api.get_map_layout(carte)
-	if requete != _requete_apercu:
-		return
-	var disposition: MapLayoutDto = MapLayoutDto.from_variant(resultat.data) if resultat.ok else null
-	if disposition == null:
-		_etat_apercu.text = resultat.error if not resultat.ok else "Carte illisible."
-		return
-
-	var decor: DecorSet = DecorSet.load_for(carte)
-	_presenter_forteresse(decor)
-	_plan.show_layout(disposition, decor.ground if decor != null else null)
-	_adapter_apercu()
-	_plan.show()
-	_etat_apercu.hide()
-	_voies.disabled = false
-	_jouer.disabled = false
-	_mission.disabled = false
+func _libelle_action(carte: String) -> String:
+	if _declencheur == _accueil and _reprise.disponible_sur(carte):
+		return "Reprendre la survie"
+	return _libelle
 
 
-func _presenter_forteresse(decor: DecorSet) -> void:
-	if decor == null:
-		return
-	var bestiaire: Dictionary = DtoParse.dict(decor.presentation.get("bestiaire"))
-	var gardien: Dictionary = DtoParse.dict(bestiaire.get("BOSS_WARLORD"))
-	if gardien.has("title"):
-		_gardien.text = "Boss · %s" % gardien["title"]
-		_gardien.show()
-	for element: DecorSet.Item in decor.items:
-		if not element.chateau:
-			continue
-		var image: AtlasTexture = AtlasTexture.new()
-		image.atlas = element.texture
-		image.region = element.frame
-		_forteresse.texture = image
-		_forteresse.show()
-		break
-
-
-func _fermer_fiche() -> void:
-	_requete_apercu += 1
-	_fiche.hide()
-	_atlas.show()
-	_compte.show()
-	_cartes[_carte_choisie].grab_focus()
+## Le choix est gardé pour le retour d’une partie et pour les livres.
+func _montrer_duche(carte: String) -> void:
+	Router.current_map_id = carte
+	if _duches.visible:
+		_decor.afficher_duche(carte)
 
 
 func _retour_menu() -> void:
-	_atlas.hide()
-	_decor.afficher_atlas(false)
-	_menu.show()
-	_cour.show()
+	_duches.hide()
+	_decor.afficher_menu()
+	_decor.aider(AIDE_MENU)
+	_masquer_commandes(false)
 	_declencheur.grab_focus()
 
 
-func _illustrer_livre(bouton: Button, icones: Texture2D, index: int) -> void:
-	if icones == null:
-		return
-	bouton.icon = TextureCache.icone_cour(icones, index)
-	bouton.tooltip_text = bouton.text
-	bouton.accessibility_name = bouton.text
-	bouton.text = ""
-
-
 func _ouvrir_livre(bouton: Button) -> void:
-	_masquer_commandes(bouton)
-	if bouton == _bestiaire:
-		_livres.ouvrir_bestiaire(_carte_du_menu())
-	else:
-		_livres.ouvrir_arsenal()
-
-
-func _ouvrir_classement() -> void:
-	_masquer_commandes(_ouvrir_scores)
-	_scores.open(_carte_du_menu())
-
-
-func _fermer_classement() -> void:
-	if not _scores.visible and _bouton_livre != null:
-		_retour_livre()
-
-
-func _carte_du_menu() -> String:
-	return Router.current_map_id if _carte_choisie.is_empty() else _carte_choisie
-
-
-func _masquer_commandes(bouton: Button) -> void:
 	_bouton_livre = bouton
-	_menu.hide()
-	_cour.hide()
-	_compte.hide()
+	_masquer_commandes(true)
+	_decor.aider(AIDE_LIVRE)
+	if bouton == _bestiaire:
+		_livres.ouvrir_bestiaire(Router.current_map_id)
+	elif bouton == _arsenal:
+		_livres.ouvrir_arsenal()
+	else:
+		_livres.ouvrir_classement(Router.current_map_id)
 
 
 func _retour_livre() -> void:
-	_menu.show()
-	_cour.show()
-	_compte.show()
-	var bouton: Button = _bouton_livre
-	_bouton_livre = null
-	if bouton != null:
-		bouton.grab_focus()
+	_masquer_commandes(false)
+	_decor.aider(AIDE_MENU)
+	_bouton_livre.grab_focus()
 
 
-func _lancer_partie() -> void:
-	_jouer.disabled = true
-	if _declencheur == _accueil and _reprise.disponible_sur(_carte_choisie):
+## Un panneau ouvert prend la place du menu, et le titre du jeu se fait plus petit.
+func _masquer_commandes(masquer: bool) -> void:
+	_menu.visible = not masquer
+	_cour.visible = not masquer
+	_compte.visible = not masquer
+	_decor.reduire_titre(masquer)
+
+
+func _lancer_partie(carte: String) -> void:
+	_duches.bloquer()
+	if _declencheur == _accueil and _reprise.disponible_sur(carte):
 		Router.reprendre_solo(_reprise)
 		return
-	_lancer.call(_carte_choisie)
+	_lancer.call(carte)
 
 
-func _afficher_indication(titre: String) -> void:
-	_indication.text = titre
-
-
-func _retablir_indication() -> void:
-	_indication.text = "Choisis le château à défendre"
-
-
-func _afficher_voies(visible_voies: bool) -> void:
-	_plan.surligner_voies(visible_voies)
-	_voies.text = "Masquer les voies" if visible_voies else "Étudier les voies"
+func _lancer_mission() -> void:
+	_duches.bloquer()
+	Router.goto_conseil_solkar()
 
 
 func _adapter_monde() -> void:
-	_cour.position = Vector2(size.x * 0.034, size.x * 0.0115 + size.y * 0.011)
-	_compte.offset_right = -size.x * 0.035
-	_compte.offset_left = _compte.offset_right - _compte.get_combined_minimum_size().x
-	_compte.offset_top = maxf(size.x * 0.024, size.y * 0.025)
-	var monde: Rect2 = _decor.rectangle_monde()
-	var facteurs: Vector2 = monde.size / DecorAccueil.PANORAMA
-	for carte: String in _duches:
-		var bouton: Button = _cartes[carte]
-		var duche: Dictionary = _duches[carte]
-		var point: Vector2 = duche["position"]
-		var dimensions: Vector2 = Vector2(float(duche["largeur"]), float(duche["base"]) - point.y) * facteurs
-		var blason: BlasonAtlas = bouton as BlasonAtlas
-		var hauteur_sup: float = monde.size.x * 0.036 if blason != null else 0.0
-		bouton.size = dimensions + Vector2(0, hauteur_sup)
-		bouton.position = monde.position + point * facteurs - Vector2(dimensions.x * 0.5, hauteur_sup)
-		if blason != null:
-			blason.largeur_panorama = monde.size.x
-			blason.haut_chateau = hauteur_sup
-			blason.queue_redraw()
+	var unite: float = _decor.unite()
+	theme = ThemeAccueil.creer(unite, _decor.pixel())
+	ThemeAccueil.adoucir_textes(self)
+	_disposer_cour()
+	_legende.custom_minimum_size.x = minf(size.x * 0.84, 60.0 * unite)
+	_compte.size = _compte.get_combined_minimum_size()
+	_compte.position = Vector2(size.x - 4.0 * unite - _compte.size.x, 2.4 * unite)
+	_duches.adapter(unite)
+	_livres.adapter(unite, _decor.pixel())
 
 
-func _adapter_apercu() -> void:
-	var dimensions: Vector2 = _plan.local_size()
-	if dimensions == Vector2.ZERO or _apercu.size.x <= 0.0 or _apercu.size.y <= 0.0:
-		return
-	var facteur: float = minf(_apercu.size.x / dimensions.x, _apercu.size.y / dimensions.y)
-	_plan.scale = Vector2.ONE * facteur
-	_plan.position = (_apercu.size - dimensions * facteur) * 0.5
+## Les noms sont plus larges que les fanions : ils décident de l’écart entre eux.
+func _disposer_cour() -> void:
+	var unite: float = _decor.unite()
+	var fanion_unite: float = maxf(unite, 6.5 * _decor.pixel())
+	var largeur_nom: float = 0.0
+	for fanion: FanionAccueil in [_ouvrir_scores, _bestiaire, _arsenal]:
+		fanion.custom_minimum_size = Vector2(4.25, 6.0) * fanion_unite
+		fanion.adapter(_decor.taille_texte(1.25, 14.0))
+		largeur_nom = maxf(largeur_nom, fanion.largeur_nom())
+	var largeur_fanion: float = _ouvrir_scores.custom_minimum_size.x
+	var ecart: float = maxf(3.55 * fanion_unite, largeur_nom - largeur_fanion + 1.5 * unite)
+	_cour.add_theme_constant_override("separation", roundi(ecart))
+	_cour.size = _cour.get_combined_minimum_size()
+	_cour.position = Vector2(4.0 * unite + maxf(0.0, largeur_nom - largeur_fanion) * 0.5, 1.2 * unite)
+	if size.x < size.y:
+		# En portrait, le titre occupe déjà toute la largeur en haut.
+		_cour.position = Vector2((size.x - _cour.size.x) * 0.5, 23.0 * unite)
 
 
 func _unhandled_key_input(evenement: InputEvent) -> void:
-	if not evenement.is_action_pressed("ui_cancel"):
-		return
+	if evenement.is_action_pressed("ui_cancel") and _revenir():
+		get_viewport().set_input_as_handled()
+
+
+## Un cran en arrière. Faux sur le titre, d’où l’on ne recule plus.
+func _revenir() -> bool:
 	if _livres.visible:
 		_livres.fermer()
-	elif _scores.visible:
-		_scores.hide()
-	elif _fiche.visible:
-		_fermer_fiche()
-	elif _atlas.visible:
+	elif _duches.visible:
 		_retour_menu()
+	elif _menu.visible and not _sur_titre:
+		_afficher_titre()
 	else:
-		return
-	get_viewport().set_input_as_handled()
+		return false
+	return true
 
 
 func _deconnecter() -> void:

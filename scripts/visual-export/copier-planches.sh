@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-for groupe in bestiary fortifications hud; do
+for groupe in bestiary fortifications duchies hud; do
   mkdir -p "client-godot/assets/$groupe"
   cp "frontend-web/public/$groupe/"*.png "client-godot/assets/$groupe/"
 done
@@ -11,7 +11,7 @@ for groupe in bestiary fortifications; do
 done
 cp frontend-web/public/home/duches.png client-godot/assets/hud/
 mkdir -p client-godot/assets/accueil
-cp frontend-web/public/home/{duches,war-seasons,pennant,sword}.png \
+cp frontend-web/public/home/{war-seasons,pennant,sword}.png \
   frontend-web/public/brand/logo.webp \
   frontend-web/public/ui-pixel/{frame-screen,icons,divider-ornate,panel-slate,btn-slate}.png \
   client-godot/assets/accueil/

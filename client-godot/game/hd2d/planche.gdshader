@@ -1,0 +1,33 @@
+shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque;
+
+uniform sampler2D planche : source_color, filter_linear, repeat_disable;
+uniform float eclat = 0.0;
+/** Part de lumière reçue même à contre-jour, pour garder les silhouettes lisibles. */
+uniform float souplesse = 0.45;
+
+void vertex() {
+	// Une planche n'a pas de volume. Sa normale vise le ciel et la caméra.
+	NORMAL = normalize(vec3(0.0, 0.55, 0.85));
+}
+
+void fragment() {
+	// Bords nets à toute échelle, sans pixels qui grossissent par endroits.
+	vec2 taille = vec2(textureSize(planche, 0));
+	vec2 point = UV * taille;
+	vec2 joint = floor(point + 0.5);
+	point = joint + clamp((point - joint) / max(fwidth(point), vec2(0.0001)), -0.5, 0.5);
+	vec4 teinte = texture(planche, point / taille);
+	ALBEDO = teinte.rgb * COLOR.rgb;
+	ALPHA = teinte.a * COLOR.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+	float valeur = max(teinte.r, max(teinte.g, teinte.b));
+	EMISSION = teinte.rgb * eclat * smoothstep(0.72, 0.98, valeur);
+}
+
+void light() {
+	float face = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	DIFFUSE_LIGHT += mix(face, 1.0, souplesse) * ATTENUATION * LIGHT_COLOR / PI;
+}

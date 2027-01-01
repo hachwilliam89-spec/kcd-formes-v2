@@ -1,26 +1,51 @@
 class_name LivresAccueil
 extends ColorRect
+## Classement, bestiaire et arsenal, ouverts dans la même feuille que le compte.
 
 signal ferme
 
+## Largeur des feuilles, en unités de la maquette.
+const LARGEURS: Dictionary[String, float] = {"Classement": 58.0, "Bestiaire": 62.0, "Arsenal": 68.0}
+const JOUEURS: int = 10
+
+var _unite: float = 4.0
+
 @onready var _titre: Label = %TitreLivre
-@onready var _fermer: Button = %FermerLivre
+@onready var _retour: Button = %RetourLivre
+@onready var _feuille: FeuilleAccueil = %FeuilleLivre
 @onready var _defilement: ScrollContainer = %DefilementLivre
 
 
 func _ready() -> void:
-	_fermer.pressed.connect(fermer)
+	_retour.icon = TextureCache.icone_cour(TextureCache.get_texture("res://assets/accueil/icons.png"), 6)
+	_retour.pressed.connect(fermer)
+
+
+func adapter(unite: float, pixel: float) -> void:
+	_unite = unite
+	_retour.size = Vector2.ZERO
+	_retour.position = Vector2(4.0, 3.0) * unite
+	_feuille.adapter(unite, pixel)
+
+
+func ouvrir_classement(carte: String) -> void:
+	var livre: TableauClassement = TableauClassement.new()
+	livre.limite = JOUEURS
+	_ouvrir("Classement", livre)
+	livre.ouvrir(carte)
 
 
 func ouvrir_bestiaire(carte: String) -> void:
 	var livre: BestiaireAccueil = BestiaireAccueil.new()
-	_ouvrir("Bestiaire", livre, 420)
+	livre.unite = _unite
+	_ouvrir("Bestiaire", livre)
 	livre.presenter(carte)
 
 
 func ouvrir_arsenal() -> void:
 	var livre: ArsenalAccueil = ArsenalAccueil.new()
-	_ouvrir("Arsenal", livre, 548)
+	livre.unite = _unite
+	_ouvrir("Arsenal", livre)
 	livre.charger()
 
 
@@ -32,13 +57,15 @@ func fermer() -> void:
 	ferme.emit()
 
 
-func _ouvrir(titre: String, corps: VBoxContainer, largeur: float) -> void:
+func _ouvrir(titre: String, corps: VBoxContainer) -> void:
 	_titre.text = titre
-	_defilement.custom_minimum_size = Vector2(largeur, 274)
+	_feuille.largeur = LARGEURS[titre]
 	corps.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	corps.add_theme_constant_override("separation", roundi(_unite * 0.8))
+	_defilement.scroll_vertical = 0
 	_defilement.add_child(corps)
 	show()
-	_fermer.grab_focus()
+	_retour.grab_focus()
 
 
 func _gui_input(evenement: InputEvent) -> void:

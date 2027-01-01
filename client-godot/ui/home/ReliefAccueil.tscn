@@ -1,0 +1,150 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/home/ReliefAccueil.gd" id="1_relief"]
+[ext_resource type="Shader" path="res://ui/home/panorama/terres.gdshader" id="2_terres"]
+[ext_resource type="Shader" path="res://ui/home/panorama/assaut.gdshader" id="3_assaut"]
+[ext_resource type="Shader" path="res://ui/home/panorama/chateau.gdshader" id="4_chateau"]
+[ext_resource type="Shader" path="res://ui/home/panorama/embruns.gdshader" id="5_embruns"]
+[ext_resource type="Shader" path="res://ui/home/panorama/plan.gdshader" id="6_plan"]
+[ext_resource type="Texture2D" path="res://ui/home/panorama/fond.webp" id="7_fond"]
+[ext_resource type="Texture2D" path="res://ui/home/panorama/chateau.webp" id="8_chateau"]
+[ext_resource type="Texture2D" path="res://ui/home/panorama/rochers.webp" id="9_rochers"]
+
+[sub_resource type="Environment" id="Environnement"]
+background_mode = 1
+background_color = Color(0.0667, 0.176, 0.345, 1)
+
+[sub_resource type="PlaneMesh" id="Surface"]
+size = Vector2(1, 1)
+subdivide_width = 199
+subdivide_depth = 89
+orientation = 2
+
+[sub_resource type="ShaderMaterial" id="MateriauTerres"]
+render_priority = 0
+shader = ExtResource("2_terres")
+shader_parameter/dessin = ExtResource("7_fond")
+shader_parameter/temps = 0.0
+
+[sub_resource type="ShaderMaterial" id="MateriauAssaut"]
+render_priority = 1
+shader = ExtResource("3_assaut")
+
+[sub_resource type="QuadMesh" id="SurfaceChateau"]
+size = Vector2(12.1767, 11.2558)
+
+[sub_resource type="ShaderMaterial" id="MateriauChateau"]
+render_priority = 4
+shader = ExtResource("4_chateau")
+shader_parameter/dessin = ExtResource("8_chateau")
+shader_parameter/temps = 0.0
+shader_parameter/coin = Vector2(600, 112)
+shader_parameter/taille = Vector2(476, 440)
+
+[sub_resource type="QuadMesh" id="SurfaceCascade"]
+size = Vector2(0.5132, 3.8488)
+
+[sub_resource type="ShaderMaterial" id="MateriauEmbruns"]
+render_priority = 3
+shader = ExtResource("5_embruns")
+shader_parameter/temps = 0.0
+
+[sub_resource type="QuadMesh" id="SurfaceRochers"]
+size = Vector2(15.5535, 1.8605)
+
+[sub_resource type="ShaderMaterial" id="MateriauRochers"]
+render_priority = 7
+shader = ExtResource("6_plan")
+shader_parameter/dessin = ExtResource("9_rochers")
+shader_parameter/eclat = 1.0
+
+[sub_resource type="QuadMesh" id="SurfaceSocle"]
+size = Vector2(60, 40)
+
+[sub_resource type="StandardMaterial3D" id="MateriauSocle"]
+render_priority = 7
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(0.039, 0.047, 0.118, 1)
+
+[sub_resource type="Gradient" id="DegradeHalo"]
+offsets = PackedFloat32Array(0, 0.2, 0.45, 1)
+colors = PackedColorArray(1, 0.68, 0.29, 0.7, 1, 0.68, 0.29, 0.36, 1, 0.68, 0.29, 0.12, 1, 0.68, 0.29, 0)
+
+[sub_resource type="GradientTexture2D" id="Halo"]
+gradient = SubResource("DegradeHalo")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="ReliefAccueil" type="Node3D"]
+script = ExtResource("1_relief")
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+environment = SubResource("Environnement")
+current = true
+
+[node name="Terres" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+material_override = SubResource("MateriauTerres")
+custom_aabb = AABB(-60, -20, -60, 120, 50, 60)
+mesh = SubResource("Surface")
+
+[node name="Assaut" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+material_override = SubResource("MateriauAssaut")
+custom_aabb = AABB(-60, -20, -60, 120, 50, 60)
+mesh = SubResource("Surface")
+
+[node name="Chateau" type="Node3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, -0.9000, 0.0000)
+
+[node name="CascadeGauche" type="MeshInstance3D" parent="Chateau"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8866, -0.3079, -33.1000)
+material_override = SubResource("MateriauEmbruns")
+mesh = SubResource("SurfaceCascade")
+
+[node name="CascadeDroite" type="MeshInstance3D" parent="Chateau"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0149, -0.3079, -33.1000)
+material_override = SubResource("MateriauEmbruns")
+mesh = SubResource("SurfaceCascade")
+
+[node name="Forteresse" type="MeshInstance3D" parent="Chateau"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0512, 3.5302, -33.0000)
+material_override = SubResource("MateriauChateau")
+mesh = SubResource("SurfaceChateau")
+
+[node name="HaloLanterne" type="Sprite3D" parent="."]
+unique_name_in_owner = true
+visible = false
+pixel_size = 0.11
+no_depth_test = true
+render_priority = 3
+texture = SubResource("Halo")
+
+[node name="Dragon" type="Sprite3D" parent="."]
+unique_name_in_owner = true
+visible = false
+centered = false
+no_depth_test = true
+render_priority = 5
+texture_filter = 0
+region_enabled = true
+
+[node name="Rochers" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, -3.4512, -12.0000)
+material_override = SubResource("MateriauRochers")
+mesh = SubResource("SurfaceRochers")
+
+[node name="Socle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, -24.3614, -12.0100)
+material_override = SubResource("MateriauSocle")
+mesh = SubResource("SurfaceSocle")

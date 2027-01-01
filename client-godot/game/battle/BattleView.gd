@@ -42,8 +42,8 @@ const DEATH_PITCH: Dictionary = {
 
 var defenses: Fortifications = Fortifications.new()
 var apercu: ApercuPose = ApercuPose.new()
-## Météo et brume, au-dessus des unités ; SeasonView y range ses propres calques.
-var ciel: CielPlateau = CielPlateau.new()
+## Météo, au-dessus des unités ; SeasonView y range la pluie et la grêle.
+var ciel: CalquePlateau = CalquePlateau.new()
 var _ambiance: AmbianceSaison
 var _carte: String
 var _siege: EffetsSiege = EffetsSiege.new(self)
@@ -51,9 +51,11 @@ var _chateau: Vector2
 var _frappes: Array[Callable] = []
 var _chute: float = INF
 var _explosions: int = 0
-var _gauche: Dictionary = {}
+var _allures: Dictionary = {}        # id ennemi → AllureEnnemi
 var _heros: AnimationHeros = AnimationHeros.new()
 var _player: TickPlayer
+var plateau: PlateauHd
+var _repere: Transform2D = Transform2D.IDENTITY
 var _usure: int = 0
 var _pv_chateau: int = PV_INCONNUS
 var _chateau_touche: float = -INF
@@ -61,16 +63,18 @@ var _decor: DecorSet
 var _road_dir: Dictionary = {}       # Vector2i → Vector2i (sens de déplacement des ennemis)
 var _towers: Dictionary = {}         # id → TowerDto
 var _tower_fx: Dictionary = {}       # id → état visuel, conservé entre deux instantanés
-var _enemy_fx: Dictionary = {}       # id → {state, since}
+var _gestes: Dictionary = {}         # id ennemi → GesteEnnemi
 var _last_pos: Dictionary = {}       # id ennemi → Vector2 (cases)
 var _types: Dictionary = {}          # id ennemi → type
 var _rayons: Array[Dictionary] = []
-var _dying: Array[Dictionary] = []   # {visual, pos, since, frames, fps}
+var _dying: Array[Dictionary] = []   # {visual, centre, depth, since, frames, fps}
 var _projectiles: Array[Dictionary] = []
 var _impacts: Array[Dictionary] = []
 ## Tours suspendues par la crue (id → true) : dessinées estompées.
 var _dimmed: Dictionary = {}
 var _dim_color: Color = Color.WHITE
+## Cases où la brume réduit la portée (case → true).
+var _brume: Dictionary = {}
 var _time: float = 0.0
 ## Temps CPU passé dans cette vue (rejeu + animation + dessin), en µs, cumulé
 ## depuis la dernière lecture (banc de perf : take_cpu_usec).
@@ -78,6 +82,7 @@ var _cpu_usec: int = 0
 
 
 func _init() -> void:
+	ciel.name = "Ciel"
 	add_child(ciel)
 
 
@@ -87,14 +92,26 @@ func bind(player: TickPlayer) -> void:
 
 
 ## Décor exporté (peut être null) et sens de la route (orientation des murs).
-func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
+func setup(layout: MapLayoutDto, decor: DecorSet, histoire: bool = false) -> void:
 	_carte = layout.id
 	_chateau = Vector2(layout.castle)
 	# Une autre partie peut commencer avec moins de PV, sans que le château ait été touché.
 	_pv_chateau = PV_INCONNUS
 	_chateau_touche = -INF
+	_brume.clear()
 	_siege.saison = maxi(0, catalog.duches.find(_carte))
-	_installer_ambiance(Vector2(layout.width, layout.height) * Grid.CELL_SIZE)
+	var vue: MapView = get_parent() as MapView
+	if vue != null and vue.en_relief:
+		vue.installer_relief(catalog, _player, histoire)
+		plateau = vue.plateau
+	if plateau == null:
+		_installer_ambiance(Grid.map_size(layout.size()))
+	else:
+		MouvementReduit.relire()
+		ciel.size = Grid.map_size(layout.size())
+		_towers.clear()
+		_tower_fx.clear()
+		_dimmed.clear()
 	catalog.charger_planches()
 	defenses.charger(catalog.fortifications, catalog.saisons.get(_carte, "desert"))
 	_decor = decor
@@ -139,6 +156,8 @@ func show_towers(towers: Array[TowerDto]) -> void:
 				etat["promotion"] = _time
 		effets[tower.id] = etat
 	_tower_fx = effets
+	if plateau != null:
+		plateau.combat.montrer_tours(towers)
 	queue_redraw()
 
 
@@ -149,6 +168,23 @@ func set_dimmed_towers(ids: Array[String], alpha: float) -> void:
 		_dimmed[id] = true
 	_dim_color = Color(1, 1, 1, alpha)
 	queue_redraw()
+
+
+## Cases dont la brume réduit la portée (SeasonView) : leurs tours portent un pictogramme.
+func signaler_brume(cellules: Array[Vector2i]) -> void:
+	_brume.clear()
+	for cellule: Vector2i in cellules:
+		_brume[cellule] = true
+	queue_redraw()
+
+
+## Un rempart n’a pas de portée à perdre : il ne porte pas la marque.
+func tours_dans_la_brume() -> Array[Vector2i]:
+	var cellules: Array[Vector2i] = []
+	for tour: TowerDto in _towers.values():
+		if tour.type != "WALL" and _brume.has(tour.cell):
+			cellules.append(tour.cell)
+	return cellules
 
 
 ## Case d'une tour affichée, (-1, -1) si elle n'y est pas.
@@ -179,15 +215,16 @@ func _on_tick(tick: TickDto) -> void:
 
 
 func _replay_tick(tick: TickDto) -> void:
-	if tick.heros != null:
+	if plateau == null and tick.heros != null:
 		var precedent: TickHerosDto = _player.previous.heros if _player.previous != null else null
 		_heros.suivre(tick.heros, precedent, catalog.heros.get(tick.heros.id), _time)
-	_siege.recevoir(tick, _time, _player.previous == null)
+	if plateau == null:
+		_siege.recevoir(tick, _time, _player.previous == null)
 	if _player.previous == null:
 		for etat: Dictionary in _tower_fx.values():
 			etat.erase("dernier_eclat")
-		_enemy_fx.clear()
-		_gauche.clear()
+		_gestes.clear()
+		_allures.clear()
 		_last_pos.clear()
 		_types.clear()
 	var attacking: Dictionary = {}
@@ -195,29 +232,14 @@ func _replay_tick(tick: TickDto) -> void:
 		attacking[enemy_id] = true
 	var by_id: Dictionary = {}
 	for enemy: EnemyStateDto in tick.enemies:
-		var avant: Vector2 = _last_pos.get(enemy.id, enemy.pos)
-		if not _gauche.has(enemy.id):
-			var cellule: Vector2i = Vector2i(enemy.pos.round())
-			var sens: Vector2i = _road_dir.get(cellule, Vector2i.ZERO)
-			_gauche[enemy.id] = sens.x < 0
-		if absf(avant.x - enemy.pos.x) * Grid.CELL_SIZE >= 0.001:
-			_gauche[enemy.id] = enemy.pos.x < avant.x
 		by_id[enemy.id] = enemy
 		_types[enemy.id] = enemy.type
-		var visee: TraceSiege = tick.visees.get(enemy.id)
-		var wanted: String = "attack" if visee != null or attacking.has(enemy.id) else "walk"
-		var fx: Dictionary = _enemy_fx.get(enemy.id, {})
-		# Terminer la pose même lorsque le premier coup a détruit la tour.
-		if _time < float(fx.get("fin", -INF)):
-			if visee != null:
-				fx["visee"] = visee
+		if plateau != null:
 			continue
-		if visee != null:
-			var visuel: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
-			var duree: float = float(visuel.attack_frames.y - visuel.attack_frames.x + 1) / visuel.attack_fps
-			_enemy_fx[enemy.id] = {"state": wanted, "since": _time, "fin": _time + duree, "visee": visee}
-		elif fx.is_empty() or str(fx["state"]) != wanted or fx.has("visee"):
-			_enemy_fx[enemy.id] = {"state": wanted, "since": _time}
+		var visee: TraceSiege = tick.visees.get(enemy.id)
+		var visuel: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
+		_geste(enemy.id).suivre(visee, attacking.has(enemy.id), _time,
+			GesteEnnemi.duree(enemy.type, _carte, visuel))
 	# Le coup fatal est annoncé après la disparition de la cible.
 	if _player.previous != null and not tick.deaths.is_empty():
 		for precedent: EnemyStateDto in _player.previous.enemies:
@@ -236,9 +258,11 @@ func _replay_tick(tick: TickDto) -> void:
 		# Hauteur selon le gabarit, avec un léger aléa pour éviter la répétition.
 		var pitch: float = float(DEATH_PITCH.get(str(_types.get(enemy_id, "")), 1.0)) * randf_range(0.95, 1.05)
 		_sound("enemy_death", 0.7, pitch, 55)
-		_start_leaving(enemy_id, "die")
+		if plateau == null:
+			_start_leaving(enemy_id, "die")
 	for enemy_id: String in tick.reached_castle:
-		_start_leaving(enemy_id, "attack")
+		if plateau == null:
+			_start_leaving(enemy_id, "attack")
 	for enemy: EnemyStateDto in tick.enemies:
 		_last_pos[enemy.id] = enemy.pos
 	for tower_id: String in tick.destroyed_towers:
@@ -254,16 +278,24 @@ func _replay_tick(tick: TickDto) -> void:
 func _start_leaving(enemy_id: String, kind: String) -> void:
 	if not _last_pos.has(enemy_id):
 		return
-	var visual: EnemyVisual = catalog.combattant(str(_types.get(enemy_id, "")), enemy_id, _carte)
-	var gauche: bool = _gauche.get(enemy_id, false)
-	_gauche.erase(enemy_id)
+	var type: String = str(_types.get(enemy_id, ""))
+	var visual: EnemyVisual = catalog.combattant(type, enemy_id, _carte)
+	var allure: AllureEnnemi = _allures.get(enemy_id)
+	_allures.erase(enemy_id)
 	_types.erase(enemy_id)
-	_enemy_fx.erase(enemy_id)
+	_gestes.erase(enemy_id)
 	if visual.texture() == null:
 		return
 	var dying: bool = kind == "die"
+	# L’agonie se joue là où l’ennemi était affiché, en vol compris.
+	var centre: Vector2 = Grid.grid_to_local(_last_pos[enemy_id])
+	var sol: float = centre.y
+	if allure != null:
+		sol = allure.centre.y
+		centre = allure.centre + Vector2.UP * GesteEnnemi.hauteur_vol(type, enemy_id, _carte, _time)
 	_dying.append({
-		"visual": visual, "gauche": gauche, "pos": _last_pos[enemy_id], "since": _time,
+		"visual": visual, "gauche": allure != null and allure.a_gauche, "centre": centre,
+		"depth": _unit_depth(sol / Grid.CELL_SIZE + 0.25), "since": _time,
 		"frames": visual.die_frames if dying else visual.attack_frames,
 		"fps": visual.die_fps if dying else visual.attack_fps,
 		"loop": not dying,
@@ -347,6 +379,8 @@ func _spawn_impact(key: String, cell_pos: Vector2, scale_cells: float, angle_deg
 	if IMPACT_SOUNDS.has(key):
 		var sound: Array = IMPACT_SOUNDS[key]
 		_sound(str(sound[0]), float(sound[2]), 1.0, int(sound[1]))
+	if plateau != null:
+		return
 	_impacts.append({"type": key, "niveau": niveau, "at": Grid.grid_to_local(cell_pos), "size": Grid.CELL_SIZE * scale_cells,
 		"angle": deg_to_rad(angle_deg), "since": _time if debut < 0 else debut})
 
@@ -392,9 +426,53 @@ func _animate(delta: float) -> void:
 
 func _draw() -> void:
 	var started: int = Time.get_ticks_usec()
-	_render()
+	if plateau == null:
+		_render()
+	else:
+		_dessiner_reperes()
 	apercu.dessiner(self, _towers)
+	placer_repere(Transform2D.IDENTITY)
 	_cpu_usec += Time.get_ticks_usec() - started
+
+
+func placer_repere(transformation: Transform2D) -> void:
+	_repere = transformation
+	draw_set_transform_matrix(_repere)
+
+
+func _dessiner_reperes() -> void:
+	var combat: CombatHd = plateau.combat
+	var couleur: Color = TEINTE_ECLAT_CHATEAU if _time - _chateau_touche < DUREE_ECLAT_CHATEAU else Color.WHITE
+	if _decor != null:
+		for objet: DecorSet.Item in _decor.items:
+			if objet.chateau:
+				couleur = teinte_chateau(objet)
+				break
+	combat.teinter_palais(couleur)
+	for tour: TowerDto in _towers.values():
+		var teinte: Color = apercu.teinte(tour)
+		if _dimmed.has(tour.id):
+			teinte *= _dim_color
+		var mur: bool = tour.type == "WALL"
+		placer_repere(plateau.repere(tour.cell, not mur))
+		if mur:
+			dessiner_tour(tour, teinte)
+		else:
+			combat.teinter_tour(tour.id, teinte)
+		var centre: Vector2 = Grid.cell_center(tour.cell)
+		var haut: float = centre.y - (18 if mur else defenses.taille.y - 12)
+		var abimee: bool = tour.max_hp > 0 and tour.hp < tour.max_hp
+		if abimee:
+			_draw_bar({"x": centre.x, "y": haut, "w": Grid.CELL_SIZE * 0.8, "ratio": float(tour.hp) / tour.max_hp})
+		if tour.level >= 2 and not mur:
+			_dessiner_niveau(tour.level, Vector2(centre.x, haut - (9 if abimee else 3)))
+		if _brume.has(tour.cell) and not mur:
+			MarqueBrume.dessiner(self, tour.cell)
+		var etat: Dictionary = _tower_fx[tour.id]
+		if etat.has("promotion"):
+			EffetsTir.promotion(self, centre + Vector2.DOWN * 14, tour.type, tour.level, (_time - float(etat.promotion)) / EffetsTir.DUREE_PROMOTION)
+		if _player.playing and _player.current != null and tour.id in _player.current.tours_etourdies:
+			draw_rect(Grid.cell_rect(tour.cell), Color("64748b", 0.55))
 
 
 func _render() -> void:
@@ -421,9 +499,10 @@ func _render() -> void:
 			items.append({"depth": profondeur, "heros": heros, "centre": Grid.grid_to_local(lieu) + decalage})
 		for enemy: EnemyStateDto in _player.current.enemies:
 			var pos: Vector2 = positions.get(enemy.id, enemy.pos)
-			items.append({"depth": _unit_depth(pos.y + 0.75), "enemy": enemy, "pos": pos})
+			var allure: AllureEnnemi = _suivre_allure(enemy, Grid.grid_to_local(pos))
+			items.append({"depth": _unit_depth(allure.centre.y / Grid.CELL_SIZE + 0.25), "enemy": enemy, "allure": allure})
 	for fx: Dictionary in _dying:
-		items.append({"depth": _unit_depth((fx["pos"] as Vector2).y + 0.75), "dying": fx})
+		items.append({"depth": fx["depth"], "dying": fx})
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["depth"]) < float(b["depth"]))
 
 	# Ombres et particules au sol (profondeur 0 du web), sous tout ce qui est trié.
@@ -431,7 +510,7 @@ func _render() -> void:
 		var chevalier: EnemyStateDto = item.get("enemy")
 		if chevalier != null and chevalier.type == "DARK_KNIGHT":
 			var moment: float = LevitationChevalier.instant(_time, chevalier.id)
-			LevitationChevalier.dessiner_sol(self, Grid.grid_to_local(item["pos"]), moment)
+			LevitationChevalier.dessiner_sol(self, (item["allure"] as AllureEnnemi).centre, moment)
 
 	var bars: Array[Dictionary] = []
 	for item: Dictionary in items:
@@ -455,13 +534,10 @@ func _render() -> void:
 		elif item.has("enemy"):
 			var enemy: EnemyStateDto = item["enemy"]
 			var visual: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
-			var center: Vector2 = Grid.grid_to_local(item["pos"])
-			if enemy.type == "DARK_KNIGHT":
-				center.y -= LevitationChevalier.hauteur(LevitationChevalier.instant(_time, enemy.id))
-			elif enemy.type == "BOSS_WARLORD" and _carte == "fourche" and not MouvementReduit.actif:
-				center.y -= 4 + sin(_time / 0.31) * 3
-			_draw_enemy(enemy, visual, center)
-			bars.append({"x": center.x, "y": center.y - Grid.CELL_SIZE * visual.bar_radius_cells - BAR_GAP,
+			var allure: AllureEnnemi = item["allure"]
+			var center: Vector2 = allure.centre + Vector2.UP * GesteEnnemi.hauteur_vol(enemy.type, enemy.id, _carte, _time)
+			_draw_enemy(enemy, visual, center, allure)
+			bars.append({"x": center.x, "y": maxf(2, center.y - Grid.CELL_SIZE * visual.bar_radius_cells - BAR_GAP),
 				"w": Grid.CELL_SIZE * visual.bar_cells, "ratio": float(enemy.hp) / maxf(1.0, float(enemy.max_hp))})
 		elif item.has("dying"):
 			_draw_leaving(item["dying"])
@@ -471,6 +547,8 @@ func _render() -> void:
 				var case_tour: Rect2 = Grid.cell_rect(tower_cell(id))
 				draw_rect(case_tour, Color("64748b", 0.55))
 				draw_rect(case_tour.grow(-2), Color("94a3b8", 0.9), false, 2)
+	for cellule: Vector2i in tours_dans_la_brume():
+		MarqueBrume.dessiner(self, cellule)
 	# Les tours au premier plan ne doivent pas masquer les frappes de siège.
 	_siege.dessiner_ondes(_time)
 	for frappe: Callable in _frappes:
@@ -514,7 +592,7 @@ func _dessiner_heros(etat: TickHerosDto, centre: Vector2, barres: Array[Dictiona
 	var pied: Vector2 = (centre + Vector2.DOWN * Grid.CELL_SIZE * 0.25).round()
 	draw_set_transform(pied, 0, Vector2(-1 if _heros.droite else 1, 1))
 	draw_texture(pose, Vector2(-40, -62))
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	draw_set_transform_matrix(_repere)
 	if etat.pv > 0:
 		barres.append({"x": pied.x, "y": pied.y - 46 - BAR_GAP, "w": Grid.CELL_SIZE * 0.8,
 			"ratio": float(etat.pv) / etat.pv_max})
@@ -526,6 +604,8 @@ func _unit_depth(foot_cell_y: float) -> float:
 
 ## Rangées de la forteresse exportée, selon les PV reçus (duchy.ts).
 func afficher_etat_chateau(pv: int, maximum: int) -> void:
+	if plateau != null:
+		plateau.combat.afficher_etat_palais(pv, maximum)
 	if pv < _pv_chateau:
 		_chateau_touche = _time
 	_pv_chateau = pv
@@ -643,58 +723,68 @@ func _draw_tower_fallback(tower: TowerDto, visual: TowerVisual, tint: Color) -> 
 	return center.y - side * 0.5
 
 
-func _draw_enemy(enemy: EnemyStateDto, visual: EnemyVisual, center: Vector2) -> void:
+func _geste(id: String) -> GesteEnnemi:
+	if not _gestes.has(id):
+		_gestes[id] = GesteEnnemi.new(_time)
+	return _gestes[id]
+
+
+## Sens, appui et foulée de l’ennemi pour cette image, créés à sa première apparition.
+func _suivre_allure(enemy: EnemyStateDto, sol: Vector2) -> AllureEnnemi:
+	var allure: AllureEnnemi = _allures.get(enemy.id)
+	if allure == null:
+		var sens: Vector2i = _road_dir.get(Vector2i(enemy.pos.round()), Vector2i.ZERO)
+		allure = AllureEnnemi.new(sol, sens.x < 0)
+		_allures[enemy.id] = allure
+	var geste: GesteEnnemi = _geste(enemy.id)
+	var sans_appui: bool = GesteEnnemi.est_dragon(enemy.type, _carte) or GesteEnnemi.vole(enemy.type, _carte)
+	allure.avancer(sol, _time, geste.visee, geste.pose(_time, catalog.combattant(enemy.type, enemy.id, _carte)),
+		enemy.type, sans_appui)
+	return allure
+
+
+func _draw_enemy(enemy: EnemyStateDto, visual: EnemyVisual, center: Vector2, allure: AllureEnnemi) -> void:
 	var tex: Texture2D = visual.texture()
 	if tex == null:
 		draw_circle(center, Grid.CELL_SIZE * visual.radius_cells, visual.color)
 		return
-	var fx: Dictionary = _enemy_fx.get(enemy.id, {"state": "walk", "since": _time})
-	var elapsed: float = _time - float(fx["since"])
-	var attaque: bool = str(fx["state"]) == "attack" and _time < float(fx.get("fin", INF))
-	var frame: int = EnemyVisual.anim_frame(visual.attack_frames, visual.attack_fps, elapsed, true) \
-		if attaque else EnemyVisual.anim_frame(visual.walk_frames, visual.walk_fps, elapsed, true)
-	var side: float = Grid.CELL_SIZE * visual.display_cells
+	var geste: GesteEnnemi = _geste(enemy.id)
+	var taille: Vector2 = Vector2(allure.largeur, 1) * Grid.CELL_SIZE * visual.display_cells
 	var position_image: Vector2 = center + Vector2(0, Grid.CELL_SIZE * visual.offset_cells)
-	var gauche: bool = _gauche.get(enemy.id, false)
-	var trace: TraceSiege = fx.get("visee")
-	var pose: float = elapsed * visual.attack_fps
-	if trace == null or not attaque or visual.origines.is_empty():
-		_draw_region(tex, visual.frame_rect(frame), position_image, Vector2.ONE * side, Vector2.ONE * 0.5, 0, gauche)
+	var frappe: bool = geste.visee != null and not visual.origines.is_empty()
+	if frappe and GesteEnnemi.est_dragon(enemy.type, _carte):
+		_dessiner_dragon(geste, visual, position_image, allure)
 		return
-	var cible: Vector2 = Grid.grid_to_local(trace.cible)
-	var dragon: bool = enemy.type == "BOSS_WARLORD" and _carte == "desert"
-	var dx: float = cible.x - center.x
-	if not dragon and absf(dx) > 2 and (trace.genre == "CONTACT" or (pose >= 1 and pose < 8)):
-		gauche = dx < 0
-	var indice: int = mini(floori(pose), visual.origines.size() - 1)
-	if enemy.type == "TROLL":
-		indice = mini(6, indice)
-	var main: Vector2 = visual.origines[indice]
-	var depart: Vector2 = position_image + Vector2(-main.x if gauche else main.x, main.y)
-	var direction: Vector2 = depart.direction_to(cible)
-	if dragon and pose >= 3 and pose < 11:
-		if not fx.has("dragon") or fx.get("miroir") != gauche:
-			fx["miroir"] = gauche
-			fx["dragon"] = DragonSolaire.new()
-		var tete: DragonSolaire = fx["dragon"]
-		tete.viser(cible + Vector2.UP * 5 - position_image, gauche, pose, side / visual.frame_size.x)
-		depart = tete.dessiner(self, visual, position_image, gauche)
-		direction = tete.direction
-	else:
-		_draw_region(tex, visual.frame_rect(frame), position_image, Vector2.ONE * side, Vector2.ONE * 0.5, 0, gauche)
-		if dragon:
-			return
-	if enemy.type == "BOSS_WARLORD":
-		_frappes.append(_siege.gardien.bind(depart, cible + Vector2.UP * 5, pose, direction))
-	else:
-		_frappes.append(_siege.troupe.bind(trace, visual.variante, depart, cible, pose, gauche))
+	_draw_region(tex, visual.frame_rect(geste.image(_time, visual, allure)), position_image, taille,
+		Vector2.ONE * 0.5, 0, allure.a_gauche)
+	if not frappe:
+		return
+	var pose: float = geste.pose(_time, visual)
+	var depart: Vector2 = position_image + GesteEnnemi.main(enemy.type, visual, allure, pose)
+	_frappes.append(_siege.frapper.bind(geste.visee, visual.variante, GesteEnnemi.pose_effet(enemy.type, pose), depart,
+		GesteEnnemi.echelle(visual), allure.a_gauche, Vector2.ZERO))
+
+
+func _dessiner_dragon(geste: GesteEnnemi, visual: EnemyVisual, centre: Vector2, allure: AllureEnnemi) -> void:
+	var pose: float = DragonSolaire.pose_du_souffle(geste.ecoule(_time), visual.attack_fps)
+	var image: int = GesteEnnemi.image_dragon(visual, allure, pose)
+	if not GesteEnnemi.cou_dresse(allure, pose):
+		var taille: Vector2 = Vector2(allure.largeur, 1) * Grid.CELL_SIZE * visual.display_cells
+		_draw_region(visual.texture(), visual.frame_rect(image), centre, taille, Vector2.ONE * 0.5, 0, allure.a_gauche)
+		return
+	var tete: DragonSolaire = geste.tete(allure.a_gauche)
+	var visee: Vector2 = Grid.grid_to_local(geste.visee.cible) + EffetsSiege.VISEE_GARDIEN
+	var echelle: float = GesteEnnemi.echelle(visual)
+	tete.viser(visee - centre, allure.a_gauche, 7.0 if MouvementReduit.actif else pose, echelle)
+	var gueule: Vector2 = tete.dessiner(self, visual, centre, allure.a_gauche, image)
+	_frappes.append(_siege.frapper.bind(geste.visee, visual.variante, pose, gueule, echelle, allure.a_gauche, tete.direction))
 
 
 func _draw_leaving(fx: Dictionary) -> void:
 	var visual: EnemyVisual = fx["visual"]
 	var frame: int = EnemyVisual.anim_frame(fx["frames"], float(fx["fps"]), _time - float(fx["since"]), bool(fx["loop"]))
 	var side: float = Grid.CELL_SIZE * visual.display_cells
-	var center: Vector2 = Grid.grid_to_local(fx["pos"])
+	var center: Vector2 = fx["centre"]
 	_draw_region(visual.texture(), visual.frame_rect(frame), center + Vector2(0, Grid.CELL_SIZE * visual.offset_cells),
 		Vector2(side, side), Vector2(0.5, 0.5), 0, fx["gauche"])
 
@@ -713,6 +803,7 @@ func _draw_region(texture: Texture2D, source: Rect2, at: Vector2, size: Vector2,
 		rotation: float = 0.0, flip_x: bool = false, flip_y: bool = false, modulate: Color = Color.WHITE) -> void:
 	if texture == null:
 		return
-	draw_set_transform(at, rotation, Vector2(-1.0 if flip_x else 1.0, -1.0 if flip_y else 1.0))
+	var miroir: Vector2 = Vector2(-1.0 if flip_x else 1.0, -1.0 if flip_y else 1.0)
+	draw_set_transform_matrix(_repere * Transform2D(rotation, miroir, 0.0, at))
 	draw_texture_rect_region(texture, Rect2(-size * origin, size), source, modulate)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	draw_set_transform_matrix(_repere)

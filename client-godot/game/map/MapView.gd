@@ -1,12 +1,14 @@
 class_name MapView
 extends Node2D
-## Le plateau reçoit les coordonnées locales du conteneur, marges comprises.
+## Le plateau reçoit les coordonnées locales de la zone écoutée, marges comprises.
 
 signal case_activee(cellule: Vector2i)
 
 const HORS_CARTE: Vector2i = Vector2i(-1, -1)
 
 @export var palette: MapPalette
+@export var en_relief: bool = false
+var plateau: PlateauHd
 
 var survol: Vector2i = HORS_CARTE
 var _cellule: Vector2i = Vector2i(9, 5)
@@ -26,8 +28,25 @@ func show_layout(layout: MapLayoutDto, ground: Texture2D = null) -> void:
 	queue_redraw()
 
 
+func installer_relief(catalogue: VisualCatalog, lecteur: TickPlayer, histoire: bool) -> void:
+	if plateau != null:
+		remove_child(plateau)
+		plateau.queue_free()
+		plateau = null
+	if not en_relief or _layout == null or not SaisonHd.FICHES.has(_layout.id):
+		return
+	plateau = PlateauHd.new()
+	add_child(plateau)
+	plateau.installer(_layout, catalogue, lecteur, histoire)
+	queue_redraw()
+
+
+func repere(cellule: Vector2i, debout: bool = false) -> Transform2D:
+	return plateau.repere(cellule, debout) if plateau != null else Transform2D.IDENTITY
+
+
 func ecouter(zone: Control) -> void:
-	zone.gui_input.connect(_viser)
+	zone.gui_input.connect(_viser.bind(zone))
 	zone.mouse_exited.connect(effacer_survol)
 
 
@@ -45,7 +64,7 @@ func viser(direction: Vector2i, valider: bool) -> void:
 		_repere.z_index = 2
 		add_child(_repere)
 		_repere.draw.connect(_dessiner_repere)
-	_repere.position = Grid.cell_origin(_cellule)
+	_repere.transform = repere(_cellule).translated_local(Grid.cell_origin(_cellule))
 	_repere.show()
 	survol = _cellule
 
@@ -68,13 +87,16 @@ func effacer_survol() -> void:
 	_pression = HORS_CARTE
 
 
-func _viser(evenement: InputEvent) -> void:
+func _viser(evenement: InputEvent, zone: Control) -> void:
 	var souris: InputEventMouse = evenement as InputEventMouse
 	if souris == null or _layout == null:
 		return
 	if _repere != null:
 		_repere.hide()
-	var cellule: Vector2i = Grid.local_to_cell(transform.affine_inverse() * souris.position)
+	# La carte peut être rangée dans un conteneur intermédiaire, lui-même décalé dans la zone.
+	var vers_carte: Transform2D = get_global_transform().affine_inverse() * zone.get_global_transform()
+	var point: Vector2 = vers_carte * souris.position
+	var cellule: Vector2i = plateau.case_sous(point) if plateau != null else Grid.local_to_cell(point)
 	if not _layout.contains(cellule):
 		effacer_survol()
 		return
@@ -106,6 +128,11 @@ func local_size() -> Vector2:
 
 
 func _draw() -> void:
+	if plateau != null:
+		draw_texture_rect(plateau.get_texture(), Rect2(Vector2.ZERO, local_size()), false)
+		if _voies_surlignees:
+			_draw_lanes()
+		return
 	if _layout == null or palette == null:
 		return
 	if _ground != null:
@@ -138,7 +165,7 @@ func _draw_lanes() -> void:
 			continue
 		var points: PackedVector2Array = PackedVector2Array()
 		for cell: Vector2i in lane:
-			points.append(Grid.cell_center(cell))
+			points.append(repere(cell) * Grid.cell_center(cell))
 		draw_polyline(points, Color("ffd66e") if _voies_surlignees else palette.lane_line,
 			5.0 if _voies_surlignees else 1.0)
 
