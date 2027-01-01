@@ -56,7 +56,7 @@ func _changer_ecran() -> void:
 func _fin() -> void:
 	if %EndPanel.visible:
 		%Aide.hide()
-		_liberer()
+		_changer_ecran()
 
 
 func _liberer() -> void:
