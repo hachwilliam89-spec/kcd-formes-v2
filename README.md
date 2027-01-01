@@ -53,7 +53,7 @@ flowchart LR
 - **Deux façons de simuler.** En solo, une vague est [calculée d'un coup](backend/src/main/java/com/kcdformes/domain/service/WaveSimulationService.java), puis rejouée par le client. En multijoueur, [un moteur](backend/src/main/java/com/kcdformes/domain/service/MatchEngine.java) avance chaque match toutes les 120 ms et diffuse l'état à chaque tick.
 - **Des vagues variées mais reproductibles.** Chaque partie a sa graine aléatoire. Les vagues sont [assemblées par composition](backend/src/main/java/com/kcdformes/domain/service/WaveFactory.java) (pattern Composite).
 - **Un équilibrage mesuré.** [Un bot joue des parties complètes](backend/src/test/java/com/kcdformes/balance/BalanceHarnessTest.java) avec plusieurs stratégies et compare les résultats, au lieu de régler les valeurs au ressenti.
-- **Un changement de moteur sans toucher aux règles.** Le client passe de Phaser à Godot pour couvrir le mobile ; les cartes, les coûts et les règles viennent de l'API. Le choix est expliqué dans l'[ADR 0001](docs/adr/0001-client-de-jeu-godot.md).
+- **Deux clients, un seul serveur.** Un client Godot a été ajouté à côté du client Phaser pour couvrir le mobile, sans réécrire les règles de combat. Le domaine expose les cartes, les coûts et les règles de pose par l'API, au lieu de les laisser recopier dans chaque client. Le choix est expliqué dans l'[ADR 0001](docs/adr/0001-client-de-jeu-godot.md).
 
 ## Tests et qualité
 
