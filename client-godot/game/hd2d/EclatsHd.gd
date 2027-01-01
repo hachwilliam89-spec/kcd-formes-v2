@@ -15,6 +15,8 @@ const PIERRE: Color = Color("8d7c86")
 ## Couleurs du mage par niveau, choisies par Kim : bleu glacé, bleu électrique, violet arcane.
 const MAGIE: Array[Color] = [Color("8feaff"), Color("52afff"), Color("e7a6ff")]
 const DUREE_RAYON: float = 0.16
+const DUREE_ONDE: float = 0.55
+const COTES_ONDE: int = 60
 
 var _lot: MultiMesh = MultiMesh.new()
 var _cubes: Array[Dictionary] = []
@@ -67,7 +69,7 @@ func tirer(type: String, niveau: int, depart: Vector3, arrivee: Vector3, rayon: 
 func rayonner(depart: Vector3, arrivee: Vector3, couleur: Color, epaisseur: float) -> void:
 	_rayons.append({"de": depart, "a": arrivee, "couleur": couleur, "age": 0.0, "epaisseur": epaisseur})
 	eclater(arrivee, couleur, 8, 1.6)
-	_eclairer(arrivee, couleur, 0.9)
+	eclairer(arrivee, couleur, 0.9)
 
 
 func eclater(lieu: Vector3, couleur: Color, nombre: int, vitesse: float) -> void:
@@ -77,7 +79,7 @@ func eclater(lieu: Vector3, couleur: Color, nombre: int, vitesse: float) -> void
 
 
 func exploser(lieu: Vector3, rayon: float) -> void:
-	_eclairer(lieu + Vector3.UP * 0.4, FEU, 1.8)
+	eclairer(lieu + Vector3.UP * 0.4, FEU, 1.8)
 	eclater(lieu, FEU, 22, 2.4)
 	eclater(lieu, BRAISE, 12, 1.5)
 	for i: int in 12:
@@ -86,19 +88,48 @@ func exploser(lieu: Vector3, rayon: float) -> void:
 		_ajouter(bord, Vector3(cos(angle), 1.3, sin(angle)) * 0.5, FUMEE, randf_range(0.07, 0.13), randf_range(0.5, 1.0), -0.08)
 
 
-## Anneau au sol d'une onde de siège.
-func onduler(lieu: Vector3, rayon: float, couleur: Color) -> void:
-	_eclairer(lieu + Vector3.UP * 0.5, couleur, 1.5)
-	for i: int in 48:
-		var direction: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 48)
-		_ajouter(lieu + Vector3.UP * 0.08, direction * rayon / 0.45, couleur, 0.09, 0.45, 0.0)
+## Onde d'un gardien : un anneau qui s'étend au sol et soulève des pointes.
+func onduler(lieu: Vector3, rayon: float, teinte: Color, ombre: Color) -> void:
+	eclairer(lieu + Vector3.UP * 0.5, teinte, 1.5)
+	for i: int in COTES_ONDE:
+		var direction: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, i * TAU / COTES_ONDE)
+		var elan: Vector3 = direction * rayon / DUREE_ONDE
+		_ajouter(lieu + Vector3.UP * 0.05, elan, ombre, 0.14, DUREE_ONDE, 0.0)
+		_ajouter(lieu + Vector3.UP * 0.12, elan, teinte, 0.08, DUREE_ONDE, 0.0)
+		if i % 6 == 0:
+			_ajouter(lieu, elan + Vector3.UP * 2.2, PinceauSiege.CLAIR, 0.1, DUREE_ONDE, 0.8)
+
+
+## Onde de soin : des lueurs qui montent lentement autour du gardien.
+func soigner(lieu: Vector3, rayon: float, teinte: Color) -> void:
+	eclairer(lieu + Vector3.UP * 0.5, teinte, 1.0)
+	for i: int in COTES_ONDE:
+		var direction: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, i * TAU / COTES_ONDE)
+		var depart: Vector3 = lieu + direction * rayon * (0.5 if i % 2 else 0.95)
+		_ajouter(depart, Vector3.UP * (0.7 + 0.3 * sin(i * 1.7)), teinte, 0.08, 0.8, 0.0)
+
+
+## Anneau et lueurs montantes sous le Chevalier noir, posés à chaque image.
+func graviter(pied: Vector3, moment: float) -> void:
+	var pixel: float = 1.0 / Grid.CELL_SIZE
+	var montee_maximale: float = LevitationChevalier.hauteur(moment) * pixel
+	var orbites: Array[Vector2] = LevitationChevalier.orbites(moment)
+	for i: int in LevitationChevalier.COTES_ANNEAU:
+		var bord: Vector2 = Vector2.from_angle(i * TAU / LevitationChevalier.COTES_ANNEAU) * 14.5 * pixel
+		_cube(pied + Vector3(bord.x, 0.02, bord.y), 0.045, LevitationChevalier.ANNEAU)
+	for i: int in orbites.size():
+		var montee: float = fposmod(moment / LevitationChevalier.DUREE_MONTEE + float(i) / orbites.size(), 1)
+		# L’orbite du plateau 2D est déjà aplatie par la vue : ici elle redevient un cercle.
+		var lieu: Vector3 = pied + Vector3(orbites[i].x, 0, orbites[i].y * LevitationChevalier.RAYON_ORBITE.aspect()) * pixel
+		_cube(lieu + Vector3.UP * 0.03, 0.06, LevitationChevalier.ECLAT)
+		_cube(lieu + Vector3.UP * montee * montee_maximale, 0.06 * (1 - montee), LevitationChevalier.TRAINEE)
 
 
 func _ajouter(lieu: Vector3, elan: Vector3, couleur: Color, taille: float, vie: float, poids: float) -> void:
 	_cubes.append({"lieu": lieu, "elan": elan, "couleur": couleur, "taille": taille, "age": 0.0, "vie": vie, "poids": poids})
 
 
-func _eclairer(lieu: Vector3, couleur: Color, force: float) -> void:
+func eclairer(lieu: Vector3, couleur: Color, force: float) -> void:
 	var lumiere: OmniLight3D = _lumieres[_tour_de_lumiere]
 	_tour_de_lumiere = (_tour_de_lumiere + 1) % LUMIERES
 	lumiere.position = lieu + Vector3(0, 0.3, 0.3)
@@ -106,8 +137,11 @@ func _eclairer(lieu: Vector3, couleur: Color, force: float) -> void:
 	lumiere.light_energy = force
 
 
-func avancer(delta: float) -> void:
+func effacer() -> void:
 	_nombre = 0
+
+
+func avancer(delta: float) -> void:
 	for lumiere: OmniLight3D in _lumieres:
 		lumiere.light_energy = maxf(0, lumiere.light_energy * (1 - 7 * delta) - delta)
 		lumiere.visible = lumiere.light_energy > 0.02

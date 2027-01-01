@@ -50,4 +50,15 @@ Scène `TemoinHd.tscn` sur le Mac de Kim, en application de bureau, plein écran
 
 - L'objectif de 60 images/s est tenu sans limite d'images. Le plan proche au crépuscule est à refaire, car la fenêtre avait perdu le focus.
 - Avec la synchronisation de l'écran, seul le plan large de jour a été mesuré. Sa pire image dure 24 ms, donc une saccade isolée reste possible.
-- L'export web s'affiche comme l'application de bureau dans Chromium, sans erreur. Sa fluidité reste à mesurer sur une vraie carte graphique.
+- L'export web s'affiche comme l'application de bureau dans Chromium, sans erreur. Mesures ci-dessous.
+
+Seconde série le même jour, en plein écran sur un Mac M4, avant l'ajout des attaques propres à chaque ennemi :
+
+| Carte | Application, sans limite | Pire image | Chrome, limité à 60 | Pire image |
+|---|---|---|---|---|
+| Solkar | 85 à 95 images/s | 16,5 ms | 60 images/s | 117 ms, une seule fois |
+| Printemps | 87 images/s | 19 ms | 60 images/s | 19 ms |
+| La Fourche | 80 images/s | 21 ms | 60 images/s | 19 ms |
+
+- Chaque mesure est courte et n'a été faite qu'une fois. L'automne et le téléphone n'ont pas été mesurés.
+- L'objectif est donc tenu dans le navigateur sur cet ordinateur. La saccade de 117 ms à Solkar reste à expliquer.

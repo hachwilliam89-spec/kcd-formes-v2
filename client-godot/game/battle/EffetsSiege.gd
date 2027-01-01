@@ -37,11 +37,12 @@ var _troupes: FrappesTroupes
 var _gardiens: FrappesGardiens
 
 
-func _init(vue: CanvasItem) -> void:
+## La 2D HD passe ses propres pinceaux : mêmes coups, posés dans le décor en relief.
+func _init(vue: CanvasItem, troupes: FrappesTroupes = null, gardiens: FrappesGardiens = null) -> void:
 	_vue = vue
 	_pinceau = PinceauSiege.new(vue)
-	_troupes = FrappesTroupes.new(vue)
-	_gardiens = FrappesGardiens.new(vue)
+	_troupes = troupes if troupes != null else FrappesTroupes.new(vue)
+	_gardiens = gardiens if gardiens != null else FrappesGardiens.new(vue)
 
 
 func recevoir(tick: TickDto, temps: float, reprise: bool) -> void:

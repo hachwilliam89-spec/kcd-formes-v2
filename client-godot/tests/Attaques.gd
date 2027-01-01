@@ -117,19 +117,12 @@ func _verifier_appui() -> void:
 
 
 func _verifier_transitions() -> void:
-	var vue: Variant = load("res://game/battle/BattleView.gd").new()
-	vue.catalog = load("res://visuals/visual_catalog.tres")
-	vue.play_sounds = false
-	vue.setup(MapLayoutDto.from_variant({"id": "spring", "width": 20, "height": 16, "castle": {"x": 19, "y": 15}}), null)
-	var lecteur: TickPlayer = TickPlayer.new()
-	vue.bind(lecteur)
-	var visuel: EnemyVisual = vue.catalog.combattant("ORC", "a", "spring")
+	var catalogue: VisualCatalog = load("res://visuals/visual_catalog.tres")
+	var visuel: EnemyVisual = catalogue.combattant("ORC", "a", "spring")
 	var allure: AllureEnnemi = AllureEnnemi.new(Vector2(220, 220), false)
-	_verifier(vue._image_attaque(visuel, allure, 12.5) == visuel.attack_frames.y,
+	_verifier(GesteEnnemi.image_attaque(visuel, allure, 12.5) == visuel.attack_frames.y,
 		"Un coup terminé garde sa dernière pose jusqu’au tick suivant")
 	allure.avancer(Vector2(224, 220), 1, _trace("RAY", 8), 9, "ORC", false)
-	_verifier(vue._image_attaque(visuel, allure, 9.5) <= visuel.walk_frames.y,
+	_verifier(GesteEnnemi.image_attaque(visuel, allure, 9.5) <= visuel.walk_frames.y,
 		"Un tireur en marche reprend ses pas pendant la récupération")
-	_verifier(vue._image_attaque(visuel, allure, 7) > visuel.walk_frames.y, "Le geste n’est pas coupé par la marche")
-	lecteur.free()
-	vue.free()
+	_verifier(GesteEnnemi.image_attaque(visuel, allure, 7) > visuel.walk_frames.y, "Le geste n’est pas coupé par la marche")
