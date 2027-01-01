@@ -19,6 +19,7 @@ const TEXTES: Array[Array] = [
 	[&"LibelleGardien", &"Label", &"DetailsBataille", 1.05, 13, Color("d8cdb8")],
 	[&"NomGardien", &"Label", &"TitreBataille", 1.75, 16, IVOIRE],
 	[&"ChampConnexion", &"Label", &"DetailsBataille", 1.0, 13, IVOIRE],
+	[&"AideConnexion", &"Label", &"DetailsBataille", 1.0, 13, Color("ffd682")],
 	[&"ErrorLabel", &"Label", &"DetailsBataille", 1.08, 13, Color("ff9c8a")],
 	[&"TitreAtlas", &"Label", &"TitreBataille", 1.9, 18, OR],
 	[&"TitreBataille", &"Label", &"TitreBataille", 1.45, 15, OR],
