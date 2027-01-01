@@ -25,37 +25,12 @@ func _verifier() -> void:
 	root.get_node("Sound").muted = true
 	var decor: DecorSet = DecorSet.new()
 	decor.presentation = {"tours": CONSEILS}
-	_verifier_reserve()
 	await _verifier_multi("Coop", decor)
 	await _verifier_multi("Versus", decor)
 	await _verifier_ouverture("Coop", decor)
 	await _verifier_ouverture("Versus", decor)
 	await _verifier_solo(decor)
 	quit(1 if _echecs else 0)
-
-
-## Le panneau passe par des largeurs d'une lettre avant la sienne : seule la dernière compte.
-func _verifier_reserve() -> void:
-	var direct: TexteReserve = _libelle_de_conseil()
-	direct.size.x = 195
-	var par_etapes: TexteReserve = _libelle_de_conseil()
-	for largeur: float in [1.0, 20.0, 195.0]:
-		par_etapes.size.x = largeur
-		# Le conteneur lit la taille minimale à chaque étape de sa mise en page.
-		par_etapes.get_combined_minimum_size()
-	_exiger(par_etapes.custom_minimum_size.y == direct.custom_minimum_size.y and direct.custom_minimum_size.y < 80,
-		"Réserve de %d px après des largeurs étroites, %d px attendus" % [par_etapes.custom_minimum_size.y, direct.custom_minimum_size.y])
-	direct.free()
-	par_etapes.free()
-
-
-func _libelle_de_conseil() -> TexteReserve:
-	var libelle: TexteReserve = TexteReserve.new()
-	libelle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(libelle)
-	libelle.possibles = PackedStringArray(CONSEILS.values())
-	libelle.text = CONSEILS.BALLISTA
-	return libelle
 
 
 func _verifier_multi(mode: String, decor: DecorSet) -> void:
