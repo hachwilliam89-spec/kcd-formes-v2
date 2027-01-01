@@ -207,6 +207,17 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
 - En bataille solo, les touches physiques de la rangée numérique et du pavé numérique sélectionnent les défenses dans l’ordre du catalogue. Échap ferme d’abord la boîte de classement, annule la confirmation de redémarrage ou ferme la fiche de la tour, puis efface la sélection de défense.
 - Les effets et les morceaux sont copiés depuis `frontend-web/public/sounds/`. La musique du conseil et les transitions en combat reprennent les pistes du web. Les bus conservent leurs volumes séparés et les réglages sont persistés dans `user://`.
 
+### Scène témoin 2D HD
+
+`game/bench/TemoinHd.tscn` montre la direction proposée par l'[ADR 0003](adr/0003-rendu-2d-hd.md). Elle n'est reliée à aucun écran du jeu et n'utilise aucun serveur. Elle rejoue une vague 10 des Terres désolées calculée par le moteur du backend et enregistrée dans `temoin_hd.json`.
+
+- Lancement : `./scripts/essayer-2d-hd.command`. Le script copie les sprites du web puis ouvre la scène.
+- `game/hd2d/` sépare le cadrage et le pointeur (`CadreHd`), le terrain (`ReliefHd`), les sprites éclairés (`PlancheHd`), le combat (`CombatHd`), les tirs (`EclatsHd`), la lumière (`AmbianceHd`) et les barres de vie (`JaugesHd`).
+- Le décor original de `visuals/hd2d/desert/` vient du code du web, découpé par `node scripts/visual-export/hd2d.mjs`.
+- `tests/CadreHd.gd` vérifie que le pointeur désigne la case affichée en 1920 × 1080, 2560 × 1080 et 1280 × 1024.
+- Mesure : `godot --path client-godot res://game/bench/TemoinHd.tscn -- --mesure` affiche la durée des images et le nombre d'appels de rendu.
+- Limites : les gestes de siège du dragon, les murs et la pose de tours ne sont pas portés. La fluidité sur une vraie carte graphique et l'export web restent à mesurer.
+
 ## 7. Tests, CI, distribution
 
 ### Vérification locale
