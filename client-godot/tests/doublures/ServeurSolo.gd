@@ -13,6 +13,7 @@ var lecture_coupee: bool = false
 var lancements: int = 0
 var lectures: int = 0
 var vague: int = 0
+var renfort_choisi: bool = false
 var statut: String = "IN_PROGRESS"
 ## Statut de la partie une fois la prochaine vague jouée.
 var statut_apres_vague: String = "IN_PROGRESS"
@@ -69,6 +70,9 @@ func _traiter(connexion: StreamPeerTCP, ligne: String) -> void:
 		_repondre(connexion, 200, _etat())
 	elif chemin.ends_with("/games"):
 		_repondre(connexion, 201, _etat())
+	elif chemin.ends_with("/bonus/choose"):
+		renfort_choisi = true
+		_repondre(connexion, 200, _etat())
 	elif chemin.ends_with("/towers"):
 		_repondre(connexion, 200, [{"type": "ARCHER", "cost": 50, "unlockWave": 0, "levels": []}])
 	elif chemin.ends_with("/players/me"):
@@ -104,7 +108,7 @@ func _chateau() -> int:
 
 
 func _etat() -> Dictionary:
-	var palier: bool = statut == "IN_PROGRESS" and vague > 0 and vague % 5 == 0
+	var palier: bool = statut == "IN_PROGRESS" and vague > 0 and vague % 5 == 0 and not renfort_choisi
 	return {"gameId": PARTIE, "status": statut, "waveNumber": vague, "gold": 100 + 15 * vague,
 		"castleHp": _chateau(), "castleMaxHp": 100, "map": {"towers": []}, "awaitingBonusChoice": palier,
 		"availableBonuses": [{"type": "CASTLE_REPAIR", "label": "Maçons"}] if palier else []}
