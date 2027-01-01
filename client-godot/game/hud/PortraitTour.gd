@@ -7,6 +7,8 @@ var repli: Texture2D
 var niveau: int = 1
 var grand: bool = false
 var anime: bool = false
+## Part du cadre occupée par la tour quand `grand` est actif.
+var remplissage: float = 0.9
 var _temps: float = 0.0
 var _image_socle: int = 0
 var _image_arme: int = 0
@@ -43,7 +45,7 @@ func _draw() -> void:
 		return
 	var cadre: Rect2 = Rect2(Vector2(2, 0), Vector2(20, 32))
 	if grand:
-		var facteur: float = minf(size.x / atlas.taille.x, size.y / atlas.taille.y) * 0.9
+		var facteur: float = minf(size.x / atlas.taille.x, size.y / atlas.taille.y) * remplissage
 		cadre.size = Vector2(atlas.taille) * facteur
 		cadre.position = (size - cadre.size) * 0.5
 		if type == "MAGE" and anime:
