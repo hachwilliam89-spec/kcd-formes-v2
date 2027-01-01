@@ -6,15 +6,10 @@ var combat: bool = false
 var duel: bool = false
 var panneau_ouvert: bool = false
 var _zones: Dictionary = {}
-@onready var _duree_avis: Timer = Timer.new()
 
 
 func _ready() -> void:
 	duel = has_node("SendBox")
-	%BonusBox.visibility_changed.connect(_placer_avis)
-	add_child(_duree_avis)
-	_duree_avis.one_shot = true
-	_duree_avis.timeout.connect(func() -> void: %Info.text = "")
 	%Plus.pressed.connect(ouvrir.bind(true))
 	%Fermer.pressed.connect(ouvrir.bind(false))
 	%Retour.pressed.connect(%Menu.hide)
@@ -52,11 +47,10 @@ func afficher_avis(texte: String) -> void:
 		%ErreurSalon.text = texte
 		return
 	%Info.text = texte
-	_duree_avis.start(3.0)
 
 
 func afficher_partie(active: bool) -> void:
-	_duree_avis.stop()
+	%Info.text = ""
 	combat = active
 	%Aide.hide()
 	panneau_ouvert = false
@@ -134,14 +128,6 @@ func adapter_format(fenetre: Vector2) -> void:
 		_placer(%Voile, Rect2(Vector2.ZERO, size))
 		_placer(%Gauche, _centre(Vector2(360, size.y * 0.9)))
 	ouvrir(panneau_ouvert)
-	_placer_avis()
-
-
-func _placer_avis() -> void:
-	# Garder le refus lisible sans recouvrir les choix encore proposés.
-	var en_bas: bool = %BonusBox.visible
-	%Info.grow_vertical = Control.GROW_DIRECTION_BEGIN if en_bas else Control.GROW_DIRECTION_END
-	%Info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if en_bas else Control.PRESET_TOP_WIDE)
 
 
 func _centre(dimensions: Vector2) -> Rect2:
