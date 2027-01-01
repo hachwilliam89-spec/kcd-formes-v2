@@ -111,7 +111,7 @@ func _ready() -> void:
 	%EndPanel.z_index = 6
 	# Avant la première disposition, un libellé sans largeur peut compter une
 	# ligne par lettre. Reprendre le rectangle CSS quand sa mesure se stabilise.
-	for element: Control in [%Defenses, %Gauche, %Pied, %Entete, %EndPanel, %AccueilSalon]:
+	for element: Control in [%Defenses, %Gauche, %Pied, %Entete, %AccueilSalon]:
 		element.minimum_size_changed.connect(_rendre_taille.bind(element))
 
 
@@ -166,7 +166,7 @@ func adapter_format(fenetre: Vector2) -> void:
 	size = (fenetre * facteur).round()
 	scale = get_viewport_rect().size / size
 	for element: Control in [%Salon, %AccueilSalon]:
-		element.visible = not combat
+		element.visible = not combat and not %EndPanel.visible
 	for element: Control in [%Entete, %MapArea, %Defenses, %Pied]:
 		element.visible = combat
 	%Plus.hide()
@@ -174,13 +174,15 @@ func adapter_format(fenetre: Vector2) -> void:
 	%Voile.hide()
 	if duel:
 		$SendBox.visible = combat
-	_placer(%EndPanel, _centre(Vector2(400, 200)))
 	_placer(%Menu, _centre(Vector2(290, 155)))
 	if not combat:
 		_placer(%AccueilSalon, Rect2(5, 5, size.x - 10, 52))
-		var largeur: float = minf(960, size.x * 0.94)
+		var avec_code: bool = %Invitation.visible
+		var largeur: float = minf(580 if avec_code else 960, size.x * 0.94)
+		var hauteur: float = minf(515, size.y - 74)
+		var haut: float = 66 + (size.y - 74 - hauteur) / 2 if avec_code else 66
 		%Cartes.columns = 4 if largeur >= 700 else 2
-		_placer(%Salon, Rect2((size.x - largeur) / 2, 66, largeur, minf(515, size.y - 74)))
+		_placer(%Salon, Rect2((size.x - largeur) / 2, haut, largeur, hauteur))
 		return
 	_zones = zones(size, duel)
 	var large: bool = _zones.has("gauche")

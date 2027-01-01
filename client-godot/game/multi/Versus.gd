@@ -9,7 +9,7 @@ extends MatchScreen
 ## (VersusPlayerView côté serveur).
 
 var _view: VersusViewDto
-var _winner_id: String = ""
+
 @onready var _jauge: Hud.CastleBar = Hud.CastleBar.new()
 
 @onready var _send_box: PanelContainer = %SendBox
@@ -68,9 +68,20 @@ func _read_game(body: Variant) -> MatchSnapshotDto:
 	var view: VersusViewDto = VersusViewDto.from_variant(body)
 	if view == null:
 		return null
+	# Le canal du salon peut précéder la vue privée du dernier tick.
+	if view.status == "FINISHED" or not view.winner_id.is_empty():
+		if view.board != null and view.opponent != null:
+			_view = view
+		if not view.winner_id.is_empty():
+			_match.winner_id = view.winner_id
+		if _match.status == "FINISHED":
+			_presenter_fin()
+		else:
+			_end_board()
+		return null
+	if _match.status == "FINISHED":
+		return null
 	_view = view
-	if not view.winner_id.is_empty():
-		_winner_id = view.winner_id
 	_show_opponent()
 	return view.board
 
@@ -103,24 +114,14 @@ func _on_board_shown(shown: bool) -> void:
 		_mini.setup(_layout)
 	else:
 		_view = null
-		_winner_id = ""
 		_mini.show_opponent(null)
 		_opp_info.text = ""
 
 
-func _end_texts() -> PackedStringArray:
-	var winner: String = _winner_id if not _winner_id.is_empty() else (_match.winner_id if _match != null else "")
-	var title: String = "Le duel est terminé"
-	if not winner.is_empty():
-		title = "Victoire !" if winner == Session.player_id else "Défaite"
-	var summary: String = "Le dernier château debout l'emporte."
-	if _view != null and _view.opponent != null:
-		summary = "Toi : vague %d, %d tués\n%s : vague %d, %d tués" % [
-			_view.board.wave if _view.board != null else _last_wave, _view.score,
-			_view.opponent.username, _view.opponent.wave, _view.opponent.score]
-	elif _last_wave > 0:
-		summary = "Duel terminé à la vague %d." % _last_wave
-	return PackedStringArray([title, summary])
+func _presenter_fin() -> void:
+	%Salon.hide()
+	%AccueilSalon.hide()
+	_end_panel.presenter(_match.winner_id, Session.player_id, _match.wave, _view)
 
 
 func _show_opponent() -> void:
@@ -149,6 +150,6 @@ func _set_online(online: bool) -> void:
 
 
 func _on_send(type: String) -> void:
-	if _match == null or not _stomp.is_open():
+	if _match == null or _match.status != "RUNNING" or not _stomp.is_open():
 		return
 	_stomp.send("/app/match/%s/send" % _match.id, {"type": type})

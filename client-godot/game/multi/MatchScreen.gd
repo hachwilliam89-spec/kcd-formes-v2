@@ -52,7 +52,7 @@ var _match_subs: Array[String] = []
 var _bonus_count: int = 0
 var _choix_en_attente: bool = false
 var _attente_snapshot: bool = true
-var _last_wave: int = 0
+var _dernier_match_quitte: String = ""
 var _since_state: float = 0.0
 var _reconnect_pending: bool = false
 var _leaving: bool = false
@@ -84,9 +84,7 @@ var _fps_timer: float = 0.0
 @onready var _info: Label = %ErreurSalon
 @onready var _back: Button = %Back
 @onready var _fps: Label = %Fps
-@onready var _end_panel: PanelContainer = %EndPanel
-@onready var _end_title: Label = %EndTitle
-@onready var _end_summary: Label = %EndSummary
+@onready var _end_panel: Control = %EndPanel
 @onready var _replay: Button = %Replay
 @onready var _home: Button = %Home
 
@@ -300,10 +298,11 @@ func _after_snapshot(_snap: MatchSnapshotDto) -> void:
 	pass
 
 
-## Titre et bilan de l'écran de fin.
-func _end_texts() -> PackedStringArray:
-	var summary: String = "Vous avez tenu ensemble jusqu'à la vague %d." % _last_wave if _last_wave > 0 else "La partie est terminée."
-	return PackedStringArray(["Le château est tombé", summary])
+func _presenter_fin() -> void:
+	_refresh_lobby()
+	_status.text = "Partie terminée."
+	if _match.wave > 0:
+		_status.text = "Partie terminée · Vague %d" % _match.wave
 
 
 ## Le plateau démarre (true) ou le joueur quitte le match (false).
@@ -322,8 +321,11 @@ func _on_connected() -> void:
 			_status.text = "Chacun défend son château. Dépense ton or pour envoyer des ennemis chez l’adversaire. Dernier debout gagne."
 		if not _code.text.is_empty():
 			_status.text = "Partie interrompue : son code %s est prérempli, touche Rejoindre pour la reprendre." % _code.text
-	elif _match.status == "LOBBY":
-		_refresh_lobby()
+	elif _match.status == "FINISHED":
+		_presenter_fin()
+	else:
+		# Les abonnements ne rejouent pas la fin diffusée pendant la coupure.
+		_stomp.send("/app/match/join", {"code": _match.code})
 
 
 func _on_disconnected(reason: String) -> void:
@@ -369,6 +371,8 @@ func _watch_feed(delta: float) -> void:
 
 
 func _on_message(destination: String, body: Variant) -> void:
+	if _leaving:
+		return
 	if destination == "/user/queue/errors":
 		_grille.afficher_avis(str(DtoParse.dict(body).get("error", "Action refusée par le serveur")))
 		if _choix_en_attente:
@@ -381,7 +385,7 @@ func _on_message(destination: String, body: Variant) -> void:
 		if snap != null:
 			_apply_snapshot(snap)
 		return
-	if _match != null and destination == "/topic/match/%s/chat" % _match.id:
+	if _match != null and _match.status == "RUNNING" and destination == "/topic/match/%s/chat" % _match.id:
 		var message: ChatMessageDto = ChatMessageDto.from_variant(body)
 		if message != null:
 			_chat.add_message(message, message.sender_id == Session.player_id)
@@ -407,25 +411,28 @@ func _on_join() -> void:
 		_info.text = "Entre le code donné par ton %s." % _partner()
 		return
 	_info.text = ""
+	_dernier_match_quitte = ""
 	_stomp.send("/app/match/join", {"code": code})
 
 
 func _on_ready_toggled(pressed: bool) -> void:
-	if _match != null:
+	if _match != null and _match.status == "LOBBY":
 		_stomp.send("/app/match/%s/ready" % _match.id, {"ready": pressed})
 
 
 func _on_start() -> void:
-	if _match != null:
+	if _match != null and _match.status == "LOBBY":
 		_stomp.send("/app/match/%s/start" % _match.id)
 
 
 func _on_chat_submitted(text: String) -> void:
-	if _match != null:
+	if _match != null and _match.status == "RUNNING":
 		_stomp.send("/app/match/%s/chat" % _match.id, {"text": text})
 
 
 func _apply_match(state: MatchStateDto) -> void:
+	if state.id == _dernier_match_quitte or (_match != null and state.id != _match.id):
+		return
 	if state.mode != _mode():
 		# Code d'une partie de l'autre mode : on ne la rejoint pas depuis cet écran.
 		_info.text = "Ce code est celui d'une partie %s : rejoins-la depuis son écran." % ("coop" if state.mode == "COOP" else "versus")
@@ -434,35 +441,43 @@ func _apply_match(state: MatchStateDto) -> void:
 		if state.status == "LOBBY":
 			_stomp.send("/app/match/%s/leave" % state.id)
 		return
+	if _match != null and _match.status == "FINISHED":
+		if state.status != "FINISHED":
+			return
+		if state.winner_id.is_empty():
+			state.winner_id = _match.winner_id
+		_match = state
+		_presenter_fin()
+		return
 	_match = state
-	_last_wave = maxi(_last_wave, state.wave)
 	if _subscribed_match != state.id:
 		_subscribed_match = state.id
 		_match_subs.append(_stomp.subscribe("/topic/match/%s" % state.id))
 		_match_subs.append(_stomp.subscribe(_game_topic(state.id)))
 		_match_subs.append(_stomp.subscribe("/topic/match/%s/chat" % state.id))
 	if state.status == "FINISHED":
-		_clear_resume_code()
-	else:
-		_save_resume_code(state.code)
+		_end_board()
+		return
+	_save_resume_code(state.code)
 	if state.map_id != _layout_id:
 		await _load_layout(state.map_id)
-		if state != _match:
+		if state != _match or state.status == "FINISHED":
 			return
 	_refresh_lobby()
 	if state.status == "RUNNING" and not _ticks.playing and _layout_id == state.map_id:
 		_start_board()
-	elif state.status == "FINISHED":
-		_end_board()
 
 
 func _refresh_lobby() -> void:
 	var in_match: bool = _match != null
-	var in_lobby: bool = in_match and _match.status == "LOBBY"
+	var in_lobby: bool = in_match and _match.status in ["LOBBY", "FINISHED"]
 	_lobby.visible = not in_match or in_lobby
 	_create.visible = not in_match
 	_join_row.visible = not in_match
-	_invitation.visible = in_lobby
+	if _invitation.visible != in_lobby:
+		_invitation.visible = in_lobby
+		if not _grille.combat:
+			_grille.disposer()
 	_quitter_salon.visible = in_lobby
 	_ready_button.visible = in_lobby
 	_start.visible = in_lobby and _match.is_host(Session.player_id)
@@ -482,13 +497,13 @@ func _refresh_lobby() -> void:
 		if player.id == Session.player_id:
 			nom += " (toi)"
 		lines.append("%s · %s" % [nom, state])
-	if _match.players.size() < _match.max_players:
+	if _match.status == "LOBBY" and _match.players.size() < _match.max_players:
 		lines.append("En attente d’un second joueur…")
 	_players.text = "\n".join(lines)
 	var me: MatchStateDto.Player = _match.player(Session.player_id)
 	_ready_button.set_pressed_no_signal(me != null and me.ready)
 	_ready_button.text = "✓ Prêt" if _ready_button.button_pressed else "Je suis prêt"
-	_start.disabled = not _match.can_start
+	_start.disabled = _match.status != "LOBBY" or not _match.can_start
 	if in_lobby:
 		_invitation.presenter(_match.code, _match.map_id, _apercu if _layout_id == _match.map_id else null)
 		_status.text = "Il faut deux joueurs prêts pour démarrer." if not _match.can_start else "Tout le monde est prêt !"
@@ -503,9 +518,9 @@ func _set_online(online: bool) -> void:
 		_tower_bar.refresh()
 	_create.disabled = not online
 	_join.disabled = not online
-	_ready_button.disabled = not online
-	_start.disabled = not online or _match == null or not _match.can_start
-	_chat.set_enabled(online)
+	_ready_button.disabled = not online or (_match != null and _match.status == "FINISHED")
+	_start.disabled = not online or _match == null or _match.status != "LOBBY" or not _match.can_start
+	_chat.set_enabled(online and (_match == null or _match.status != "FINISHED"))
 	%Entete.phase("EN COMBAT" if online else "RECONNEXION")
 	for choix: Button in %Cartes.get_children():
 		choix.disabled = not online
@@ -533,30 +548,34 @@ func _start_board() -> void:
 
 
 func _end_board() -> void:
+	_match.status = "FINISHED"
+	_ticks.stop()
 	_battle.apercu.selection = ""
 	_map_view.effacer_survol()
-	Sound.music("menu")
-	if _end_panel.visible:
-		return
-	_ticks.stop()
 	_chat.terminer()
-	_grille.ouvrir(false)
-	%Menu.hide()
+	_chat.set_enabled(false)
+	_grille.afficher_partie(false)
+	_defilement.scroll_vertical = 0
+	_info = %ErreurSalon
+	_info.text = ""
 	_gardien.hide()
 	_tower_bar.busy = true
 	_tower_bar.refresh()
 	_actualiser_bonus(0, [])
 	_clear_resume_code()
-	_status.text = "Partie terminée."
-	_info.text = ""
-	var texts: PackedStringArray = _end_texts()
-	_end_title.text = texts[0]
-	_end_summary.text = texts[1]
-	_end_panel.visible = true
+	Sound.music("menu")
+	_ready_button.disabled = true
+	_presenter_fin()
 
 
 func _apply_snapshot(snap: MatchSnapshotDto) -> void:
-	if _layout == null or _match == null or _layout_id != _match.map_id:
+	if _match == null or _match.status == "FINISHED":
+		return
+	if snap.status == "FINISHED":
+		_match.wave = snap.wave
+		_end_board()
+		return
+	if _layout == null or _layout_id != _match.map_id:
 		return
 	if snap.status == "RUNNING" and not _ticks.playing:
 		_start_board()
@@ -571,7 +590,6 @@ func _apply_snapshot(snap: MatchSnapshotDto) -> void:
 			_info.text = ""
 	_ticks.push(_feed.to_tick(snap, _towers))
 	_season.render(snap.terrain)
-	_last_wave = maxi(_last_wave, snap.wave)
 	_battle.afficher_etat_chateau(snap.castle_hp, snap.castle_max_hp)
 	%Entete.show_state(snap.gold, snap.castle_hp, snap.castle_max_hp, snap.wave)
 	_stats.text = _extra_stats()
@@ -582,8 +600,6 @@ func _apply_snapshot(snap: MatchSnapshotDto) -> void:
 	if snap.status == "RUNNING":
 		_actualiser_bonus(snap.pending_bonuses, snap.bonus_options)
 	_after_snapshot(snap)
-	if snap.status == "FINISHED":
-		_end_board()
 
 
 ## Après une coupure, seul le nouvel état du plateau fait foi. Aucun renvoi automatique.
@@ -634,6 +650,8 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 
 ## Fin de partie → retour au lobby pour en créer ou rejoindre une autre.
 func _on_replay() -> void:
+	if _leaving or _match == null:
+		return
 	_leave_match()
 	_defilement.scroll_vertical = 0
 	_refresh_lobby()
@@ -646,14 +664,14 @@ func _on_replay() -> void:
 ## Quitte le match courant (côté serveur aussi) et vide le plateau.
 func _leave_match() -> void:
 	Sound.music("menu")
-	if _match != null and _stomp != null:
+	if _stomp != null:
 		_stomp.send("/app/match/%s/leave" % _match.id)
 		for id: String in _match_subs:
 			_stomp.unsubscribe(id)
 	_match_subs.clear()
+	_dernier_match_quitte = _match.id
 	_match = null
 	_subscribed_match = ""
-	_last_wave = 0
 	_clear_resume_code()
 	_code.text = ""
 	_ticks.reset()
@@ -662,14 +680,16 @@ func _leave_match() -> void:
 	_feed = SnapshotFeed.new()
 	_actualiser_bonus(0, [])
 	_chat.clear_messages()
+	_end_panel.visible = false
 	_grille.afficher_partie(false)
 	_info = %ErreurSalon
-	_end_panel.visible = false
 	_info.text = ""
 	_on_board_shown(false)
 
 
 func _on_quit() -> void:
+	if _leaving:
+		return
 	_leaving = true
 	_ticks.stop()
 	if _stomp != null:

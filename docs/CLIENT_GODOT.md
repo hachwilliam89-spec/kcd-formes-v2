@@ -33,6 +33,7 @@ client-godot/
     TowerBar.gd           barre de construction depuis le catalogue serveur, partagée solo / coop / versus
     multi/Match.tscn      scène commune des écrans multijoueur (Coop.tscn et Versus.tscn en héritent)
     multi/MatchScreen.gd  socle : lobby (créer, rejoindre par code, prêt, démarrer), plateau live, pose, bonus, chat, écran de fin, reconnexion, chien de garde, reprise
+    multi/BilanDuel.gd    résultat illustré et statistiques du versus
     multi/BonusMulti.gd   bandeau des choix reçus, reliques communes avec le bilan solo
     multi/Coop.gd         coop : plateau et château partagés (comportement par défaut du socle)
     multi/Versus.gd       versus : son plateau, envois chez l'adversaire, aperçu de sa grille, victoire / défaite
@@ -111,6 +112,14 @@ client-godot/
 - Le bandeau ne prend pas le focus à son apparition. Tab ou la croix permettent de parcourir les commandes. Un clic, Entrée ou A transmet un seul choix. Les boutons attendent une baisse du compteur ou un refus. Après reconnexion, ils attendent le premier état de jeu sans renvoyer le choix. Le canal d’erreurs STOMP ne précise pas quelle commande a été refusée.
 - `tests/BonusMulti.gd` couvre les deux scènes avec un transport en mémoire. Sur la boucle locale, deux clients Godot ont joué chaque mode avec deux bonus initiaux dans une copie de test du serveur. Refus, double validation, chat, coupure, reprise et dernier choix à la souris ont été vérifiés. Le gain naturel du palier et les appareils mobiles restent à vérifier.
 - Comparaison locale du bandeau « Bonus x2 ! » sur le plateau Godot avec un extrait HTML des deux pages et les CSS compilées dans Chrome. En 854 × 480, 844 × 390 et 1440 × 720, le bandeau mesure environ 258 × 76 px contre 260 × 76 px dans Chrome. En 390 × 844, la mise à l’échelle de la grille le réduit à environ 240 × 71 px. Les libellés sont plus fins et le fond acier est uni. Les captures web isolent le composant, sans reproduire la partie Phaser entière.
+
+**Fin de partie multijoueur**
+
+- En coop, la fin ramène au salon avec la carte, le code et les joueurs comme dans `app/coop/page.tsx`. Godot précise la vague atteinte et désactive « Prêt » et « Démarrer » une fois la partie terminée. « Quitter le salon » rend les choix de création et de jonction.
+- En versus, le bilan reprend `.royal-end`, avec le trophée ou la croix, « Rejouer » et « Retour au menu ». Seul `winnerId` indique le vainqueur. Sans verdict, le titre reste neutre. La vue privée finale apporte les vagues et les ennemis tués des deux joueurs. Si elle arrive après le message du salon, elle complète le bilan sans déplacer le focus.
+- À la reconnexion, le client rejoint à nouveau le match par son code pour relire son état. Si la vue privée finale a été manquée, le salon fournit seulement la vague maximale et le vainqueur du duel. Un ancien tick ne peut plus réouvrir le plateau. Le chat, les conseils et les bonus se ferment dès la fin.
+- `tests/FinMulti.gd` vérifie la reprise, les messages tardifs et la sortie unique. Deux clients Godot sur boucle locale ont échangé des messages dans chaque mode. Une copie de test du serveur donnait deux bonus et terminait la partie au tick 60, après coupure de l’invité au tick 48. Les essais couvrent le retour au menu au clavier et la sortie à la souris. Fin naturelle, manette physique et appareils mobiles non vérifiés.
+- Captures locales comparées aux extraits HTML des deux pages avec les CSS compilées, en 390 × 844, 854 × 480, 844 × 390 et 1440 × 720. Le bilan de victoire mesure environ 359 × 283 en portrait et 400 × 313 en paysage, contre 358 × 320 et 400 × 336 dans Chrome. Les textes et les espacements sont plus compacts. Le salon avec code atteint 580 px de large en paysage. Godot empile la vignette et le code ainsi que les boutons, avec défilement sur écran court. Le fond et les ornements diffèrent. Les extraits web isolent les panneaux, sans scène Phaser complète.
 
 **Commandes du multijoueur**
 

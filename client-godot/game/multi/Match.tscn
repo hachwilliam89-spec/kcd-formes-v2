@@ -21,6 +21,8 @@
 [ext_resource type="Script" path="res://game/multi/CommandesMulti.gd" id="commandes"]
 [ext_resource type="Script" path="res://game/multi/AideMulti.gd" id="aide"]
 
+[ext_resource type="Script" path="res://game/multi/BilanDuel.gd" id="bilan"]
+
 [node name="Match" type="Panel"]
 layout_mode = 3
 anchors_preset = 15
@@ -421,40 +423,82 @@ layout_mode = 2
 theme_type_variation = &"CommandeBataille"
 text = "Retour au combat"
 
-[node name="EndPanel" type="PanelContainer" parent="Layout"]
+[node name="EndPanel" type="ColorRect" parent="Layout"]
 unique_name_in_owner = true
-layout_mode = 0
-theme_type_variation = &"PanneauBataille"
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.75)
+script = ExtResource("bilan")
+icone_trophee = "res://assets/sprites/ui/icon_trophy.png"
+icone_defaite = "res://assets/sprites/ui/icon_defeat.png"
+filigrane = "res://assets/bilan_solo/filigrane.svg"
+bouton_dore = "res://assets/bilan_solo/btn-gold.png"
 
-[node name="EndBox" type="VBoxContainer" parent="Layout/EndPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"ColonneBataille"
+[node name="Centre" type="CenterContainer" parent="Layout/EndPanel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="EndTitle" type="Label" parent="Layout/EndPanel/EndBox"]
+[node name="Panneau" type="PanelContainer" parent="Layout/EndPanel/Centre"]
+theme_type_variation = &"PanneauBilan"
+
+[node name="Cadre" type="Panel" parent="Layout/EndPanel/Centre/Panneau"]
+mouse_filter = 2
+theme_type_variation = &"CadreBilan"
+
+[node name="DefilementDuel" type="ScrollContainer" parent="Layout/EndPanel/Centre/Panneau"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"VagueBataille"
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="MargesDuel" type="MarginContainer" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel"]
+unique_name_in_owner = true
+theme_type_variation = &"MargesBilan"
+size_flags_horizontal = 3
+
+[node name="Contenu" type="VBoxContainer" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel"]
+theme_type_variation = &"ColonneBilan"
+
+[node name="Illustration" type="TextureRect" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EndTitle" type="Label" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
+unique_name_in_owner = true
+theme_type_variation = &"TitreConseil"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="EndSummary" type="Label" parent="Layout/EndPanel/EndBox"]
+[node name="Explication" type="Label" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"DetailsBataille"
+theme_type_variation = &"TexteBilan"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Replay" type="Button" parent="Layout/EndPanel/EndBox"]
+[node name="EndSummary" type="Label" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"LancementBataille"
+theme_type_variation = &"DescriptionRenfort"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Replay" type="Button" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
+unique_name_in_owner = true
+theme_type_variation = &"NouvelleSurvie"
+custom_minimum_size = Vector2(0, 48)
 text = "Rejouer"
 
-[node name="Home" type="Button" parent="Layout/EndPanel/EndBox"]
+[node name="Home" type="Button" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"CommandeBataille"
+theme_type_variation = &"CommandeBilan"
 text = "Retour au menu"
 
 [node name="Aide" type="ColorRect" parent="Layout"]
