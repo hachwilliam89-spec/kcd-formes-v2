@@ -62,3 +62,10 @@ Seconde série le même jour, en plein écran sur un Mac M4, avant l'ajout des a
 
 - Chaque mesure est courte et n'a été faite qu'une fois. L'automne et le téléphone n'ont pas été mesurés.
 - L'objectif est donc tenu dans le navigateur sur cet ordinateur. La saccade de 117 ms à Solkar reste à expliquer.
+
+Contrôle du 1er janvier 2027 après l’intégration des attaques, en 1920 × 1080 sur Mac M4, vague 10 de jour en plan large. Le témoin ignore les 30 premières images et mesure le temps entre deux mises à jour du jeu.
+
+- Avant la correction des jauges, Chrome sans fenêtre donne 16,67 ms par image en automne et 16,67 puis 16,68 ms à Solkar. La pire image à Solkar dure 20,49 ms. Ces deux passages ne reproduisent pas les 117 ms et ne permettent pas d’en identifier la cause. Le téléphone reste à mesurer.
+- Dans l’application sans synchronisation verticale, Solkar donne 7,79 ms en moyenne, 10,61 ms au 95ᵉ centile et un pic à 40,31 ms.
+- En automne, deux lectures successives sans synchronisation verticale donnent 9,30 ms puis 9,27 ms en moyenne avant et après correction. Le 95ᵉ centile passe de 12,91 à 12,50 ms et le maximum de 16,14 à 18,07 ms. Une lecture par version ne suffit pas pour attribuer ces écarts au changement.
+- Les captures d’automne en 844 × 390 et 1920 × 1080 montrent la jauge du Seigneur écarlate entière en haut du plan proche au crépuscule. La marge de deux pixels logiques reprend celle de `drawEnemyHpBar` du client web. Le portrait et le paysage très large et court restent à contrôler pour ce cas.

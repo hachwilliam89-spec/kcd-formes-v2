@@ -430,11 +430,13 @@ func jauges() -> Array[Dictionary]:
 		var etat: EnemyStateDto = fiche["etat"]
 		var visuel: EnemyVisual = fiche["visuel"]
 		var haut: float = visuel.display_cells * float(fiche["pied"]) * CadreHd.REDRESSEMENT
-		liste.append({"lieu": (fiche["planche"] as Node3D).position + Vector3(0, haut * 0.92, 0),
+		var pied: Vector3 = (fiche["planche"] as Node3D).position
+		liste.append({"pied": pied, "lieu": pied + Vector3(0, haut * 0.92, 0),
 			"largeur": visuel.bar_cells, "part": float(etat.hp) / maxf(1, etat.max_hp)})
 	for fiche: Dictionary in _heros.values():
 		var etat: TickHerosDto = fiche["etat"]
 		if fiche["jauge"] and etat.pv > 0:
-			liste.append({"lieu": (fiche["planche"] as Node3D).position + Vector3(0, 1.25 * CadreHd.REDRESSEMENT, 0),
+			var pied: Vector3 = (fiche["planche"] as Node3D).position
+			liste.append({"pied": pied, "lieu": pied + Vector3(0, 1.25 * CadreHd.REDRESSEMENT, 0),
 				"largeur": 0.9, "part": float(etat.pv) / maxf(1, etat.pv_max), "allie": true})
 	return liste

@@ -20,6 +20,10 @@ func _executer() -> void:
 	for carte: String in CARTES:
 		for type: String in TYPES if carte == "desert" else ["BOSS_WARLORD"] as Array[String]:
 			_verifier_coup(carte, type)
+	var bord: Rect2 = JaugesHd.cadre_jauge(Vector2(100, 3), 50)
+	_verifier(bord == Rect2(75, 2, 50, 4), "En plan proche, la jauge du gardien est coupée en haut")
+	var milieu: Rect2 = JaugesHd.cadre_jauge(Vector2(100, 40), 50)
+	_verifier(milieu == Rect2(75, 36, 50, 4), "La jauge doit suivre la tête au centre du plateau")
 	_verifier_marche()
 	_verifier_dragon()
 	_verifier_assaut()
