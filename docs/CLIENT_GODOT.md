@@ -52,6 +52,7 @@ client-godot/
     MapPalette.gd + map_palette_default.tres   couleurs de la vue de carte provisoire
     MapNames.gd           libellés affichés des cartes (les ids viennent de l'API)
     VisualCatalog.gd + visual_catalog.tres   catalogue des visuels du combat (valeurs reprises de GameScene.ts) :
+    (les planches du bestiaire se chargent à la première lecture, plateau ouvert ou non ; `tests/BarreEnvoi.gd`)
       TowerVisual.gd      socle + arme pivotante, planche animée (Mage) ou image orientée (Mur)
       EnemyVisual.gd      planche 96 px (marche / mort / attaque), taille, décalage, barre de vie, anneau au sol
     TextureCache.gd       chargement tolérant : asset absent → null → forme de repli

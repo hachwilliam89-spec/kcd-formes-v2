@@ -17,6 +17,7 @@ extends Resource
 var _variantes: Dictionary = {}
 var _towers: Dictionary = {}
 var _enemies: Dictionary = {}
+var _planches_chargees: bool = false
 
 
 func tower(type: String) -> TowerVisual:
@@ -26,7 +27,13 @@ func tower(type: String) -> TowerVisual:
 	return _towers.get(type, fallback_tower)
 
 
+## Un menu peut lire un portrait avant l’ouverture du plateau : les planches se chargent à la demande.
 func enemy(type: String) -> EnemyVisual:
+	charger_planches()
+	return _visuel_ennemi(type)
+
+
+func _visuel_ennemi(type: String) -> EnemyVisual:
 	if _enemies.is_empty():
 		for visual: EnemyVisual in enemies:
 			_enemies[visual.type] = visual
@@ -35,6 +42,7 @@ func enemy(type: String) -> EnemyVisual:
 
 ## Même choix stable que variantFor et bossVariant dans le client web.
 func combattant(type: String, id: String, carte: String) -> EnemyVisual:
+	charger_planches()
 	var variantes: Array = _variantes.get(type, [])
 	if variantes.is_empty():
 		return enemy(type)
@@ -50,7 +58,10 @@ func combattant(type: String, id: String, carte: String) -> EnemyVisual:
 
 
 func charger_planches() -> void:
-	if not _variantes.is_empty() or not FileAccess.file_exists(bestiaire):
+	if _planches_chargees:
+		return
+	_planches_chargees = true
+	if not FileAccess.file_exists(bestiaire):
 		return
 	var fiches: Dictionary = DtoParse.dict(JSON.parse_string(FileAccess.get_file_as_string(bestiaire)))
 	for type: String in fiches["types"]:
@@ -61,7 +72,7 @@ func charger_planches() -> void:
 			var chemin: String = bestiaire.get_base_dir().path_join(nom + ".png")
 			if not ResourceLoader.exists(chemin):
 				continue
-			var visuel: EnemyVisual = enemy(type).duplicate()
+			var visuel: EnemyVisual = _visuel_ennemi(type).duplicate()
 			visuel.appliquer_fiche(chemin, fiche, i)
 			variantes.append(visuel)
 		if not variantes.is_empty():
