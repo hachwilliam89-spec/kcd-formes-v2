@@ -173,7 +173,7 @@ func rectangle_monde() -> Rect2:
 
 func _disposer() -> void:
 	# La vue 3D compte en pixels de l’écran, et non dans la résolution de base de l’interface.
-	var pixels: Vector2 = size * get_viewport().get_screen_transform().get_scale()
+	var pixels: Vector2 = size * get_viewport().get_final_transform().get_scale()
 	pixels *= minf(1.0, HAUTEUR_MAX / maxf(pixels.y, 1.0)) * _finesse
 	_vue.size = Vector2i(pixels.round()).max(Vector2i(2, 2))
 	_relief.adapter(_vue.size)

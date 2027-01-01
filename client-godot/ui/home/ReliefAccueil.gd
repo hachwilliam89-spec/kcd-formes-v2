@@ -48,6 +48,9 @@ const POUSSIERES: Array[Dictionary] = [
 		"houle": 0.2, "taille": 0.035, "eclat": 1.6, "couleurs": ["ffb84a", "ff7a2c"]},
 ]
 
+## Un nuanceur libéré serait compilé de nouveau au prochain passage par l’accueil.
+static var _nuanceurs: Dictionary[Shader, bool] = {}
+
 var _materiaux: Array[ShaderMaterial] = []
 var _points: Array[ShaderMaterial] = []
 var _lanternes: Array[Node3D] = []
@@ -92,7 +95,29 @@ func _ready() -> void:
 		_ajouter_lanterne(lanterne)
 	for index: int in POUSSIERES.size():
 		_ajouter_poussieres(POUSSIERES[index], index)
+	for cle: Variant in _regrouper_plans():
+		if cle is Shader:
+			_nuanceurs[cle] = true
 	_cadrer()
+
+
+## Plans visibles du relief, réunis par nuanceur pour les dessiner une première fois sans à-coup.
+func plans_par_nuanceur() -> Array[Array]:
+	var groupes: Array[Array] = []
+	groupes.assign(_regrouper_plans().values())
+	return groupes
+
+
+func _regrouper_plans() -> Dictionary:
+	var groupes: Dictionary = {}
+	for noeud: Node in find_children("*", "GeometryInstance3D", true, false):
+		var plan: GeometryInstance3D = noeud as GeometryInstance3D
+		if not plan.visible:
+			continue
+		var materiau: ShaderMaterial = plan.material_override as ShaderMaterial
+		var cle: Variant = materiau.shader if materiau != null else plan.get_class()
+		groupes.get_or_add(cle, []).append(plan)
+	return groupes
 
 
 func adapter(dimensions: Vector2i) -> void:

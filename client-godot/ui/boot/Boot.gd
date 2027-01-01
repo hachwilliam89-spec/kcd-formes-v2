@@ -1,21 +1,31 @@
 extends Control
 ## Écran de démarrage : vérifie la session enregistrée puis oriente vers
-## l'accueil (token valide) ou la connexion.
+## l'accueil (token valide) ou la connexion. Le décor de l’accueil se prépare
+## derrière cet écran, dont la jauge avance.
 
 @onready var _status: Label = %Status
 @onready var _retry: Button = %Retry
+@onready var _jauge: ProgressBar = %Jauge
 
 
 func _ready() -> void:
 	_retry.pressed.connect(_check_session)
+	if Router.bench_requested():
+		Router.goto_bench()
+		return
+	await _preparer_accueil()
 	_check_session()
+
+
+func _preparer_accueil() -> void:
+	var preparation: PreparationAccueil = PreparationAccueil.new()
+	add_child(preparation)
+	preparation.avancee.connect(_jauge.set_value)
+	await preparation.preparer(Router.HOME if Session.is_logged_in() else Router.LOGIN)
 
 
 func _check_session() -> void:
 	_retry.visible = false
-	if Router.bench_requested():
-		Router.goto_bench()
-		return
 	if not Session.is_logged_in():
 		Router.goto_login()
 		return
