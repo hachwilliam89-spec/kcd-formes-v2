@@ -9,8 +9,6 @@ const PIED_HEROS: float = 0.25
 const CADRE_HEROS: Vector2 = Vector2(80, 76)
 const ANCRE_HEROS: float = 62.0 / 76.0
 const LUEUR_MAGE: float = 0.7
-const TAILLE_PALAIS: Vector2 = Vector2(144, 176)
-const IMAGES_PALAIS: int = 12
 ## En cases par seconde.
 const VITESSE_MONTEE: float = 3.0
 ## Un ennemi arrivé au château frappe un instant avant de disparaître, comme en 2D.
@@ -29,8 +27,7 @@ var _frappes: FrappesHd = FrappesHd.new()
 var _dragon: DragonHd
 var _saison: int = 0
 var _sens: Dictionary = {}
-var _palais: PlancheHd
-var _usure: int = 0
+var _palais: PalaisHd
 var _tours: Dictionary = {}
 var _ennemis: Dictionary = {}
 var _partants: Array[Dictionary] = []
@@ -58,11 +55,8 @@ func preparer(disposition: MapLayoutDto, palais: Texture2D) -> void:
 			_sens[voie[i]] = (voie[i + 1] as Vector2i) - (voie[i] as Vector2i)
 	catalogue.charger_planches()
 	_defenses.charger(catalogue.fortifications, catalogue.saisons.get(disposition.id, "desert"))
-	var largeur: float = SaisonHd.fiche(disposition.id)["largeur_palais"]
-	_palais = PlancheHd.creer(palais, TAILLE_PALAIS, largeur, 0.95)
-	# Un palais au bord du plateau rentre entièrement dans le cadre.
-	var milieu: float = minf(disposition.castle.x + 0.5, disposition.width - largeur * 0.5)
-	_palais.position = Vector3(milieu, 0, disposition.castle.y + largeur * 0.5)
+	_palais = PalaisHd.new()
+	_palais.installer(disposition, palais)
 	add_child(_palais)
 
 
@@ -98,7 +92,7 @@ func teinter_tour(id: String, couleur: Color) -> void:
 
 
 func teinter_palais(couleur: Color) -> void:
-	_palais.modulate = couleur
+	_palais.teinter(couleur)
 
 
 func _batir(tour: TowerDto) -> void:
@@ -256,7 +250,7 @@ func _jouer_tirs(tick: TickDto) -> void:
 	for id: String in tick.tirs_chateau:
 		var cible: Variant = _cible(id)
 		if cible != null:
-			_eclats.tirer("ARCHER", 1, _palais.position + Vector3(0, 3.2, 0.1), cible, 1.0)
+			_eclats.tirer("ARCHER", 1, _palais.toit(), cible, 1.0)
 
 
 func _jouer_siege(tick: TickDto) -> void:
@@ -319,20 +313,11 @@ func _process(delta: float) -> void:
 
 
 func afficher_etat_palais(pv: int, maximum: int) -> void:
-	_usure = 0
-	if pv <= 0:
-		_usure = 4
-	elif pv * 3 <= maximum:
-		_usure = 3
-	elif pv * 3 <= maximum * 2:
-		_usure = 2
-	elif pv < maximum:
-		_usure = 1
+	_palais.user(pv, maximum)
 
 
 func _animer_palais() -> void:
-	var numero: int = _usure * IMAGES_PALAIS + int(_temps * 10) % IMAGES_PALAIS
-	_palais.montrer(TextureCache.frame_rect(_palais.texture, Vector2i(TAILLE_PALAIS), numero))
+	_palais.animer(_temps)
 
 
 func _animer_tours() -> void:

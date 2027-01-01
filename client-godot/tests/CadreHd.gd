@@ -30,6 +30,8 @@ func _verifier_carte(carte: String) -> bool:
 		camera.cadrer(Rect2(Vector2.ZERO, Vector2(disposition.size())))
 		if not _pointer_partout(camera, disposition, format):
 			return false
+		if not _sonder_la_carte(camera, disposition):
+			return false
 	camera.queue_free()
 	return _verifier_sequence(carte, disposition)
 
@@ -46,6 +48,16 @@ func _pointer_partout(camera: CadreHd, disposition: MapLayoutDto, format: Vector
 			var trouvee: Vector2i = camera.case_sous(point, disposition)
 			if trouvee != case:
 				return _echec("En %s, le centre de %s désigne %s" % [format, case, trouvee])
+	return true
+
+
+## Aucun point du plateau ne reste muet, même sur la face d'un talus au bord de la route.
+func _sonder_la_carte(camera: CadreHd, disposition: MapLayoutDto) -> bool:
+	for x: int in disposition.width:
+		for pas: int in disposition.height * 8:
+			var lieu: Vector3 = Vector3(x + 0.5, CadreHd.HAUTEUR_TERRASSE, pas / 8.0 + 0.0625)
+			if camera.case_sous(camera.unproject_position(lieu), disposition) == MapView.HORS_CARTE:
+				return _echec("Sur %s, le point %s ne désigne aucune case" % [disposition.id, lieu])
 	return true
 
 

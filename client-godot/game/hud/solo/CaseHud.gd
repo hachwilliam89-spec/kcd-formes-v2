@@ -5,6 +5,9 @@ extends Button
 ## L'or du web rapporté à l'ivoire des libellés.
 const TEINTE_ACTIVE: Color = Color(1.0, 0.905, 0.686)
 
+## Place gardée à droite d'un nom ajusté, pour l'ornement de la case choisie.
+const BORD_DROIT: float = 12.0
+
 var illustration: Control
 var _rangee: HBoxContainer = HBoxContainer.new()
 var _titre: Label = Label.new()
@@ -45,6 +48,18 @@ func illustrer(image: Control) -> void:
 func ajouter_detail(detail: Control) -> void:
 	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_details.add_child(detail)
+
+
+## Réduit le corps d'un nom trop long pour la case, plutôt que de le couper.
+func ajuster_titre() -> void:
+	_titre.remove_theme_font_size_override(&"font_size")
+	var libre: float = size.x - _rangee.offset_left - BORD_DROIT
+	if illustration != null:
+		libre -= illustration.get_combined_minimum_size().x + _rangee.get_theme_constant(&"separation")
+	var naturelle: float = _titre.get_minimum_size().x
+	if libre > 0 and naturelle > libre:
+		var corps: int = _titre.get_theme_font_size(&"font_size")
+		_titre.add_theme_font_size_override(&"font_size", floori(corps * libre / naturelle))
 
 
 func espacer(retrait: float, ecart: float) -> void:

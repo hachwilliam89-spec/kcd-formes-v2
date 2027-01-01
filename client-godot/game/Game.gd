@@ -71,7 +71,6 @@ func _ready() -> void:
 	_bilan.relecture_demandee.connect(_relire_apres_renfort)
 	_bilan.visibility_changed.connect(_actualiser_focus)
 	_leaderboard.visibility_changed.connect(_actualiser_focus)
-	_tutoriel.visibility_changed.connect(_actualiser_focus)
 	_restart.pressed.connect(_on_restart_pressed)
 	_info.conserver = _attend_une_action
 	_presenter_panneaux(null)
@@ -97,7 +96,6 @@ func _ready() -> void:
 		if _sauvegarde == null:
 			_sauvegarde = RepriseSolo.new(Config.api_base_url(), Session.player_id)
 		_tutoriel.ouvrir_compte(Session.player_id)
-		_tutoriel.ferme.connect(_fermer_conseil)
 		_tutoriel.reglage_modifie.connect(_actualiser_conseils)
 		_conseils.pressed.connect(_tutoriel.basculer)
 		_revoir_tutoriel.pressed.connect(_on_revoir_tutoriel)
@@ -248,7 +246,7 @@ func _process(delta: float) -> void:
 # --- Entrées du joueur -------------------------------------------------------
 
 func _basculer_pause() -> void:
-	if not _ticks.playing or _tutoriel.visible or Router.est_campagne_solkar():
+	if not _ticks.playing or Router.est_campagne_solkar():
 		return
 	if _reprendre.visible:
 		_ticks.reprendre()
@@ -257,16 +255,10 @@ func _basculer_pause() -> void:
 	_actualiser_pause()
 
 
-func _fermer_conseil() -> void:
-	if not _reprendre.visible:
-		_ticks.reprendre()
-	_actualiser_pause()
-
-
 func _actualiser_pause() -> void:
 	var combat: bool = _ticks.playing and not Router.est_campagne_solkar()
-	var manuelle: bool = combat and _ticks.est_en_pause() and not _tutoriel.visible
-	_hud.presenter_pause(combat and not _tutoriel.visible, manuelle)
+	var manuelle: bool = combat and _ticks.est_en_pause()
+	_hud.presenter_pause(combat, manuelle)
 	_reprendre.visible = manuelle
 	# Les animations saisonnières incluent des tweens liés aux enfants de la carte.
 	_map_view.process_mode = Node.PROCESS_MODE_DISABLED if _ticks.est_en_pause() else Node.PROCESS_MODE_INHERIT
@@ -310,7 +302,8 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 	if _battle.apercu.inspecter(tower):
 		_select_tower(_battle.apercu.selection)
 		if not _battle.apercu.selection.is_empty() and not _ticks.playing:
-			_tutoriel.astuce("upgrade")
+			_tutoriel.astuce("upgrade", [], true)
+			_presenter_conseil()
 		return
 	var spec: TowerSpecDto = _tower_bar.selected_spec()
 	if _tower_bar.busy or spec == null:
@@ -344,6 +337,7 @@ func _place_tower(cell: Vector2i, spec: TowerSpecDto) -> void:
 	_info.text = "%s posé en (%d, %d)%s." % [TowerNames.label(spec.type), cell.x, cell.y, _season.cell_note(cell)]
 	_tutoriel.tour(spec)
 	_conseils_prevision()
+	_presenter_conseil()
 
 
 func _on_wave_pressed() -> void:
@@ -398,6 +392,7 @@ func _on_wave_pressed() -> void:
 	_preview = null
 	_hud.phase("EN COMBAT")
 	_wave_button.hide()
+	_tutoriel.suspendre()
 	if _sauvegarde != null and wave.game_status == "DEFEAT":
 		_sauvegarde.oublier()
 	_ticks.play(wave.ticks)
@@ -444,9 +439,9 @@ func _on_tick(tick: TickDto) -> void:
 	# PV du château en direct (siège) ; le reste du bandeau ne bouge qu'en fin de vague.
 	_battle.afficher_etat_chateau(tick.castle_hp, _state.castle_max_hp)
 	_hud.set_castle(tick.castle_hp, _state.castle_max_hp)
-	if _tutoriel.ennemis(tick, _layout.id):
-		_ticks.pause()
-		_actualiser_pause()
+	var nouveau: Dictionary = _tutoriel.nouvel_ennemi(tick, _layout.id)
+	if not nouveau.is_empty():
+		_livre.signaler_nouveau(nouveau["type"], nouveau["titre"], nouveau["texte"])
 
 
 ## Les jauges du plateau et l'atelier suivent le siège sans attendre la fin de la vague.
@@ -532,8 +527,14 @@ func _refresh_preview() -> void:
 	var partie: String = _state.game_id
 	var vague: int = _state.wave_number
 	var result: ApiResult = await Api.get_next_wave(partie)
-	if not result.ok or _ticks.playing or _state.game_id != partie or _state.wave_number != vague:
+	if _ticks.playing or _state.game_id != partie or _state.wave_number != vague:
 		return
+	if result.ok:
+		_afficher_prevision(result)
+	_presenter_conseil()
+
+
+func _afficher_prevision(result: ApiResult) -> void:
 	_preview = WavePreviewDto.from_variant(result.data)
 	_annoncer_vague()
 	_season.render(null, _preview.terrain if _preview != null else null)
@@ -558,6 +559,12 @@ func _conseils_prevision() -> void:
 		_tutoriel.prevision(_layout, _preview.terrain, _state.towers)
 
 
+## Un seul conseil par moment calme : jamais pendant une vague ni devant un choix de renfort.
+func _presenter_conseil() -> void:
+	if not _busy and not _ticks.playing and not _bilan.visible and not _state.is_over():
+		_tutoriel.presenter()
+
+
 func _actualiser_conseils() -> void:
 	_conseils.text = "Conseils : activés" if _tutoriel.est_actif() else "Conseils : désactivés"
 
@@ -568,6 +575,7 @@ func _on_revoir_tutoriel() -> void:
 	if not _state.is_over():
 		_tutoriel.plateau(_layout)
 		_conseils_prevision()
+		_presenter_conseil()
 
 
 ## Première touche : demande confirmation ; seconde : abandonne et relance une partie.
@@ -621,11 +629,10 @@ func _ouvrir_classement() -> void:
 func _actualiser_focus() -> void:
 	if Router.est_campagne_solkar():
 		return
-	var occupe: bool = _bilan.visible or _leaderboard.visible or _tutoriel.visible
+	var occupe: bool = _bilan.visible or _leaderboard.visible
 	var mode: Control.FocusBehaviorRecursive = Control.FOCUS_BEHAVIOR_DISABLED if occupe else Control.FOCUS_BEHAVIOR_INHERITED
 	$Layout.focus_behavior_recursive = mode
-	var au_premier_plan: bool = not _leaderboard.visible and not _tutoriel.visible
-	_bilan.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if au_premier_plan else Control.FOCUS_BEHAVIOR_DISABLED
+	_bilan.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if _leaderboard.visible else Control.FOCUS_BEHAVIOR_INHERITED
 	_bilan.cadrer_focus()
 
 

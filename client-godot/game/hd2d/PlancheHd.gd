@@ -27,12 +27,14 @@ func montrer(cadre: Rect2) -> void:
 
 
 ## Une matière par image : les unités du même type partagent leur appel de rendu.
-static func matiere(image: Texture2D, lueur: float) -> ShaderMaterial:
-	var cle: String = "%d/%.2f" % [image.get_rid().get_id(), lueur]
+## `vent` : balancement de la cime, en cases, pour les arbres et les herbes.
+static func matiere(image: Texture2D, lueur: float, vent: float = 0.0) -> ShaderMaterial:
+	var cle: String = "%d/%.2f/%.2f/%s" % [image.get_rid().get_id(), lueur, vent, MouvementReduit.actif]
 	if not _matieres.has(cle):
 		var nouvelle: ShaderMaterial = ShaderMaterial.new()
 		nouvelle.shader = NUANCEUR
 		nouvelle.set_shader_parameter("planche", image)
 		nouvelle.set_shader_parameter("eclat", lueur)
+		nouvelle.set_shader_parameter("vent", 0.0 if MouvementReduit.actif else vent)
 		_matieres[cle] = nouvelle
 	return _matieres[cle]

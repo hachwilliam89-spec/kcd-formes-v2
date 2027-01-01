@@ -39,7 +39,7 @@ func choisir(spec: TowerSpecDto) -> void:
 		_chiffre("Solidité", "%d PV" % niveau.max_hp)
 		if not spec.on_corridor:
 			_chiffre("Dégâts", str(niveau.damage))
-			_chiffre("Portée", String.num(niveau.range_cells, 1).trim_suffix(".0").replace(".", ","))
+			_chiffre("Portée", Nombres.francais(niveau.range_cells))
 			_chiffre("Cadence", CADENCES.get(spec.type, "—"))
 	_montrer()
 

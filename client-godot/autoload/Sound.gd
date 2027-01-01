@@ -5,6 +5,8 @@ extends Node
 ## (volume général, coupure, Musique et Bruitages), gardés dans user://audio.cfg.
 ##
 ## Un fichier absent est ignoré sans erreur : le jeu tourne muet sans les assets.
+## L'export web publié ne contient pas les musiques privées, absentes du dépôt : il les
+## lit sur le site, qui les sert déjà à la version Phaser.
 
 signal changed
 
@@ -28,6 +30,9 @@ var muted: bool = false
 var sfx_level: float = 1.0
 var music_level: float = 1.0
 
+## Dossier en ligne des musiques, vide hors du web.
+var adresse_musiques: String = ""
+
 var _streams: Dictionary = {}
 ## Anti-rafale : dernier départ (ms) de chaque bruitage.
 var _last_played: Dictionary = {}
@@ -42,6 +47,8 @@ var _fondu: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if OS.has_feature("web"):
+		adresse_musiques = Config.api_base_url() + "/sounds"
 	_ensure_bus(SFX_BUS)
 	_ensure_bus(MUSIC_BUS)
 	for i: int in range(VOICES):
@@ -99,14 +106,16 @@ func _demarrer_piste() -> void:
 	_music.stream = null
 	if _music_key.is_empty():
 		return
+	var cle: String = _music_key
 	var nom: String = THEME_SIEGE
 	if _music_key == "menu":
 		nom = THEMES_MENU[_prochain_theme]
 		_prochain_theme = (_prochain_theme + 1) % THEMES_MENU.size()
-	var piste: AudioStream = _stream(nom)
+	var piste: AudioStream = await _morceau(nom)
 	if piste == null:
-		piste = _stream("music_" + _music_key)
-	if piste == null:
+		piste = await _morceau("music_" + cle)
+	# Le joueur a pu changer d'écran pendant le téléchargement.
+	if piste == null or cle != _music_key or _music.playing:
 		return
 	_music.stream = piste
 	_music.volume_db = -80.0
@@ -175,6 +184,27 @@ func _stream(sound: String) -> AudioStream:
 		var path: String = "%s/%s.mp3" % [ROOT, sound]
 		_streams[sound] = load(path) as AudioStream if ResourceLoader.exists(path) else null
 	return _streams[sound]
+
+
+func _morceau(nom: String) -> AudioStream:
+	if not _streams.has(nom) and _stream(nom) == null and not adresse_musiques.is_empty():
+		_streams[nom] = await _telecharger(nom)
+	return _stream(nom)
+
+
+func _telecharger(nom: String) -> AudioStream:
+	var requete: HTTPRequest = HTTPRequest.new()
+	# Le navigateur a déjà décompressé la réponse, mais l'annonce encore compressée :
+	# Godot la décompresserait une seconde fois et perdrait son contenu.
+	requete.accept_gzip = not OS.has_feature("web")
+	add_child(requete)
+	var piste: AudioStream = null
+	if requete.request("%s/%s.mp3" % [adresse_musiques, nom]) == OK:
+		var reponse: Array = await requete.request_completed
+		if reponse[0] == HTTPRequest.RESULT_SUCCESS and reponse[1] == 200:
+			piste = AudioStreamMP3.load_from_buffer(reponse[3])
+	requete.queue_free()
+	return piste
 
 
 func _ensure_bus(bus_name: StringName) -> void:

@@ -9,6 +9,7 @@ const NOMS_COURTS: Dictionary = {
 @export var reliques: Reliques
 @onready var _ligne: HBoxContainer = $Ligne
 var _types: Array[String] = []
+var _en_ligne: bool = false
 
 
 func presenter(nombre: int, options: Array[BonusOptionDto]) -> void:
@@ -32,13 +33,24 @@ func presenter(nombre: int, options: Array[BonusOptionDto]) -> void:
 		_types.pop_back()
 
 
+## Dans le pied, l'icône passe à gauche du texte pour tenir sur une ligne.
+func adapter(en_ligne: bool) -> void:
+	_en_ligne = en_ligne
+	for indice: int in _types.size():
+		_disposer(_ligne.get_child(indice + 1))
+
+
+func _disposer(bouton: Button) -> void:
+	bouton.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if _en_ligne else HORIZONTAL_ALIGNMENT_CENTER
+	bouton.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if _en_ligne else VERTICAL_ALIGNMENT_TOP
+	bouton.custom_minimum_size = Vector2(94, 26) if _en_ligne else Vector2(46, 56)
+
+
 func _ajouter() -> void:
 	var bouton: Button = Button.new()
 	bouton.theme_type_variation = &"ChoixBonus"
 	bouton.expand_icon = true
-	bouton.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bouton.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	bouton.custom_minimum_size = Vector2(46, 56)
+	_disposer(bouton)
 	bouton.pressed.connect(_choisir.bind(bouton))
 	_ligne.add_child(bouton)
 	_types.append("")

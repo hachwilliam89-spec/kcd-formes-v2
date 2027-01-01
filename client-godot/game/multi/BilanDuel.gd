@@ -3,12 +3,10 @@ extends ColorRect
 
 @export_file("*.png") var icone_trophee: String
 @export_file("*.png") var icone_defaite: String
-@export_file("*.svg") var filigrane: String
-@export_file("*.png") var bouton_dore: String
 
 
 func _ready() -> void:
-	HabillageBataille.habiller_bilan(filigrane, bouton_dore)
+	ThemeAccueil.adoucir_textes(self, true)
 	resized.connect(_adapter)
 	%MargesDuel.minimum_size_changed.connect(_adapter)
 

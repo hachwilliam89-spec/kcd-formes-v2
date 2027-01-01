@@ -34,6 +34,7 @@ func _lancer() -> void:
 			await process_frame
 		_verifier_panneaux(fenetre)
 	await _verifier_bestiaire()
+	await _verifier_noms_longs()
 	await _verifier_raccourci()
 	_verifier_or_manquant()
 	_verifier_gardien()
@@ -74,10 +75,9 @@ func _remplir() -> void:
 
 func _verifier_panneaux(fenetre: Vector2) -> void:
 	var grille: Control = _ecran.get_node("Layout")
-	for nom: String in ["BilanSolo", "TutorielSolo"]:
-		var voile: Control = _ecran.get_node(nom)
-		_verifier(voile.size.is_equal_approx(grille.size) and voile.scale.is_equal_approx(grille.scale),
-			"%s suit l’échelle du HUD en %s" % [nom, fenetre])
+	var voile: Control = _ecran.get_node("BilanSolo")
+	_verifier(voile.size.is_equal_approx(grille.size) and voile.scale.is_equal_approx(grille.scale),
+		"Le bilan suit l’échelle du HUD en %s" % fenetre)
 	var panneaux: Array[String] = ["%Hud", "%Gauche", "%MapArea", "%Droite", "%Pied"]
 	var surface: Rect2 = (_ecran.get_node("Layout") as Control).get_global_rect().grow(0.5)
 	for i: int in panneaux.size():
@@ -105,6 +105,23 @@ func _verifier_bestiaire() -> void:
 		for case_ennemi: Control in _ecran.get_node("%Bestiaire").get_children():
 			_verifier(liste.encloses(case_ennemi.get_global_rect()),
 				"Bestiaire de %d ennemis : case %d cachée" % [types.size(), case_ennemi.get_index() + 1])
+
+
+## Le plus long nom reste entier, à l'écart de l'ornement des coins, dans toutes les fenêtres.
+func _verifier_noms_longs() -> void:
+	var livre: Control = _ecran.get_node("%Livre")
+	livre.call(&"presenter", _ecran.get_node("%BattleView").catalog, "autumn", null)
+	livre.set(&"_fiches", {"BOSS_WARLORD": {"title": "Seigneur écarlate"}})
+	for fenetre: Vector2 in FENETRES:
+		(_ecran.get_node("Layout") as Control).call(&"adapter_format", fenetre)
+		livre.call(&"annoncer", WavePreviewDto.from_variant({"waveNumber": 10, "enemyTypes": ["BOSS_WARLORD"],
+			"newEnemyTypes": ["BOSS_WARLORD"]}))
+		for image: int in 3:
+			await process_frame
+		var case_gardien: Control = _ecran.get_node("%Bestiaire").get_child(0)
+		var nom: Label = case_gardien.find_children("*", "Label", true, false)[0]
+		var fin: float = (case_gardien.get_global_transform().affine_inverse() * nom.get_global_transform() * Vector2(nom.get_minimum_size().x, 0)).x
+		_verifier(fin <= case_gardien.size.x - 11, "Le nom du gardien touche le bord en %s (%.0f sur %.0f)" % [fenetre, fin, case_gardien.size.x])
 
 
 ## L'ornement d'une case choisie occupe les coins sur 18 px.

@@ -6,7 +6,17 @@ uniform float eclat = 0.0;
 /** Part de lumière reçue même à contre-jour, pour garder les silhouettes lisibles. */
 uniform float souplesse = 0.45;
 
+/** Balancement au vent, en cases. Nul pour les unités et les bâtiments. */
+uniform float vent = 0.0;
+
 void vertex() {
+	if (vent > 0.0) {
+		// Le pied ne bouge pas. Une rafale traverse le plateau de gauche à droite.
+		vec2 pied = MODEL_MATRIX[3].xz;
+		float rafale = 0.6 + 0.4 * sin(TIME * 0.5 - pied.x * 0.3);
+		float balancement = sin(TIME * 1.7 - pied.x * 0.7 + pied.y * 0.4) + 0.35 * sin(TIME * 4.3 + pied.x * 2.0);
+		VERTEX.x += vent * rafale * balancement * VERTEX.y * VERTEX.y * sign(MODEL_MATRIX[0].x);
+	}
 	// Une planche n'a pas de volume. Sa normale vise le ciel et la caméra.
 	NORMAL = normalize(vec3(0.0, 0.55, 0.85));
 }

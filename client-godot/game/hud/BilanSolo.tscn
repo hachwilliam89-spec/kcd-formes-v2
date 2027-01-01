@@ -19,8 +19,6 @@ reliques = ExtResource("reliques")
 icone_trophee = "res://assets/accueil/icons.png"
 icone_defaite = "res://assets/bilan_solo/fort.png"
 icone_record = "res://assets/hud/gem.png"
-filigrane = "res://assets/bilan_solo/filigrane.svg"
-bouton_dore = "res://assets/bilan_solo/btn-gold.png"
 
 [node name="Centre" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -33,10 +31,6 @@ mouse_filter = 2
 
 [node name="Panneau" type="PanelContainer" parent="Centre"]
 theme_type_variation = &"PanneauBilan"
-
-[node name="Cadre" type="Panel" parent="Centre/Panneau"]
-mouse_filter = 2
-theme_type_variation = &"CadreBilan"
 
 [node name="Defilement" type="ScrollContainer" parent="Centre/Panneau"]
 unique_name_in_owner = true
@@ -124,7 +118,7 @@ unique_name_in_owner = true
 [node name="NouvellePartie" type="Button" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
-theme_type_variation = &"NouvelleSurvie"
+theme_type_variation = &"ActionRoyale"
 text = "Nouvelle partie"
 
 [node name="Classement" type="Button" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite"]

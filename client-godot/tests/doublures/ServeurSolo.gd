@@ -28,6 +28,11 @@ var priorites_demandees: Array[String] = []
 var siege: Array = []
 ## Durée du replay, en ticks.
 var ticks: int = 1
+## Saison de la carte ; vide : aucune règle saisonnière.
+var terrain: String = ""
+## Ennemis annoncés pour la prochaine vague, puis présents à chaque tick du replay.
+var types_annonces: Array = ["GOBLIN"]
+var ennemis: Array = []
 var _ecoute: TCPServer = TCPServer.new()
 var _connexions: Array[StreamPeerTCP] = []
 var _recus: Dictionary[StreamPeerTCP, String] = {}
@@ -72,7 +77,7 @@ func _traiter(connexion: StreamPeerTCP, ligne: String, corps: String) -> void:
 	if chemin.ends_with("/waves/start") or chemin.ends_with("/campagne/mission"):
 		_lancer(connexion, chemin.ends_with("/mission"))
 	elif chemin.ends_with("/waves/next"):
-		_repondre(connexion, 200, {"waveNumber": vague + 1, "enemyTypes": ["GOBLIN"]})
+		_repondre(connexion, 200, {"waveNumber": vague + 1, "enemyTypes": types_annonces})
 	elif chemin.ends_with("/games/" + PARTIE):
 		lectures += 1
 		if lecture_coupee:
@@ -100,7 +105,7 @@ func _traiter(connexion: StreamPeerTCP, ligne: String, corps: String) -> void:
 		_repondre(connexion, 200, {"bestWave": vague})
 	else:
 		_repondre(connexion, 200, {"id": "hiver", "width": taille.x, "height": taille.y, "castle": {"x": 2, "y": 1},
-			"buildableCells": cases_constructibles})
+			"buildableCells": cases_constructibles, "terrain": terrain})
 
 
 func _poser(connexion: StreamPeerTCP, demande: Dictionary) -> void:
@@ -128,7 +133,7 @@ func _lancer(connexion: StreamPeerTCP, mission: bool) -> void:
 		return
 	var replay: Array = []
 	for numero: int in ticks:
-		replay.append({"tick": numero, "castleHp": _chateau(),
+		replay.append({"tick": numero, "castleHp": _chateau(), "enemies": ennemis,
 			"towerDamageEvents": siege if numero == 8 else []})
 	var resultat: Dictionary = {"number": vague, "status": "VICTORY", "goldEarned": 15,
 		"castleHp": _chateau(), "castleMaxHp": 100, "gameStatus": statut,

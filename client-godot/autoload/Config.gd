@@ -7,7 +7,7 @@ extends Node
 ## project.godot `network/api_base_url.android="http://<IP-du-Mac>:8080"`.
 ##
 ## Export web : la valeur `.web` est vide → on prend l'origine de la page, car
-## le jeu est servi par le même domaine que l'API (Caddy proxifie /api et /ws).
+## le jeu est servi par le même domaine que l'API (Traefik route /api et /ws).
 
 const SETTING_API_URL: String = "war_seasons/network/api_base_url"
 

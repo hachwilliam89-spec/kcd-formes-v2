@@ -12,13 +12,18 @@ uniform float force_rais = 0.10;
 uniform vec3 ombres = vec3(0.96, 0.95, 1.06);
 uniform vec3 clartes = vec3(1.05, 1.0, 0.93);
 
+/** Air qui tremble au-dessus du sable, loin derrière le plateau seulement. */
+uniform float chaleur = 0.0;
+
 const int PAS = 20;
 
 void fragment() {
 	float ecart = max(haut_net - SCREEN_UV.y, 0.0) / max(haut_net, 0.01)
 		+ max(SCREEN_UV.y - bas_net, 0.0) / max(1.0 - bas_net, 0.01);
 	float rayon = flou * smoothstep(0.0, 1.0, ecart) * (1.0 / SCREEN_PIXEL_SIZE.y) / 1080.0;
-	vec3 image = texture(ecran, SCREEN_UV).rgb;
+	float lointain = smoothstep(0.24, 0.05, SCREEN_UV.y) * chaleur;
+	vec2 tremblement = vec2(sin(SCREEN_UV.y * 190.0 - TIME * 3.1), sin(SCREEN_UV.x * 60.0 + TIME * 2.2) * 0.5) * lointain;
+	vec3 image = texture(ecran, SCREEN_UV + tremblement).rgb;
 	if (rayon > 0.4) {
 		float poids = 1.0;
 		for (int i = 0; i < PAS; i++) {

@@ -159,13 +159,8 @@ func cell_note(cell: Vector2i) -> String:
 		notes.append("berge inondable (crues v. %s)" % _layout.flood_waves_label())
 	var penalty: float = fog_penalty_at(cell)
 	if penalty > 0.0:
-		notes.append("brume : −%s portée" % format_cells(penalty))
+		notes.append("brume : −%s portée" % Nombres.francais(penalty))
 	return "" if notes.is_empty() else " · " + " · ".join(notes)
-
-
-## Nombre de cases sans décimale inutile (1.0 → « 1 », 1.5 → « 1.5 »).
-static func format_cells(value: float) -> String:
-	return str(int(value)) if is_equal_approx(value, roundf(value)) else "%.1f" % value
 
 
 ## Portée perdue par une tour posée sur cette case (brume affichée).
@@ -231,7 +226,7 @@ func _reset() -> void:
 	if _season.is_empty():
 		return
 	var sol: Node = self
-	if _battle.plateau != null:
+	if _en_relief():
 		var toile: SubViewport = SubViewport.new()
 		toile.disable_3d = true
 		toile.transparent_bg = true
@@ -256,6 +251,11 @@ func _reset() -> void:
 	_hail_shade = _layer("HailShade", _paint_shade.bind(Color("2c3a4a")), _sky_root)
 	_hail_shade.modulate.a = 0.0
 	_sky = _layer("Weather", _paint_sky, _sky_root)
+
+
+## En 2D HD, le décor dessine lui-même l'eau, la boue, la brume et les flaques.
+func _en_relief() -> bool:
+	return _battle != null and _battle.plateau != null
 
 
 func _node(node_name: String, parent: Node = self) -> Node2D:
@@ -314,6 +314,11 @@ func _paint_alert(c: Layer) -> void:
 func _set_flood_water(cells: Array[Vector2i]) -> void:
 	var on: bool = not cells.is_empty()
 	var signature: String = _cells_key(cells)
+	if _en_relief():
+		if signature != _flood_signature:
+			_flood_signature = signature
+			_battle.plateau.intemperies.inonder(cells)
+		return
 	if on and signature != _flood_signature:
 		for layer: Dictionary in _flood_layers:
 			_kill_tweens(layer)
@@ -602,6 +607,9 @@ func _update_rain(delta: float) -> void:
 ## Flaques : parsèment la route et les abords quand il pleut (à moitié sous la
 ## bruine, franches sous l'averse), puis sèchent lentement.
 func _set_puddles(level: String) -> void:
+	if _en_relief():
+		_battle.plateau.mouiller(1.0 if level == "storm" else 0.55 if level == "drizzle" else 0.0)
+		return
 	if _puddles == null:
 		if level == "none":
 			return
@@ -794,8 +802,13 @@ func _set_mud(cells: Array[Vector2i]) -> void:
 	var signature: String = _cells_key(cells)
 	if signature == _mud_signature:
 		return
-	var first: bool = _mud_signature.is_empty() and _mud == null
+	var first: bool = _mud_signature.is_empty()
 	_mud_signature = signature
+	if _en_relief():
+		_battle.plateau.intemperies.embourber(cells, first)
+		if not first:
+			_tomber_une_averse()
+		return
 	var old: Layer = _mud
 	_mud = null
 	if not cells.is_empty():
@@ -809,9 +822,13 @@ func _set_mud(cells: Array[Vector2i]) -> void:
 		fade.tween_property(old, "modulate:a", 0.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		fade.tween_callback(old.queue_free)
 	if not first:
-		# Averse passagère : pluie forte quelques secondes, puis éclaircie.
-		_set_rain("storm")
-		_shower_left = 4.2
+		_tomber_une_averse()
+
+
+## Averse passagère : pluie forte quelques secondes, puis éclaircie.
+func _tomber_une_averse() -> void:
+	_set_rain("storm")
+	_shower_left = 4.2
 
 
 ## Une flaque organique par groupe de cases de boue voisines (paintMud du web) :
@@ -891,6 +908,11 @@ func _set_fog(cells: Array[Vector2i]) -> void:
 	for c: Vector2i in cells:
 		_current_fog[c] = true
 	_battle.signaler_brume(cells if _layout.seasonal_rules.fog_range_penalty > 0.0 else ([] as Array[Vector2i]))
+	if _en_relief():
+		if _cells_key(cells) != _fog_signature:
+			_fog_signature = _cells_key(cells)
+			_battle.plateau.intemperies.embrumer(cells)
+		return
 	var visible: Array[Vector2i] = cells.filter(func(c: Vector2i) -> bool: return not _layout.is_corridor(c))
 	var signature: String = _cells_key(visible)
 	if signature == _fog_signature:

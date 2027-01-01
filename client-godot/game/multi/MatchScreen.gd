@@ -35,7 +35,12 @@ const CELL_LABELS: Dictionary = {
 	MapLayoutDto.CellKind.CASTLE: "château",
 }
 
+## Le cadre du Héraut attire l'œil, puis laisse le plateau libre.
+const DUREE_CADRE: float = 6.0
+
 var _cadre: Node2D
+## Partie en cours coupée du serveur : rien ne peut être posé avant le prochain état.
+var _coupure: bool = false
 var _stomp: StompClient
 var _match: MatchStateDto
 @onready var _gardien: BarreGardien = BarreGardien.new()
@@ -81,7 +86,8 @@ var _fps_timer: float = 0.0
 @onready var _tower_bar: TowerBar = %TowerBar
 @onready var _bonus_box: BonusMulti = %BonusBox
 @onready var _chat: ChatBox = %Chat
-@onready var _info: Label = %ErreurSalon
+## Erreur du salon, puis AvisPlateau pendant la partie.
+@onready var _info: Control = %ErreurSalon
 @onready var _back: Button = %Back
 @onready var _fps: Label = %Fps
 @onready var _end_panel: Control = %EndPanel
@@ -205,7 +211,7 @@ func _presenter_tour(spec: TowerSpecDto) -> void:
 	if spec.type != "WALL":
 		var cadences: Dictionary = {"ARCHER": "Rapide", "MAGE": "Continue", "CATAPULT": "Lente", "BALLISTA": "Lente"}
 		%Chiffres.text += "\nDégâts      %d\nPortée      %s\nCadence      %s" % [
-			niveau.damage, str(niveau.range_cells).replace(".", ","), cadences.get(spec.type, "—")]
+			niveau.damage, Nombres.francais(niveau.range_cells), cadences.get(spec.type, "—")]
 
 
 func _cible(nom: String) -> Control:
@@ -220,8 +226,7 @@ func _surligner(nom: String) -> void:
 	%Plus.text = "Chat · Duel" if _mode() == "VERSUS" else "Chat"
 	if not nom.is_empty() and _grille.size.x <= _grille.size.y:
 		%Plus.text = "Conseils du Héraut · " + %Plus.text
-	if is_instance_valid(_cadre):
-		_cadre.queue_free()
+	_eteindre_cadre()
 	var cible: Control = _cible(nom)
 	if cible == null:
 		return
@@ -235,6 +240,12 @@ func _surligner(nom: String) -> void:
 		cadre.draw_rect(cible.get_rect().grow(marge), Color("#facc15"), false, 3)
 	)
 	cible.item_rect_changed.connect(cadre.queue_redraw)
+	cadre.create_tween().tween_callback(cadre.queue_free).set_delay(DUREE_CADRE)
+
+
+func _eteindre_cadre() -> void:
+	if is_instance_valid(_cadre):
+		_cadre.queue_free()
 
 
 func _process(delta: float) -> void:
@@ -513,6 +524,11 @@ func _refresh_lobby() -> void:
 func _set_online(online: bool) -> void:
 	if not online:
 		_attente_snapshot = true
+		# Chaque nouvel essai repasse ici : l'explication d'une pose refusée doit rester lisible.
+		if _grille.combat and not _coupure:
+			_coupure = true
+			%Info.conserver = func() -> bool: return _coupure
+			_grille.afficher_avis("Connexion perdue. Nouvel essai…")
 		_bonus_box.activer(false)
 		_tower_bar.busy = true
 		_tower_bar.refresh()
@@ -539,6 +555,7 @@ func _start_board() -> void:
 	_end_panel.visible = false
 	_info = %Info
 	_info.text = ""
+	_coupure = false
 	_grille.afficher_partie(true)
 	_ticks.play_live()
 	Sound.music("game")
@@ -588,6 +605,9 @@ func _apply_snapshot(snap: MatchSnapshotDto) -> void:
 		if not _battle.apercu.selection.is_empty() and _battle.tower_cell(_battle.apercu.selection) == MapView.HORS_CARTE:
 			_battle.apercu.selection = ""
 			_info.text = ""
+	if _coupure:
+		_coupure = false
+		_grille.afficher_avis("Connexion rétablie.")
 	_ticks.push(_feed.to_tick(snap, _towers))
 	_season.render(snap.terrain)
 	_battle.afficher_etat_chateau(snap.castle_hp, snap.castle_max_hp)
@@ -624,7 +644,12 @@ func _on_bonus(type: String) -> void:
 
 
 func _on_cell_tapped(cell: Vector2i) -> void:
-	if _match == null or _match.status != "RUNNING" or not _ticks.playing or _tower_bar.busy:
+	if _match == null or _match.status != "RUNNING" or not _ticks.playing:
+		return
+	if _coupure:
+		_grille.afficher_avis("Connexion perdue : aucune tour posée. Nouvel essai…")
+		return
+	if _tower_bar.busy:
 		return
 	var tour: TowerDto = _battle.tour_affichee(cell)
 	if _battle.apercu.inspecter(tour):
@@ -644,6 +669,7 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 	# un refus arrive sur /user/queue/errors.
 	_stomp.send("/app/match/%s/tower" % _match.id, {"type": spec.type, "x": cell.x, "y": cell.y})
 	_info.text = ""
+	_eteindre_cadre()
 
 
 # --- Sortie --------------------------------------------------------------------

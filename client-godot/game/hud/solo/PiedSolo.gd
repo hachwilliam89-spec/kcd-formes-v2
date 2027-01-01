@@ -42,7 +42,6 @@ func annoncer(prevision: WavePreviewDto, noms: PackedStringArray) -> void:
 		return
 	%TitreVague.text = "Vague %d" % prevision.wave_number
 	%Resume.text = " · ".join(noms)
-	%Resume.tooltip_text = %Resume.text
 	for indice: int in prevision.enemy_types.size():
 		var portrait: Hud.EnemyIcon = Hud.EnemyIcon.new()
 		portrait.visual = _catalogue.combattant(prevision.enemy_types[indice], "", _carte)
