@@ -31,6 +31,7 @@ func installer(disposition: MapLayoutDto, catalogue: VisualCatalog, lecteur: Tic
 	add_child(camera)
 	camera.make_current()
 	var cadre: Rect2 = Rect2(Vector2(-0.9, -1.5), Vector2(disposition.size()) + Vector2(1.8, 2.4))
+	cadre = cadre.expand(Vector2(PalaisHd.bord_droit(disposition) + 0.6, 0))
 	camera.cadrer(cadre)
 	add_child(relief)
 	relief.construire(carte, disposition, decor["motifs"])

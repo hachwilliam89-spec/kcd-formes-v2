@@ -442,13 +442,9 @@ func placer_repere(transformation: Transform2D) -> void:
 
 func _dessiner_reperes() -> void:
 	var combat: CombatHd = plateau.combat
-	var couleur: Color = TEINTE_ECLAT_CHATEAU if _time - _chateau_touche < DUREE_ECLAT_CHATEAU else Color.WHITE
-	if _decor != null:
-		for objet: DecorSet.Item in _decor.items:
-			if objet.chateau:
-				couleur = teinte_chateau(objet)
-				break
-	combat.teinter_palais(couleur)
+	var touche: bool = _time - _chateau_touche < DUREE_ECLAT_CHATEAU and not MouvementReduit.actif
+	combat.viser(apercu.emplacement_vise())
+	combat.teinter_palais(TEINTE_ECLAT_CHATEAU if touche else Color.WHITE)
 	for tour: TowerDto in _towers.values():
 		var teinte: Color = apercu.teinte(tour)
 		if _dimmed.has(tour.id):

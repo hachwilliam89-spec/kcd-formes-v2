@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Lumière : `soleil` et sa `force`, `hauteur` en degrés, `ciel` pour les ombres et son
 ## `ambiance`, `brume` du fond, `rais` pour l'intensité des rayons.
+## `recul_palais` : cases entre la case du château et son image, vers la droite. Le tracé
+## et les cases restent ceux du serveur, seul le dessin dégage la voie.
 ## Vie : ombres des `nuages`, `souffle` au ras du sol, air qui tremble (`chaleur`), `fumee`,
 ## `vegetation` semée hors des emplacements et `vols` (voir VolsHd).
 ## Grains : `chute` et `derive` en cases par seconde, `taille` en cases.
@@ -60,7 +62,7 @@ const FICHES: Dictionary = {
 					"periode": 19.0, "couleurs": [Color("ff9d40"), Color("d5522e"), Color("ffc65c")]}]},
 	},
 	"fourche": {
-		"palais": "Palais de Nordheim", "gardien": "Veilleuse des glaces", "largeur_palais": 2.6, "arbres_au_loin": 0.34,
+		"palais": "Palais de Nordheim", "gardien": "Veilleuse des glaces", "largeur_palais": 2.6, "recul_palais": 1.6, "arbres_au_loin": 0.34,
 		"jour": {"soleil": Color("ffe9d2"), "force": 0.6, "hauteur": -44.0, "ciel": Color("93aef0"), "ambiance": 0.4,
 			"brume": Color("b4c9e8"), "rais": 0.04},
 		"crepuscule": {"soleil": Color("ff9a8a"), "force": 0.44, "hauteur": -24.0, "ciel": Color("5f72cc"), "ambiance": 0.44,
