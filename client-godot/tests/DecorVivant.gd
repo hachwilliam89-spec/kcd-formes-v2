@@ -46,6 +46,85 @@ func _ouvrir(nom: String) -> MapLayoutDto:
 
 
 func _verifier_la_vegetation(disposition: MapLayoutDto, nom: String) -> void:
+	var ornements: Node = _carte.plateau.relief.get_node_or_null("Ornements")
+	_exiger(ornements != null and ornements.get_child_count() >= 3, "%s : décor saisonnier en relief" % nom)
+	if ornements != null:
+		for motif: Node3D in ornements.get_children():
+			var case := Vector2i(floori(motif.position.x), floori(motif.position.z))
+			_exiger(not disposition.is_corridor(case) and not disposition.is_buildable(case)
+				and not disposition.is_water(case) and not disposition.is_bank(case), "Décor hors jeu en %s" % case)
+	_carte.plateau.relief._process(0.0)
+	var promeneurs: Node = _carte.plateau.relief.get_node_or_null("Promeneurs")
+	var animal: String = {"spring": "Oie", "desert": "Dromadaire", "autumn": "Renard", "fourche": "Renne"}[nom]
+	_exiger(promeneurs != null and promeneurs.has_node(animal) and promeneurs.has_node("Habitant"),
+		"%s : animal local et habitant sur le bord" % nom)
+	if promeneurs != null:
+		for promeneur: Node3D in promeneurs.get_children():
+			_exiger(promeneur.position.x < 0 or promeneur.position.x > disposition.width, "Promenade hors du plateau")
+	var vestiges: int = 0
+	for motif: Node in _carte.plateau.relief.get_children():
+		if motif.name.begins_with("Vestige"):
+			vestiges += 1
+			var case := Vector2i(floori(motif.position.x), floori(motif.position.z))
+			_exiger(not disposition.contains(case), "Les vestiges restent hors de la grille")
+	_exiger(vestiges >= 2, "%s : traces de l’ancienne route royale" % nom)
+	var portails: int = 0
+	var echoppes: int = 0
+	var maisons: int = 0
+	var pagodes: int = 0
+	for batiment: Node in _carte.plateau.relief.get_children():
+		if not batiment is PlancheHd:
+			continue
+		if batiment.position.x < 0:
+			_exiger(batiment.region_rect.position.x >= 0 and batiment.region_rect.position.y >= 0,
+				"%s : les animations du flanc gauche sont visibles dès la première image" % nom)
+		if batiment.texture.resource_path.ends_with("/portail.png"):
+			portails += 1
+			var recul: float = maxf(-batiment.position.x, batiment.position.x - disposition.width)
+			_exiger(recul >= 1.4 and recul < ReliefHd.PROLONGEMENT - 1.0, "L’arche occupe le renfoncement extérieur")
+			var origine := Vector2i(floori(batiment.position.x), floori(batiment.position.z))
+			_exiger(_carte.plateau.relief.hauteur(origine.x, origine.y + 2) <= CadreHd.HAUTEUR_TERRASSE,
+				"Le premier talus devant l’arche reste bas")
+			for z: int in range(origine.y - 1, origine.y + 2):
+				_exiger(is_zero_approx(_carte.plateau.relief.hauteur(origine.x, z)), "Les talus laissent le socle du portail dégagé")
+			var sens: float = 1.0 if batiment.position.x < 0 else -1.0
+			_exiger(batiment.basis.z.x * sens > 0.4 and batiment.basis.z.z > 0.6,
+				"%s : portail tourné de trois quarts vers le chemin" % nom)
+			_exiger(batiment.position.x < 0 or batiment.position.x > disposition.width,
+				"%s : le portail laisse la première case libre" % nom)
+		if batiment.position.x > disposition.width and batiment.position.z >= disposition.castle.y - 1:
+			if batiment.name.begins_with("Echoppe"):
+				echoppes += 1
+			if batiment.name.begins_with("Maison"):
+				maisons += 1
+			if batiment.name == "Pagode":
+				pagodes += 1
+	_exiger(portails == disposition.spawns.size(), "Un portail par entrée")
+	if nom == "desert":
+		_exiger(echoppes >= 2, "Les marchands de Solkar bordent la place derrière le palais")
+		_exiger(PalaisHd.milieu(disposition) >= disposition.castle.x + 0.5, "Palais de Solkar en retrait")
+	if nom == "autumn":
+		_exiger(maisons >= 2, "Les maisons d’Akagane occupent le replat juste derrière le palais")
+		_exiger(pagodes == 1, "La pagode domine le village")
+	if nom == "spring":
+		var hameaux: Dictionary = {}
+		var porteurs: int = 0
+		for motif: Node in _carte.plateau.relief.get_children():
+			if motif.name.begins_with("Manoir"):
+				hameaux[motif.position.x < 0] = true
+			if motif.name.begins_with("Porteur"):
+				porteurs += 1
+				_exiger(motif.position.x < 0 or motif.position.x > disposition.width, "Les porteurs restent hors du combat")
+		_exiger(hameaux.size() == 2 and porteurs >= 4, "Deux hameaux habités sur les terrasses de Valfleur")
+	var flancs: Dictionary = {}
+	# Le moteur sans affichage ne restitue pas les matrices des MultiMesh.
+	for bloc: Dictionary in _carte.plateau.relief._poutres:
+		var pied: Vector3 = bloc.place.origin
+		if pied.x < 0 or pied.x > disposition.width:
+			flancs[pied.x < 0] = true
+			var bord: int = 0 if pied.x < 0 else disposition.width - 1
+			_exiger(not disposition.is_corridor(Vector2i(bord, floori(pied.z))), "Le chemin reste ouvert au bord du plateau")
+	_exiger(flancs.size() == 2, "%s : les deux flancs portent des rochers" % nom)
 	var plantes: int = 0
 	for groupe: Node in _noeud("VegetationHd").get_children():
 		var lot: MultiMesh = (groupe as MultiMeshInstance3D).multimesh
@@ -67,8 +146,13 @@ func _verifier_la_crue() -> void:
 	_saison.render(TerrainSnapshotDto.from_variant({"flooded": true, "flood": _en_json(noyees)}))
 	_exiger(_cases_du_masque("Crue", "masque") == _tri(noyees), "La crue couvre les berges du snapshot, pas le lac")
 	await _attendre("Crue", "montee", 1.0)
+	var lac: Node3D = _carte.plateau.relief.get_node_or_null("Lac")
+	_exiger(lac != null and is_equal_approx(lac.position.y + CadreHd.HAUTEUR_EAU,
+		CadreHd.HAUTEUR_TERRASSE + IntemperiesHd.LEVEE), "Le lac rejoint la surface des berges")
+	_exiger(lac != null and lac.get_child_count() >= 4, "Les barques et les canards montent avec l’eau")
 	_saison.render(null, null)
 	await _attendre("Crue", "montee", 0.0)
+	_exiger(lac != null and is_zero_approx(lac.position.y), "Le lac retrouve son lit après la crue")
 
 
 func _verifier_la_boue() -> void:

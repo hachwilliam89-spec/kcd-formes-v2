@@ -14,7 +14,7 @@ extends RefCounted
 ## Grains : `chute` et `derive` en cases par seconde, `taille` en cases.
 const FICHES: Dictionary = {
 	"desert": {
-		"palais": "Palais de Solkar", "gardien": "Dragon solaire", "largeur_palais": 3.0, "arbres_au_loin": 0.0,
+		"palais": "Palais de Solkar", "gardien": "Dragon solaire", "largeur_palais": 3.0, "recul_palais": 0.0, "arbres_au_loin": 0.0,
 		"pied_palais": {"clair": Color("f3cf8c"), "sombre": Color("dba765"), "dispersion": 0.0, "debord": 0.45},
 		"jour": {"soleil": Color("ffe6bf"), "force": 0.82, "hauteur": -46.0, "ciel": Color("aab6f0"), "ambiance": 0.36,
 			"brume": Color("e9b98a"), "rais": 0.06},
