@@ -31,6 +31,9 @@ func _reserver() -> void:
 	_largeur = size.x
 	var affiche: String = text
 	var hauteur: float = 0
+	# Réaffecter le texte déjà affiché ne le remesure pas : sans ce vidage, il compterait
+	# avec son ancienne largeur, celle d'une lettre par ligne quand le panneau était caché.
+	text = ""
 	for possible: String in possibles:
 		text = possible
 		hauteur = maxf(hauteur, get_minimum_size().y)
