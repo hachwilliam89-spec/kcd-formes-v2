@@ -4,15 +4,17 @@ extends PanelContainer
 ## fiche de la tour inspectée.
 
 const CADENCES: Dictionary = {"ARCHER": "Rapide", "MAGE": "Continue", "CATAPULT": "Lente", "BALLISTA": "Lente"}
+const LIGNES: int = 4
 const INVITATION: String = "Choisis une défense à poser ou une tour à inspecter."
 
 var _conseils: Dictionary
 var _mesures: MesuresSolo
-var _chiffres_connus: bool = false
 
 
 func presenter(catalogue: VisualCatalog, decor: DecorSet) -> void:
 	_conseils = decor.presentation.get("tours", {}) if decor != null else {}
+	%Role.possibles = PackedStringArray(Hud.ROLES.values())
+	%Conseil.possibles = PackedStringArray(_conseils.values() + [INVITATION])
 	%RuneDefenses.texture = TextureCache.get_texture(catalogue.habillage.path_join("rune.png"))
 
 
@@ -27,10 +29,9 @@ func choisir(spec: TowerSpecDto) -> void:
 	for ancien: Node in %Chiffres.get_children():
 		%Chiffres.remove_child(ancien)
 		ancien.queue_free()
-	%Role.visible = spec != null
 	var niveau: TowerSpecDto.Level = spec.level(1) if spec != null else null
-	_chiffres_connus = niveau != null
 	if spec == null:
+		%Role.text = ""
 		%Conseil.text = INVITATION
 	else:
 		%Role.text = Hud.ROLES.get(spec.type, "")
@@ -41,6 +42,9 @@ func choisir(spec: TowerSpecDto) -> void:
 			_chiffre("Dégâts", str(niveau.damage))
 			_chiffre("Portée", Nombres.francais(niveau.range_cells))
 			_chiffre("Cadence", CADENCES.get(spec.type, "—"))
+	# Le mur a moins de chiffres : des lignes vides gardent les boutons à leur place.
+	while %Chiffres.get_child_count() < LIGNES * %Chiffres.columns:
+		_chiffre("", "")
 	_montrer()
 
 
@@ -48,7 +52,7 @@ func _montrer() -> void:
 	var serre: bool = _mesures != null and _mesures.tres_court
 	%TitreDefenses.visible = not serre
 	%RuneDefenses.visible = not serre
-	%MargeChiffres.visible = _chiffres_connus and not serre
+	%MargeChiffres.visible = not serre
 
 
 func _chiffre(nom: String, valeur: String) -> void:
