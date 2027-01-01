@@ -110,7 +110,12 @@ func _verifier_avis() -> void:
 	# Un tableau, car une fonction anonyme copie les variables simples.
 	var attente: Array[bool] = [true]
 	avis.conserver = func() -> bool: return attente[0]
+	avis.text = "Un message nettement plus long que celui qui va le remplacer"
+	await process_frame
 	avis.text = "Pose ta première tour"
+	await process_frame
+	var plateau: Rect2 = (avis.get_parent() as Control).get_global_rect()
+	_verifier(absf(avis.get_global_rect().get_center().x - plateau.get_center().x) < 1.5, "L'avis reste centré sur le plateau")
 	await create_timer(AvisPlateau.DUREE + 0.3).timeout
 	_verifier(avis.visible, "Un avis qui attend une action reste affiché")
 	attente[0] = false

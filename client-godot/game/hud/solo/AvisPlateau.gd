@@ -43,7 +43,10 @@ func _cadrer() -> void:
 	var corps: int = _message.get_theme_font_size(&"font_size")
 	var naturelle: float = police.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, corps).x
 	_message.custom_minimum_size.x = maxf(0, minf(ceilf(naturelle) + 1, limite))
-	reset_size()
+	# Recalculer les bords : un simple changement de taille garde le coin gauche.
+	var marge_basse: float = offset_bottom
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
+	position.y += marge_basse
 
 
 func _expirer() -> void:

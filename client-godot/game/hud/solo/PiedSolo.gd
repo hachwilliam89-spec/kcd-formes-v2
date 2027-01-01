@@ -10,6 +10,11 @@ var _carte: String
 var _mesures: MesuresSolo
 
 
+func _ready() -> void:
+	%Barre.get_parent().resized.connect(_cadrer_liste)
+	%Barre.minimum_size_changed.connect(_cadrer_liste)
+
+
 func presenter(catalogue: VisualCatalog, carte: String, decor: DecorSet) -> void:
 	_catalogue = catalogue
 	_carte = carte
@@ -58,10 +63,13 @@ func actualiser_gardien(ennemis: Array[EnemyStateDto]) -> void:
 
 
 ## La liste prend sa largeur naturelle jusqu'à 28 % de la fenêtre, puis se coupe.
+## Elle cède aussi sa place au bouton de lancement quand la barre est trop étroite.
 func _cadrer_liste() -> void:
 	if _mesures == null or %Resume.text.is_empty():
 		return
 	var police: Font = %Resume.get_theme_font(&"font")
 	var corps: int = %Resume.get_theme_font_size(&"font_size")
 	var naturelle: float = police.get_string_size(%Resume.text, HORIZONTAL_ALIGNMENT_LEFT, -1, corps).x
-	%Resume.custom_minimum_size.x = minf(ceilf(naturelle) + 1, _mesures.taille.x * 0.28)
+	var voisins: float = %Barre.get_combined_minimum_size().x - %Resume.custom_minimum_size.x
+	var libre: float = maxf(0, %Barre.get_parent().size.x - voisins)
+	%Resume.custom_minimum_size.x = minf(minf(ceilf(naturelle) + 1, _mesures.taille.x * 0.28), libre)
