@@ -44,6 +44,7 @@ func adapter_format(fenetre: Vector2) -> void:
 	%Duche.adapter(mesures)
 	%Livre.adapter(mesures)
 	%Droite.adapter(mesures)
+	%Atelier.adapter(mesures)
 	%Pied.adapter(mesures)
 	queue_sort()
 	queue_redraw()
@@ -60,6 +61,7 @@ func _notification(evenement: int) -> void:
 		return
 	for nom: String in _panneaux:
 		fit_child_in_rect(_panneaux[nom], mesures.zones[nom])
+	fit_child_in_rect(%Atelier, mesures.zones.defenses)
 	# Sous le bouton du menu, aligné sur le bord intérieur du bandeau.
 	var entete: Rect2 = mesures.zones.entete
 	var droite: float = entete.end.x - 10 - mesures.taille.x / 100

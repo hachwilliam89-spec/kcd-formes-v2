@@ -21,6 +21,7 @@ static func construire(mesures: MesuresSolo, dossier: String) -> Theme:
 	fabrique._cadres()
 	fabrique._commandes()
 	fabrique._espacements()
+	fabrique._menu()
 	fabrique._atelier()
 	fabrique._aide()
 	return fabrique._theme
@@ -185,11 +186,144 @@ func _volume() -> void:
 		_theme.set_icon(etat, &"HudVolume", bouton)
 
 
-## La fiche d'une tour garde ses variantes communes, à l'échelle de ce panneau.
-func _atelier() -> void:
-	_theme.set_font_size(&"font_size", &"TitreBataille", roundi(_mesures.titre))
+## Le menu de partie garde ses variantes communes, à l'échelle du HUD.
+func _menu() -> void:
 	_theme.set_font_size(&"font_size", &"CommandeBataille", roundi(_mesures.chiffres + 1))
-	_theme.set_font_size(&"font_size", &"SmallLabel", roundi(_mesures.chiffres))
+
+
+## Fiche d'une tour posée (`.workshop`).
+func _atelier() -> void:
+	var serre: bool = _mesures.atelier_marge < 14
+	_panneau(&"AtelierCadre", CadreCss.creer(_image("panel"), 30, 20, 2 + _mesures.atelier_marge))
+	_pile(&"AtelierColonne", roundi(_mesures.atelier_ecart))
+	_pile(&"AtelierIdentite", 7)
+	_pile(&"AtelierPriorites", 7)
+	_rangee(&"AtelierEntete", 5)
+	_rangee(&"AtelierLigne", 6)
+	_variante(&"AtelierGrille", &"GridContainer")
+	_theme.set_constant(&"h_separation", &"AtelierGrille", 10)
+	_theme.set_constant(&"v_separation", &"AtelierGrille", 7)
+	var filet: StyleBoxFlat = StyleBoxFlat.new()
+	filet.draw_center = false
+	filet.border_width_top = 1
+	filet.border_color = Color("d5ad673d")
+	filet.content_margin_top = 11
+	_panneau(&"AtelierFilet", filet)
+	# Sans l'espacement du web : le niveau y passe sous le bouton de fermeture, et
+	# les colonnes du tableau débordent du panneau étroit.
+	_geist(&"AtelierSurtitre", 10, Color("e6c997"), 700, 1.25)
+	_geist(&"AtelierRubrique", 9 if serre else 10, Color("e6c997"), 700, 1.25)
+	_geist(&"AtelierTexte", 13, IVOIRE, 500, 1.4)
+	_geist(&"AtelierValeur", 13, IVOIRE, 700, 1.4)
+	_geist(&"AtelierVie", 12, Color("dfd6c5"), 500, 1.4)
+	_geist(&"AtelierVieValeur", 12, Color("dfd6c5"), 700, 1.4)
+	_geist(&"AtelierNote", 12, Color("c9d4d7"), 500, 1.4)
+	_geist(&"AtelierManque", 12, Color("ffb8a0"), 500, 1.4)
+	_royal(&"AtelierNom", _mesures.atelier_titre, IVOIRE, 0.98)
+	_royal(&"AtelierValeurSuivante", _mesures.titre, Color("95ecbe"))
+	_royal(&"AtelierLegende", 21, IVOIRE, 1.1)
+	_royal(&"AtelierMaximum", 21, OR, 1.1)
+	var maximum: StyleBoxFlat = filet.duplicate()
+	maximum.border_width_bottom = 1
+	maximum.border_color = Color("a7855e")
+	maximum.set_content_margin_all(10)
+	_theme.set_stylebox(&"normal", &"AtelierMaximum", maximum)
+	var rang: StyleBoxFlat = StyleBoxFlat.new()
+	rang.bg_color = Color("15151f")
+	rang.border_color = Color("a87c44")
+	rang.set_border_width_all(1)
+	rang.content_margin_left = 4
+	rang.content_margin_right = 4
+	_geist(&"AtelierRang", 10, OR, 800, 1.3)
+	_theme.set_stylebox(&"normal", &"AtelierRang", rang)
+	_atelier_boutons()
+
+
+func _atelier_boutons() -> void:
+	_atelier_choix(&"AtelierNiveau", Color("55616a"), Vector2(1, 3), 3)
+	_atelier_choix(&"AtelierNiveauConstruit", Color("b48c56"), Vector2(1, 3), 3)
+	# Sous une icône placée en haut, Button réserve déjà une ligne de texte de trop.
+	_atelier_choix(&"AtelierPriorite", Color("55616a"), Vector2(1, 4), 0)
+	_atelier_choix(&"AtelierPrioriteChoisie", OR, Vector2(1, 4), 0)
+	_theme.set_stylebox(&"disabled", &"AtelierPrioriteChoisie", _theme.get_stylebox(&"pressed", &"AtelierPrioriteChoisie"))
+	for variante: StringName in [&"AtelierPriorite", &"AtelierPrioriteChoisie"]:
+		_police_bouton(variante, _police("Geist", 11, 650, 1.3), 11, 18, 4)
+		_couleurs_bouton(variante, Color("c4cbd0"), Color("ffdf97"))
+	_theme.set_color(&"font_disabled_color", &"AtelierPrioriteChoisie", Color("ffdf97b3"))
+	_theme.set_color(&"icon_disabled_color", &"AtelierPrioriteChoisie", Color("ffdf97b3"))
+	var creux: Array[float] = [0.0, 0.49, 0.5, 1.0]
+	var dore: Array[Color] = [Color("ffda79"), Color("f1b34d"), Color("e09a39"), Color("bc6922")]
+	var filets: Array[Color] = [Color("ffe7a8"), Color("a56427"), Color("a56427"), Color("ffeab0a6")]
+	_variante(&"AtelierAmeliorer", &"Button")
+	for etat: StringName in [&"normal", &"hover", &"pressed", &"disabled"]:
+		var eclat: Callable = _eclat.bind(etat)
+		var fond: Array[Color] = []
+		fond.assign(dore.map(eclat))
+		var bords: Array[Color] = []
+		bords.assign(filets.map(eclat))
+		_theme.set_stylebox(etat, &"AtelierAmeliorer", PlaqueCss.creer(fond, creux, bords, Vector2(8, 10)))
+	_police_bouton(&"AtelierAmeliorer", _police("Grenze", 21, 800, 1.1), 21, 18, 6)
+	_couleurs_bouton(&"AtelierAmeliorer", Color("381e15"), Color("381e15"))
+	_variante(&"AtelierFermer", &"Button")
+	for etat: StringName in [&"normal", &"hover", &"pressed"]:
+		var cadre: StyleBoxFlat = StyleBoxFlat.new()
+		cadre.bg_color = Color("294049") if etat == &"normal" else Color("8f2c33")
+		cadre.border_color = Color("ddaf62")
+		cadre.set_border_width_all(2)
+		_theme.set_stylebox(etat, &"AtelierFermer", cadre)
+	_police_bouton(&"AtelierFermer", _police("Geist", 12, 700, 1), 12, 17, 0)
+	_couleurs_bouton(&"AtelierFermer", OR, OR)
+
+
+## Case à choisir : niveau regardé ou priorité de tir (`[aria-pressed]`).
+func _atelier_choix(variante: StringName, bord: Color, marge: Vector2, bas: float) -> void:
+	_variante(variante, &"Button")
+	var repos: StyleBoxFlat = StyleBoxFlat.new()
+	repos.bg_color = Color("101923")
+	repos.border_color = bord
+	repos.set_border_width_all(1)
+	repos.set_corner_radius_all(2)
+	repos.content_margin_left = marge.x
+	repos.content_margin_right = marge.x
+	repos.content_margin_top = marge.y
+	repos.content_margin_bottom = bas
+	var survol: StyleBoxFlat = repos.duplicate()
+	survol.border_color = Color("dbb878")
+	_theme.set_stylebox(&"normal", variante, repos)
+	_theme.set_stylebox(&"disabled", variante, repos)
+	_theme.set_stylebox(&"hover", variante, survol)
+	var choisi: PlaqueCss = PlaqueCss.creer([Color("80582e"), Color("423123")], [0.0, 1.0], [OR, Color("14141c")], marge)
+	choisi.content_margin_bottom = bas
+	for etat: StringName in [&"pressed", &"hover_pressed"]:
+		_theme.set_stylebox(etat, variante, choisi)
+
+
+## `filter` des boutons du web, au survol et hors service.
+static func _eclat(couleur: Color, etat: StringName) -> Color:
+	if etat == &"hover":
+		return Color(couleur.r * 1.16, couleur.g * 1.16, couleur.b * 1.16, couleur.a).clamp()
+	if etat != &"disabled":
+		return couleur
+	var gris: float = couleur.r * 0.2126 + couleur.g * 0.7152 + couleur.b * 0.0722
+	var terni: Color = couleur.lerp(Color(gris, gris, gris, couleur.a), 0.65)
+	return Color(terni.r * 0.77, terni.g * 0.77, terni.b * 0.77, couleur.a)
+
+
+func _police_bouton(variante: StringName, police: Font, corps: int, icone: int, ecart: int) -> void:
+	_theme.set_font(&"font", variante, police)
+	_theme.set_font_size(&"font_size", variante, corps)
+	_theme.set_constant(&"icon_max_width", variante, icone)
+	_theme.set_constant(&"h_separation", variante, ecart)
+
+
+func _couleurs_bouton(variante: StringName, repos: Color, choisi: Color) -> void:
+	for prefixe: String in ["font_", "icon_"]:
+		for etat: String in ["", "hover_", "focus_", "disabled_"]:
+			var opacite: float = 0.7 if etat == "disabled_" and repos != choisi else 1.0
+			var nom: String = "icon_normal_color" if prefixe == "icon_" and etat.is_empty() else prefixe + etat + "color"
+			_theme.set_color(nom, variante, Color(repos, opacite))
+		for etat: String in ["pressed_", "hover_pressed_"]:
+			_theme.set_color(prefixe + etat + "color", variante, choisi)
 
 
 ## Panneau « Commandes » (`.hud-help`).

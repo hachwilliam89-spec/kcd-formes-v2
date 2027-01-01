@@ -39,12 +39,12 @@ func _fenetre() -> Control:
 		return fenetre
 	if %Reprendre.visible:
 		return %Reprendre
-	return %TowerCard if %TowerCard.visible else null
+	return %Atelier if %Atelier.visible else null
 
 
-## La fiche d'une tour reste à côté du plateau : elle ne bloque que la visée.
+## L'atelier d'une tour reste à côté du plateau : il ne bloque que la visée.
 func _raccourcis_suspendus() -> bool:
-	return _fenetre() not in [null, %TowerCard]
+	return _fenetre() not in [null, %Atelier]
 
 
 func _clavier(touche: InputEventKey) -> bool:

@@ -52,6 +52,10 @@ var retrait_defense: float
 var ecart_defense: float
 var ecart_panneau: float
 var rune_defenses: float
+var atelier_titre: float
+var atelier_marge: float
+var atelier_ecart: float
+var atelier_portrait: float
 var mode_visible: bool
 var joueur_visible: bool
 var indication_visible: bool
@@ -77,6 +81,7 @@ static func calculer(dimensions: Vector2) -> MesuresSolo:
 	mesures.tres_court = dimensions.y <= 700
 	mesures._polices(dimensions.x / 100, dimensions.y / 100)
 	mesures._dimensions(dimensions.x / 100, dimensions.y / 100)
+	mesures._atelier()
 	return mesures
 
 
@@ -123,6 +128,15 @@ func _dimensions(vw: float, vh: float) -> void:
 	mode_visible = taille.x > 1250
 	indication_visible = taille.x > 1250
 	joueur_visible = taille.x >= 1600
+
+
+## Fiche d'une tour (frontend-web/app/fortifications.css).
+func _atelier() -> void:
+	var serre: bool = taille.x < 1400
+	atelier_titre = clampf(1.65 * taille.x / 100, 19, 26)
+	atelier_marge = 11.0 if serre else 14.0
+	atelier_ecart = 8.0 if serre else 10.0
+	atelier_portrait = 68.0 if serre else 80.0
 
 
 func _cases_defense() -> void:

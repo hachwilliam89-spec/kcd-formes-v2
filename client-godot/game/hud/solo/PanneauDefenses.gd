@@ -8,7 +8,6 @@ const INVITATION: String = "Choisis une défense à poser ou une tour à inspect
 
 var _conseils: Dictionary
 var _mesures: MesuresSolo
-var _inspection: bool = false
 var _chiffres_connus: bool = false
 
 
@@ -45,19 +44,10 @@ func choisir(spec: TowerSpecDto) -> void:
 	_montrer()
 
 
-## La fiche d'une tour posée remplace les cases, comme l'atelier du web.
-func inspecter(actif: bool) -> void:
-	_inspection = actif
-	_montrer()
-
-
 func _montrer() -> void:
 	var serre: bool = _mesures != null and _mesures.tres_court
-	%TowerCard.visible = _inspection
-	%TowerBar.visible = not _inspection
-	%TitreDefenses.visible = not _inspection and not serre
-	%RuneDefenses.visible = not _inspection and not serre
-	%FicheDefense.visible = not _inspection
+	%TitreDefenses.visible = not serre
+	%RuneDefenses.visible = not serre
 	%MargeChiffres.visible = _chiffres_connus and not serre
 
 

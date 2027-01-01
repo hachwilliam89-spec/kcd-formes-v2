@@ -13,6 +13,8 @@ var tirs_chateau: Array[String] = []
 var attackers: Array[String] = []
 var deaths: Array[String] = []
 var reached_castle: Array[String] = []
+## PV perdus pendant ce tick, par tour.
+var degats_tours: Dictionary[String, int] = {}
 var destroyed_towers: Array[String] = []
 var castle_hp: int = 0
 ## État saisonnier du tick (null hors printemps / automne).
@@ -32,6 +34,8 @@ static func from_variant(value: Variant) -> TickDto:
 	dto.hits = HitDto.list_from(body.get("damageEvents"))
 	for item: Variant in DtoParse.array(body.get("towerDamageEvents")):
 		var coup: Dictionary = DtoParse.dict(item)
+		var tour: String = str(coup.get("towerId", ""))
+		dto.degats_tours[tour] = dto.degats_tours.get(tour, 0) + int(coup.get("damage", 0))
 		var trace: TraceSiege = TraceSiege.lire(coup.get("trace"))
 		if trace != null:
 			dto.ajouter_trace(trace)

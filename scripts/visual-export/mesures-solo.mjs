@@ -22,6 +22,9 @@ export const SQUELETTE = `
     <div class="hud-list">${'<button class="hud-slot"><img width="72" height="72"><span>Archer<b>50</b><small>Vague 2</small></span></button>'.repeat(5)}</div>
     <div class="hud-divider"></div>
     <div class="hud-spec"><strong>Archer</strong><p>Texte</p><dl><dt>Dégâts</dt><dd>1</dd></dl></div></aside>
+  <aside class="hud-workshop"><section class="workshop"><header>
+    <div class="workshop-art"><span class="fort-sprite" style="width:80px;height:128px"></span></div><div><h2>Tour</h2></div>
+  </header></section></aside>
   <footer class="hud-foot hud-panel"><div class="hud-next"></div><div class="hud-scout"><span></span></div>
     <span class="hud-hint">Texte</span><button class="hud-launch">Lancer</button></footer>
 </div>`
@@ -79,6 +82,9 @@ export function mesurer() {
         ecart_defense: arrondi(libelle.left - portrait.right),
         ecart_panneau: px('.hud-defenses', 'rowGap'),
         rune_defenses: affiche('.hud-defenses .hud-divider') ? px('.hud-defenses .hud-divider', 'height') : null,
+        atelier_titre: px('.workshop h2', 'fontSize'),
+        atelier_ecart: px('.workshop', 'rowGap'),
+        atelier_portrait: zone('.workshop-art')[2],
         mode_visible: affiche('.hud-mode'),
         joueur_visible: affiche('.hud-player'),
         indication_visible: affiche('.hud-hint'),
