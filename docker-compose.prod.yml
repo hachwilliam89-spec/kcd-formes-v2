@@ -70,6 +70,10 @@ services:
         # Vide = requêtes relatives à l'origine ; nginx route /api vers le backend.
         NEXT_PUBLIC_API_URL: ""
     restart: unless-stopped
+    environment:
+      # Jeu ouvert sur ordinateur : « godot » ou « phaser ». Le workflow « Version du jeu »
+      # change cette valeur dans le .env du serveur (voir DEPLOY.md §6).
+      JEU_ORDINATEUR: ${JEU_ORDINATEUR:-phaser}
     depends_on:
       - backend
     # Pas de port publié : Traefik (réseau edge) route tout le reste vers frontend:3000.
@@ -83,6 +87,22 @@ services:
       - traefik.http.routers.kcd-web.entrypoints=websecure
       - traefik.http.routers.kcd-web.priority=10
       - traefik.http.services.kcd-web.loadbalancer.server.port=3000
+
+  # Export web de Godot (docker/jeu/export, construit par la CI), servi sous /jouer/.
+  jeu:
+    build:
+      context: ./docker/jeu
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+      - edge
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=edge
+      - traefik.http.routers.kcd-jeu.rule=(Host(`kcd-formes.fr`) || Host(`www.kcd-formes.fr`)) && (Path(`/jouer`) || PathPrefix(`/jouer/`))
+      - traefik.http.routers.kcd-jeu.entrypoints=websecure
+      - traefik.http.routers.kcd-jeu.priority=20
+      - traefik.http.services.kcd-jeu.loadbalancer.server.port=8080
 
 volumes:
   postgres_data:

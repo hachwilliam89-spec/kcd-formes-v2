@@ -1,0 +1,53 @@
+name: Version du jeu
+
+# Choisit le jeu ouvert sur ordinateur par kcd-formes.fr, sans reconstruire ni relancer
+# les tests : onglet Actions → « Version du jeu » → Run workflow. Seul le site redémarre
+# (quelques secondes) ; le backend et les parties en cours ne sont pas touchés.
+# Les téléphones gardent Phaser dans tous les cas. Le choix survit aux déploiements.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Jeu sur ordinateur
+        type: choice
+        options: [godot, phaser]
+        required: true
+
+permissions: {}
+
+# Jamais en même temps qu'un déploiement.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  choisir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Changer la version sur le serveur
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: VERSION
+          script: |
+            set -e
+            cd ${{ secrets.VPS_APP_DIR || '~/kcd-formes-v2' }}
+            ./scripts/choisir-version-jeu.sh "$VERSION"
+
+      - name: Vérifier la version en ligne
+        run: |
+          [ "$VERSION" = godot ] && attendu=307 || attendu=200
+          for essai in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' https://kcd-formes.fr/ || true)
+            [ "$code" = "$attendu" ] && echo "En ligne sur ordinateur : $VERSION" && exit 0
+            sleep 5
+          done
+          echo "Réponse $code au lieu de $attendu" >&2
+          exit 1

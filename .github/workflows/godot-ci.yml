@@ -5,7 +5,7 @@ on:
     branches: [main]
     # Le client reprend les planches et les styles du web, et le catalogue du backend :
     # un changement de leur côté peut casser ses tests.
-    paths: &chemins
+    paths:
       - client-godot/**
       - scripts/**
       - frontend-web/**
@@ -14,11 +14,9 @@ on:
       - docker-compose.prod.yml
       - .github/workflows/deploy.yml
       - .github/workflows/godot-ci.yml
-  # Après chaque merge : plusieurs branches vertes séparément peuvent se contredire.
-  # Ce workflow ne déploie rien.
-  push:
-    branches: [main]
-    paths: *chemins
+  # Appelé par deploy.yml : pas de déploiement sans tests verts, et le jeu mis en ligne
+  # est celui qui vient d'être testé.
+  workflow_call:
 
 permissions:
   contents: read
@@ -31,11 +29,12 @@ env:
   GODOT_VERSION: 4.7-stable
   # Somme publiée avec la version (SHA512-SUMS.txt) : à changer avec GODOT_VERSION.
   GODOT_SHA512: b639ca9c1ddea39bb3df89bd5283a51ca6047467abe6b25e9436566f2b2082ede633025073989ecf39c7d5d3c2493d80ea13e3af6dd5e261bbf89e462d6d2214
+  MODELES_SHA512: 1035dfde4edcc2472bb0c0b9610ce3ee9302642c2b9957e9066372f9f6bb759ab250c8887551a66f0bc5f51bbd9a58bb45e33a0f29844e97615a9b1138c1120e
 
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     services:
       postgres:
@@ -103,3 +102,40 @@ jobs:
       - name: Tests Godot
         if: ${{ !cancelled() }}
         run: node scripts/tester-godot.mjs
+
+      # À partir d'ici : l'export web, avec les vrais visuels exportés de Phaser.
+      - name: Installer les modèles d'export web
+        run: |
+          modeles="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+          curl -sSLf --retry 3 -o "$RUNNER_TEMP/modeles.tpz" \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          echo "$MODELES_SHA512  $RUNNER_TEMP/modeles.tpz" | sha512sum --check
+          mkdir -p "$modeles"
+          unzip -qoj "$RUNNER_TEMP/modeles.tpz" templates/web_nothreads_release.zip templates/version.txt -d "$modeles"
+          rm "$RUNNER_TEMP/modeles.tpz"
+
+      # Le décor est peint par le code du web, et les polices viennent de sa compilation.
+      - name: Préparer le site et les visuels du jeu
+        run: |
+          (cd frontend-web && npm ci --ignore-scripts && npm run build)
+          (cd scripts/visual-export && npm ci --ignore-scripts)
+          ./scripts/sync-godot-assets.sh
+
+      - name: Exporter le jeu
+        run: ./scripts/exporter-jeu-web.sh
+
+      - name: Ouvrir le jeu exporté dans Chrome
+        run: |
+          docker build -q -t jeu-web docker/jeu
+          docker run -d --name jeu-web -p 127.0.0.1:8090:8080 jeu-web
+          node scripts/visual-export/essai-jeu-web.mjs http://localhost:8090
+
+      - name: Archiver le jeu
+        run: tar -cf jeu-web.tar -C docker/jeu/export .
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jeu-web
+          path: jeu-web.tar
+          retention-days: 7
+          if-no-files-found: error
