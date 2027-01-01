@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://visuals/visual_catalog.tres" id="3_catalogue"]
 
 [node name="EssaiSiege" type="Panel"]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
