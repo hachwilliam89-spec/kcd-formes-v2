@@ -147,7 +147,10 @@ func _construire_statistiques(fiche: VBoxContainer) -> void:
 	grille.theme_type_variation = &"AtelierGrille"
 	grille.columns = 3
 	cadre.add_child(grille)
-	_texte(grille, "CARACTÉRISTIQUES", &"AtelierRubrique").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var rubrique: Label = _texte(grille, "CARACTÉRISTIQUES", &"AtelierRubrique")
+	rubrique.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Avec une police de repli plus large, la rubrique se coupe au lieu d'élargir le panneau.
+	rubrique.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	for colonne: int in 2:
 		_entetes.append(_valeur(grille, &"AtelierRubrique"))
 	for statistique: Dictionary in STATISTIQUES:
