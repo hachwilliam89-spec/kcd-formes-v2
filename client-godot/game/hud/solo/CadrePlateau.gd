@@ -33,8 +33,10 @@ func _cadrer() -> void:
 	for element: Control in [%CadreCarte, %Gemmes]:
 		element.position = cadre.position
 		element.size = cadre.size
-	%Surface.position = surface.position
-	%Surface.size = surface.size
+	# Comme le canvas du web, la toile coupe une portée qui dépasse du bord de la carte.
+	for element: Control in [%Toile, %Surface]:
+		element.position = surface.position
+		element.size = surface.size
 	surface_changee.emit(surface)
 
 

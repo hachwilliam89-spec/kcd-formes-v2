@@ -261,7 +261,10 @@ func _atelier_boutons() -> void:
 		fond.assign(dore.map(eclat))
 		var bords: Array[Color] = []
 		bords.assign(filets.map(eclat))
-		_theme.set_stylebox(etat, &"AtelierAmeliorer", PlaqueCss.creer(fond, creux, bords, Vector2(8, 10)))
+		var plaque: PlaqueCss = PlaqueCss.creer(fond, creux, bords, Vector2(8, 10))
+		# La flèche, dessinée par l'atelier, occupe cette place avant le texte.
+		plaque.content_margin_left += AtelierTour.COTE_FLECHE + AtelierTour.ECART_FLECHE
+		_theme.set_stylebox(etat, &"AtelierAmeliorer", plaque)
 	_police_bouton(&"AtelierAmeliorer", _police("Grenze", 21, 800, 1.1), 21, 18, 6)
 	_couleurs_bouton(&"AtelierAmeliorer", Color("381e15"), Color("381e15"))
 	_variante(&"AtelierFermer", &"Button")

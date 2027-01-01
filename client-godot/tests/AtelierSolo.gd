@@ -69,6 +69,8 @@ func _tenir_dans_le_panneau() -> void:
 			await process_frame
 		var cadre: Control = _atelier.get_child(0)
 		_exiger(cadre.size.x <= _atelier.size.x + 0.5, "L'atelier déborde en largeur : %s en %s" % [cadre.size, fenetre])
+		_exiger(_jeu._map_view.get_parent().clip_contents and _jeu._map_view.get_parent().get_rect() == _jeu._map_area.surface,
+				"La portée reste dans le cadre du plateau en %s" % fenetre)
 		_exiger(_atelier.size.is_equal_approx(_jeu._defenses.size), "L'atelier garde la place des défenses en %s" % fenetre)
 
 

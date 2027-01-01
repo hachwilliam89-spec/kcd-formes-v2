@@ -152,16 +152,21 @@ unique_name_in_owner = true
 clip_contents = true
 script = ExtResource("45_plateau")
 
-[node name="MapView" type="Node2D" parent="Layout/MapArea"]
+[node name="Toile" type="Control" parent="Layout/MapArea"]
+unique_name_in_owner = true
+clip_contents = true
+mouse_filter = 2
+
+[node name="MapView" type="Node2D" parent="Layout/MapArea/Toile"]
 unique_name_in_owner = true
 script = ExtResource("2_mapview")
 palette = ExtResource("3_palette")
 
-[node name="SeasonView" type="Node2D" parent="Layout/MapArea/MapView"]
+[node name="SeasonView" type="Node2D" parent="Layout/MapArea/Toile/MapView"]
 unique_name_in_owner = true
 script = ExtResource("20_season")
 
-[node name="BattleView" type="Node2D" parent="Layout/MapArea/MapView"]
+[node name="BattleView" type="Node2D" parent="Layout/MapArea/Toile/MapView"]
 unique_name_in_owner = true
 script = ExtResource("4_battle")
 catalog = ExtResource("5_catalog")

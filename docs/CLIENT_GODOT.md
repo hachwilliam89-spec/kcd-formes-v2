@@ -130,6 +130,7 @@ client-godot/
 - `AtelierTour.gd` reprend `TowerWorkshop.tsx` et `fortifications.css` : tour animée sur son socle, aperçu de chaque niveau, caractéristiques actuelles et suivantes, PV, amélioration et priorité de tir. Il prend la place des défenses. Regarder un niveau ne change pas la tour.
 - Les coûts et les niveaux viennent du catalogue, l’état de la tour de la partie. L’atelier émet des intentions et `Game.gd` appelle l’API. Un choix de priorité ne s’allume qu’après la réponse du serveur.
 - Pendant la vague, l’atelier reste consultable sans réglage. Les PV des tours suivent les dégâts de siège du replay, dans l’atelier et sur les jauges du plateau. L’état relu en fin de vague fait foi.
+- La carte du solo est découpée par `%Toile`, dans `CadrePlateau` : une portée au bord s’arrête au cadre doré, comme sur le canvas du web.
 - Écarts avec le web : les petites capitales ne sont pas espacées, car le numéro du niveau passait sous la croix et le tableau débordait en 1280 px. « 100 or » reste sur une seule ligne. L’avertissement de berge inondable, propre à Godot, est conservé.
 - `MesuresSolo` et `verifier-hud.mjs` comparent le titre, l’écart et le portrait à la feuille de style. `tests/AtelierSolo.gd` couvre les réglages, l’attente, le refus faute d’or et le siège. Captures comparées au web en 1280 × 720, 1440 × 810 et 1920 × 1080.
 

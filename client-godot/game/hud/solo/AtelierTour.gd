@@ -26,6 +26,8 @@ const CROIX: Texture2D = preload("res://game/hud/solo/icones/fermer.svg")
 const COTE_FERMER: float = 26
 ## Débord du bouton dans la marge du cadre.
 const DEBORD_FERMER: float = 6
+const COTE_FLECHE: float = 18.0
+const ECART_FLECHE: float = 6.0
 const TEINTE_ICONE: Color = Color("d7be82")
 const PORTEE_FUTURE: Color = Color("7ef8da")
 
@@ -178,7 +180,7 @@ func _construire_amelioration(fiche: VBoxContainer) -> void:
 	legende.text = "Portée après amélioration"
 	legende.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ameliorer.theme_type_variation = &"AtelierAmeliorer"
-	_ameliorer.icon = FLECHE
+	_ameliorer.draw.connect(_dessiner_fleche)
 	_ameliorer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_ameliorer.pressed.connect(_demander_amelioration)
 	fiche.add_child(_ameliorer)
@@ -370,3 +372,19 @@ func _icone(image: Texture2D) -> TextureRect:
 
 static func _nombre(valeur: float) -> String:
 	return str(snappedf(valeur, 0.01)).trim_suffix(".0").replace(".", ",")
+
+
+## Button colle son icône au bord gauche quand le texte peut passer à la ligne.
+## Le web la garde contre le texte, l'ensemble étant centré.
+func _dessiner_fleche() -> void:
+	var fond: StyleBox = _ameliorer.get_theme_stylebox(&"normal")
+	var gauche: float = fond.get_margin(SIDE_LEFT)
+	var place: float = _ameliorer.size.x - gauche - fond.get_margin(SIDE_RIGHT)
+	var police: Font = _ameliorer.get_theme_font(&"font")
+	var texte: float = police.get_multiline_string_size(_ameliorer.text, HORIZONTAL_ALIGNMENT_CENTER,
+			place, _ameliorer.get_theme_font_size(&"font_size")).x
+	var coin: Vector2 = Vector2(gauche + (place - texte) / 2.0 - ECART_FLECHE - COTE_FLECHE,
+			(_ameliorer.size.y - COTE_FLECHE) / 2.0)
+	var couleur: StringName = &"font_disabled_color" if _ameliorer.disabled else &"font_color"
+	_ameliorer.draw_texture_rect(FLECHE, Rect2(coin.round(), Vector2.ONE * COTE_FLECHE), false,
+			_ameliorer.get_theme_color(couleur))

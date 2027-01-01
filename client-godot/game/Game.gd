@@ -816,4 +816,4 @@ func _placer_carte(surface: Rect2) -> void:
 		return
 	var facteur: float = minf(surface.size.x / local.x, surface.size.y / local.y)
 	_map_view.scale = Vector2.ONE * facteur
-	_map_view.position = surface.position + (surface.size - local * facteur) * 0.5
+	_map_view.position = (surface.size - local * facteur) * 0.5
