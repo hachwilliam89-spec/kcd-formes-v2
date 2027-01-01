@@ -44,6 +44,7 @@ client-godot/
     map/MapView.gd        sol exporté ou cases colorées, conversion du pointeur via Grid, survol et clic
     battle/ApercuPose.gd  silhouette, indication de pose, sélection et portées en solo, coop et versus
     battle/BattleView.gd  vue du combat, reproduction de GameScene.ts : décor, tours, ennemis, tirs, impacts, triés par profondeur
+    battle/EffetsTir.gd   trajectoires, rayons, impacts et échafaudage des améliorations
     battle/DecorSet.gd    sol + décor exportés du web (assets/baked/<carte>/)
     battle/SeasonView.gd  terrain saisonnier, reproduction de GameScene.renderTerrainState : crue, berges annoncées, pluie, flaques, grêle (printemps) ; boue, averse, brume (automne) ; tours suspendues estompées
     entities/             scènes Tower, Enemy, Projectile, Castle avec sprites — à venir
@@ -51,9 +52,8 @@ client-godot/
     MapPalette.gd + map_palette_default.tres   couleurs de la vue de carte provisoire
     MapNames.gd           libellés affichés des cartes (les ids viennent de l'API)
     VisualCatalog.gd + visual_catalog.tres   catalogue des visuels du combat (valeurs reprises de GameScene.ts) :
-      TowerVisual.gd      socle + arme pivotante, planche animée (Mage) ou image orientée (Mur), projectile, impact
+      TowerVisual.gd      socle + arme pivotante, planche animée (Mage) ou image orientée (Mur)
       EnemyVisual.gd      planche 96 px (marche / mort / attaque), taille, décalage, barre de vie, anneau au sol
-      EffectVisual.gd     impacts et projectiles animés
     TextureCache.gd       chargement tolérant : asset absent → null → forme de repli
   ui/
     theme.tres            LE thème unique de l'UI (déclaré dans project.godot → gui/theme/custom)
@@ -181,7 +181,9 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
 - Les poses sont orientées à gauche. Chaque cadre mesure 80 × 76 pixels et son point d’ancrage au sol est à (40, 62) depuis le coin supérieur gauche. Les événements du serveur déclenchent les attaques et les réactions. Les ressources d’animation définissent seulement les poses et leur cadence.
 - **Le rendu reproduit le client web local.**
   - Sol et décor (terrain, emplacements, ruines, arbres, châteaux et portails peints par code) : **exportés du vrai `GameScene`** par `scripts/visual-export` (Chrome headless) — rien n'est redessiné à la main.
-  - Tours et ennemis reprennent les planches et les métadonnées de `fortifications.json` et `bestiary.json`. Les paramètres des tirs et des impacts de `GameScene.ts` sont repris dans `visual_catalog.tres`.
+  - Tours et ennemis reprennent les planches et les métadonnées de `fortifications.json` et `bestiary.json`. Les tirs et impacts suivent `GameScene.ts` et `BattleFx.ts` en pixels du plateau. Les flèches du château et de l’archer volent 90 ms, le carreau 110 ms et la pierre 210 ms. L’impact visuel attend leur arrivée. Les dégâts restent ceux du tick serveur.
+  - Choix validé pour Godot, le rayon et l’impact du mage passent du turquoise `#4af5c3` au bleu `#52afff` puis au violet `#e7a6ff`. Le sceau apparaît au niveau 2. Le rayon dure 142 ms et l’orbe revient au repos après 195 ms sans tir.
+  - Une montée de niveau sur une tour déjà présente déclenche un échafaudage de 850 ms. Le premier état reçu et les répétitions ne le déclenchent pas. La pause du replay suspend tous ces effets.
   - En solo, les traces de `towerDamageEvents` et les auras de `bossAbilityEvents` rejoignent le même rendu que `sieges` en coop et en duel. Le serveur fixe la cible et le rayon. Une explosion produit une onde par assaillant et un impact par tour. La visée reste disponible jusqu’à la fin du geste, même après destruction de la tour.
   - `EffetsSiege` reprend les frappes des troupes et des quatre gardiens. `DragonSolaire` articule le cou et la tête à partir de la planche de Solkar. La jauge additionne les PV des gardiens présents. Le replay solo affiche aussi les tours étourdies et les flèches du château, dont les événements sont propres au solo. Les motifs de particules et les écailles sont simplifiés. Comparer les poses et les impacts à la référence web locale.
   - Le HUD solo reprend `frontend-web/app/battle.css`. Le conseil de Solkar réutilise ses cadres, couleurs, polices et états de boutons. Les variantes sont déclarées dans le thème commun.

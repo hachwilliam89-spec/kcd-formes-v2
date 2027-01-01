@@ -29,14 +29,8 @@ fi
 # Les planches et leurs métadonnées doivent évoluer ensemble.
 ./scripts/visual-export/copier-planches.sh
 rm -rf "$DST"
-mkdir -p "$DST/enemies" "$DST/towers" "$DST/effects" "$DST/projectiles" "$DST/ui"
+mkdir -p "$DST/enemies" "$DST/ui"
 cp "$SRC"/enemies/*.png "$DST/enemies/"
-for t in ARCHER BALLISTA CATAPULT; do
-  cp "$SRC/towers/${t}_base.png" "$SRC/towers/${t}_weapon.png" "$DST/towers/"
-done
-cp "$SRC/towers/MAGE_sheet.png" "$SRC/towers/WALL.png" "$DST/towers/"
-cp "$SRC"/effects/*.png "$DST/effects/"
-cp "$SRC"/projectiles/*.png "$DST/projectiles/"
 # Icônes du bandeau, du classement et du bilan solo (mêmes que le web).
 for icone in gold heart trophy defeat star_gold; do
   cp "$SRC/ui/icon_$icone.png" "$DST/ui/"
