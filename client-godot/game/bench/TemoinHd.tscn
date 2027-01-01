@@ -58,6 +58,7 @@ script = ExtResource("7_lecteur")
 [node name="Focale" type="ColorRect" parent="Finition"]
 unique_name_in_owner = true
 material = SubResource("matiere_focale")
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -68,6 +69,7 @@ layer = 2
 
 [node name="Jauges" type="Control" parent="Interface"]
 unique_name_in_owner = true
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -75,6 +77,7 @@ mouse_filter = 2
 script = ExtResource("8_jauges")
 
 [node name="Marges" type="MarginContainer" parent="Interface"]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

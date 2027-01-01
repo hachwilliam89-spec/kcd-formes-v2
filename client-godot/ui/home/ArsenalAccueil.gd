@@ -73,6 +73,7 @@ func charger() -> void:
 
 
 func presenter(defenses: Array[TowerSpecDto], cartes: Array) -> void:
+	_reessayer.hide()
 	_etat.hide()
 	if not _saison in cartes:
 		_saison = str(cartes.front())
@@ -173,6 +174,9 @@ func _ajouter_niveau(niveau: TowerSpecDto.Level, prix: int, mur: bool) -> void:
 
 
 func _signaler(message: String) -> void:
+	# Une réponse tardive ne doit pas recouvrir un catalogue déjà affiché.
+	if _defense != null:
+		return
 	_etat.text = message
 	_reessayer.show()
 
