@@ -127,6 +127,23 @@ custom_minimum_size = Vector2(0, 40)
 theme_type_variation = &"CommandeBilan"
 text = "Classement"
 
+[node name="InvitationCompte" type="VBoxContainer" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"ColonneBilan"
+
+[node name="Phrase" type="Label" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite/InvitationCompte"]
+theme_type_variation = &"DescriptionRenfort"
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "Crée un compte pour garder ta progression et entrer au classement."
+
+[node name="CreerCompte" type="Button" parent="Centre/Panneau/Defilement/Marges/Contenu/Defaite/InvitationCompte"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+theme_type_variation = &"CommandeBilan"
+text = "Créer un compte"
+
 [node name="Erreur" type="Label" parent="Centre/Panneau/Defilement/Marges/Contenu"]
 theme_type_variation = &"ErreurBilan"
 unique_name_in_owner = true

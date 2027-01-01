@@ -66,6 +66,7 @@ func _ready() -> void:
 	_board_button.visible = not Router.est_campagne_solkar()
 	_board_button.pressed.connect(_ouvrir_classement)
 	_bilan.classement_demande.connect(_ouvrir_classement)
+	_bilan.compte_demande.connect(Router.goto_login)
 	_bilan.nouvelle_partie.connect(_new_game)
 	_bilan.renfort_choisi.connect(_on_bonus_chosen)
 	_bilan.relecture_demandee.connect(_relire_apres_renfort)

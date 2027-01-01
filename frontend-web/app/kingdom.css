@@ -602,6 +602,8 @@ button:not(:disabled) { cursor: pointer; }
  .sky-home .royal-detail {max-height:90dvh}
  .sky-title {top:4.2dvh}
 }
+/* Sous « Essayer sans compte ». */
+.ws-standard-guest {margin-top:.4em;text-align:center;color:#ede2d5;font-size:15px;text-shadow:0 2px #100a22,0 0 6px #100a22}
 /* Commandes au premier plan et fanions de la cour. */
 .sky-home .sky-entry {bottom:3.5dvh}
 .sky-home .sky-world {bottom:6dvh;max-height:70vw}

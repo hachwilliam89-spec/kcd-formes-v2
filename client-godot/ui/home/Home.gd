@@ -16,6 +16,8 @@ const LEGENDES: Dictionary[StringName, String] = {
 	&"Bestiaire": "Tout savoir sur les ennemis.",
 	&"Arsenal": "Les tours et leurs améliorations.",
 }
+## Le serveur refuse le temps réel aux invités.
+const MODES_AVEC_COMPTE: Array[StringName] = [&"Coop", &"Versus"]
 
 var _cartes: Array[String] = []
 var _declencheur: Button
@@ -46,8 +48,7 @@ func _ready() -> void:
 	%TestBoss.pressed.connect(Router.ouvrir_essai_siege)
 	%TestTours.visible = OS.is_debug_build()
 	%TestTours.pressed.connect(Router.ouvrir_essai_placement)
-	_deconnexion.text = Session.username if not Session.username.is_empty() else "Déconnexion"
-	_deconnexion.pressed.connect(_deconnecter)
+	_preparer_compte()
 	var icones: Texture2D = TextureCache.get_texture(IMAGES + "icons.png")
 	_deconnexion.icon = TextureCache.icone_cour(icones, 7)
 	_ouvrir_scores.icon = TextureCache.icone_cour(icones, 3)
@@ -65,8 +66,12 @@ func _ready() -> void:
 		%ReprendreSolo.show()
 		%ReprendreSolo.tooltip_text = MapNames.label(_reprise.carte)
 		%ReprendreSolo.pressed.connect(Router.reprendre_solo.bind(_reprise))
-	%Coop.pressed.connect(_ouvrir_duches.bind(%Coop, "Ouvrir le salon coopératif", Router.goto_coop))
-	%Versus.pressed.connect(_ouvrir_duches.bind(%Versus, "Ouvrir le salon versus", Router.goto_versus))
+	if Session.invite:
+		%Coop.pressed.connect(Router.goto_login)
+		%Versus.pressed.connect(Router.goto_login)
+	else:
+		%Coop.pressed.connect(_ouvrir_duches.bind(%Coop, "Ouvrir le salon coopératif", Router.goto_coop))
+		%Versus.pressed.connect(_ouvrir_duches.bind(%Versus, "Ouvrir le salon versus", Router.goto_versus))
 	_duches.duche_change.connect(_montrer_duche)
 	_duches.defendre_demande.connect(_lancer_partie)
 	_duches.mission_demandee.connect(_lancer_mission)
@@ -91,6 +96,18 @@ func _ready() -> void:
 	if Router.retour_atlas:
 		Router.retour_atlas = false
 		await _ouvrir_duches(_accueil, "Défendre le château", Router.goto_game)
+
+
+## Un invité n’a pas de mot de passe : se déconnecter lui ferait perdre sa partie. Le bouton
+## lui propose donc de créer un compte, en gardant sa session.
+func _preparer_compte() -> void:
+	if Session.invite:
+		_deconnexion.text = "Créer un compte"
+		_deconnexion.tooltip_text = "Garder ta progression et entrer au classement"
+		_deconnexion.pressed.connect(Router.goto_login)
+		return
+	_deconnexion.text = Session.username if not Session.username.is_empty() else "Déconnexion"
+	_deconnexion.pressed.connect(_deconnecter)
 
 
 func _afficher_titre() -> void:
@@ -132,6 +149,9 @@ func _suivre_legendes() -> void:
 
 
 func _legender(bouton: Button) -> void:
+	if Session.invite and bouton.name in MODES_AVEC_COMPTE:
+		_legende.text = "Crée un compte pour jouer à deux."
+		return
 	_legende.text = LEGENDES[bouton.name]
 
 

@@ -20,6 +20,17 @@ func register(p_username: String, p_email: String, p_password: String) -> ApiRes
 		{"username": p_username, "email": p_email, "password": p_password}, false)
 
 
+## « Essayer sans compte » : ouvre une session d’invité, sans rien demander au joueur.
+func play_as_guest() -> ApiResult:
+	return await _request(HTTPClient.METHOD_POST, "/api/v1/auth/guest", {}, false)
+
+
+## L’invité connecté crée un compte et garde sa progression.
+func create_account_from_guest(p_username: String, p_email: String, p_password: String) -> ApiResult:
+	return await _request(HTTPClient.METHOD_POST, "/api/v1/auth/guest/account",
+		{"username": p_username, "email": p_email, "password": p_password})
+
+
 ## Profil du joueur connecté — sert aussi à vérifier que le token est encore valide.
 func me() -> ApiResult:
 	return await _request(HTTPClient.METHOD_GET, "/api/v1/players/me")

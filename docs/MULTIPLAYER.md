@@ -49,7 +49,7 @@ Rien n'est enregistré en base : ni l'état d'un match, ni son résultat. Un red
 
 ## 4. Protocole STOMP
 
-WebSocket natif sur `/ws`, sans SockJS. Le JWT est vérifié à la trame `CONNECT` ; ensuite, l'identité du joueur vient toujours de la connexion, jamais du message.
+WebSocket natif sur `/ws`, sans SockJS. Le JWT est vérifié à la trame `CONNECT`, qui refuse aussi les invités (jeu sans compte) ; ensuite, l'identité du joueur vient toujours de la connexion, jamais du message.
 
 **Client → serveur**
 

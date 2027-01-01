@@ -116,6 +116,7 @@ Ces éléments sont **purement de présentation** : la simulation reste autorita
 ## 3. Couche compétitive légère (avant le multi temps réel)
 
 - **Leaderboard** : classement global par meilleure vague atteinte. *Implémenté* : top N (borné à 50) + rang du joueur demandeur même hors du top (rang de compétition : 1 + nombre de joueurs strictement meilleurs), tri stable par username entre ex æquo. `GET /api/v1/leaderboard` (`LeaderboardService`), carte dans le panneau de jeu, rafraîchie à chaque fin de vague. L'elo de `PlayerEntity` reste réservé au futur PvP — ce classement n'en dépend pas.
+- **Essayer sans compte** : un invité joue en survie solo, avec les mêmes déblocages, mais n'est jamais classé et n'a ni coop ni versus. Il garde une seule partie à la fois. Son jeton dure 24 h ; passé ce délai, `GuestService` l'efface avec sa partie. S'il crée un compte avant, sa progression le suit et il entre au classement. 5 000 invités au plus en même temps.
 - **Défi "ghost"** : un joueur peut affronter la même vague (même seed) qu'une partie déjà enregistrée d'un autre joueur, en asynchrone — première étape vers le PvP avant d'investir dans le temps réel.
 
 ## 4. Mode multijoueur temps réel → voir `docs/MULTIPLAYER.md`

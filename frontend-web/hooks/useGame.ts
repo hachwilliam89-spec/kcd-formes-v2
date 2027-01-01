@@ -16,7 +16,6 @@ export interface WavePreview {
 
 export function useGame() {
     const router = useRouter()
-    const { player } = useAuthStore()
     const {
         gameId, map, mapId, waveNumber, gold, castleHp, castleMaxHp, status,
         awaitingBonusChoice, availableBonuses, hasHydrated,
@@ -30,7 +29,8 @@ export function useGame() {
     async function createGame(chosenMapId?: string) {
         const nextMapId = chosenMapId ?? mapId
         const { data } = await api.post('/api/v1/games', {
-            castleName: `Château de ${player?.username}`,
+            // Lu à l’appel : un invité crée sa partie juste après l’ouverture de sa session.
+            castleName: `Château de ${useAuthStore.getState().player?.username}`,
             mapId: nextMapId,
         })
         setMapId(nextMapId)

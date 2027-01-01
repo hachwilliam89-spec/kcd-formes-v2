@@ -651,7 +651,7 @@ export default function GamePage() {
         return (
             <>
                 <KingdomMenu mapId={pendingMapId} onMap={setPendingMapId} onStart={startGame}
-                    player={player?.username} onLogout={handleLogout} loading={loading} error={message?.text}
+                    player={player?.username} guest={player?.guest} onLogout={handleLogout} loading={loading} error={message?.text}
                     onRanking={leaderboard ? () => setShowLeaderboard(true) : undefined} />
                 {rankings}
             </>
@@ -729,7 +729,9 @@ export default function GamePage() {
                         <RotateCcw size={16} /> Nouvelle partie
                     </button>
                 )}
-                <button onClick={handleLogout}><LogOut size={16}/> Déconnexion</button>
+                {player?.guest
+                    ? <button onClick={() => router.push('/')}><LogOut size={16}/> Créer un compte</button>
+                    : <button onClick={handleLogout}><LogOut size={16}/> Déconnexion</button>}
             </BattleHeader>
             <aside className="hud-side" data-open={bookOpen}>
                 <button className="hud-close hud-key" onClick={()=>setBookOpen(false)} aria-label="Fermer le bestiaire">×</button>
@@ -854,6 +856,10 @@ export default function GamePage() {
                             <IconeCour index={3} taille={16} />
                             Classement
                         </button>
+                        {player?.guest && <>
+                            <p className="text-sm text-[#5a3d16]">Crée un compte pour garder ta progression et entrer au classement.</p>
+                            <button onClick={() => router.push('/')} className="kcd-btn text-sm py-1 w-full">Créer un compte</button>
+                        </>}
                     </div>
                 </div>
             )}
