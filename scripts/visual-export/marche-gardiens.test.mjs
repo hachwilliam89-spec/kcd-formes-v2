@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { GARDIENS } from '../boss.mjs'
+import { pointsDeFrappe } from '../gardiens/combat.mjs'
 import { ARTICULATIONS, pas } from '../gardiens/marche.mjs'
 
 const lire = chemin => readFileSync(new URL('../../' + chemin, import.meta.url), 'utf8')
@@ -35,5 +36,14 @@ test('À quatre pattes, un seul membre quitte le sol à la fois', () => {
             const leves = [0, 0.25, 0.5, 0.75].filter(phase => pas(cycle + phase, rig).levee > 0)
             assert.ok(leves.length <= 1)
         }
+    }
+})
+
+test('Le coup part à la sixième image, comme avant les poses intermédiaires', () => {
+    // Un point par pose, aux quatre coins : la pose affichée se lit sur le point le plus proche.
+    const reperes = [[20, 40], [60, 40], [100, 40], [140, 40]]
+    for (const nom of GARDIENS) {
+        const poses = pointsDeFrappe(nom, reperes).map(([x]) => Math.round(Math.abs(x - 20) / 40))
+        assert.deepEqual(poses, [0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3])
     }
 })

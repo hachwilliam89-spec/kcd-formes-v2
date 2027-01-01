@@ -771,9 +771,11 @@ func _dessiner_dragon(trace: TraceSiege, visual: EnemyVisual, fx: Dictionary, po
 		fx["dragon"] = DragonSolaire.new()
 	var tete: DragonSolaire = fx["dragon"]
 	var visee: Vector2 = Grid.grid_to_local(trace.cible) + EffetsSiege.VISEE_GARDIEN
-	tete.viser(visee - centre, allure.a_gauche, 7.0 if MouvementReduit.actif else pose, _echelle(visual))
+	var pose_visible: float = 7.0 if MouvementReduit.actif else pose
+	tete.viser(visee - centre, allure.a_gauche, pose_visible, _echelle(visual))
 	# En marche, le corps vient du cycle de pas : seuls le cou et la tête visent la tour.
-	var corps: int = visual.attack_frames.x + 5
+	# À l’arrêt, l’aile et la queue bougent pendant le jet.
+	var corps: int = visual.attack_frames.x + clampi(floori(pose_visible), 5, 8)
 	if allure.en_mouvement:
 		corps = visual.image_marche(allure.distance, 0, false)
 	var gueule: Vector2 = tete.dessiner(self, visual, centre, allure.a_gauche, corps)

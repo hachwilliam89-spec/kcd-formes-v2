@@ -1,14 +1,14 @@
 // Planches des quatre gardiens. Rangées : marche (deux), mort, attaque.
 // Les poses dessinées à la main sont dans scripts/gardiens, dans l'ordre :
-// trois de marche, deux de mort, quatre d'attaque. La marche en est déduite.
+// trois de marche, deux de mort, quatre d'attaque. Toutes les images en sont déduites.
+import { attaque, mort, pointsDeFrappe } from './gardiens/combat.mjs'
 import { marche, IMAGES_MARCHE } from './gardiens/marche.mjs'
 import { COTE, lirePoses } from './gardiens/image.mjs'
 import { sheet } from './pixel.mjs'
 
 export const GARDIENS = ['titan', 'dragon', 'sanglier', 'veilleuse']
 const COLONNES = 12
-const MORT = [0,0,0,0,1,1,1,1,1,1,1,1]
-const ATTAQUE = [0,0,1,1,1,2,2,2,2,3,3,3]
+const IMAGES_COMBAT = 12
 
 // Poing, gueule, tranchant et lanterne au fil des quatre poses d'attaque.
 const POINTS_DE_FRAPPE = [
@@ -23,8 +23,8 @@ export function bosses(dossier) {
         const poses = lirePoses(new URL('./gardiens/' + nom + '.png', import.meta.url))
         const images = [
             ...marche(nom, poses),
-            ...MORT.map(pose => poses[3 + pose]),
-            ...ATTAQUE.map(pose => poses[5 + pose]),
+            ...mort(nom, poses[1], poses.slice(3, 5)),
+            ...attaque(nom, poses.slice(5)),
         ]
         const planche = sheet(COTE * COLONNES, COTE * images.length / COLONNES)
         images.forEach((image, rang) => {
@@ -35,9 +35,9 @@ export function bosses(dossier) {
         })
         planche.save(new URL('BOSS_WARLORD' + (variante ? '-' + variante : '') + '.png', dossier))
     })
-    const origins = POINTS_DE_FRAPPE.map(points => ATTAQUE.map(pose => points[pose]))
+    const origins = POINTS_DE_FRAPPE.map((points, variante) => pointsDeFrappe(GARDIENS[variante], points))
     return {
-        size: COTE, walk: IMAGES_MARCHE, death: MORT.length, attack: ATTAQUE.length,
+        size: COTE, walk: IMAGES_MARCHE, death: IMAGES_COMBAT, attack: IMAGES_COMBAT,
         display: 126, columns: COLONNES, foot: 134, walkFps: 16, attackFps: 17, origins,
     }
 }
