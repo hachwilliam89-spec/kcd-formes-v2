@@ -122,7 +122,7 @@ for (const map of opt.maps.split(',')) {
         const unsupported = items.filter((it) => it.unsupported)
         fs.writeFileSync(path.join(dir, 'decor.json'), JSON.stringify({
             map: data.map, cellSize: data.cellSize, width: data.width, height: data.height,
-            ground: 'ground.png', presentation: data.presentation, groundCoversDepth0: data.groundCoversDepth0, items: items.filter((it) => it.texture),
+            ground: 'ground.png', presentation: data.presentation, items: items.filter((it) => it.texture),
         }, null, 1))
         console.log(`${map} : sol + ${items.length - unsupported.length} éléments de décor, ${Object.keys(files).length} textures`
             + (unsupported.length ? ` — ${unsupported.length} non exportables : ${JSON.stringify(unsupported)}` : ''))

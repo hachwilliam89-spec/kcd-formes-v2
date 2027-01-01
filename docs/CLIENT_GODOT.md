@@ -47,6 +47,10 @@ client-godot/
     battle/ApercuPose.gd  silhouette, indication de pose, sélection et portées en solo, coop et versus
     battle/BattleView.gd  vue du combat, reproduction de GameScene.ts : décor, tours, ennemis, tirs, impacts, triés par profondeur
     battle/EffetsTir.gd   trajectoires, rayons, impacts et échafaudage des améliorations
+    battle/AmbianceSaison.gd  grains de saison, halo du soleil et ondes de chaleur, créés par BattleView
+    battle/LevitationChevalier.gd  ombre, anneau et particules du Chevalier noir, et sa hauteur de vol
+    battle/CielPlateau.gd  calque commun à la météo et à la brume, au-dessus des unités, coupé au bord du plateau et sous le cadre doré (pas de z_index)
+    battle/MouvementReduit.gd préférence système « réduire les animations »
     battle/DecorSet.gd    sol + décor exportés du web (assets/baked/<carte>/)
     battle/SeasonView.gd  terrain saisonnier, reproduction de GameScene.renderTerrainState : crue, berges annoncées, pluie, flaques, grêle (printemps) ; boue, averse, brume (automne) ; tours suspendues estompées
     entities/             scènes Tower, Enemy, Projectile, Castle avec sprites — à venir
@@ -56,7 +60,7 @@ client-godot/
     VisualCatalog.gd + visual_catalog.tres   catalogue des visuels du combat (valeurs reprises de GameScene.ts) :
     (les planches du bestiaire se chargent à la première lecture, plateau ouvert ou non ; `tests/BarreEnvoi.gd`)
       TowerVisual.gd      socle + arme pivotante, planche animée (Mage) ou image orientée (Mur)
-      EnemyVisual.gd      planche 96 px (marche / mort / attaque), taille, décalage, barre de vie, anneau au sol
+      EnemyVisual.gd      planche 96 px (marche / mort / attaque), taille, décalage, barre de vie
     TextureCache.gd       chargement tolérant : asset absent → null → forme de repli
   ui/
     theme.tres            LE thème unique de l'UI (déclaré dans project.godot → gui/theme/custom)
@@ -92,7 +96,7 @@ client-godot/
 
 **Pause et reprise en survie solo**
 
-- Pendant le replay, le bouton du bandeau, P ou Start suspendent et reprennent la lecture. Le voile « Reprendre », Échap, Espace et Entrée permettent aussi de repartir. Les ennemis, les tirs et la météo restent sur l’image courante. Une bulle du tutoriel garde la main jusqu’à sa fermeture. La campagne et le multijoueur conservent leurs commandes.
+- Pendant le replay, le bouton du bandeau, P ou Start suspendent et reprennent la lecture. Le voile « Reprendre », Échap, Espace et Entrée permettent aussi de repartir. Les ennemis, les tirs et la météo restent sur l’image courante. Une bulle du tutoriel garde la main jusqu’à sa fermeture. La campagne et le multijoueur n’ont pas de pause : Start y ouvre le menu.
 - Après une fermeture ou un retour à l’accueil, « Reprendre la survie » est disponible sur l’accueil et sur la fiche du même duché dans « Survie solo ». Les deux accès relisent la partie avec `GET /games/{id}`. Le serveur a déjà simulé la vague entière. On retrouve les tours, les PV, l’or et le choix de bonus éventuel au dernier état enregistré. Le replay interrompu ne redémarre pas.
 - `user://solo.cfg` ne garde que les identifiants de partie et de carte pour chaque couple serveur et compte. Une nouvelle survie créée avec succès remplace ce raccourci. Une défaite ou une partie inaccessible le retire. En cas d’erreur réseau ou de session expirée, il reste disponible. « Réessayer le bilan » relit l’état sans relancer la vague.
 - Si la réponse au lancement d’une vague se perd (réseau, erreur 5xx, réponse illisible), le client relit la partie avant de rendre la main. Vague jouée : il affiche l’or, les PV, le renfort ou la défaite, sans replay, car le serveur ne conserve pas les ticks. Vague non jouée : elle peut être relancée. Si la relecture échoue aussi, « Réessayer » relit la partie et ne lance rien. La mission de Solkar suit la même règle.
@@ -124,6 +128,24 @@ client-godot/
 - À la reconnexion, le client rejoint à nouveau le match par son code pour relire son état. Si la vue privée finale a été manquée, le salon fournit seulement la vague maximale et le vainqueur du duel. Un ancien tick ne peut plus réouvrir le plateau. Le chat, les conseils et les bonus se ferment dès la fin.
 - `tests/FinMulti.gd` vérifie la reprise, les messages tardifs et la sortie unique. Deux clients Godot sur boucle locale ont échangé des messages dans chaque mode. Une copie de test du serveur donnait deux bonus et terminait la partie au tick 60, après coupure de l’invité au tick 48. Les essais couvrent le retour au menu au clavier et la sortie à la souris. Fin naturelle, manette physique et appareils mobiles non vérifiés.
 - Captures locales comparées aux extraits HTML des deux pages avec les CSS compilées, en 390 × 844, 854 × 480, 844 × 390 et 1440 × 720. Le bilan de victoire mesure environ 359 × 283 en portrait et 400 × 313 en paysage, contre 358 × 320 et 400 × 336 dans Chrome. Les textes et les espacements sont plus compacts. Le salon avec code atteint 580 px de large en paysage. Godot empile la vignette et le code ainsi que les boutons, avec défilement sur écran court. Le fond et les ornements diffèrent. Les extraits web isolent les panneaux, sans scène Phaser complète.
+
+**Commandes de la survie solo**
+
+`game/hud/CommandesBataille.gd` porte les règles de `GameControls.tsx` communes aux trois modes : une seule cible par appui, visée, parcours du HUD, son et aide. `CommandesSolo.gd` et `CommandesMulti.gd` y ajoutent leurs fenêtres et leurs actions. En solo, les commandes actionnent les boutons visibles du HUD. Seuls le choix d’une tour et le retour passent par un signal de l’écran, qui explique aussi un refus. Les commandes sont celles du tableau ci-dessous, avec trois ajouts.
+
+| Action | Clavier | Manette |
+|---|---|---|
+| Lancer la vague | Espace | X |
+| Suspendre ou reprendre | P | Start |
+| Ouvrir le menu hors combat | Tab puis Entrée | Start |
+
+- Le tutoriel, le classement, le bilan, l’aide, le son, le menu et le voile de pause reçoivent les appuis avant le plateau, dans cet ordre de premier plan. Échap et B ne ferment jamais un choix de renfort.
+- La fiche d’une tour prend les flèches, la croix et la validation. Espace, P et les chiffres restent disponibles, car elle n’est qu’à côté du plateau. Sur le web, elle retient aussi Espace et P.
+- B renonce à la tour choisie comme Échap. Sur le web, il ne fait que masquer la visée.
+- Le conseil de Solkar garde la navigation native de Godot.
+- « Commandes » dans le menu, ? ou Select ouvrent l’aide. En 1440 × 810, le panneau mesure 600 × 629 contre 600 × 628 dans Chrome, avec les mêmes textes. En 854 × 480, il défile jusqu’à « Fermer ».
+
+`tests/CommandesSolo.gd` joue ces appuis sur l’écran complet avec un serveur factice : pose, fiche, aide, menu, vague, pause, renfort et campagne. Captures locales de la visée, du focus, du menu et de l’aide comparées au web en 1440 × 810. Manette physique non vérifiée.
 
 **Commandes du multijoueur**
 
@@ -188,6 +210,10 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
   - Tours et ennemis reprennent les planches et les métadonnées de `fortifications.json` et `bestiary.json`. Les tirs et impacts suivent `GameScene.ts` et `BattleFx.ts` en pixels du plateau. Les flèches du château et de l’archer volent 90 ms, le carreau 110 ms et la pierre 210 ms. L’impact visuel attend leur arrivée. Les dégâts restent ceux du tick serveur.
   - Choix validé pour Godot, le rayon et l’impact du mage passent du bleu glacé `#8feaff` au bleu électrique `#52afff` puis au violet arcane `#e7a6ff`. Le sceau apparaît au niveau 2. Le rayon dure 142 ms et l’orbe revient au repos après 195 ms sans tir.
   - Une montée de niveau sur une tour déjà présente déclenche un échafaudage de 850 ms. Le premier état reçu et les répétitions ne le déclenchent pas. La pause du replay suspend tous ces effets.
+  - `AmbianceSaison` reprend `initWeather` : 36 pétales ou feuilles, 90 flocons, 70 grains de sable, halo et chaleur de l’été. Aucun effet sur le jeu. `densite` réduit le nombre de grains pour un appareil modeste. La pause la suspend. Le halo et la chaleur ne sont plus figés dans le sol exporté : relancer `sync-godot-assets.sh` après cette évolution, sinon ils apparaissent deux fois l’été. Le balancement des arbres et les décors animés du web restent figés dans le sol.
+  - `LevitationChevalier` reprend `hoverKnight` : le Chevalier noir flotte entre 8 et 16 pixels, son ombre rétrécit quand il monte et six particules tournent autour de l’anneau. Un décalage tiré de son identifiant évite que toute la vague monte d’un bloc. L’ensemble est tracé sous toutes les unités, sur les quatre cartes. `tests/ChevalierNoir.gd` couvre ces règles.
+  - Si le système demande de réduire les animations, la météo, le château, les tours et les lévitations restent immobiles. L’éclat du château, l’échafaudage et les particules des tirs sont supprimés. Les crues, la pluie et les frappes de siège ne suivent pas encore cette préférence.
+  - Le château rougit 120 ms à chaque perte de PV reçue. Une réparation, la reprise d’une partie ou un changement de plateau ne déclenchent rien. Il passe à 25 % d’opacité quand la case visée, constructible, se trouve derrière ses toits. `tests/Chateau.gd` couvre ces cas.
   - En solo, les traces de `towerDamageEvents` et les auras de `bossAbilityEvents` rejoignent le même rendu que `sieges` en coop et en duel. Le serveur fixe la cible et le rayon. Une explosion produit une onde par assaillant et un impact par tour. La visée reste disponible jusqu’à la fin du geste, même après destruction de la tour.
   - `EffetsSiege` reprend les frappes des troupes et des quatre gardiens. `DragonSolaire` articule le cou et la tête à partir de la planche de Solkar. La jauge additionne les PV des gardiens présents. Le replay solo affiche aussi les tours étourdies et les flèches du château, dont les événements sont propres au solo. Les motifs de particules et les écailles sont simplifiés. Comparer les poses et les impacts à la référence web locale.
   - Le HUD solo reprend les dispositions de bureau de `frontend-web/app/battle.css`, y compris les seuils de hauteur (700 et 820 px) et le grand écran (1800 × 900). Il travaille en pixels CSS, puis se met à l’échelle de la fenêtre. Il ne connaît pas le rendu du plateau : `CadrePlateau` annonce la surface libre par `surface_changee` et l’écran y place sa vue. Un autre plateau, en 2D HD par exemple, se branche sur ce signal.

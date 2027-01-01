@@ -87,6 +87,8 @@ func _ready() -> void:
 	_hud.menu_demande.connect(func() -> void: %Menu.visible = not %Menu.visible)
 	_hud.bouton_pause.pressed.connect(_basculer_pause)
 	_reprendre.pressed.connect(_basculer_pause)
+	%CommandesSolo.tour_demandee.connect(_on_tour_demandee)
+	%CommandesSolo.retour_demande.connect(_revenir_en_arriere)
 	_wave_button.pressed.connect(_on_wave_pressed)
 	_map_area.surface_changee.connect(_placer_carte)
 	_map_view.ecouter(_map_area)
@@ -250,25 +252,6 @@ func _process(delta: float) -> void:
 
 # --- Entrées du joueur -------------------------------------------------------
 
-func _input(evenement: InputEvent) -> void:
-	if not _hud.bouton_pause.visible or %Menu.visible or _leaderboard.visible or _tutoriel.visible:
-		return
-	var commande: bool = false
-	if evenement is InputEventKey:
-		if evenement.ctrl_pressed or evenement.alt_pressed or evenement.meta_pressed:
-			return
-		var code: Key = evenement.physical_keycode if evenement.physical_keycode != KEY_NONE else evenement.keycode
-		commande = code == KEY_P or (_reprendre.visible and code in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER])
-	elif evenement is InputEventJoypadButton:
-		commande = evenement.button_index == JOY_BUTTON_START
-		if _reprendre.visible and evenement.button_index in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X]:
-			commande = true
-	if commande and evenement.is_pressed():
-		get_viewport().set_input_as_handled()
-		if not evenement.is_echo():
-			_basculer_pause()
-
-
 func _basculer_pause() -> void:
 	if not _ticks.playing or _tutoriel.visible or Router.est_campagne_solkar():
 		return
@@ -296,34 +279,16 @@ func _actualiser_pause() -> void:
 		_hud.phase("PAUSE" if manuelle else "EN COMBAT")
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if Router.preparer_mission_solkar:
+func _on_tour_demandee(index: int) -> void:
+	if _state == null or _state.is_over() or _busy or _ticks.playing or _state.awaiting_bonus_choice:
 		return
-	var touche: InputEventKey = event as InputEventKey
-	if touche == null or not touche.pressed or touche.echo:
-		return
-	if touche.ctrl_pressed or touche.meta_pressed or touche.alt_pressed:
-		return
-	if touche.is_action_pressed("ui_cancel"):
-		_revenir_en_arriere()
-		get_viewport().set_input_as_handled()
-		return
-	if _state == null or _state.is_over() or _busy or _ticks.playing or _leaderboard.visible or _bilan.visible:
-		return
-	if _state.awaiting_bonus_choice:
-		return
-	var code: Key = touche.physical_keycode
-	var index: int = code - KEY_1
-	if code >= KEY_KP_1 and code <= KEY_KP_9:
-		index = code - KEY_KP_1
-	if index < 0 or index >= _tower_bar.catalog.size():
+	if index >= _tower_bar.catalog.size():
 		return
 	var raison: String = _tower_bar.select_slot(index)
 	if raison.is_empty() and not _battle.apercu.selection.is_empty():
 		_select_tower("")
 	if not raison.is_empty():
 		_info.text = raison
-	get_viewport().set_input_as_handled()
 
 
 func _revenir_en_arriere() -> void:
@@ -333,6 +298,8 @@ func _revenir_en_arriere() -> void:
 		return
 	elif _restart_armed:
 		_disarm_restart()
+	elif %Menu.visible:
+		%Menu.hide()
 	elif not _battle.apercu.selection.is_empty():
 		_select_tower("")
 	else:

@@ -13,6 +13,9 @@ const DEPTH_UNITS: float = 1.0
 ## Délai d'attaque d'un ennemi arrivé au château avant de disparaître.
 const REACHED_SECONDS: float = 0.6
 const BAR_HEIGHT: float = 4.0
+const DUREE_ECLAT_CHATEAU: float = 0.12
+const TEINTE_ECLAT_CHATEAU: Color = Color("ff9982")
+const PV_INCONNUS: int = -1
 const BAR_GAP: float = 6.0
 const BAR_OK: Color = Color("22c55e")
 const BAR_LOW: Color = Color("ef4444")
@@ -39,6 +42,9 @@ const DEATH_PITCH: Dictionary = {
 
 var defenses: Fortifications = Fortifications.new()
 var apercu: ApercuPose = ApercuPose.new()
+## Météo et brume, au-dessus des unités ; SeasonView y range ses propres calques.
+var ciel: CielPlateau = CielPlateau.new()
+var _ambiance: AmbianceSaison
 var _carte: String
 var _siege: EffetsSiege = EffetsSiege.new(self)
 var _chateau: Vector2
@@ -49,6 +55,8 @@ var _gauche: Dictionary = {}
 var _heros: AnimationHeros = AnimationHeros.new()
 var _player: TickPlayer
 var _usure: int = 0
+var _pv_chateau: int = PV_INCONNUS
+var _chateau_touche: float = -INF
 var _decor: DecorSet
 var _road_dir: Dictionary = {}       # Vector2i → Vector2i (sens de déplacement des ennemis)
 var _towers: Dictionary = {}         # id → TowerDto
@@ -69,6 +77,10 @@ var _time: float = 0.0
 var _cpu_usec: int = 0
 
 
+func _init() -> void:
+	add_child(ciel)
+
+
 func bind(player: TickPlayer) -> void:
 	_player = player
 	_player.tick_played.connect(_on_tick)
@@ -78,7 +90,11 @@ func bind(player: TickPlayer) -> void:
 func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 	_carte = layout.id
 	_chateau = Vector2(layout.castle)
+	# Une autre partie peut commencer avec moins de PV, sans que le château ait été touché.
+	_pv_chateau = PV_INCONNUS
+	_chateau_touche = -INF
 	_siege.saison = maxi(0, catalog.duches.find(_carte))
+	_installer_ambiance(Vector2(layout.width, layout.height) * Grid.CELL_SIZE)
 	catalog.charger_planches()
 	defenses.charger(catalog.fortifications, catalog.saisons.get(_carte, "desert"))
 	_decor = decor
@@ -88,6 +104,18 @@ func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 			var cell: Vector2i = lane[i]
 			_road_dir[cell] = (lane[i + 1] as Vector2i) - cell
 	queue_redraw()
+
+
+func _installer_ambiance(taille: Vector2) -> void:
+	ciel.size = taille
+	MouvementReduit.relire()
+	if _ambiance == null:
+		_ambiance = AmbianceSaison.new()
+		# Le halo et la chaleur éclairent le sol ; les grains ont leur propre calque au-dessus.
+		_ambiance.show_behind_parent = true
+		add_child(_ambiance)
+		_ambiance.placer_grains(ciel)
+	_ambiance.installer(catalog.saisons.get(_carte, ""), taille, get_parent() as MapView)
 
 
 func tour_affichee(cellule: Vector2i) -> TowerDto:
@@ -107,7 +135,7 @@ func show_towers(towers: Array[TowerDto]) -> void:
 		var niveau: int = etat.get("niveau", tower.level)
 		if etat.is_empty() or niveau != tower.level:
 			etat = {"niveau": tower.level, "aim": 0.0, "fired_at": -INF}
-			if tower.level > niveau and tower.type != "WALL":
+			if tower.level > niveau and tower.type != "WALL" and not MouvementReduit.actif:
 				etat["promotion"] = _time
 		effets[tower.id] = etat
 	_tower_fx = effets
@@ -398,11 +426,12 @@ func _render() -> void:
 		items.append({"depth": _unit_depth((fx["pos"] as Vector2).y + 0.75), "dying": fx})
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["depth"]) < float(b["depth"]))
 
-	# Repères au sol des unités (profondeur 0 du web), sous tout ce qui est trié.
-	if _decor == null or not _decor.ground_covers_depth0:
-		for item: Dictionary in items:
-			if item.has("enemy"):
-				_draw_ring(catalog.enemy((item["enemy"] as EnemyStateDto).type), Grid.grid_to_local(item["pos"]))
+	# Ombres et particules au sol (profondeur 0 du web), sous tout ce qui est trié.
+	for item: Dictionary in items:
+		var chevalier: EnemyStateDto = item.get("enemy")
+		if chevalier != null and chevalier.type == "DARK_KNIGHT":
+			var moment: float = LevitationChevalier.instant(_time, chevalier.id)
+			LevitationChevalier.dessiner_sol(self, Grid.grid_to_local(item["pos"]), moment)
 
 	var bars: Array[Dictionary] = []
 	for item: Dictionary in items:
@@ -428,8 +457,8 @@ func _render() -> void:
 			var visual: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
 			var center: Vector2 = Grid.grid_to_local(item["pos"])
 			if enemy.type == "DARK_KNIGHT":
-				center.y -= 12 + sin(_time * PI / 0.88) * 4
-			elif enemy.type == "BOSS_WARLORD" and _carte == "fourche":
+				center.y -= LevitationChevalier.hauteur(LevitationChevalier.instant(_time, enemy.id))
+			elif enemy.type == "BOSS_WARLORD" and _carte == "fourche" and not MouvementReduit.actif:
 				center.y -= 4 + sin(_time / 0.31) * 3
 			_draw_enemy(enemy, visual, center)
 			bars.append({"x": center.x, "y": center.y - Grid.CELL_SIZE * visual.bar_radius_cells - BAR_GAP,
@@ -497,6 +526,9 @@ func _unit_depth(foot_cell_y: float) -> float:
 
 ## Rangées de la forteresse exportée, selon les PV reçus (duchy.ts).
 func afficher_etat_chateau(pv: int, maximum: int) -> void:
+	if pv < _pv_chateau:
+		_chateau_touche = _time
+	_pv_chateau = pv
 	_usure = 0
 	if pv > 0:
 		_chute = INF
@@ -515,12 +547,26 @@ func afficher_etat_chateau(pv: int, maximum: int) -> void:
 		_usure = 1
 
 
+func teinte_chateau(chateau: DecorSet.Item) -> Color:
+	var teinte: Color = chateau.modulate
+	if _time - _chateau_touche < DUREE_ECLAT_CHATEAU and not MouvementReduit.actif:
+		teinte *= TEINTE_ECLAT_CHATEAU
+	teinte.a *= apercu.opacite_chateau(chateau)
+	return teinte
+
+
+func _pose_chateau() -> int:
+	return 0 if MouvementReduit.actif else int(_time * 10) % 12
+
+
 func _draw_decor(item: DecorSet.Item) -> void:
 	var cadre: Rect2 = item.frame_at(_time)
+	var teinte: Color = item.modulate
 	if item.chateau:
-		cadre = TextureCache.frame_rect(item.texture, Vector2i(item.frame.size), _usure * 12 + int(_time * 10) % 12)
+		cadre = TextureCache.frame_rect(item.texture, Vector2i(item.frame.size), _usure * 12 + _pose_chateau())
+		teinte = teinte_chateau(item)
 	_draw_region(item.texture, cadre, item.position, item.size, item.origin, item.rotation,
-		item.flip_x, item.flip_y, item.modulate)
+		item.flip_x, item.flip_y, teinte)
 
 
 ## Dessine une tour (placeTowerParts) et renvoie le haut de son sprite (pour la barre de vie).
@@ -552,13 +598,15 @@ func _dessiner_defense(tour: TowerDto, visuel: TowerVisual, ligne: int, pied: Ve
 		etat: Dictionary, teinte: Color) -> float:
 	var taille: Vector2 = Vector2(defenses.taille)
 	var image: int = (int(_time * 8) + tour.cell.x * 7 + tour.cell.y * 3) % defenses.images
+	if MouvementReduit.actif:
+		image = 0
 	var ecoule: float = _time - float(etat.get("fired_at", -INF))
 	var canalise: bool = tour.type == "MAGE" and ecoule < visuel.duree_tir
 	var socle: int = ligne + defenses.decalage if canalise else ligne
 	_draw_region(defenses.texture, defenses.cadre(socle, image), pied, taille, Vector2(0.5, 1), 0, false, false, teinte)
 	if tour.type != "MAGE":
 		var tir: int = 0
-		if ecoule < visuel.duree_tir:
+		if ecoule < visuel.duree_tir and not MouvementReduit.actif:
 			tir = int(defenses.images * ecoule / visuel.duree_tir)
 		_draw_region(defenses.texture, defenses.cadre(ligne + defenses.decalage, tir),
 			_weapon_pivot(tour), taille, Vector2(0.5, 0.5), float(etat.get("aim", 0)), false, false, teinte)
@@ -640,19 +688,6 @@ func _draw_enemy(enemy: EnemyStateDto, visual: EnemyVisual, center: Vector2) -> 
 		_frappes.append(_siege.gardien.bind(depart, cible + Vector2.UP * 5, pose, direction))
 	else:
 		_frappes.append(_siege.troupe.bind(trace, visual.variante, depart, cible, pose, gauche))
-
-
-## Anneau au sol (GameScene.drawEnemies : strokeEllipse sous le Chevalier noir).
-func _draw_ring(visual: EnemyVisual, center: Vector2) -> void:
-	if visual.ring_color.a <= 0.0:
-		return
-	var radii: Vector2 = visual.ring_size_cells * Grid.CELL_SIZE * 0.5
-	var at: Vector2 = center + Vector2(0, Grid.CELL_SIZE * visual.ring_offset_cells)
-	var points: PackedVector2Array = PackedVector2Array()
-	for i: int in range(33):
-		var a: float = TAU * i / 32.0
-		points.append(at + Vector2(cos(a) * radii.x, sin(a) * radii.y))
-	draw_polyline(points, visual.ring_color, visual.ring_width)
 
 
 func _draw_leaving(fx: Dictionary) -> void:

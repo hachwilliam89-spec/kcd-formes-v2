@@ -65,3 +65,4 @@ func _notification(evenement: int) -> void:
 	var droite: float = entete.end.x - 10 - mesures.taille.x / 100
 	var haut: float = entete.get_center().y + mesures.touche * 0.5
 	fit_child_in_rect(%Menu, Rect2(droite - LARGEUR_MENU, haut, LARGEUR_MENU, 0))
+	fit_child_in_rect(%Aide, Rect2(Vector2.ZERO, size))

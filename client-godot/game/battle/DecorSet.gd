@@ -34,8 +34,6 @@ class Item:
 var presentation: Dictionary = {}
 var ground: Texture2D
 var items: Array[Item] = []
-## Un calque de sol plein écran couvre la profondeur 0 (repères au sol des unités masqués, comme sur le web).
-var ground_covers_depth0: bool = false
 
 
 static func load_for(map_id: String) -> DecorSet:
@@ -46,7 +44,6 @@ static func load_for(map_id: String) -> DecorSet:
 	var decor: DecorSet = DecorSet.new()
 	decor.presentation = DtoParse.dict(body.get("presentation"))
 	decor.ground = TextureCache.get_texture("%s/%s" % [dir, str(body.get("ground", "ground.png"))])
-	decor.ground_covers_depth0 = bool(body.get("groundCoversDepth0", false))
 	for raw: Variant in DtoParse.array(body.get("items")):
 		var it: Dictionary = DtoParse.dict(raw)
 		var texture: Texture2D = TextureCache.get_texture("%s/%s" % [dir, str(it.get("texture", ""))])
