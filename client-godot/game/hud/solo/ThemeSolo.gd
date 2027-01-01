@@ -167,20 +167,21 @@ func _menu() -> void:
 ## Fiche d'une tour posée (`.workshop`).
 func _atelier() -> void:
 	var serre: bool = _mesures.atelier_marge < 14
+	var serrage: float = _mesures.atelier_serrage
 	_panneau(&"AtelierCadre", CadreCss.creer(_image("panel"), 30, 20, 2 + _mesures.atelier_marge))
-	_pile(&"AtelierColonne", roundi(_mesures.atelier_ecart))
-	_pile(&"AtelierIdentite", 7)
-	_pile(&"AtelierPriorites", 7)
+	_pile(&"AtelierColonne", roundi(_mesures.atelier_ecart * serrage))
+	_pile(&"AtelierIdentite", roundi(7 * serrage))
+	_pile(&"AtelierPriorites", roundi(7 * serrage))
 	_rangee(&"AtelierEntete", 5)
 	_rangee(&"AtelierLigne", 6)
 	_variante(&"AtelierGrille", &"GridContainer")
 	_theme.set_constant(&"h_separation", &"AtelierGrille", 10)
-	_theme.set_constant(&"v_separation", &"AtelierGrille", 7)
+	_theme.set_constant(&"v_separation", &"AtelierGrille", roundi(7 * serrage))
 	var filet: StyleBoxFlat = StyleBoxFlat.new()
 	filet.draw_center = false
 	filet.border_width_top = 1
 	filet.border_color = Color("d5ad673d")
-	filet.content_margin_top = 11
+	filet.content_margin_top = roundi(11 * serrage)
 	_panneau(&"AtelierFilet", filet)
 	# Sans l'espacement du web : le niveau y passe sous le bouton de fermeture, et
 	# les colonnes du tableau débordent du panneau étroit.

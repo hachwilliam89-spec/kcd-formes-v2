@@ -264,6 +264,7 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
   - Les plans sont versionnés dans `client-godot/ui/home/panorama/`. Ils sont découpés dans `frontend-web/public/home/duches.png` : si cette illustration change, il faut les redécouper.
   - `PreparationAccueil` évite une image figée à l’ouverture. L’écran de démarrage lit les scènes en arrière-plan, puis dessine le panorama et le plateau hors de l’écran, un nuanceur par image, pendant que sa jauge avance. Les nuanceurs restent ensuite en mémoire pour le retour d’une partie. Un nouveau plan est pris en compte sans rien déclarer.
   - Sur le web, l’écran d’attente de `web/page.html` reste devant pendant cette préparation. Sa jauge couvre le téléchargement, puis les étapes que `Boot` lui transmet. Il se lève quand l’accueil est en place, ou si le serveur ne répond pas.
+  - Sous 700 px de haut, la fiche d’une tour resserre ses écarts et réduit la vitrine pour tenir sans défiler (`MesuresSolo.atelier_serrage`). Ses textes secondaires restent dans les infobulles.
   - `FinesseImage` réduit la finesse du relief, à l’accueil comme en combat, après trois secondes sous 42 images/s. Le HUD et les cases visées ne changent pas.
   - Les grandes illustrations peintes (`fond.webp`, `souverains.png`, `planche-souverains.png`, `duches.png`) sont importées avec une légère compression. Les sprites restent sans perte.
   - En rendu Compatibility, un nuanceur `unshaded` lit et écrit en sRGB. `accueil.gdshaderinc` fournit `lineaire()` et `afficher()` pour additionner les lumières correctement.

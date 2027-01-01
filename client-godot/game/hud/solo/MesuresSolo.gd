@@ -56,6 +56,13 @@ var atelier_titre: float
 var atelier_marge: float
 var atelier_ecart: float
 var atelier_portrait: float
+var atelier_vitrine: float
+## Écarts de la fiche rapportés à ceux du web : resserrés pour qu'elle tienne sans défiler
+## dans la fenêtre d'un navigateur sur un écran de portable.
+var atelier_serrage: float
+## Textes que le plateau ou une infobulle donne déjà.
+var atelier_legende_visible: bool
+var atelier_conseil_visible: bool
 var mode_visible: bool
 var joueur_visible: bool
 var indication_visible: bool
@@ -135,7 +142,11 @@ func _atelier() -> void:
 	var serre: bool = taille.x < 1400
 	atelier_titre = clampf(1.65 * taille.x / 100, 19, 26)
 	atelier_marge = 11.0 if serre else 14.0
+	atelier_serrage = 0.5 if tres_court else 1.0
 	atelier_ecart = 8.0 if serre else 10.0
+	atelier_vitrine = 92.0 if tres_court else VitrineTour.HAUTEUR
+	atelier_legende_visible = not tres_court
+	atelier_conseil_visible = taille.y > 620
 	atelier_portrait = 68.0 if serre else 80.0
 
 

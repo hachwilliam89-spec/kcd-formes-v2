@@ -701,6 +701,8 @@ func _set_busy(busy: bool) -> void:
 	_revoir_tutoriel.disabled = busy or _state == null
 	_sync_tower_bar()
 	_actualiser_atelier()
+	if not busy:
+		_actualiser_consigne()
 	_bilan.occuper(busy)
 	if not Router.est_campagne_solkar() and not busy and not _ticks.playing:
 		_bilan.presenter(_state, _best_wave)
@@ -719,9 +721,18 @@ func _actualiser_consigne() -> void:
 	if _ticks.playing:
 		_pied.consigne(PiedSolo.COMBAT)
 	elif _battle.apercu.selection.is_empty():
-		_pied.consigne(PiedSolo.PREPARATION)
+		_pied.consigne(_consigne_preparation())
 	else:
 		_pied.consigne("Touche une case libre pour fermer la fiche.")
+
+
+## Rappelle l'or qui reste à dépenser, à côté du bouton de lancement, sans rien bloquer.
+func _consigne_preparation() -> String:
+	var achat_possible: bool = _tower_bar.catalog.any(
+		func(modele: TowerSpecDto) -> bool: return _tower_bar.unavailable_reason(modele).is_empty())
+	if _state == null or _state.towers.is_empty() or _state.awaiting_bonus_choice or not achat_possible:
+		return PiedSolo.PREPARATION
+	return "Il te reste %d or à dépenser." % _state.gold
 
 
 ## Un avis reste affiché quand le joueur doit répondre : rien d'autre ne le rappelle.

@@ -32,7 +32,9 @@ func _init() -> void:
 
 func _placer() -> void:
 	# Le panneau serré réduit la tour de 15 % sans changer la hauteur de la fiche.
+	# Une fenêtre basse réduit aussi la vitrine, et la tour avec elle.
 	var largeur: float = HAUTEUR * PROPORTION * (1.0 if size.x >= HAUTEUR * PROPORTION else 0.85)
+	largeur = minf(largeur, size.y * PROPORTION)
 	portrait.size = Vector2(largeur, largeur / PROPORTION)
 	portrait.position = (size - portrait.size) * 0.5
 	queue_redraw()
