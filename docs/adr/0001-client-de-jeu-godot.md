@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté, sous réserve du spike (voir « Critères d'arrêt »)
 - **Date** : 2026-10-09
+- **Complété par** : [ADR 0004](0004-godot-ordinateur-phaser-telephone.md), qui remplace d'abord Phaser sur ordinateur
 - **Décideur** : Kim
 
 ## Contexte

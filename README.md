@@ -44,7 +44,7 @@ flowchart LR
 |---|---|
 | Backend | Java 21, Spring Boot 4, PostgreSQL 16, Flyway, STOMP sur WebSocket, JWT |
 | Client web | Next.js 16, React 19, Phaser 4, TypeScript, Zustand, Tailwind |
-| Client mobile et web, en cours | Godot 4, GDScript typé |
+| Client web sur ordinateur (bascule préparée) et mobile, en cours | Godot 4, GDScript typé |
 | Production | Docker Compose, Traefik, GitHub Actions, VPS |
 
 ## Ce qui vaut le détour dans le code

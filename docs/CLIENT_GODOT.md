@@ -4,7 +4,7 @@
 
 ## 1. Rôle et périmètre
 
-- `client-godot/` est **le** client de jeu de War Seasons : Android, iOS, web (servi par Next.js sur `/jouer`), desktop.
+- `client-godot/` est **le** client de jeu de War Seasons : Android, iOS, web (servi sous `/jouer/`, sur ordinateur pendant la transition, voir l'[ADR 0004](adr/0004-godot-ordinateur-phaser-telephone.md)), desktop.
 - Il **affiche** l'état fourni par le serveur et **envoie des intentions** (poser / améliorer une tour, lancer une vague, choisir un bonus…). Il ne calcule **aucune** règle de jeu.
 - Next.js garde : accueil, SEO / Open Graph, classement, compte. Il ne contient plus de code de jeu une fois la bascule faite.
 
@@ -315,7 +315,7 @@ node scripts/tester-godot.mjs
 
 Sur un clone neuf, sans les sprites ni les décors exportés, lancer le backend puis `./scripts/preparer-tests-godot.sh` avant les deux dernières commandes (`verifier.mjs` contrôle les décors, absents dans ce cas). Ce script copie les planches versionnées et enregistre les cartes et les tours servies par le backend. Aucun test n’est sauté.
 
-La CI (`.github/workflows/godot-ci.yml`) fait exactement cela sur chaque PR qui touche le client, les scripts, le web ou le backend, puis après chaque merge sur `main`. Elle ne déploie rien. Les fichiers `client-godot/tests/*.gd` et `*.test.mjs` sont découverts : un nouveau test n’y demande aucun réglage. Elle ne vérifie ni les pixels, ni les sprites, ni les décors exportés. La version de Godot et sa somme de contrôle sont fixées en tête du workflow.
+La CI (`.github/workflows/godot-ci.yml`) fait exactement cela sur chaque PR qui touche le client, les scripts, le web ou le backend et avant chaque déploiement. Elle exporte ensuite le jeu avec ses vrais visuels et l'ouvre dans Chrome ; `deploy.yml` publie cet export. Les fichiers `client-godot/tests/*.gd` et `*.test.mjs` sont découverts : un nouveau test n’y demande aucun réglage. Elle ne vérifie ni les pixels, ni les sprites, ni les décors exportés. La version de Godot et sa somme de contrôle sont fixées en tête du workflow.
 
 Le dernier contrôle copie le projet et les ressources dans un répertoire temporaire, sans cache, export, extension MCP ou surcharge réseau locale. Il isole les préférences et la session, importe le projet puis lance chaque script autonome de `client-godot/tests/` dans un processus distinct. Chaque étape dispose de 45 secondes. Une erreur moteur même avec code zéro, une expiration ou un test en échec font échouer la commande. Consulter les avertissements. Le test de placement nécessite les cartes du backend, enregistrées par `preparer-tests-godot.sh` ou `sync-godot-assets.sh`. Ne pas publier ces ressources.
 
@@ -330,7 +330,10 @@ L’extension [rackrot/godot-mcp v0.1.1](https://github.com/rackrot/godot-mcp/tr
 ### Distribution visée
 
 - Exports Godot en mode headless (`godot --headless --export-release <preset> <sortie>`).
-  - Export web → fichiers statiques servis sous `/jouer`.
+  - Export web → fichiers statiques servis sous `/jouer/` par le conteneur `jeu`. `./scripts/exporter-jeu-web.sh` le prépare dans `docker/jeu/export` après `sync-godot-assets.sh`, et `node scripts/visual-export/essai-jeu-web.mjs <adresse>` vérifie qu'il démarre.
+    - `web/page.html` est la page du jeu : chargement, message en cas d'échec, renvoi vers Phaser des téléphones, des iPad et des navigateurs sans WebGL 2. Ajouter `?essai` à l'adresse garde Godot, pour l'essayer sur un téléphone.
+    - Les musiques privées ne sont pas dans l'export : `Sound.gd` les lit sous `/sounds/`. À la première ouverture, `Session.gd` reprend la session de la version Phaser.
+    - `HTTPRequest.accept_gzip` doit rester faux sur le web : le navigateur a déjà décompressé la réponse, et Godot la perdrait en recommençant. Ce défaut n'apparaît que derrière Traefik, qui compresse l'API.
   - Export Android → APK signé (keystore en secret CI), servi en téléchargement comme celui d'Equilibre.
   - iOS : Xcode sur le Mac, compte Apple Developer seulement au moment de publier.
 - **Visuels réels** : `./scripts/sync-godot-assets.sh` (prérequis une fois : `cd frontend-web && npm ci`, `cd scripts/visual-export && npm install`, Google Chrome ; à chaque fois : backend lancé, `docker compose up -d`, qui sert la disposition des cartes — autre adresse : `API_URL=…`) puis l'import ci-dessous. Sans ça : formes colorées.
@@ -395,7 +398,8 @@ Lecture : sur CPU, Godot consomme ≈ 2,7× plus que Phaser sur cette scène (�
 - [x] Tutoriel contextuel du solo (construction, ennemis, astuces, réglages par compte).
 - [x] Coop complète (chat, fin de partie, reconnexion en cours de vague).
 - [x] Versus (STOMP) : envois depuis `GET /api/v1/versus/sends`, revenu, aperçu de la grille adverse, victoire / défaite ; écrans coop et versus sur un socle commun (`MatchScreen`).
-- [ ] Bascule : `/jouer` sert l'export web Godot, suppression du code de jeu de `frontend-web`.
+- [ ] Bascule sur ordinateur : `/jouer/` sert l'export web Godot (ADR 0004).
+- [ ] Bascule sur téléphone, puis suppression du code de jeu de `frontend-web`.
 - [ ] Distribution : APK, puis stores.
 
 ## 9. Questions ouvertes

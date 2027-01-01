@@ -19,6 +19,12 @@ on:
       - backend/**
       - frontend-web/**
       - docker/**
+      # Sources de l'export web de Godot, servi sous /jouer/.
+      - client-godot/**
+      - scripts/*.sh
+      - scripts/lib/**
+      - scripts/visual-export/**
+      - .github/workflows/godot-ci.yml
       - docker-compose.prod.yml
       - .github/workflows/deploy.yml
   workflow_dispatch:
@@ -41,10 +47,35 @@ jobs:
     permissions:
       contents: read
 
+  godot:
+    uses: ./.github/workflows/godot-ci.yml
+    permissions:
+      contents: read
+
   deploy:
-    needs: [backend, frontend]
+    needs: [backend, frontend, godot]
     runs-on: ubuntu-latest
     steps:
+      - name: Récupérer l'export web de Godot
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: jeu-web
+
+      # L'archive attend dans le dossier personnel : rien ne change en ligne avant
+      # l'étape suivante.
+      - name: Envoyer l'export au serveur
+        env:
+          HOTE: ${{ secrets.VPS_HOST }}
+          UTILISATEUR: ${{ secrets.VPS_USER }}
+          CLE: ${{ secrets.VPS_SSH_KEY }}
+          PORT: ${{ secrets.VPS_PORT || 22 }}
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/cle"
+          printf '%s\n' "$CLE" > "$RUNNER_TEMP/cle"
+          scp -i "$RUNNER_TEMP/cle" -P "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+            jeu-web.tar "$UTILISATEUR@$HOTE:jeu-web.tar"
+          rm "$RUNNER_TEMP/cle"
+
       - name: Déploiement SSH
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
@@ -60,6 +91,10 @@ jobs:
             git reset --hard ${{ github.sha }}
             # Le HTTPS et le routage sont assurés par le proxy mutualisé (stack /opt/edge).
             docker network inspect edge >/dev/null 2>&1 || { echo "Réseau edge absent — démarrer /opt/edge d'abord"; exit 1; }
+            rm -rf docker/jeu/export
+            mkdir -p docker/jeu/export
+            tar -xf ~/jeu-web.tar -C docker/jeu/export
+            rm ~/jeu-web.tar
             # L'attestation de build contient la date : elle change l'identifiant d'une image
             # pourtant identique, et Compose recrée alors le conteneur pour rien.
             export BUILDX_NO_DEFAULT_ATTESTATIONS=1

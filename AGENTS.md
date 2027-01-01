@@ -10,7 +10,7 @@
 - Commits : `type(portée): description` — types utilisés : `feat`, `fix`, `balance`, `refactor`, `test`, `docs`, `chore`.
 - **GitHub**. Pour les PR, les branches distantes et la CI, utiliser directement la CLI `gh` et Git. Le connecteur a déjà renvoyé une liste vide à tort et un refus HTTP 403 lors de la création d’une PR. Avant une écriture, confirmer le compte actif avec `gh auth status --hostname github.com` et le dépôt avec `gh repo view --json nameWithOwner,viewerPermission`. Ne jamais afficher de jeton. Après une erreur, vérifier l’état distant avant de réessayer pour éviter les doublons.
 - Merges Git **uniquement en terminal**, jamais via l'interface web GitHub (pertes de fichiers constatées).
-- **`main` = production** : chaque push sur `main` qui touche la prod (`backend/`, `frontend-web/`, `docker/`, Compose de prod, `deploy.yml`) déploie automatiquement sur le serveur, une fois les tests repassés. On n'y travaille jamais directement.
+- **`main` = production** : chaque push sur `main` qui touche la prod (`backend/`, `frontend-web/`, `client-godot/`, `docker/`, Compose de prod, `deploy.yml`, `godot-ci.yml` et les scripts de l'export web) déploie automatiquement sur le serveur, une fois les tests repassés. On n'y travaille jamais directement.
 - **Une branche par étape**, créée depuis `main`, préfixe `feature/` (ou `fix/`, `docs/`) : ex. `feature/maps-endpoint`, `feature/godot-map-render`, `feature/godot-wave-replay`. Push de la branche pour la sauvegarder.
 - Étape terminée et tests verts → merge **en terminal** avec `git merge --no-ff` (le commit de merge garde l'étape lisible dans l'historique), puis push de `main`.
 - Projet **personnel** : le code est poussé sur **GitHub uniquement** (pas sur le GitLab UHA, réservé aux projets d'école).
@@ -42,6 +42,7 @@ Tower defense médiéval-fantasy, quatre cartes saisonnières. Solo en survie in
 | [0001](docs/adr/0001-client-de-jeu-godot.md) | Client de jeu unique Godot 4 (GDScript) pour mobile + web ; Next.js gardé comme site vitrine | Accepté, sous réserve du spike |
 | [0002](docs/adr/0002-proxy-mutualise-traefik.md) | Proxy HTTP(S) mutualisé du VPS (Traefik, dépôt `vps-edge`) ; KCD déclare ses routes par labels | Accepté |
 | [0003](docs/adr/0003-rendu-2d-hd.md) | Combat en 2D HD : décor en relief, sprites pixel art debout, rendu Compatibility conservé | Accepté, sous réserve de la fluidité en export web |
+| [0004](docs/adr/0004-godot-ordinateur-phaser-telephone.md) | Pendant la transition : Godot sous `/jouer/` sur ordinateur, Phaser sur téléphone, retour à Phaser par le workflow « Version du jeu » | Accepté |
 
 Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même format) + ligne dans ce tableau.
 
@@ -57,7 +58,7 @@ Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même f
 - Tant que le spike Godot n'est pas validé : `frontend-web` évolue normalement.
 - **Dès le spike validé** : `frontend-web/components/game/GameScene.ts` est en gel fonctionnel — corrections de bugs uniquement, toute nouvelle feature visuelle va dans `client-godot/`.
 - Les changements de gameplay se font dans le backend : ils profitent aux deux clients pendant la transition.
-- La version Phaser reste en ligne jusqu'à ce que Godot couvre solo, coop et versus. Ensuite `/jouer` sert l'export web Godot et le code de jeu de Next est supprimé.
+- Pendant la transition, les ordinateurs jouent à l'export web Godot sous `/jouer/` et les téléphones à Phaser (ADR 0004). Le code de jeu de Next est supprimé quand Godot couvre aussi les téléphones.
 - Règles du client Godot : voir `docs/CLIENT_GODOT.md` (à respecter dès le premier commit).
 
 ## Godot, Codex et Claude Code

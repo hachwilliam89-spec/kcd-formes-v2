@@ -99,6 +99,9 @@ func _request(method: HTTPClient.Method, path: String, body: Variant = null,
 		authenticated: bool = true) -> ApiResult:
 	var http: HTTPRequest = HTTPRequest.new()
 	http.timeout = TIMEOUT_S
+	# Le navigateur a déjà décompressé la réponse, mais l'annonce encore compressée :
+	# Godot la décompresserait une seconde fois et perdrait son contenu.
+	http.accept_gzip = not OS.has_feature("web")
 	add_child(http)
 
 	var headers: PackedStringArray = PackedStringArray([
