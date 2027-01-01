@@ -174,6 +174,8 @@ func _verifier_passages() -> void:
 		var naissance: float = _taille_a()
 		_verifier(is_equal_approx(pied.x, x + 0.5), "Le passage ne déplace ni la cible ni sa jauge")
 		_verifier(_vortex_ouvert(), "Le portail de Valfleur ouvre un vortex à l’arrivée du gobelin")
+		for entree: Vector2i in combat._vortex:
+			_verifier(is_equal_approx(combat._vortex[entree].position.x, entree.x + 0.5), "Le vortex reste centré sur l’entrée")
 		_verifier(naissance < 0.5, "Le gobelin sort du vortex au lieu de surgir d’un coup")
 		lecteur.pause()
 		combat._process(2.0)

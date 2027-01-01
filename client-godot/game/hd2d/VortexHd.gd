@@ -5,7 +5,7 @@ extends MeshInstance3D
 ## l’éveiller, et la position des ennemis reste celle du serveur.
 
 const NUANCEUR: Shader = preload("res://game/hd2d/vortex.gdshader")
-const LARGEUR: float = 2.1
+const LARGEUR: float = 2.3
 const ELEVATION: float = 0.03
 ## En secondes. Le gouffre reste ouvert tant que les arrivées se suivent.
 const OUVERTURE: float = 0.14
@@ -24,8 +24,10 @@ var _jet: float = INF
 var _tour: float = 0.0
 
 
-func _init(origine: Vector3, teinte: Color) -> void:
+func _init(origine: Vector3, sortie: Vector3, teinte: Color) -> void:
 	_origine = origine
+	_sortie = sortie
+	position = sortie + Vector3.UP * ELEVATION
 	_teinte = teinte
 	var plan: PlaneMesh = PlaneMesh.new()
 	plan.size = Vector2(LARGEUR, LARGEUR)
@@ -37,15 +39,12 @@ func _init(origine: Vector3, teinte: Color) -> void:
 	visible = false
 
 
-func eveiller(sortie: Vector3, eclats: EclatsHd) -> void:
+func eveiller(eclats: EclatsHd) -> void:
 	_reste = MAINTIEN
 	# Une arrivée groupée entretient le même jet au lieu de le faire bégayer.
 	if visible and _jet < DUREE_JET * 0.5:
 		return
-	if not visible:
-		_sortie = sortie
-		position = sortie + Vector3.UP * ELEVATION
-		visible = true
+	visible = true
 	_jet = 0.0
 	eclats.eclairer(_origine, _teinte, 2.4)
 	eclats.eclairer(_sortie + Vector3.UP * 0.5, _teinte, 2.0)

@@ -217,9 +217,11 @@ func _signaler_passage(ennemi: EnemyStateDto, tick: TickDto) -> void:
 			continue
 		if not _vortex.has(entree):
 			var arche: Vector3 = ReliefHd.pied_portail(entree, _disposition.width) + Vector3(0, 1.4, 0.12)
-			_vortex[entree] = VortexHd.new(arche, LUEURS_PORTAIL.get(_disposition.id, EclatsHd.OR))
+			# Le gouffre couvre les rangées voisines : il reste sur l’entrée, d’où que sorte l’ennemi.
+			var sortie: Vector3 = CadreHd.vers_monde(Vector2(entree)) + Vector3.BACK * PIED_UNITE
+			_vortex[entree] = VortexHd.new(arche, sortie, LUEURS_PORTAIL.get(_disposition.id, EclatsHd.OR))
 			add_child(_vortex[entree])
-		_vortex[entree].eveiller(CadreHd.vers_monde(ennemi.pos) + Vector3.BACK * PIED_UNITE, _eclats)
+		_vortex[entree].eveiller(_eclats)
 		_ennemis[ennemi.id]["emergence"] = _temps
 		return
 
