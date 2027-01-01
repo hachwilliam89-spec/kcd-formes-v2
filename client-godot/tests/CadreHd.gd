@@ -1,9 +1,10 @@
 extends SceneTree
 ## En 2D HD, le pointeur doit désigner la case affichée, malgré la caméra inclinée et
-## la route en contrebas. La vague témoin doit aussi se rejouer jusqu'au bout.
+## la route en contrebas. Les quatre cartes sont vérifiées, avec la vague témoin de chacune.
 
-const DECOR: String = "res://visuals/hd2d/desert/decor.json"
-const SEQUENCE: String = "res://game/bench/temoin_hd.json"
+const DECOR: String = "res://visuals/hd2d/%s/decor.json"
+const SEQUENCE: String = "res://game/bench/temoin_hd/%s.json"
+const CARTES: Array[String] = ["desert", "spring", "autumn", "fourche"]
 const FORMATS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(2560, 1080), Vector2i(1280, 1024)]
 
 
@@ -12,7 +13,15 @@ func _initialize() -> void:
 
 
 func _verifier() -> void:
-	var decor: Dictionary = DtoParse.dict(JSON.parse_string(FileAccess.get_file_as_string(DECOR)))
+	for carte: String in CARTES:
+		if not _verifier_carte(carte):
+			return
+	print("OK CadreHd")
+	quit()
+
+
+func _verifier_carte(carte: String) -> bool:
+	var decor: Dictionary = DtoParse.dict(JSON.parse_string(FileAccess.get_file_as_string(DECOR % carte)))
 	var disposition: MapLayoutDto = MapLayoutDto.from_variant(decor["disposition"])
 	var camera: CadreHd = CadreHd.new()
 	root.add_child(camera)
@@ -20,12 +29,9 @@ func _verifier() -> void:
 		root.size = format
 		camera.cadrer(Rect2(Vector2.ZERO, Vector2(disposition.size())))
 		if not _pointer_partout(camera, disposition, format):
-			return
+			return false
 	camera.queue_free()
-	if not _verifier_sequence(disposition):
-		return
-	print("OK CadreHd")
-	quit()
+	return _verifier_sequence(carte, disposition)
 
 
 func _pointer_partout(camera: CadreHd, disposition: MapLayoutDto, format: Vector2i) -> bool:
@@ -43,9 +49,10 @@ func _pointer_partout(camera: CadreHd, disposition: MapLayoutDto, format: Vector
 	return true
 
 
-func _verifier_sequence(disposition: MapLayoutDto) -> bool:
-	var donnees: Dictionary = DtoParse.dict(JSON.parse_string(FileAccess.get_file_as_string(SEQUENCE)))
-	if (donnees["ticks"] as Array).size() != (donnees["heros"] as Array).size():
+func _verifier_sequence(carte: String, disposition: MapLayoutDto) -> bool:
+	var donnees: Dictionary = DtoParse.dict(JSON.parse_string(FileAccess.get_file_as_string(SEQUENCE % carte)))
+	var heros: Array = donnees["heros"]
+	if not heros.is_empty() and heros.size() != (donnees["ticks"] as Array).size():
 		return _echec("Le journal du héros ne suit pas les ticks")
 	for fiche: Dictionary in donnees["tours"]:
 		var tour: TowerDto = TowerDto.from_variant(fiche)

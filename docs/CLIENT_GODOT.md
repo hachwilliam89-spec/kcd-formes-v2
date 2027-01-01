@@ -209,14 +209,14 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
 
 ### Scène témoin 2D HD
 
-`game/bench/TemoinHd.tscn` montre la direction retenue par l'[ADR 0003](adr/0003-rendu-2d-hd.md). Elle n'est reliée à aucun écran du jeu et n'utilise aucun serveur. Elle rejoue une vague 10 des Terres désolées calculée par le moteur du backend et enregistrée dans `temoin_hd.json`.
+`game/bench/TemoinHd.tscn` montre la direction retenue par l'[ADR 0003](adr/0003-rendu-2d-hd.md). Elle n'est reliée à aucun écran du jeu et n'utilise aucun serveur. Elle rejoue sur chacune des quatre cartes une vague 10 calculée par le moteur du backend et enregistrée dans `game/bench/temoin_hd/`.
 
-- Lancement : `./scripts/essayer-2d-hd.command`. Le script copie les sprites du web puis ouvre la scène.
-- `game/hd2d/` sépare le cadrage et le pointeur (`CadreHd`), le terrain (`ReliefHd`), les sprites éclairés (`PlancheHd`), le combat (`CombatHd`), les tirs (`EclatsHd`), la lumière (`AmbianceHd`) et les barres de vie (`JaugesHd`).
-- Le décor original de `visuals/hd2d/desert/` vient du code du web, découpé par `node scripts/visual-export/hd2d.mjs`.
-- `tests/CadreHd.gd` vérifie que le pointeur désigne la case affichée en 1920 × 1080, 2560 × 1080 et 1280 × 1024.
+- Lancement : `./scripts/essayer-2d-hd.command`. Le script copie les sprites du web puis ouvre la scène. « Autre saison » change de carte, `-- --carte spring` en ouvre une directement (`desert`, `spring`, `autumn`, `fourche`).
+- `game/hd2d/` sépare le cadrage et le pointeur (`CadreHd`), le terrain (`ReliefHd`), les sprites éclairés (`PlancheHd`), le combat (`CombatHd`), les tirs (`EclatsHd`), la lumière et les grains portés par le vent (`AmbianceHd`), les réglages de chaque saison (`SaisonHd`) et les barres de vie (`JaugesHd`).
+- Les décors originaux de `visuals/hd2d/<carte>/` viennent du code du web, découpés par `node scripts/visual-export/hd2d.mjs --map <carte>`. Les parois ont une pierre par saison.
+- `tests/CadreHd.gd` vérifie sur les quatre cartes que le pointeur désigne la case affichée en 1920 × 1080, 2560 × 1080 et 1280 × 1024.
 - Mesure : `godot --path client-godot res://game/bench/TemoinHd.tscn -- --mesure` affiche la durée des images et le nombre d'appels de rendu. Dans un export web dont cette scène est la scène principale, ajouter `?mesure` à l'adresse : le résultat s'affiche à l'écran. Chiffres dans l'ADR 0003.
-- Limites : les gestes de siège du dragon, les murs et la pose de tours ne sont pas portés. La fluidité de l'export web reste à mesurer sur une vraie carte graphique.
+- Limites : les gestes de siège du dragon, les murs et la pose de tours ne sont pas portés. La crue, la pluie, la grêle, la boue et la brume non plus : les vagues témoins n'en gardent pas l'état. La fluidité de l'export web reste à mesurer sur une vraie carte graphique.
 
 ## 7. Tests, CI, distribution
 

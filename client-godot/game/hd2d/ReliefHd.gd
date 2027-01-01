@@ -5,6 +5,7 @@ extends Node3D
 ## la nature des cases vient toujours du serveur.
 
 const NUANCEUR: Shader = preload("res://game/hd2d/relief.gdshader")
+const NUANCEUR_EAU: Shader = preload("res://game/hd2d/eau.gdshader")
 const DOSSIER: String = "res://visuals/hd2d/%s/"
 ## Cases de paysage ajoutées autour du plateau : gauche, fond, droite, devant.
 const MARGES: Vector4i = Vector4i(16, 15, 16, 8)
@@ -12,6 +13,10 @@ const FOND: float = -4.0
 const PAROI_CASES: float = 4.0
 ## Les arbres du web sont dessinés deux fois plus petits que les autres motifs.
 const ECHELLE_ARBRE: float = 1.7
+## Longueur de route visible sous un portail ou derrière un palais, en cases.
+const PROLONGEMENT: int = 4
+const BOIS: Color = Color("a8683f")
+const BOIS_CLAIR: Color = Color("dc9e61")
 const FEUX: Array[String] = ["brazier", "fire", "beacon"]
 
 var _disposition: MapLayoutDto
@@ -30,10 +35,12 @@ func construire(carte: String, disposition: MapLayoutDto, motifs: Array) -> void
 	_tracer_emplacements()
 	for motif: Dictionary in motifs:
 		_planter(dossier, motif)
+	_boiser(dossier, motifs, SaisonHd.fiche(carte)["arbres_au_loin"])
+	_dresser_ponts()
 	var image: Texture2D = load(dossier + "portail.png")
 	for entree: Vector2i in disposition.spawns:
 		var portail: PlancheHd = _ajouter_anime(image, Vector2(144, 176), 2.3, 32, 16, 0.89, 0.6)
-		portail.position = Vector3(maxf(1.1, entree.x + 0.5), 0, entree.y + 0.9)
+		portail.position = Vector3(clampf(entree.x + 0.5, 1.1, disposition.width - 1.1), 0, entree.y + 0.9)
 		_allumer(portail.position + Vector3(0.3, 1.2, 0.9), Color("ff6a48"), 4.5, 1.3)
 
 
@@ -44,10 +51,8 @@ func hauteur(x: int, z: int) -> float:
 	var largeur: int = _disposition.width
 	var profondeur: int = _disposition.height
 	# La route se prolonge sous le portail et derrière le palais.
-	if z >= 0 and z < profondeur:
-		var bord: int = 0 if x < 0 else largeur - 1
-		if _disposition.is_corridor(Vector2i(bord, z)) and mini(absi(x), absi(x - largeur + 1)) < 4:
-			return 0.0
+	if _route_prolongee(x, z):
+		return 0.0
 	var accident: float = _bruit.get_noise_2d(x, z)
 	if z >= profondeur:
 		return -0.6 * (z - profondeur + 1) + snappedf(accident, 0.3)
@@ -58,19 +63,32 @@ func hauteur(x: int, z: int) -> float:
 	return CadreHd.HAUTEUR_TERRASSE + snappedf(maxf(0, ecart * pente + accident * 3.2), 0.45)
 
 
+func _route_prolongee(x: int, z: int) -> bool:
+	var bord: int = 0 if x < 0 else _disposition.width - 1
+	if absi(x - bord) >= PROLONGEMENT or not _disposition.is_corridor(Vector2i(bord, z)):
+		return false
+	for issue: Vector2i in _disposition.spawns + [_disposition.castle]:
+		if issue.x == bord and absi(issue.y - z) <= 2:
+			return true
+	return false
+
+
 func _lever_terrain(sol: Texture2D, paroi: Texture2D) -> void:
 	var dessus: SurfaceTool = _nouvelle_surface()
 	var cotes: SurfaceTool = _nouvelle_surface()
+	var eau: SurfaceTool = _nouvelle_surface()
 	for z: int in range(-MARGES.y, _disposition.height + MARGES.w):
 		for x: int in range(-MARGES.x, _disposition.width + MARGES.z):
 			var haut: float = hauteur(x, z)
-			_poser_dessus(dessus, x, z, haut)
+			_poser_dessus(eau if _disposition.is_water(Vector2i(x, z)) else dessus, x, z, haut)
 			for cote: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 				var bas: float = hauteur(x + cote.x, z + cote.y)
 				if bas < haut - 0.01:
 					_poser_cote(cotes, x, z, cote, haut, bas)
-	_livrer(dessus, sol)
-	_livrer(cotes, paroi)
+	_livrer(dessus, sol, NUANCEUR)
+	_livrer(cotes, paroi, NUANCEUR)
+	if not _disposition.water_cells.is_empty():
+		_livrer(eau, sol, NUANCEUR_EAU)
 
 
 func _nouvelle_surface() -> SurfaceTool:
@@ -79,10 +97,10 @@ func _nouvelle_surface() -> SurfaceTool:
 	return surface
 
 
-func _livrer(surface: SurfaceTool, image: Texture2D) -> void:
+func _livrer(surface: SurfaceTool, image: Texture2D, nuanceur: Shader) -> void:
 	surface.generate_tangents()
 	var matiere: ShaderMaterial = ShaderMaterial.new()
-	matiere.shader = NUANCEUR
+	matiere.shader = nuanceur
 	matiere.set_shader_parameter("motif", image)
 	var volume: MeshInstance3D = MeshInstance3D.new()
 	volume.mesh = surface.commit()
@@ -109,8 +127,8 @@ func _poser_dessus(surface: SurfaceTool, x: int, z: int, haut: float) -> void:
 ## Hors du plateau, le sable et la route reprennent une case voisine du même genre.
 func _case_de_reprise(x: int, z: int) -> Vector2:
 	var largeur: int = _disposition.width
-	if z >= 0 and z < _disposition.height and is_zero_approx(hauteur(x, z)):
-		return Vector2(posmod(x, 6) + 5, clampi(z, 2, 4) if x < 0 else clampi(z, 12, 14))
+	if _route_prolongee(x, z):
+		return Vector2(-x - 1 if x < 0 else 2 * largeur - x - 1, z)
 	return Vector2(posmod(x * 7 + z * 3, largeur - 9) + 1, 0)
 
 
@@ -190,9 +208,66 @@ func _planter(dossier: String, motif: Dictionary) -> void:
 		largeur *= ECHELLE_ARBRE
 	var planche: PlancheHd = _ajouter_anime(image, cadre, largeur, images, 8, 0.97, 0.5 if genre in FEUX else 0.0)
 	planche.flip_h = motif["flip"]
-	planche.position = Vector3(float(motif["x"]), CadreHd.HAUTEUR_TERRASSE, float(motif["y"]) - 0.06)
+	var lieu: Vector2 = Vector2(float(motif["x"]), float(motif["y"]))
+	var sol: float = hauteur(floori(lieu.x), floori(lieu.y - 0.1))
+	planche.position = Vector3(lieu.x, sol, lieu.y - 0.06)
 	if genre in FEUX:
 		_allumer(planche.position + Vector3(0, 0.9, 0.35), Color("ffab52"), 3.0, 0.8)
+
+
+## Prolonge la forêt de la carte sur les hauteurs, hors du plateau et loin des portails.
+func _boiser(dossier: String, motifs: Array, densite: float) -> void:
+	var essences: Array = motifs.filter(func(motif: Dictionary) -> bool: return motif["kind"] == "tree")
+	if essences.is_empty() or is_zero_approx(densite):
+		return
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.seed = 11
+	for z: int in range(-7, _disposition.height):
+		for x: int in range(-8, _disposition.width + 8):
+			var ecart: int = maxi(maxi(-x, x - _disposition.width + 1), -z)
+			var tirage: float = hasard.randf()
+			if ecart < 2 or tirage > densite or _borde_une_issue(x, z):
+				continue
+			var motif: Dictionary = (essences[hasard.randi() % essences.size()] as Dictionary).duplicate()
+			motif["x"] = x + hasard.randf_range(0.3, 0.7)
+			motif["y"] = z + hasard.randf_range(0.6, 0.95)
+			_planter(dossier, motif)
+
+
+func _borde_une_issue(x: int, z: int) -> bool:
+	for decalage: int in [-1, 0, 1, 2]:
+		if _route_prolongee(x, z - decalage):
+			return true
+	return false
+
+
+## Garde-corps des ponts : la route enjambe le lac sans changer de hauteur.
+func _dresser_ponts() -> void:
+	var lac: Rect2i = _disposition.lake_rect()
+	for case: Vector2i in _disposition.corridor_cells:
+		if not lac.has_point(case) or absi(case.y - _disposition.castle.y) <= 1:
+			continue
+		for cote: int in [-1, 1]:
+			if not _disposition.is_water(case + Vector2i(cote, 0)):
+				continue
+			var bord: Vector3 = Vector3(case.x + 0.5 + cote * 0.46, 0, case.y + 0.5)
+			_ajouter_poutre(bord + Vector3(0, 0.36, 0), Vector3(0.09, 0.07, 1.0), BOIS_CLAIR)
+			_ajouter_poutre(bord + Vector3(0, -0.06, 0), Vector3(0.1, 0.12, 1.0), BOIS)
+			for bout: float in [-0.44, 0.0, 0.44]:
+				_ajouter_poutre(bord + Vector3(0, 0.2, bout), Vector3(0.11, 0.5, 0.11), BOIS)
+
+
+func _ajouter_poutre(lieu: Vector3, taille: Vector3, couleur: Color) -> void:
+	var volume: BoxMesh = BoxMesh.new()
+	volume.size = taille
+	var matiere: StandardMaterial3D = StandardMaterial3D.new()
+	matiere.albedo_color = couleur
+	matiere.roughness = 1.0
+	volume.material = matiere
+	var poutre: MeshInstance3D = MeshInstance3D.new()
+	poutre.mesh = volume
+	poutre.position = lieu
+	add_child(poutre)
 
 
 func _ajouter_anime(image: Texture2D, cadre: Vector2, largeur: float, images: int, vitesse: float,

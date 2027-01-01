@@ -10,7 +10,6 @@ const CADRE_HEROS: Vector2 = Vector2(80, 76)
 const ANCRE_HEROS: float = 62.0 / 76.0
 const LUEUR_MAGE: float = 0.7
 const TAILLE_PALAIS: Vector2 = Vector2(144, 176)
-const LARGEUR_PALAIS: float = 3.0
 const IMAGES_PALAIS: int = 12
 ## En cases par seconde.
 const VITESSE_MONTEE: float = 3.0
@@ -43,8 +42,11 @@ func preparer(disposition: MapLayoutDto, palais: Texture2D) -> void:
 	_disposition = disposition
 	catalogue.charger_planches()
 	_defenses.charger(catalogue.fortifications, catalogue.saisons.get(disposition.id, "desert"))
-	_palais = PlancheHd.creer(palais, TAILLE_PALAIS, LARGEUR_PALAIS, 0.95)
-	_palais.position = Vector3(disposition.width - LARGEUR_PALAIS * 0.5, 0, disposition.castle.y + 1.5)
+	var largeur: float = SaisonHd.fiche(disposition.id)["largeur_palais"]
+	_palais = PlancheHd.creer(palais, TAILLE_PALAIS, largeur, 0.95)
+	# Un palais au bord du plateau rentre entièrement dans le cadre.
+	var milieu: float = minf(disposition.castle.x + 0.5, disposition.width - largeur * 0.5)
+	_palais.position = Vector3(milieu, 0, disposition.castle.y + largeur * 0.5)
 	add_child(_palais)
 
 

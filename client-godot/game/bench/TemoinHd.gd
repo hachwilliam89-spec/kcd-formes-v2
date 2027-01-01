@@ -1,12 +1,13 @@
 extends Node
-## Scène témoin de la refonte en 2D HD, hors ligne. Elle rejoue une vague 10 de Solkar
+## Scène témoin de la refonte en 2D HD, hors ligne. Elle rejoue sur chaque carte une vague 10
 ## calculée par le serveur, avec les DTO et le TickPlayer du jeu. Aucune partie créée.
 ##
-## Options : `-- --capture <dossier>` enregistre des images puis quitte,
+## Options : `-- --carte <id>` choisit la carte, `-- --capture <dossier>` enregistre des images puis quitte,
 ## `-- --mesure` affiche la durée des images sur une lecture puis quitte.
 ## Sur le web, `?mesure` dans l'adresse affiche le résultat à l'écran.
 
-const SEQUENCE: String = "res://game/bench/temoin_hd.json"
+const CARTES: Array[String] = ["desert", "spring", "autumn", "fourche"]
+const SEQUENCE: String = "res://game/bench/temoin_hd/%s.json"
 const DECOR: String = "res://visuals/hd2d/%s/decor.json"
 const PALAIS: String = "res://assets/duchies/%s.png"
 const PV_PALAIS: int = 100
@@ -15,12 +16,15 @@ const RESOLUTION_GRAND_ECRAN: Vector2i = Vector2i(1120, 630)
 const PLAN_LARGE: Rect2 = Rect2(-0.9, -3.0, 21.8, 19.4)
 const PLAN_PROCHE: Rect2 = Rect2(1.6, -0.2, 12.4, 9.1)
 
+## Gardée d'une carte à l'autre, car changer de carte recharge la scène.
+static var _carte: String = ""
+static var _heure: String = "jour"
+
 @export var catalogue: VisualCatalog
 
 var _disposition: MapLayoutDto
 var _ticks: Array[TickDto] = []
 var _tours: Array[TowerDto] = []
-var _heure: String = "jour"
 var _proche: bool = false
 var _durees: Array[float] = []
 var _mesure: bool = false
@@ -49,15 +53,19 @@ func _ready() -> void:
 	%Lignes.add_child(_palais)
 	%LignesDragon.add_child(_dragon)
 	Sound.music("")
-	var donnees: Dictionary = DtoParse.dict(JSON.parse_string(FileAccess.get_file_as_string(SEQUENCE)))
-	var carte: String = donnees["carte"]
-	var decor: Dictionary = DtoParse.dict(JSON.parse_string(FileAccess.get_file_as_string(DECOR % carte)))
+	if _carte.is_empty():
+		_carte = _carte_demandee()
+	var donnees: Dictionary = DtoParse.dict(JSON.parse_string(FileAccess.get_file_as_string(SEQUENCE % _carte)))
+	var decor: Dictionary = DtoParse.dict(JSON.parse_string(FileAccess.get_file_as_string(DECOR % _carte)))
 	_disposition = MapLayoutDto.from_variant(decor["disposition"])
-	_relief.construire(carte, _disposition, decor["motifs"])
-	var palais: Texture2D = TextureCache.get_texture(PALAIS % carte)
+	_relief.construire(_carte, _disposition, decor["motifs"])
+	var palais: Texture2D = TextureCache.get_texture(PALAIS % _carte)
 	if palais == null or not FileAccess.file_exists(catalogue.bestiaire):
 		%Aide.text = "Images absentes. Lancer scripts/essayer-2d-hd.command."
 		return
+	%Titre.text = SaisonHd.fiche(_carte)["palais"]
+	%Nom.text = SaisonHd.fiche(_carte)["gardien"]
+	_ambiance.installer(_carte)
 	_lire_sequence(donnees)
 	_combat.catalogue = catalogue
 	_combat.preparer(_disposition, palais)
@@ -68,6 +76,7 @@ func _ready() -> void:
 	_jauges.combat = _combat
 	_lecteur.tick_played.connect(_afficher)
 	_lecteur.finished.connect(_rejouer)
+	%Saison.pressed.connect(_changer_carte)
 	%Heure.pressed.connect(_changer_heure)
 	%Plan.pressed.connect(_changer_plan)
 	%Effets.toggled.connect(_activer_effets)
@@ -87,10 +96,12 @@ func _exit_tree() -> void:
 func _lire_sequence(donnees: Dictionary) -> void:
 	for fiche: Dictionary in donnees["tours"]:
 		_tours.append(TowerDto.from_variant(fiche))
+	# Seul Solkar a des héros dessinés pour le moment.
 	var heros: Array = donnees["heros"]
 	for i: int in (donnees["ticks"] as Array).size():
 		var tick: TickDto = TickDto.from_variant(donnees["ticks"][i])
-		tick.heros = TickHerosDto.lire(heros[i])
+		if i < heros.size():
+			tick.heros = TickHerosDto.lire(heros[i])
 		_ticks.append(tick)
 
 
@@ -124,16 +135,21 @@ func _regler_ambiance() -> void:
 	var cadre: Rect2 = PLAN_PROCHE if _proche else PLAN_LARGE
 	var ecran: Vector2 = get_viewport().get_visible_rect().size
 	var vue: float = maxf(cadre.size.y * sin(deg_to_rad(CadreHd.INCLINAISON)), cadre.size.x * ecran.y / ecran.x)
-	_ambiance.regler(_heure, vue * 0.5 / tan(deg_to_rad(CadreHd.CHAMP * 0.5)))
+	_ambiance.regler(_carte, _heure, vue * 0.5 / tan(deg_to_rad(CadreHd.CHAMP * 0.5)))
+	%Heure.text = "Crépuscule" if _heure == "jour" else "Plein jour"
 	var matiere: ShaderMaterial = _focale.material
-	var fiche: Dictionary = AmbianceHd.HEURES[_heure]
+	var fiche: Dictionary = SaisonHd.lumiere(_carte, _heure)
 	matiere.set_shader_parameter("rais", fiche["soleil"])
 	matiere.set_shader_parameter("force_rais", fiche["rais"])
 
 
+func _changer_carte() -> void:
+	_carte = CARTES[(CARTES.find(_carte) + 1) % CARTES.size()]
+	get_tree().reload_current_scene()
+
+
 func _changer_heure() -> void:
 	_heure = "crepuscule" if _heure == "jour" else "jour"
-	%Heure.text = "Crépuscule" if _heure == "jour" else "Plein jour"
 	_regler_ambiance()
 
 
@@ -168,6 +184,14 @@ func _survoler(point: Vector2) -> void:
 
 
 # --- Captures et mesure --------------------------------------------------------
+
+func _carte_demandee() -> String:
+	var options: PackedStringArray = OS.get_cmdline_user_args()
+	var rang: int = options.find("--carte")
+	if rang >= 0 and rang + 1 < options.size() and options[rang + 1] in CARTES:
+		return options[rang + 1]
+	return CARTES[0]
+
 
 func _lire_options() -> void:
 	var options: PackedStringArray = OS.get_cmdline_user_args()
@@ -233,4 +257,4 @@ func _capturer(dossier: String) -> void:
 
 
 func _enregistrer(dossier: String, nom: String) -> void:
-	get_viewport().get_texture().get_image().save_png(dossier.path_join(nom + ".png"))
+	get_viewport().get_texture().get_image().save_png(dossier.path_join("%s-%s.png" % [_carte, nom]))

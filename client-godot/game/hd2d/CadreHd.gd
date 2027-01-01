@@ -7,6 +7,7 @@ const INCLINAISON: float = 50.0
 ## Champ étroit : les planches debout penchent à peine sur les bords.
 const CHAMP: float = 9.0
 const HAUTEUR_TERRASSE: float = 0.45
+const HAUTEUR_EAU: float = -0.12
 ## Une planche debout paraît écrasée vue de haut. On l'étire d'autant pour garder
 ## les proportions dessinées, sans la coucher dans le décor.
 const REDRESSEMENT: float = 1.0 / cos(deg_to_rad(INCLINAISON))
@@ -43,11 +44,11 @@ func _placer(avance: float, depart: Vector3, arrivee: Vector3, recul_depart: flo
 
 
 ## Case visée par le pointeur. Les terrasses sont testées avant la route, plus basse,
-## parce que leur bord avant peut la masquer.
+## parce que leur bord avant peut la masquer. L'eau, en creux, vient en dernier.
 func case_sous(point: Vector2, disposition: MapLayoutDto) -> Vector2i:
 	var origine: Vector3 = project_ray_origin(point)
 	var direction: Vector3 = project_ray_normal(point)
-	for hauteur: float in [HAUTEUR_TERRASSE, 0.0]:
+	for hauteur: float in [HAUTEUR_TERRASSE, 0.0, HAUTEUR_EAU]:
 		var touche: Variant = Plane(Vector3.UP, hauteur).intersects_ray(origine, direction)
 		if touche == null:
 			continue
@@ -59,4 +60,6 @@ func case_sous(point: Vector2, disposition: MapLayoutDto) -> Vector2i:
 
 
 static func hauteur_de(case: Vector2i, disposition: MapLayoutDto) -> float:
+	if disposition.is_water(case):
+		return HAUTEUR_EAU
 	return 0.0 if disposition.is_corridor(case) else HAUTEUR_TERRASSE
