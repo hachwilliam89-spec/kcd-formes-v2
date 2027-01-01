@@ -59,6 +59,7 @@ func _verifier_la_vegetation(disposition: MapLayoutDto, nom: String) -> void:
 	_exiger(promeneurs != null and promeneurs.has_node(animal) and promeneurs.has_node("Habitant"),
 		"%s : animal local et habitant sur le bord" % nom)
 	if promeneurs != null:
+		_exiger(promeneurs.get_child_count() >= 5, "Trois nouveaux habitants autour des lieux de vie de %s" % nom)
 		for promeneur: Node3D in promeneurs.get_children():
 			_exiger(promeneur.position.x < 0 or promeneur.position.x > disposition.width, "Promenade hors du plateau")
 	var vestiges: int = 0

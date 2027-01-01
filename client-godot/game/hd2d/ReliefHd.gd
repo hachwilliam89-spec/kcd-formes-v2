@@ -77,12 +77,7 @@ func construire(carte: String, disposition: MapLayoutDto, motifs: Array) -> void
 	var image: Texture2D = load(dossier + "portail.png")
 	for entree: Vector2i in disposition.spawns:
 		var portail: PlancheHd = _ajouter_anime(image, Vector2(144, 176), 2.3, 32, 16, 0.89, 0.6)
-		var x: float = entree.x + 0.5
-		if entree.x == 0:
-			x = -RECUL_PORTAIL
-		elif entree.x == disposition.width - 1:
-			x = disposition.width + RECUL_PORTAIL
-		portail.position = Vector3(x, 0, entree.y + 0.67)
+		portail.position = pied_portail(entree, disposition.width)
 		var sens: float = -1.0 if entree.x == disposition.width - 1 else 1.0
 		portail.rotation.y = sens * deg_to_rad(32.0)
 		_donner_epaisseur(portail)
@@ -619,3 +614,12 @@ func _escaliers_des_domaines() -> void:
 				var y: float = lerpf(bas, haut, (marche + 1) / 4.0)
 				var place := Vector3(x - sens * (3.5 - marche) * 0.116, y - 0.045, z)
 				_ajouter_poutre(place, Vector3(0.116, 0.095, 0.47), Color("dcc2a1"))
+
+
+static func pied_portail(entree: Vector2i, largeur: int) -> Vector3:
+	var x: float = entree.x + 0.5
+	if entree.x == 0:
+		x = -RECUL_PORTAIL
+	elif entree.x == largeur - 1:
+		x = largeur + RECUL_PORTAIL
+	return Vector3(x, 0, entree.y + 0.67)

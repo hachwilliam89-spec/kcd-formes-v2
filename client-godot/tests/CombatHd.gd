@@ -25,6 +25,7 @@ func _executer() -> void:
 	var milieu: Rect2 = JaugesHd.cadre_jauge(Vector2(100, 40), 50)
 	_verifier(milieu == Rect2(75, 36, 50, 4), "La jauge doit suivre la tête au centre du plateau")
 	_verifier_premier_tick()
+	_verifier_passages()
 	_verifier_marche()
 	_verifier_dragon()
 	_verifier_assaut()
@@ -160,3 +161,41 @@ func _verifier_premier_tick() -> void:
 	var cible: Vector3 = combat._cible("a")
 	_verifier(is_equal_approx(cible.x, 6.5), "Le premier tir vise le gobelin avant même le premier rendu")
 	combat.free()
+
+
+func _verifier_passages() -> void:
+	for x: float in [0.2, 18.8]:
+		var ticks: Array[TickDto] = []
+		for i: int in 8:
+			ticks.append(_tick(i, "GOBLIN", Vector2(x, 8), false))
+		_installer("spring", ticks)
+		_avancer()
+		var pied: Vector3 = combat.jauges()[0].pied
+		_verifier(is_equal_approx(pied.x, x + 0.5), "Le passage ne déplace ni la cible ni sa jauge")
+		_verifier(combat._eclats._lot.visible_instance_count > 0, "La brèche de Valfleur réagit à l’arrivée du gobelin")
+		lecteur.pause()
+		combat._process(0.9)
+		_verifier(combat._eclats._lot.visible_instance_count > 0, "Le passage reste en pause")
+		lecteur.reprendre()
+		for i: int in 17:
+			_avancer()
+		_verifier(combat._eclats._lot.visible_instance_count == 0, "Un ennemi déjà présent ne relance pas le vortex")
+		combat.free()
+	for position: Vector2 in [Vector2(7, 3), Vector2(0, 3)]:
+		var vide := TickDto.from_variant({"tick": 81, "castleHp": 100, "enemies": []})
+		_installer("autumn", [vide, _tick(82, "GOBLIN", position, false)])
+		for i: int in 4:
+			_avancer()
+		var visible: bool = combat._eclats._lot.visible_instance_count > 0
+		_verifier(visible == (position.x == 0), "En cours de vague, seule une arrivée près de l’arche la réveille")
+		combat.free()
+		_installer("autumn", [_tick(82, "GOBLIN", position, false)])
+		_avancer()
+		_verifier(combat._eclats._lot.visible_instance_count == 0, "Une reprise ne rejoue pas le passage")
+		combat.free()
+	MouvementReduit.actif = true
+	_installer("desert", [_tick(0, "GOBLIN", Vector2(0, 3), false)])
+	_avancer()
+	_verifier(combat._eclats._lot.visible_instance_count == 0, "Pas de spirale en mouvement réduit")
+	combat.free()
+	MouvementReduit.actif = false

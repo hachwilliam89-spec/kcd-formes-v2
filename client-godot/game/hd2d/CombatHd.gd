@@ -3,6 +3,11 @@ extends Node3D
 ## Pendant 2D HD de BattleView : affiche les tours reçues et les ticks rejoués par
 ## TickPlayer. Les positions, les cibles et les dégâts viennent du serveur.
 
+const DUREE_PASSAGE: float = 0.48
+const LUEURS_PORTAIL: Dictionary = {
+	"spring": Color("ffc138"), "autumn": Color("ff54bb"),
+	"desert": Color("ff662d"), "fourche": Color("739aff"),
+}
 const PIED_UNITE: float = 0.2
 const PIED_TOUR: float = 0.38
 const PIED_HEROS: float = 0.25
@@ -33,6 +38,7 @@ var _ennemis: Dictionary = {}
 var _partants: Array[Dictionary] = []
 var _heros: Dictionary = {}
 var _flux_actif: bool = false
+var _passages: Dictionary[Vector2i, Dictionary] = {}
 var _temps: float = 0.0
 
 
@@ -170,6 +176,7 @@ func _rejouer(tick: TickDto) -> void:
 
 ## Les identifiants peuvent être réutilisés après une coupure ou une nouvelle vague.
 func _oublier_unites() -> void:
+	_passages.clear()
 	for fiche: Dictionary in _ennemis.values():
 		(fiche["planche"] as Node).queue_free()
 	_ennemis.clear()
@@ -191,10 +198,39 @@ func _suivre_ennemi(ennemi: EnemyStateDto, tick: TickDto) -> void:
 		if visuel.texture() == null:
 			return
 		_accueillir(ennemi, visuel)
+		_signaler_passage(ennemi, tick)
 	var fiche: Dictionary = _ennemis[ennemi.id]
 	fiche["etat"] = ennemi
 	(fiche["geste"] as GesteEnnemi).suivre(tick.visees.get(ennemi.id), tick.attackers.has(ennemi.id), _temps,
 		GesteEnnemi.duree(ennemi.type, _disposition.id, fiche["visuel"]))
+
+
+func _signaler_passage(ennemi: EnemyStateDto, tick: TickDto) -> void:
+	# La première image après une reprise peut déjà contenir une armée.
+	if MouvementReduit.actif or (_lecteur.previous == null and tick.tick > 1):
+		return
+	for entree: Vector2i in _disposition.spawns:
+		if Vector2(entree).distance_squared_to(ennemi.pos) > 1.0:
+			continue
+		# Une seule spirale par arche, même pour une arrivée groupée.
+		if _passages.has(entree) and _temps - float(_passages[entree].debut) < 0.16:
+			return
+		var origine := ReliefHd.pied_portail(entree, _disposition.width) + Vector3(0, 1.4, 0.12)
+		var sortie := CadreHd.vers_monde(ennemi.pos) + Vector3.BACK * PIED_UNITE
+		var teinte: Color = LUEURS_PORTAIL.get(_disposition.id, EclatsHd.OR)
+		_passages[entree] = {"debut": _temps, "origine": origine, "sortie": sortie, "teinte": teinte}
+		_eclats.eclairer(origine, teinte, 1.4)
+		return
+
+
+func _animer_passages() -> void:
+	for entree: Vector2i in _passages.keys():
+		var passage: Dictionary = _passages[entree]
+		var phase: float = (_temps - float(passage.debut)) / DUREE_PASSAGE
+		if phase >= 1.0 or MouvementReduit.actif:
+			_passages.erase(entree)
+		else:
+			_eclats.ouvrir_passage(passage.origine, passage.sortie, passage.teinte, phase)
 
 
 func _accueillir(ennemi: EnemyStateDto, visuel: EnemyVisual) -> void:
@@ -314,6 +350,7 @@ func _process(delta: float) -> void:
 	_animer_ennemis(delta)
 	_animer_partants()
 	_animer_heros()
+	_animer_passages()
 	_eclats.avancer(delta)
 	_frappes.afficher()
 

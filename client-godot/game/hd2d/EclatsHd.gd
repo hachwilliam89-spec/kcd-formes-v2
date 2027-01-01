@@ -270,3 +270,33 @@ func _poser(place: Transform3D, couleur: Color) -> void:
 	_lot.set_instance_transform(_nombre, place)
 	_lot.set_instance_color(_nombre, couleur)
 	_nombre += 1
+
+
+## Deux filets se rejoignent sur le seuil puis se défont en étincelles au sol.
+func ouvrir_passage(origine: Vector3, sortie: Vector3, teinte: Color, phase: float) -> void:
+	var debut: float = smoothstep(0.22, 0.82, phase)
+	var fin: float = smoothstep(0.0, 0.43, phase)
+	var lumiere := teinte.lerp(Color.WHITE, 0.78)
+	if fin > debut:
+		for brin: int in 2:
+			var precedent := origine
+			for i: int in 21:
+				var portion: float = i / 20.0
+				var t: float = lerpf(debut, fin, portion)
+				var angle: float = TAU * (phase * 1.6 - t * 1.15) + brin * PI
+				var point := origine.lerp(sortie, t)
+				point.y += sin(PI * t) * 0.43 + 0.09 * t
+				point += Vector3(0, cos(angle), sin(angle)) * lerpf(0.36, 0.08, t)
+				if i > 0:
+					var couleur := teinte.lerp(lumiere, portion * portion + 0.2 * brin)
+					_trait(precedent, point, (0.025 + 0.041 * portion) * (1.0 - debut), couleur)
+				precedent = point
+	if phase < 0.27:
+		return
+	var envol: float = (phase - 0.27) / 0.73
+	var rayon: float = 0.14 + 0.44 * sin(envol * PI * 0.65)
+	for i: int in 16:
+		var angle: float = TAU * (i / 16.0 + envol * 0.32)
+		var point := sortie + Vector3(cos(angle) * rayon, 0.06, sin(angle) * rayon)
+		point.y += envol * envol * (0.32 + (i % 3) * 0.4)
+		_cube(point, 0.088 * (1.0 - envol), lumiere if i % 2 == 0 else teinte)

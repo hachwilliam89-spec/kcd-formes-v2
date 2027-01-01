@@ -62,6 +62,27 @@ const OIE: Array[String] = [
 	"....abaa......",
 	"....b.b.......",
 ]
+const VEILLEUR: Array[String] = [
+	"....bb......", "...affaa....", "..affeefa...", "..aaaaaaa...", "...acdda..a.",
+	"...addda.ab.", "..aeefea.beb", "..affffadbbb", "..affffa.a..", "..abbbba.a..",
+	".afffffa.a..", ".aaaaaaa.a..", "...ac.ac....", "..aaa.aa....",
+]
+const MARCHANDE: Array[String] = [
+	"....aaa.....", "...aeeea....", "..aefeeea...", "..acccdda...",
+	"..acaddda...", "...aeeea.gb.", "..affffaabbg", "..afeeadcccc", "..aceeeabbbc",
+	".affeeefa...", ".afeeeeffa..", ".aaaaaaaa...", "...aa.aa....", "..aaa.aaa...",
+]
+const APPRENTI: Array[String] = [
+	"...aaa...", "..afffa..", ".afffffa.", ".acccdda.", "..acddda.",
+	"..aeeea..", ".acfffa..", ".adfbfda.", "..afffa..", "..aaaaa..", "..ac.ac..", "..aa.aa..",
+]
+# Abscisses relatives au bord le plus proche, sur les paliers des domaines.
+const HALTES: Dictionary = {
+	"spring": [Vector2(-0.5, 12.05), Vector2(-1.5, 14.31), Vector2(1.5, 5.75)],
+	"autumn": [Vector2(-0.5, 8.93), Vector2(0.5, 9.1), Vector2(1.5, 13.43)],
+	"desert": [Vector2(-0.5, 10.06), Vector2(1.5, 7.78), Vector2(2.5, 13.19)],
+	"fourche": [Vector2(-1.5, 3.54), Vector2(-0.5, 5.43), Vector2(0.5, 12.8)],
+}
 const PAYS: Dictionary = {
 	"desert": {"nom": "Dromadaire", "dessin": DROMADAIRE, "taille": 1.04, "poil": "e6a14e", "habit": "be3433",
 		"bete": Vector2(-1.46, 8.44), "habitant": Vector2(1.48, 9.56)},
@@ -81,6 +102,10 @@ func installer(relief: ReliefHd, disposition: MapLayoutDto) -> void:
 	palette.e = Color("fff3dc")
 	palette.c = Color("774139")
 	_promener(relief, disposition, "Habitant", pays.habitant, DomainesHd.PORTEUR, palette, 0.39, 2.6)
+	var haltes: Array = HALTES[disposition.id]
+	_promener(relief, disposition, "Veilleur", haltes[0], VEILLEUR, palette, 0.51, 3.1)
+	_promener(relief, disposition, "Marchande", haltes[1], MARCHANDE, palette, 0.46, 2.15)
+	_promener(relief, disposition, "Apprenti", haltes[2], APPRENTI, palette, 0.33, 1.53)
 	palette.b = Color(pays.poil)
 	_promener(relief, disposition, pays.nom, pays.bete, pays.dessin, palette, pays.taille, 1.85)
 
@@ -112,4 +137,5 @@ func _promener(relief: ReliefHd, disposition: MapLayoutDto, nom: String, lieu: V
 			planche.material_override = immobile if lever < 0.55 else marche
 			planche.position = pied + Vector3((t - 0.5) * 0.76 * sens, lever * 0.026, 0)
 		, 0.0, 1.0, duree)
-		trajet.tween_interval(1.15)
+		trajet.tween_interval(0.65 + fposmod(lieu.y + sens * duree, 1.25))
+	trajet.custom_step(fposmod(lieu.y * 1.7, duree * 2.0))
