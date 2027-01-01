@@ -9,6 +9,8 @@ signal changed
 
 const FILE_PATH: String = "user://session.cfg"
 const SECTION: String = "session"
+## Session de la version Phaser (frontend-web/store/authStore.ts).
+const LECTURE_SESSION_SITE: String = "localStorage.getItem('auth-storage')"
 
 var token: String = ""
 var player_id: String = ""
@@ -19,6 +21,9 @@ var compte_connu: bool = false
 
 
 func _ready() -> void:
+	if OS.has_feature("web") and not FileAccess.file_exists(FILE_PATH):
+		reprendre_session_du_site(str(JavaScriptBridge.eval(LECTURE_SESSION_SITE, true)))
+		return
 	_load()
 
 
@@ -30,6 +35,23 @@ func open(auth: AuthResponseDto) -> void:
 	token = auth.token
 	player_id = auth.player_id
 	username = auth.username
+	compte_connu = true
+	_save()
+	changed.emit()
+
+
+## À la première ouverture de Godot, évite au joueur déjà connecté à Phaser de ressaisir
+## son compte. Le serveur vérifie ensuite ce jeton comme les autres.
+func reprendre_session_du_site(stockage: String) -> void:
+	var lecteur: JSON = JSON.new()
+	if lecteur.parse(stockage) != OK or not lecteur.data is Dictionary:
+		return
+	var etat: Variant = lecteur.data.get("state")
+	if not etat is Dictionary or not etat.get("token") is String or not etat.get("player") is Dictionary:
+		return
+	token = etat["token"]
+	player_id = str(etat["player"].get("playerId", ""))
+	username = str(etat["player"].get("username", ""))
 	compte_connu = true
 	_save()
 	changed.emit()
