@@ -20,9 +20,11 @@ public interface GetLeaderboardUseCase {
     /**
      * top : les limit premiers joueurs. me : l'entrée du joueur demandeur avec
      * son rang global, qu'il figure dans le top ou non — un joueur classé 200e
-     * doit voir sa position, pas seulement un top 10 inaccessible.
+     * doit voir sa position, pas seulement un top 10 inaccessible. me est null
+     * s'il n'est pas classé, c'est-à-dire sans vague atteinte. total : nombre de
+     * joueurs classés.
      */
-    record LeaderboardResult(List<LeaderboardEntry> top, LeaderboardEntry me) {}
+    record LeaderboardResult(List<LeaderboardEntry> top, LeaderboardEntry me, long total) {}
 
     /**
      * @param mapId carte du classement : null / vide / "global" = classement global

@@ -14,6 +14,8 @@ class Entry:
 var top: Array[Entry] = []
 ## Null si le joueur n'est pas classé.
 var me: Entry
+## Nombre de joueurs classés, au-delà du haut du tableau.
+var total: int = 0
 
 
 static func from_variant(value: Variant) -> LeaderboardDto:
@@ -25,6 +27,7 @@ static func from_variant(value: Variant) -> LeaderboardDto:
 		dto.top.append(_entry(DtoParse.dict(item)))
 	var me: Dictionary = DtoParse.dict(body.get("me"))
 	dto.me = _entry(me) if not me.is_empty() else null
+	dto.total = int(body.get("total", 0))
 	return dto
 
 

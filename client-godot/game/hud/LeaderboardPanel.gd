@@ -3,6 +3,11 @@ extends Control
 ## Classement ouvert pendant une partie, par-dessus le plateau. Se ferme en touchant le
 ## fond ou la croix. Le contenu est partagé avec l’accueil (`TableauClassement`).
 
+## Titre, onglets, marges et place du joueur, en pixels logiques.
+const HAUTEUR_FIXE: float = 250
+const HAUTEUR_LIGNE: float = 26
+const LARGEUR_GLISSIERE: float = 6
+
 var _fermer: Button
 var _tableau: TableauClassement
 
@@ -60,9 +65,25 @@ func _ready() -> void:
 	head.add_child(_fermer)
 
 	_tableau = TableauClassement.new()
+	_tableau.theme = _theme_de_glissiere()
 	box.add_child(_tableau)
 	ThemeAccueil.adoucir_textes(self, true)
 	_adapter(center)
+
+
+## La barre de défilement reprend les couleurs du HUD, et un espace la sépare des vagues.
+func _theme_de_glissiere() -> Theme:
+	var glissiere: StyleBoxFlat = StyleBoxFlat.new()
+	glissiere.bg_color = Color("111728")
+	glissiere.content_margin_left = LARGEUR_GLISSIERE * 2
+	glissiere.expand_margin_left = -LARGEUR_GLISSIERE
+	var curseur: StyleBoxFlat = glissiere.duplicate()
+	curseur.bg_color = Color("936635")
+	var habillage: Theme = Theme.new()
+	habillage.set_stylebox(&"scroll", &"VScrollBar", glissiere)
+	for etat: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
+		habillage.set_stylebox(etat, &"VScrollBar", curseur)
+	return habillage
 
 
 ## Le panneau garde sa taille en pixels logiques, comme le HUD.
@@ -70,6 +91,7 @@ func _adapter(center: CenterContainer) -> void:
 	var zoom: float = PixelsCss.echelle(get_window())
 	center.scale = Vector2.ONE * zoom
 	center.size = size / zoom
+	_tableau.lignes_visibles = clampi(int((center.size.y - HAUTEUR_FIXE) / HAUTEUR_LIGNE), 4, 10)
 
 
 ## Ouvre le classement sur l'onglet de la carte jouée.

@@ -6,7 +6,6 @@ signal ferme
 
 ## Largeur des feuilles, en unités de la maquette.
 const LARGEURS: Dictionary[String, float] = {"Classement": 58.0, "Bestiaire": 62.0, "Arsenal": 68.0}
-const JOUEURS: int = 10
 
 var _unite: float = 4.0
 
@@ -30,7 +29,6 @@ func adapter(unite: float, pixel: float) -> void:
 
 func ouvrir_classement(carte: String) -> void:
 	var livre: TableauClassement = TableauClassement.new()
-	livre.limite = JOUEURS
 	_ouvrir("Classement", livre)
 	livre.ouvrir(carte)
 

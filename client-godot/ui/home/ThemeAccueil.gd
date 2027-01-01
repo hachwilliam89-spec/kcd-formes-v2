@@ -73,7 +73,7 @@ func _composer() -> void:
 	_retour(&"SortieAccueil", 1.6)
 	_retour(&"SaisonBlason", 1.5)
 	_glissiere()
-	# Dix joueurs et ta ligne tiennent dans la feuille.
+	# Dix lignes et ta place tiennent dans la feuille.
 	_theme.set_type_variation(&"LignesClassement", &"VBoxContainer")
 	_theme.set_constant(&"separation", &"LignesClassement", roundi(0.35 * _unite))
 
