@@ -47,6 +47,7 @@ client-godot/
     battle/EffetsTir.gd   trajectoires, rayons, impacts et échafaudage des améliorations
     battle/AmbianceSaison.gd  grains de saison, halo du soleil et ondes de chaleur, créés par BattleView
     battle/LevitationChevalier.gd  ombre, anneau et particules du Chevalier noir, et sa hauteur de vol
+    battle/CielPlateau.gd  calque commun à la météo et à la brume, au-dessus des unités, coupé au bord du plateau et sous le cadre doré (pas de z_index)
     battle/MouvementReduit.gd préférence système « réduire les animations »
     battle/DecorSet.gd    sol + décor exportés du web (assets/baked/<carte>/)
     battle/SeasonView.gd  terrain saisonnier, reproduction de GameScene.renderTerrainState : crue, berges annoncées, pluie, flaques, grêle (printemps) ; boue, averse, brume (automne) ; tours suspendues estompées

@@ -56,7 +56,7 @@ func _verifier_plateau() -> void:
 		var disposition: Dictionary = {"id": carte, "width": 20, "height": 16, "castle": {"x": 4, "y": 4}}
 		vue.setup(MapLayoutDto.from_variant(disposition), null)
 	_verifier(vue._ambiance.grains.size() == 36, "Changer de carte remplace la météo")
-	_verifier(vue.get_child_count() == 1, "Un seul calque de météo par plateau")
+	_verifier(vue.ciel.get_child_count() == 1, "Un seul calque de météo par plateau")
 	MouvementReduit.actif = true
 	vue.afficher_etat_chateau(80, 100)
 	vue.afficher_etat_chateau(70, 100)
