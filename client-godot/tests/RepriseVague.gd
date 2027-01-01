@@ -86,6 +86,10 @@ func _palier_de_bonus() -> void:
 	_serveur.coupure = _serveur.Coupure.APRES_LA_VAGUE
 	await _appuyer()
 	_exiger(_jeu._bilan.visible and _jeu._state.awaiting_bonus_choice, "Le choix de renfort reste proposé")
+	_exiger(_jeu._hud._phase.text == "RÉCOMPENSE", "Le bandeau annonce la récompense")
+	_jeu._on_bonus_chosen("CASTLE_REPAIR")
+	await _attendre_la_main()
+	_exiger(_jeu._hud._phase.text == "PRÉPARATION", "Le renfort choisi rend la préparation : " + _jeu._hud._phase.text)
 	await _fermer()
 
 

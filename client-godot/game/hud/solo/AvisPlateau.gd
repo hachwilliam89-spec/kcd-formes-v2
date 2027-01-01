@@ -1,0 +1,53 @@
+class_name AvisPlateau
+extends PanelContainer
+## Message court en bas du plateau (BoardNotice). Il laisse passer les clics et
+## s'efface seul, sauf si l'écran attend une action du joueur.
+
+const DUREE: float = 4.0
+
+## Le message reste affiché tant que cet appel renvoie vrai.
+var conserver: Callable = func() -> bool: return false
+
+var text: String = "":
+	set(valeur):
+		text = valeur
+		_actualiser()
+
+var _delai: Timer = Timer.new()
+@onready var _message: Label = $Message
+
+
+func _ready() -> void:
+	_delai.one_shot = true
+	_delai.timeout.connect(_expirer)
+	add_child(_delai)
+	(get_parent() as Control).resized.connect(_cadrer)
+	_actualiser()
+
+
+func _actualiser() -> void:
+	if not is_node_ready():
+		return
+	visible = not text.is_empty()
+	if not visible:
+		return
+	_message.text = text
+	_cadrer()
+	_delai.start(DUREE)
+
+
+## Le texte ne va à la ligne qu'au-delà de 94 % du plateau.
+func _cadrer() -> void:
+	var limite: float = (get_parent() as Control).size.x * 0.94 - 28
+	var police: Font = _message.get_theme_font(&"font")
+	var corps: int = _message.get_theme_font_size(&"font_size")
+	var naturelle: float = police.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, corps).x
+	_message.custom_minimum_size.x = maxf(0, minf(ceilf(naturelle) + 1, limite))
+	reset_size()
+
+
+func _expirer() -> void:
+	if conserver.call():
+		_delai.start(DUREE)
+		return
+	hide()

@@ -1,21 +1,25 @@
 {
   "bureau": {
     "tailles": [[1440,720], [1024,600], [1920,1080], [1001,571]],
+    "solo": "head head head / left board right / bottom bottom bottom",
     "coop": "head head head / left board right / bottom bottom bottom",
     "versus": "head head head / left board right / bottom bottom bottom / send send send"
   },
   "paysage": {
     "tailles": [[854,480], [1000,571], [1001,570], [920,461]],
+    "solo": "head head / board right / bottom more / send send",
     "coop": "head head / board right / bottom more / send send",
     "versus": "head head head / send board right / bottom bottom more"
   },
   "panoramique": {
     "tailles": [[844,390], [920,460], [740,360]],
+    "solo": "head board right / bottom board right / more board right",
     "coop": "head board right / bottom board right / more board right",
     "versus": "head board right / send board right / more board bottom"
   },
   "portrait": {
     "tailles": [[390,844], [320,568], [768,768], [820,1180], [480,420]],
+    "solo": "head / board / bottom / right / send / more",
     "coop": "head / board / bottom / right / send / more",
     "versus": "head / board / bottom / right / send / more"
   }

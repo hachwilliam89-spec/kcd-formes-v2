@@ -1,8 +1,7 @@
 class_name Hud
 extends PanelContainer
-## Bandeau au-dessus du plateau, comme celui du jeu web (app/game/page.tsx) : or,
-## PV du château (barre verte, rouge sous 30 %), numéro de vague, et l'aperçu de la
-## prochaine vague — types d'ennemis présents, nouveautés cerclées d'or, alerte Boss.
+## Socle des bandeaux de combat (BattleHeader du web) : or, PV du château, vague et
+## phase. BandeauSolo et BandeauMulti composent chacun leur disposition.
 ##
 ## Affichage seulement : l'écran lui passe l'état reçu du serveur.
 
@@ -10,19 +9,31 @@ extends PanelContainer
 const LOW_HP: float = 0.3
 
 
-## Barre de PV du château (fond sombre, bord, remplissage).
+## Jauge de PV (`.hud-gauge`) : bandes dégradées, dix crans et double filet.
 class CastleBar:
 	extends Control
+	const PALIERS: Array[float] = [0.0, 0.16, 0.32, 0.53, 0.8, 1.0]
+	const SAINE: Array[Color] = [Color("158369"), Color("abffcd"), Color("4fd69e"), Color("23aa8c"), Color("04756b")]
+	const CRITIQUE: Array[Color] = [Color("961e32"), Color("ff935b"), Color("eb493b"), Color("ba2735"), Color("7d1025")]
+
 	var ratio: float = 1.0
 	var hostile: bool = false
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color("120a06"))
-		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color("2a1810"))
-		var fill: Color = Color("59cca9") if not hostile and ratio > Hud.LOW_HP else Color("d64545")
-		draw_rect(Rect2(Vector2(2, 2), Vector2((size.x - 4.0) * clampf(ratio, 0.0, 1.0), size.y - 4.0)), fill)
-		for i: int in range(1, 10):
-			draw_line(Vector2(size.x * i / 10, 2), Vector2(size.x * i / 10, size.y - 2), Color("183137"))
+		draw_rect(Rect2(Vector2.ZERO, size).grow(3), Color("090b18"))
+		draw_rect(Rect2(Vector2.ZERO, size).grow(1), Color("bc824a"))
+		draw_rect(Rect2(Vector2.ZERO, size), Color("130e18"))
+		var interieur: Rect2 = Rect2(Vector2(2, 2), size - Vector2(4, 4))
+		draw_rect(interieur, Color("3c2330"))
+		var bandes: Array[Color] = SAINE if not hostile and ratio > Hud.LOW_HP else CRITIQUE
+		for i: int in bandes.size():
+			var haut: float = interieur.size.y * PALIERS[i]
+			var bas: float = interieur.size.y * PALIERS[i + 1]
+			draw_rect(Rect2(interieur.position + Vector2(0, haut),
+				Vector2(interieur.size.x * clampf(ratio, 0.0, 1.0), bas - haut)), bandes[i])
+		for i: int in range(1, 11):
+			draw_rect(Rect2(interieur.position + Vector2(interieur.size.x * i / 10 - 2, 0),
+				Vector2(2, interieur.size.y)), Color("16092288"))
 
 
 ## Ennemi de l'aperçu : première image de sa planche (pose de marche), comme
@@ -60,97 +71,14 @@ var _gold: Label
 var _bar: CastleBar
 var _hp: Label
 var _wave: Label
-var _preview: HBoxContainer
-
-
-var bouton_pause: Button
 var _phase: Label
 var _presentation: Dictionary
 var _carte: String
-var _fiche: VBoxContainer
 
 const DUCHES: Array[String] = ["DUCHÉ DU PRINTEMPS", "DUCHÉ DE L’ÉTÉ", "DUCHÉ DE L’AUTOMNE", "DUCHÉ DE L’HIVER"]
 const CADRAGES: Array[Vector2] = [Vector2(0.1, 0.7), Vector2(0.42, 0.7), Vector2(0.78, 0.7), Vector2(1, 0.68)]
 const ROLES: Dictionary = {"ARCHER": "Tir rapide", "MAGE": "Rayon continu", "CATAPULT": "Dégâts de zone",
 	"BALLISTA": "Longue portée", "WALL": "Barrage"}
-
-
-func setup(catalog: VisualCatalog, carte: String) -> void:
-	_catalog = catalog
-	_carte = carte
-	HabillageBataille.charger(catalog.habillage)
-	_preview = %Apercu
-	var entete: HBoxContainer = HBoxContainer.new()
-	entete.theme_type_variation = &"LigneBataille"
-	add_child(entete)
-	var gauche: HBoxContainer = HBoxContainer.new()
-	gauche.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gauche.theme_type_variation = &"LigneBataille"
-	entete.add_child(gauche)
-	var indice: int = maxi(0, catalog.duches.find(carte))
-	%Saison.text = DUCHES[indice]
-	var panorama: Texture2D = _texture("duches")
-	if panorama != null:
-		var paysage: AtlasTexture = AtlasTexture.new()
-		paysage.atlas = panorama
-		var taille: Vector2 = Vector2(1, 0.17) * panorama.get_width() / 4.8
-		paysage.region = Rect2((panorama.get_size() - taille) * CADRAGES[indice], taille)
-		%Panorama.texture = paysage
-	var blasons: Texture2D = _texture("crests")
-	if blasons != null:
-		var blason: AtlasTexture = AtlasTexture.new()
-		blason.atlas = blasons
-		var taille: Vector2 = blasons.get_size() / Vector2(catalog.duches.size(), 1)
-		blason.region = Rect2(Vector2(taille.x * indice, 0), taille)
-		gauche.add_child(_icone(blason, Vector2(42, 42)))
-	var vie: VBoxContainer = VBoxContainer.new()
-	vie.theme_type_variation = &"ColonneBataille"
-	vie.custom_minimum_size.x = 205
-	gauche.add_child(vie)
-	var ligne: HBoxContainer = HBoxContainer.new()
-	vie.add_child(ligne)
-	_texte(ligne, "Château")
-	ligne.add_child(_spacer())
-	_hp = _texte(ligne, "", &"DetailsBataille")
-	_bar = CastleBar.new()
-	_bar.custom_minimum_size.y = 12
-	vie.add_child(_bar)
-	_texte(gauche, "Campagne" if Router.est_campagne_solkar() else "Survie solo", &"ModeBataille")
-	var banniere: TextureRect = _icone(_texture("banner"), Vector2(292, 59))
-	banniere.stretch_mode = TextureRect.STRETCH_SCALE
-	entete.add_child(banniere)
-	var titres: VBoxContainer = VBoxContainer.new()
-	titres.theme_type_variation = &"BanniereBataille"
-	titres.alignment = BoxContainer.ALIGNMENT_CENTER
-	banniere.add_child(titres)
-	titres.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	titres.offset_bottom = -8
-	_wave = _texte(titres, "", &"VagueBataille")
-	_phase = _texte(titres, "PRÉPARATION", &"PhaseBataille")
-	var droite: HBoxContainer = HBoxContainer.new()
-	droite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	droite.theme_type_variation = &"LigneBataille"
-	entete.add_child(droite)
-	droite.add_child(_icone(_texture("coin"), Vector2(46, 40)))
-	_gold = _texte(droite, "", &"OrBataille")
-	droite.add_child(_spacer())
-	var volume: HSlider = HSlider.new()
-	volume.custom_minimum_size.x = 86
-	volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	volume.tooltip_text = "Volume général"
-	volume.value = Sound.volume * 100
-	volume.value_changed.connect(func(valeur: float) -> void: Sound.set_volume(valeur / 100))
-	droite.add_child(volume)
-	var son: Button = _commande(droite, "Son")
-	son.tooltip_text = "Couper ou réactiver le son"
-	son.pressed.connect(func() -> void: Sound.set_muted(not Sound.muted))
-	Sound.changed.connect(_actualiser_son.bind(son))
-	_actualiser_son(son)
-	bouton_pause = _commande(droite, "Ⅱ")
-	bouton_pause.hide()
-	var menu: Button = _commande(droite, "☰")
-	menu.tooltip_text = "Menu de partie"
-	menu.pressed.connect(func() -> void: %Menu.visible = not %Menu.visible)
 
 
 func _actualiser_son(bouton: Button) -> void:
@@ -219,72 +147,15 @@ func set_wave(wave: int) -> void:
 	_wave.text = "Vague %d" % wave
 
 
-## Prochaine vague (null : rien à annoncer, pendant une vague ou partie finie).
-func show_preview(preview: WavePreviewDto) -> void:
-	for child: Node in %Bestiaire.get_children():
-		child.queue_free()
-	for child: Node in _preview.get_children():
-		_preview.remove_child(child)
-		child.queue_free()
-	%Resume.text = ""
-	if preview == null or preview.enemy_types.is_empty():
-		return
-	var noms: PackedStringArray = []
-	var groupe: ButtonGroup = ButtonGroup.new()
-	var selection: String = preview.enemy_types[0]
-	if preview.enemy_types.has("BOSS_WARLORD"):
-		selection = "BOSS_WARLORD"
-	_texte(%Bestiaire, "BESTIAIRE", &"Rubrique")
-	for type: String in preview.enemy_types:
-		var fiche: Dictionary = _presentation.get("bestiaire", {}).get(type, {})
-		var nom: String = fiche.get("title", EnemyNames.label(type))
-		noms.append(nom)
-		var visuel: EnemyVisual = _catalog.combattant(type, "", _carte)
-		var icone: EnemyIcon = _portrait(_preview, visuel, 38)
-		icone.tooltip_text = nom
-		var bouton: Button = _commande(%Bestiaire, "")
-		bouton.toggle_mode = true
-		bouton.button_group = groupe
-		bouton.button_pressed = type == selection
-		var ligne: HBoxContainer = HBoxContainer.new()
-		bouton.add_child(ligne)
-		ligne.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		ligne.offset_left = 10
-		ligne.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_portrait(ligne, visuel, 38)
-		var libelle: Label = _texte(ligne, nom)
-		libelle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if preview.wave_number > 1 and preview.is_new(type):
-			bouton.tooltip_text = "Nouveau"
-			_texte(ligne, "✦", &"Rubrique")
-		bouton.pressed.connect(_decrire.bind(type))
-	%Bestiaire.add_child(_icone(_texture("rune"), Vector2(140, 16)))
-	_fiche = VBoxContainer.new()
-	_fiche.theme_type_variation = &"ColonneBataille"
-	%Bestiaire.add_child(_fiche)
-	_decrire(selection)
-	%Resume.text = "Vague %d\n%s" % [preview.wave_number, " · ".join(noms)]
-	%Resume.tooltip_text = %Resume.text
-
-
-func _portrait(parent: Control, visuel: EnemyVisual, cote: int) -> EnemyIcon:
-	var portrait: EnemyIcon = EnemyIcon.new()
-	portrait.visual = visuel
-	portrait.custom_minimum_size = Vector2.ONE * cote
-	portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(portrait)
-	return portrait
-
-
-func _decrire(type: String) -> void:
-	for enfant: Node in _fiche.get_children():
-		enfant.queue_free()
-	var fiche: Dictionary = _presentation.get("bestiaire", {}).get(type, {})
-	_portrait(_fiche, _catalog.combattant(type, "", _carte), 76)
-	_fiche.add_child(_icone(_texture("base"), Vector2(130, 9)))
-	_texte(_fiche, fiche.get("title", EnemyNames.label(type)))
-	_texte(_fiche, fiche.get("body", ""), &"DetailsBataille")
+## Case d'une planche dont les images sont alignées sur une seule rangée.
+static func extrait(planche: Texture2D, indice: int, colonnes: int) -> AtlasTexture:
+	if planche == null:
+		return null
+	var image: AtlasTexture = AtlasTexture.new()
+	image.atlas = planche
+	var largeur: float = planche.get_width() / float(colonnes)
+	image.region = Rect2(largeur * indice, 0, largeur, planche.get_height())
+	return image
 
 
 func _icone(texture: Texture2D, dimensions: Vector2) -> TextureRect:

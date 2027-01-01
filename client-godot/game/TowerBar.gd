@@ -29,10 +29,9 @@ func setup(specs: Array[TowerSpecDto]) -> void:
 		remove_child(child)
 		child.queue_free()
 	for spec: TowerSpecDto in catalog:
-		var button: Button = Button.new()
+		var button: Button = _nouvelle_case()
 		button.toggle_mode = true
 		button.button_group = _group
-		button.theme_type_variation = &"SmallButton"
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.set_meta("tower_type", spec.type)
 		button.toggled.connect(_on_toggled.bind(spec))
@@ -64,6 +63,12 @@ func refresh() -> void:
 			libelle.modulate = Color("acb3c2") if _locked(spec) else Color.WHITE
 		button.tooltip_text = describe(spec)
 		button.disabled = busy or not unavailable_reason(spec).is_empty()
+
+
+func _nouvelle_case() -> Button:
+	var case_simple: Button = Button.new()
+	case_simple.theme_type_variation = &"SmallButton"
+	return case_simple
 
 
 func selected_spec() -> TowerSpecDto:
@@ -154,7 +159,7 @@ func _on_toggled(pressed: bool, spec: TowerSpecDto) -> void:
 		tower_selected.emit(spec)
 
 
-## La colonne solo garde les mêmes boutons et signaux que la grille multijoueur.
+## Portraits de la grille multijoueur. Le solo compose ses propres cases (CasesDefense).
 func illustrer(atlas: Fortifications, visuels: VisualCatalog) -> void:
 	if atlas.texture == null:
 		return
