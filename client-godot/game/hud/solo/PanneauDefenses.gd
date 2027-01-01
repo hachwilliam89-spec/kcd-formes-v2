@@ -13,6 +13,7 @@ var _mesures: MesuresSolo
 
 func presenter(catalogue: VisualCatalog, decor: DecorSet) -> void:
 	_conseils = decor.presentation.get("tours", {}) if decor != null else {}
+	%Role.possibles = PackedStringArray(Hud.ROLES.values())
 	%Conseil.possibles = PackedStringArray(_conseils.values() + [INVITATION])
 	%RuneDefenses.texture = TextureCache.get_texture(catalogue.habillage.path_join("rune.png"))
 

@@ -273,6 +273,8 @@ unique_name_in_owner = true
 texture_filter = 2
 theme_type_variation = &"HudTitreOr"
 horizontal_alignment = 1
+autowrap_mode = 3
+script = ExtResource("texte_reserve")
 
 [node name="Conseil" type="Label" parent="Layout/Droite/Defilement/Contenu/FicheDefense"]
 unique_name_in_owner = true
