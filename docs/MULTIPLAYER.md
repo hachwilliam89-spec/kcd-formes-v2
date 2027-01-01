@@ -26,7 +26,8 @@ infrastructure/
   scheduler/       MatchTicker : avance les matchs en cours, désigne le vainqueur
                    AbandonedMatchCleaner : passe toutes les 30 s
   ws/              MatchStompController (entrée), StompMatchBroadcaster (sortie),
-                   StompAuthChannelInterceptor (JWT au CONNECT), StompPlayerPresence
+                   StompAuthChannelInterceptor (JWT à la connexion),
+                   StompAccessChannelInterceptor (droits par destination), StompPlayerPresence
   persistence/     InMemoryMatchRepository
 ```
 
@@ -104,7 +105,10 @@ Une partie dont le tick échoue est signalée dans les journaux et n'arrête pas
 
 - Le serveur valide tout : appartenance au match, or, case, plafond de murs, type d'ennemi envoyable.
 - Un joueur ne peut agir que sur un match dont il est membre et, en versus, sur son propre plateau.
-- Les tests `MatchEngineTest`, `MatchServiceTest`, `MatchTickerTest`, `AbandonedMatchServiceTest` et `CoopMatchIT` couvrent ces règles, le dernier par de vraies connexions WebSocket.
+- Chaque trame STOMP est contrôlée avant d'atteindre le broker (`StompAccessChannelInterceptor`). Un client ne publie que sur `/app/…`. Il ne s'abonne qu'à ses deux files privées et aux canaux des matchs dont il est membre ; en versus, la vue complète d'un plateau est réservée à son joueur. Les destinations génériques (`/topic/**`) sont refusées.
+- Une trame refusée est ignorée et signalée dans les journaux, sans fermer la connexion.
+- Limite connue : le droit est vérifié à l'abonnement. Un client modifié qui quitte un match sans se désabonner continue d'en recevoir les messages publics jusqu'à sa déconnexion.
+- Les tests `MatchEngineTest`, `MatchServiceTest`, `MatchTickerTest`, `AbandonedMatchServiceTest`, `CoopMatchIT` et `MatchSecurityIT` couvrent ces règles, les deux derniers par de vraies connexions WebSocket.
 
 ## 8. Pistes
 

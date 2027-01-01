@@ -1,5 +1,6 @@
 package com.kcdformes.infrastructure.config;
 
+import com.kcdformes.infrastructure.ws.StompAccessChannelInterceptor;
 import com.kcdformes.infrastructure.ws.StompAuthChannelInterceptor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
@@ -16,16 +17,20 @@ import org.springframework.web.socket.config.annotation.WebSocketTransportRegist
  * - Handshake : endpoint /ws (WebSocket natif ; Traefik proxifie l'upgrade en prod).
  * - Entrant (client → serveur) : préfixe /app (ex. /app/match/create → @MessageMapping("/match/create")).
  * - Sortant (serveur → clients) : préfixe /topic (ex. /topic/match/{id}).
- * - Authentification JWT branchée sur le canal entrant (voir StompAuthChannelInterceptor).
+ * - Authentification JWT branchée sur le canal entrant (voir StompAuthChannelInterceptor),
+ *   puis droits par destination (voir StompAccessChannelInterceptor).
  */
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final StompAuthChannelInterceptor authInterceptor;
+    private final StompAccessChannelInterceptor accessInterceptor;
 
-    public WebSocketConfig(StompAuthChannelInterceptor authInterceptor) {
+    public WebSocketConfig(StompAuthChannelInterceptor authInterceptor,
+                           StompAccessChannelInterceptor accessInterceptor) {
         this.authInterceptor = authInterceptor;
+        this.accessInterceptor = accessInterceptor;
     }
 
     @Override
@@ -49,7 +54,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
-        registration.interceptors(authInterceptor);
+        registration.interceptors(authInterceptor, accessInterceptor);
     }
 
     /**
