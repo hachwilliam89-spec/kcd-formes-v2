@@ -3,6 +3,8 @@ extends Node3D
 ## Crue, boue et brume de la 2D HD. SeasonView transmet les cases reçues du serveur ;
 ## les nuanceurs en suivent le contour, sans jamais gagner une case absente.
 
+signal niveau_du_lac(hauteur: float, berges: Texture2D)
+
 const NUANCEUR_CRUE: Shader = preload("res://game/hd2d/crue.gdshader")
 const NUANCEUR_BOUE: Shader = preload("res://game/hd2d/boue.gdshader")
 const NUANCEUR_BRUME: Shader = preload("res://game/hd2d/brume.gdshader")
@@ -118,7 +120,11 @@ func _remplacer(couche: MeshInstance3D, masque: Image, duree: float) -> void:
 
 
 func _regler(couche: MeshInstance3D, nom: String, valeur: Variant) -> void:
-	(couche.material_override as ShaderMaterial).set_shader_parameter(nom, valeur)
+	var matiere: ShaderMaterial = couche.material_override
+	matiere.set_shader_parameter(nom, valeur)
+	if couche == _crue and nom == "montee":
+		# Le premier quart de la montée remplit le lit avant de gagner les berges.
+		niveau_du_lac.emit(smoothstep(0.0, 0.25, float(valeur)), matiere.get_shader_parameter("masque"))
 
 
 func _animer(couche: MeshInstance3D, nom: String, but: float, duree: float) -> void:

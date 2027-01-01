@@ -2,7 +2,7 @@ class_name SoufflesHd
 extends Node3D
 ## Fumée des cheminées et des bivouacs, braises des feux et éclats de la glace, un seul lot par effet.
 
-const CHEMINEES: Dictionary = {"lodge": Vector3(0.22, 1.0, 0), "chalet": Vector3(0.24, 0.98, 0), "fire": Vector3(0, 0.6, -0.05)}
+const CHEMINEES: Dictionary = {"Maison": Vector3(0.28, 0.51, 0), "lodge": Vector3(0.22, 1.0, 0), "chalet": Vector3(0.24, 0.98, 0), "fire": Vector3(0, 0.6, -0.05)}
 const GLACES: Array[String] = ["crystal", "wellIce", "shrine"]
 
 

@@ -6,6 +6,8 @@ shader_type spatial;
 uniform sampler2D motif : source_color, filter_nearest, repeat_enable;
 uniform sampler2D lac : filter_linear, repeat_disable;
 uniform vec2 taille;
+uniform sampler2D berges : hint_default_black, filter_linear, repeat_disable;
+uniform float hauteur_relative = 0.0;
 uniform float pluie = 0.0;
 uniform float nuages = 0.0;
 
@@ -24,7 +26,10 @@ void fragment() {
 	vec3 eau = texture(motif, UV).rgb;
 	eau *= 1.0 - 0.2 * step(vague, 0.43);
 	eau = mix(eau, vec3(0.16, 0.48, 0.58), step(0.56, vague) * 0.6);
-	float rive = texture(lac, pixel / taille).r - 0.5;
+	float jonction = texture(berges, pixel / taille).r * hauteur_relative;
+	float rive = texture(lac, pixel / taille).r + jonction - 0.5;
+	vec3 flot = courant(pixel, temps, vague, clapot);
+	eau = mix(eau, flot, 0.32 + 0.42 * hauteur_relative + 0.25 * smoothstep(0.0, 0.45, jonction));
 	float souffle = 0.05 + 0.03 * sin(temps * 1.1 + pixel.x * 1.3 + pixel.y);
 	float ecume = step(rive, souffle + (clapot - 0.5) * 0.14) * 0.6;
 	ecume = max(ecume, ronds_de_pluie(pixel) * pluie * 0.8);

@@ -41,12 +41,15 @@ func installer(disposition: MapLayoutDto, catalogue: VisualCatalog, lecteur: Tic
 	# Seuls les motifs viennent de l’export. La grille est celle de cette partie.
 	add_child(camera)
 	camera.make_current()
-	var cadre: Rect2 = Rect2(Vector2(-0.9, -1.5), Vector2(disposition.size()) + Vector2(1.8, 2.4))
+	var marge: float = ReliefHd.RECUL_PORTAIL + 1.05
+	var cadre := Rect2(Vector2(-marge, -1.5), Vector2(disposition.size()) + Vector2(2.0 * marge, 2.4))
 	cadre = cadre.expand(Vector2(PalaisHd.bord_droit(disposition) + 0.6, 0))
 	camera.cadrer(cadre)
 	add_child(relief)
+	OrnementsHd.completer(disposition, decor["motifs"])
 	relief.construire(carte, disposition, decor["motifs"])
 	add_child(intemperies)
+	intemperies.niveau_du_lac.connect(relief.soulever_lac)
 	intemperies.installer(disposition)
 	_animer_le_decor(carte, decor["motifs"])
 	var ambiance: AmbianceHd = AmbianceHd.new()

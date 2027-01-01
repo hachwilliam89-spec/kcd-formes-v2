@@ -59,3 +59,12 @@ float borner_au_lisere(float rive, sampler2D humides, vec2 point) {
 	ecart = min(ecart, texelFetch(humides, min(numero + ivec2(0, 1), dernier), 0).r > 0.25 ? 1.0 - place.y : 1.0);
 	return min(rive, LISERE * (0.2 + 1.6 * bruit(point * 2.3)) - ecart);
 }
+
+/** Les reflets traversent la limite entre le lac et les berges sans changer de phase. */
+vec3 courant(vec2 point, float temps, float vague, float clapot) {
+	vec2 glissement = vec2(temps * 0.28, -temps * 0.12);
+	float ruban = bruit(point * vec2(0.55, 4.2) + glissement + clapot * 0.65);
+	vec3 eau = mix(vec3(0.028, 0.20, 0.33), vec3(0.06, 0.37, 0.46), step(0.46, vague));
+	eau = mix(eau, vec3(0.18, 0.56, 0.61), step(0.56, ruban) * 0.64);
+	return mix(eau, vec3(0.43, 0.76, 0.79), step(0.69, ruban) * smoothstep(0.46, 0.58, vague));
+}

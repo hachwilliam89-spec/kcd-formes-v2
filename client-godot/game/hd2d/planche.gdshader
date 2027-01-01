@@ -3,6 +3,7 @@ render_mode cull_disabled, depth_draw_opaque;
 
 uniform sampler2D planche : source_color, filter_linear, repeat_disable;
 uniform float eclat = 0.0;
+uniform float pulsation = 0.0;
 /** Part de lumière reçue même à contre-jour, pour garder les silhouettes lisibles. */
 uniform float souplesse = 0.45;
 
@@ -34,7 +35,11 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	float valeur = max(teinte.r, max(teinte.g, teinte.b));
-	EMISSION = teinte.rgb * eclat * smoothstep(0.72, 0.98, valeur);
+	float feu = eclat;
+	if (pulsation > 0.0) {
+		feu += pulsation * (0.5 + 0.5 * sin(TIME * 1.7 + MODEL_MATRIX[3].x));
+	}
+	EMISSION = teinte.rgb * feu * smoothstep(0.72, 0.98, valeur);
 }
 
 void light() {
