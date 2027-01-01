@@ -56,7 +56,18 @@ func case_sous(point: Vector2, disposition: MapLayoutDto) -> Vector2i:
 		var case: Vector2i = Vector2i(floori(lieu.x), floori(lieu.z))
 		if disposition.contains(case) and is_equal_approx(hauteur_de(case, disposition), hauteur):
 			return case
-	return Vector2i(-1, -1)
+	return _case_au_pied(origine, direction, disposition)
+
+
+## Reste la face d'un talus. Elle se confond à l'écran avec la route ou l'eau qu'elle borde :
+## c'est cette case que le joueur vise. Sans elle, près de la moitié d'une voie étroite
+## ne répondrait pas au clic.
+func _case_au_pied(origine: Vector3, direction: Vector3, disposition: MapLayoutDto) -> Vector2i:
+	var touche: Variant = Plane(Vector3.UP, HAUTEUR_TERRASSE).intersects_ray(origine, direction)
+	if touche == null:
+		return Vector2i(-1, -1)
+	var case: Vector2i = Vector2i(floori(touche.x), floori(touche.z))
+	return case if disposition.contains(case) else Vector2i(-1, -1)
 
 
 static func hauteur_de(case: Vector2i, disposition: MapLayoutDto) -> float:

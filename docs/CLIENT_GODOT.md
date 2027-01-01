@@ -115,7 +115,7 @@ client-godot/
 
 - Le salon centré propose les cartes de l’API avant la création. Après la jonction, il affiche la vignette, la saison et le nom du duché reçu avec le match. « Copier » vérifie le contenu du presse-papiers et propose une sélection manuelle en cas d’échec. « Quitter le salon » revient au choix de création ou de jonction du même mode.
 - Au démarrage, le chat présente les quatre conseils coop ou les cinq conseils versus. « Suivant » avance au rythme du joueur et encadre le plateau ou la commande concernée. Le cadre s’éteint après 6 secondes ou à la première pose du joueur. Le conseil de bonus désigne le plateau, comme sur le web. Le chat partage le panneau du duché en coop et celui de l’adversaire en versus. Sur les formats compacts, « Chat » ou « Chat · Duel » ouvre ce panneau.
-- Après l’envoi d’un message, le champ du chat rend les touches au jeu. Pendant une coupure, « Connexion perdue. Nouvel essai… » reste en bas du plateau jusqu’au premier état reçu, et une pose tentée explique pourquoi elle n’a pas lieu (`tests/AvisMulti.gd`).
+- Après l’envoi d’un message, le champ du chat rend les touches au jeu. Pendant une coupure, « Connexion perdue. Nouvel essai… » reste en bas du plateau jusqu’au premier état reçu, et une pose tentée explique pourquoi elle n’a pas lieu, sans que l’essai de connexion suivant efface cette explication (`tests/AvisMulti.gd`).
 - Une reconnexion conserve l’étape. « Compris » retire les conseils pour la partie. « Passer le tuto » crée le marqueur local `user://heraut_desactive`, commun aux deux modes. Les messages des joueurs restent dans le fil.
 - Le test isolé `tests/Multijoueur.gd` couvre les scènes, la copie manuelle, le changement de salon et les deux parcours du Héraut.
 
@@ -275,7 +275,7 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
 
 Depuis l’accueil, lancer une survie, une coopération ou un versus. Les quatre duchés utilisent automatiquement le relief dans `Game.tscn` et `multi/Match.tscn`. En versus, la miniature adverse reste schématique. La scène de combat utilise la lumière du jour en survie et le crépuscule en campagne à Solkar.
 
-`MapView` installe `PlateauHd` dans le rectangle du HUD. Chaque partie a son propre monde 3D. La disposition et les cases viennent de la partie, seuls les motifs du décor proviennent de l’export local. `CadreHd` projette les cases et retrouve celle du pointeur. Le curseur, les portées, les murs et les aperçus de pose utilisent le même cadrage. `SeasonView` applique les effets au sol sur les reliefs et place les précipitations devant les unités.
+`MapView` installe `PlateauHd` dans le rectangle du HUD. Chaque partie a son propre monde 3D. La disposition et les cases viennent de la partie, seuls les motifs du décor proviennent de l’export local. `CadreHd` projette les cases et retrouve celle du pointeur. La face d’un talus désigne la route ou l’eau qu’elle borde, pour que toute la voie réponde au clic. Le curseur, les portées, les murs et les aperçus de pose utilisent le même cadrage. `SeasonView` applique les effets au sol sur les reliefs et place les précipitations devant les unités.
 
 `BattleView` transmet les tours et l’état du château. `CombatHd` écoute le même `TickPlayer` que le HUD. Une mise à jour des PV conserve les animations. Une reprise de flux efface les anciennes unités. `tests/PlateauJouable.gd` vérifie les clics sur les cases des quatre cartes dans les trois scènes, ainsi que l’ajout, la conservation et le retrait des tours.
 

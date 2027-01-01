@@ -524,7 +524,8 @@ func _refresh_lobby() -> void:
 func _set_online(online: bool) -> void:
 	if not online:
 		_attente_snapshot = true
-		if _grille.combat:
+		# Chaque nouvel essai repasse ici : l'explication d'une pose refusée doit rester lisible.
+		if _grille.combat and not _coupure:
 			_coupure = true
 			%Info.conserver = func() -> bool: return _coupure
 			_grille.afficher_avis("Connexion perdue. Nouvel essai…")
