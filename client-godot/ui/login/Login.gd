@@ -18,8 +18,7 @@ var _busy: bool = false
 @onready var _accueil: VBoxContainer = %Accueil
 @onready var _decor: DecorAccueil = %DecorAccueil
 @onready var _formulaire: ColorRect = %Formulaire
-@onready var _connexion: Button = %Connexion
-@onready var _inscription: Button = %Inscription
+@onready var _commencer: Button = %Commencer
 @onready var _onglet_connexion: Button = %OngletConnexion
 @onready var _onglet_inscription: Button = %OngletInscription
 @onready var _fermer: Button = %Fermer
@@ -34,14 +33,15 @@ func _ready() -> void:
 	bench.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
 	bench.pressed.connect(Router.goto_bench)
 	_submit.pressed.connect(_on_submit)
-	_connexion.pressed.connect(_choisir_mode.bind(Mode.LOGIN))
-	_inscription.pressed.connect(_choisir_mode.bind(Mode.REGISTER))
+	_commencer.pressed.connect(_choisir_mode.bind(Mode.LOGIN if Session.compte_connu else Mode.REGISTER))
 	_onglet_connexion.pressed.connect(_choisir_mode.bind(Mode.LOGIN))
 	_onglet_inscription.pressed.connect(_choisir_mode.bind(Mode.REGISTER))
 	_fermer.pressed.connect(_replier)
 	_password.text_submitted.connect(_on_text_submitted)
+	_accueil.visibility_changed.connect(func() -> void: %Essais.visible = _accueil.visible)
 	_decor.suivre_commandes(_accueil)
-	_connexion.grab_focus()
+	_decor.jouer_ouverture()
+	_commencer.grab_focus()
 	Sound.music("menu")
 
 
@@ -72,8 +72,7 @@ func _replier() -> void:
 	_accueil.show()
 	_password.clear()
 	_show_error("")
-	var bouton: Button = _connexion if _mode == Mode.LOGIN else _inscription
-	bouton.grab_focus()
+	_commencer.grab_focus()
 
 
 func _unhandled_key_input(evenement: InputEvent) -> void:

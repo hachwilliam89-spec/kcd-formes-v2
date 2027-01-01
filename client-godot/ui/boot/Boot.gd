@@ -23,6 +23,7 @@ func _check_session() -> void:
 	_status.text = "Vérification de la session…"
 	var result: ApiResult = await Api.me()
 	if result.ok:
+		Router.ouvrir_sur_titre = true
 		Router.goto_home()
 	elif result.status == 0:
 		# Serveur injoignable : on garde la session, le joueur peut réessayer.

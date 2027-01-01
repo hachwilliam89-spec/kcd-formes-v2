@@ -15,7 +15,6 @@ script = ExtResource("1_login")
 
 [node name="DecorAccueil" parent="." instance=ExtResource("2_decor")]
 unique_name_in_owner = true
-introduction = true
 
 [node name="Audio" type="Button" parent="."]
 layout_mode = 1
@@ -44,34 +43,49 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_constants/separation = 0
 
-[node name="Connexion" type="Button" parent="Accueil"]
+[node name="Commencer" type="Button" parent="Accueil"]
 unique_name_in_owner = true
 theme_type_variation = &"CommandeAtlas"
-text = "Se connecter"
+text = "Jouer"
+metadata/principale = true
 
-[node name="Inscription" type="Button" parent="Accueil"]
+[node name="Legende" type="Label" parent="Accueil"]
+theme_type_variation = &"LegendeAtlas"
+text = "Défends les quatre saisons"
+horizontal_alignment = 1
+
+[node name="Essais" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
-theme_type_variation = &"CommandeAtlas"
-text = "S’inscrire"
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_top = -22.0
+offset_bottom = -18.0
+grow_vertical = 0
+theme_override_constants/separation = 12
 
-[node name="TestBoss" type="Button" parent="Accueil"]
-unique_name_in_owner = true
-visible = false
-theme_type_variation = &"CommandeAtlas"
-tooltip_text = "Revoir les quatre boss et les animations de siège hors ligne (F2)"
-text = "Test des boss"
-
-[node name="TestTours" type="Button" parent="Accueil"]
-unique_name_in_owner = true
-visible = false
-theme_type_variation = &"CommandeAtlas"
-tooltip_text = "Essayer la pose et la portée des tours hors ligne"
-text = "Test des tours"
-
-[node name="Bench" type="Button" parent="Accueil"]
+[node name="TestBoss" type="Button" parent="Essais"]
 unique_name_in_owner = true
 visible = false
 theme_type_variation = &"FlatButton"
+theme_override_font_sizes/font_size = 9
+tooltip_text = "Revoir les quatre boss et les animations de siège hors ligne (F2)"
+text = "Test des boss"
+
+[node name="TestTours" type="Button" parent="Essais"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"FlatButton"
+theme_override_font_sizes/font_size = 9
+tooltip_text = "Essayer la pose et la portée des tours hors ligne"
+text = "Test des tours"
+
+[node name="Bench" type="Button" parent="Essais"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"FlatButton"
+theme_override_font_sizes/font_size = 9
 text = "Banc de perf"
 
 [node name="Formulaire" type="ColorRect" parent="."]

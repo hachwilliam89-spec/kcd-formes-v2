@@ -5,11 +5,11 @@ import { readFileSync } from 'node:fs'
 const lire = nom => readFileSync(new URL('../../client-godot/' + nom, import.meta.url), 'utf8')
 
 test('Le test des tours est proposé avec celui des boss avant et après connexion', () => {
-    for (const [ecran, menu] of [['login/Login', 'Accueil'], ['home/Home', 'Menu']]) {
+    for (const ecran of ['login/Login', 'home/Home']) {
         const scene = lire('ui/' + ecran + '.tscn')
         const bouton = scene.split('\n\n').find(bloc => bloc.includes('text = "Test des tours"'))
         assert.ok(bouton, ecran)
-        assert.ok(bouton.includes(`type="Button" parent="${menu}"`))
+        assert.ok(bouton.includes(`type="Button" parent="Essais"`))
         assert.ok(bouton.includes('visible = false'))
         assert.ok(scene.includes('text = "Test des boss"'))
     }

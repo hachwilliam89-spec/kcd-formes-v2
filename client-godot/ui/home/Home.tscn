@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://ui/home/LivresAccueil.tscn" id="6_livres"]
 [ext_resource type="Script" path="res://game/hud/LeaderboardPanel.gd" id="7_classement"]
 [ext_resource type="Texture2D" path="res://ui/dialogue/blasons/planche-souverains.png" id="8_blasons"]
+[ext_resource type="Script" path="res://ui/home/FanionAccueil.gd" id="9_fanion"]
 
 [sub_resource type="AtlasTexture" id="BlasonSolkar"]
 atlas = ExtResource("8_blasons")
@@ -41,6 +42,13 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_constants/separation = 0
 
+[node name="Entrer" type="Button" parent="Menu"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"CommandeAtlas"
+text = "Jouer"
+metadata/principale = true
+
 [node name="Solo" type="Button" parent="Menu"]
 unique_name_in_owner = true
 theme_type_variation = &"CommandeAtlas"
@@ -66,6 +74,7 @@ text = "Versus"
 unique_name_in_owner = true
 offset_left = 22.0
 offset_top = 20.0
+theme_override_constants/separation = 24
 
 [node name="Classement" type="Button" parent="Cour"]
 unique_name_in_owner = true
@@ -73,7 +82,8 @@ theme_type_variation = &"FanionCour"
 custom_minimum_size = Vector2(30, 40)
 expand_icon = true
 icon_alignment = 1
-text = "Classement"
+script = ExtResource("9_fanion")
+nom = "Classement"
 
 [node name="Bestiaire" type="Button" parent="Cour"]
 unique_name_in_owner = true
@@ -81,7 +91,8 @@ theme_type_variation = &"FanionCour"
 custom_minimum_size = Vector2(30, 40)
 expand_icon = true
 icon_alignment = 1
-text = "Bestiaire"
+script = ExtResource("9_fanion")
+nom = "Bestiaire"
 
 [node name="Arsenal" type="Button" parent="Cour"]
 unique_name_in_owner = true
@@ -89,26 +100,47 @@ theme_type_variation = &"FanionCour"
 custom_minimum_size = Vector2(30, 40)
 expand_icon = true
 icon_alignment = 1
-text = "Arsenal"
+script = ExtResource("9_fanion")
+nom = "Arsenal"
 
-[node name="TestBoss" type="Button" parent="Menu"]
+[node name="Legende" type="Label" parent="Menu"]
 unique_name_in_owner = true
-visible = false
-theme_type_variation = &"CommandeAtlas"
-tooltip_text = "Revoir les quatre boss et les animations de siège hors ligne (F2)"
-text = "Test des boss"
+theme_type_variation = &"LegendeAtlas"
+horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="TestTours" type="Button" parent="Menu"]
+[node name="Essais" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
-visible = false
-theme_type_variation = &"CommandeAtlas"
-tooltip_text = "Essayer la pose et la portée des tours hors ligne"
-text = "Test des tours"
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_top = -22.0
+offset_bottom = -18.0
+grow_vertical = 0
+theme_override_constants/separation = 12
 
-[node name="Bench" type="Button" parent="Menu"]
+[node name="TestBoss" type="Button" parent="Essais"]
 unique_name_in_owner = true
 visible = false
 theme_type_variation = &"FlatButton"
+theme_override_font_sizes/font_size = 9
+tooltip_text = "Revoir les quatre boss et les animations de siège hors ligne (F2)"
+text = "Test des boss"
+
+[node name="TestTours" type="Button" parent="Essais"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"FlatButton"
+theme_override_font_sizes/font_size = 9
+tooltip_text = "Essayer la pose et la portée des tours hors ligne"
+text = "Test des tours"
+
+[node name="Bench" type="Button" parent="Essais"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"FlatButton"
+theme_override_font_sizes/font_size = 9
 text = "Banc de perf"
 
 [node name="Atlas" type="Control" parent="."]
