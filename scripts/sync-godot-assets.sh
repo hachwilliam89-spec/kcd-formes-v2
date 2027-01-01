@@ -1,41 +1,8 @@
 #!/usr/bin/env bash
-# Prépare les visuels du client Godot à partir du jeu web (source unique).
-#
-# 1. Copie les sprites sous licence utilisés par le combat (frontend-web/public/sprites,
-#    alimenté par le bundle kcd-assets.tgz) dans client-godot/assets/sprites/, et les
-#    sons (frontend-web/public/sounds) dans client-godot/assets/sounds/.
-# 2. Exporte, depuis le VRAI GameScene web, le sol et le décor de chaque carte
-#    (scripts/visual-export) dans client-godot/assets/baked/, plus la vague du banc
-#    de charge (même générateur que scripts/perf-bench) pour l'écran « Banc de perf ».
-# Tout est dans client-godot/assets/, ignoré par git — comme côté web, ces fichiers
-# ne sont jamais versionnés. Sans eux, le client tourne avec des formes colorées.
-#
-# Prérequis (une fois) : cd frontend-web && npm ci ; cd scripts/visual-export && npm install ;
-# Google Chrome installé (ou BENCH_CHROME=/chemin/vers/chrome).
-# À chaque fois : backend lancé (docker compose up -d), qui sert la disposition des
-# cartes ; autre adresse : API_URL=http://… ./scripts/sync-godot-assets.sh
-# Usage : ./scripts/sync-godot-assets.sh   puis   godot --headless --path client-godot --import
+# Seules les planches du jeu Phaser actuel sont synchronisées.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-
-SRC="frontend-web/public/sprites"
-DST="client-godot/assets/sprites"
-
-if [ ! -d "$SRC" ]; then
-  echo "Assets introuvables dans $SRC : lance d'abord ./scripts/unpack-assets.sh (bundle kcd-assets.tgz)." >&2
-  exit 1
-fi
-
-# Les planches et leurs métadonnées doivent évoluer ensemble.
 ./scripts/visual-export/copier-planches.sh
-rm -rf "$DST"
-mkdir -p "$DST/enemies" "$DST/ui"
-cp "$SRC"/enemies/*.png "$DST/enemies/"
-# Icônes du bandeau, du classement et du bilan solo (mêmes que le web).
-for icone in gold heart trophy defeat star_gold; do
-  cp "$SRC/ui/icon_$icone.png" "$DST/ui/"
-done
-echo "Sprites copiés dans $DST ($(find "$DST" -name '*.png' | wc -l | tr -d ' ') fichiers)."
 
 # Bruitages et musiques (mêmes fichiers que le web, voir autoload/Sound.gd).
 rm -rf client-godot/assets/sounds

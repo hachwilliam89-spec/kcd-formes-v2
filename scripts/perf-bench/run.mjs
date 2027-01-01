@@ -39,10 +39,7 @@ if (opt.help) {
                        [--api http://localhost:8080 | --catalog fichier.json]`)
     process.exit(0)
 }
-if (!fs.existsSync(path.join(front, 'public/sprites'))) {
-    console.error('Assets introuvables (frontend-web/public/sprites) — voir scripts/unpack-assets.sh.')
-    process.exit(1)
-}
+
 
 // 1. Bundle : la vraie scène du jeu. Phaser est chargé À PART (dist/phaser.js,
 // même version que le jeu) : le profil CPU peut alors nommer ses fonctions
@@ -69,7 +66,7 @@ await build({
 // Disposition des cartes et catalogue des tours : servis par le backend (comme en jeu).
 const CATALOG_JS = catalogScript(await loadCatalog(opt))
 
-// 2. Serveur statique : page + bundle ici, sprites/sons depuis frontend-web/public.
+// 2. Serveur statique : page + bundle ici, planches et sons depuis frontend-web/public.
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' }
 const server = http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split('?')[0])
@@ -80,7 +77,7 @@ const server = http.createServer((req, res) => {
     }
     const file = url === '/' ? path.join(here, 'index.html')
         : url === '/phaser.js' ? PHASER_DIST
-        : /^\/(sprites|sounds)\//.test(url) ? path.join(front, 'public', url)
+        : /^\/(sounds|duchies|fortifications|bestiary)\//.test(url) ? path.join(front, 'public', url)
         : path.join(here, 'dist', url)
     fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404); res.end(); return }

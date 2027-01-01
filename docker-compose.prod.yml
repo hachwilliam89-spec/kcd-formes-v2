@@ -3,9 +3,6 @@
 # doit tourner. Il crée le réseau externe `edge`, tient seul les ports 80/443 et gère
 # le HTTPS. Ce projet n'y déclare que ses routes, via les labels ci-dessous (ADR 0002).
 # Lancer : voir DEPLOY.md §3
-# Prérequis : les assets du jeu doivent être présents dans
-# frontend-web/public/sprites/ AVANT le build (voir scripts/unpack-assets.sh
-# et DEPLOY.md) — ils sont gitignorés mais bakés dans l'image du front.
 name: kcd-formes
 
 services:

@@ -1,7 +1,7 @@
 // Cartes jouables : la DISPOSITION (voies, couloir, cases constructibles, eau,
 // château) vient du backend (GET /api/v1/maps/{id}, voir store/catalogStore.ts) ;
 // ce fichier ne garde que la PRÉSENTATION propre au web (nom affiché, biome,
-// image de terrain) et assemble les deux en MapDef pour le rendu et les aperçus.
+// style de route) et assemble les deux en MapDef pour le rendu et les aperçus.
 import type { Cell, PathData } from './constants'
 import type { MapLayout } from '@/store/catalogStore'
 
@@ -11,20 +11,19 @@ export type Biome = 'desert' | 'prairie' | 'snow' | 'spring' | 'autumn'
 type MapPresentation = {
   name: string
   biome: Biome
-  image: string          // image de terrain (/sprites/terrain/…), vide = terrain peint au runtime
   proceduralRoad: boolean // route dessinée au runtime plutôt que peinte dans l'image
 }
 
 const PRESENTATION: Record<string, MapPresentation> = {
-  desert: { name: 'Terres désolées', biome: 'desert', image: '/sprites/terrain/desert_map.png', proceduralRoad: false },
-  fourche: { name: 'La Fourche', biome: 'snow', image: '/sprites/terrain/fourche_map.png', proceduralRoad: false },
-  spring: { name: 'Les Jardins éveillés', biome: 'spring', image: '', proceduralRoad: false },
-  autumn: { name: 'Le Val des feuilles', biome: 'autumn', image: '', proceduralRoad: false },
+  desert: { name: 'Terres désolées', biome: 'desert', proceduralRoad: false },
+  fourche: { name: 'La Fourche', biome: 'snow', proceduralRoad: false },
+  spring: { name: 'Les Jardins éveillés', biome: 'spring', proceduralRoad: false },
+  autumn: { name: 'Le Val des feuilles', biome: 'autumn', proceduralRoad: false },
 }
 
 /** Carte inconnue du web (ajoutée côté serveur) : jouable, terrain peint au runtime. */
 const fallbackPresentation = (id: string): MapPresentation =>
-  ({ name: id, biome: 'prairie', image: '', proceduralRoad: true })
+  ({ name: id, biome: 'prairie', proceduralRoad: true })
 
 export type MapDef = MapPresentation & {
   id: string
