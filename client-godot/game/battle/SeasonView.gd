@@ -10,7 +10,7 @@ extends Node2D
 ## n'est repeint que quand cet état change.
 ##
 ## Enfant de MapView placé AVANT BattleView : les calques de sol passent sous les
-## unités ; la brume (z 1) et la météo (z 2) au-dessus, comme les profondeurs du web
+## unités ; la brume et la météo vont dans BattleView.ciel, au-dessus, dans l’ordre du web
 ## (DEPTH_PUDDLES -1.5, sol 0.3, DEPTH_WATER 0.35, DEPTH_FOG 3, DEPTH_RAIN 58).
 ## Mêmes graines que le web là où il en a une : mêmes flaques, même boue, même eau.
 
@@ -199,6 +199,12 @@ func _reset() -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
+	for calque: Node2D in [_fog_root, _sky_root]:
+		if calque != null:
+			calque.get_parent().remove_child(calque)
+			calque.queue_free()
+	_fog_root = null
+	_sky_root = null
 	_key = ""
 	_current_fog.clear()
 	_alert_cells = []
@@ -230,10 +236,11 @@ func _reset() -> void:
 	_alert = _layer("BankAlert", _paint_alert)
 	_flood_root = _node("Flood")
 	_ground_fx = _layer("GroundFx", _paint_ground_fx)
-	_fog_root = _node("Fog")
-	_fog_root.z_index = 1
-	_sky_root = _node("Sky")
-	_sky_root.z_index = 2
+	_fog_root = _node("Fog", _battle.ciel)
+	_sky_root = _node("Sky", _battle.ciel)
+	# Comme sur le web, la pluie tombe sous les grains d’ambiance.
+	_battle.ciel.move_child(_fog_root, 0)
+	_battle.ciel.move_child(_sky_root, 1)
 	_rain_shade = _layer("RainShade", _paint_shade.bind(Color("18263a")), _sky_root)
 	_rain_shade.modulate.a = 0.0
 	_hail_shade = _layer("HailShade", _paint_shade.bind(Color("2c3a4a")), _sky_root)

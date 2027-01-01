@@ -42,6 +42,9 @@ const DEATH_PITCH: Dictionary = {
 
 var defenses: Fortifications = Fortifications.new()
 var apercu: ApercuPose = ApercuPose.new()
+## Météo et brume, au-dessus des unités ; SeasonView y range ses propres calques.
+var ciel: CielPlateau = CielPlateau.new()
+var _ambiance: AmbianceSaison
 var _carte: String
 var _siege: EffetsSiege = EffetsSiege.new(self)
 var _chateau: Vector2
@@ -74,6 +77,10 @@ var _time: float = 0.0
 var _cpu_usec: int = 0
 
 
+func _init() -> void:
+	add_child(ciel)
+
+
 func bind(player: TickPlayer) -> void:
 	_player = player
 	_player.tick_played.connect(_on_tick)
@@ -87,6 +94,7 @@ func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 	_pv_chateau = PV_INCONNUS
 	_chateau_touche = -INF
 	_siege.saison = maxi(0, catalog.duches.find(_carte))
+	_installer_ambiance(Vector2(layout.width, layout.height) * Grid.CELL_SIZE)
 	catalog.charger_planches()
 	defenses.charger(catalog.fortifications, catalog.saisons.get(_carte, "desert"))
 	_decor = decor
@@ -96,6 +104,18 @@ func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 			var cell: Vector2i = lane[i]
 			_road_dir[cell] = (lane[i + 1] as Vector2i) - cell
 	queue_redraw()
+
+
+func _installer_ambiance(taille: Vector2) -> void:
+	ciel.size = taille
+	MouvementReduit.relire()
+	if _ambiance == null:
+		_ambiance = AmbianceSaison.new()
+		# Le halo et la chaleur éclairent le sol ; les grains ont leur propre calque au-dessus.
+		_ambiance.show_behind_parent = true
+		add_child(_ambiance)
+		_ambiance.placer_grains(ciel)
+	_ambiance.installer(catalog.saisons.get(_carte, ""), taille, get_parent() as MapView)
 
 
 func tour_affichee(cellule: Vector2i) -> TowerDto:
@@ -115,7 +135,7 @@ func show_towers(towers: Array[TowerDto]) -> void:
 		var niveau: int = etat.get("niveau", tower.level)
 		if etat.is_empty() or niveau != tower.level:
 			etat = {"niveau": tower.level, "aim": 0.0, "fired_at": -INF}
-			if tower.level > niveau and tower.type != "WALL":
+			if tower.level > niveau and tower.type != "WALL" and not MouvementReduit.actif:
 				etat["promotion"] = _time
 		effets[tower.id] = etat
 	_tower_fx = effets
@@ -436,8 +456,8 @@ func _render() -> void:
 			var visual: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
 			var center: Vector2 = Grid.grid_to_local(item["pos"])
 			if enemy.type == "DARK_KNIGHT":
-				center.y -= 12 + sin(_time * PI / 0.88) * 4
-			elif enemy.type == "BOSS_WARLORD" and _carte == "fourche":
+				center.y -= 12 + (0.0 if MouvementReduit.actif else sin(_time * PI / 0.88) * 4)
+			elif enemy.type == "BOSS_WARLORD" and _carte == "fourche" and not MouvementReduit.actif:
 				center.y -= 4 + sin(_time / 0.31) * 3
 			_draw_enemy(enemy, visual, center)
 			bars.append({"x": center.x, "y": center.y - Grid.CELL_SIZE * visual.bar_radius_cells - BAR_GAP,
@@ -528,17 +548,21 @@ func afficher_etat_chateau(pv: int, maximum: int) -> void:
 
 func teinte_chateau(chateau: DecorSet.Item) -> Color:
 	var teinte: Color = chateau.modulate
-	if _time - _chateau_touche < DUREE_ECLAT_CHATEAU:
+	if _time - _chateau_touche < DUREE_ECLAT_CHATEAU and not MouvementReduit.actif:
 		teinte *= TEINTE_ECLAT_CHATEAU
 	teinte.a *= apercu.opacite_chateau(chateau)
 	return teinte
+
+
+func _pose_chateau() -> int:
+	return 0 if MouvementReduit.actif else int(_time * 10) % 12
 
 
 func _draw_decor(item: DecorSet.Item) -> void:
 	var cadre: Rect2 = item.frame_at(_time)
 	var teinte: Color = item.modulate
 	if item.chateau:
-		cadre = TextureCache.frame_rect(item.texture, Vector2i(item.frame.size), _usure * 12 + int(_time * 10) % 12)
+		cadre = TextureCache.frame_rect(item.texture, Vector2i(item.frame.size), _usure * 12 + _pose_chateau())
 		teinte = teinte_chateau(item)
 	_draw_region(item.texture, cadre, item.position, item.size, item.origin, item.rotation,
 		item.flip_x, item.flip_y, teinte)
@@ -573,13 +597,15 @@ func _dessiner_defense(tour: TowerDto, visuel: TowerVisual, ligne: int, pied: Ve
 		etat: Dictionary, teinte: Color) -> float:
 	var taille: Vector2 = Vector2(defenses.taille)
 	var image: int = (int(_time * 8) + tour.cell.x * 7 + tour.cell.y * 3) % defenses.images
+	if MouvementReduit.actif:
+		image = 0
 	var ecoule: float = _time - float(etat.get("fired_at", -INF))
 	var canalise: bool = tour.type == "MAGE" and ecoule < visuel.duree_tir
 	var socle: int = ligne + defenses.decalage if canalise else ligne
 	_draw_region(defenses.texture, defenses.cadre(socle, image), pied, taille, Vector2(0.5, 1), 0, false, false, teinte)
 	if tour.type != "MAGE":
 		var tir: int = 0
-		if ecoule < visuel.duree_tir:
+		if ecoule < visuel.duree_tir and not MouvementReduit.actif:
 			tir = int(defenses.images * ecoule / visuel.duree_tir)
 		_draw_region(defenses.texture, defenses.cadre(ligne + defenses.decalage, tir),
 			_weapon_pivot(tour), taille, Vector2(0.5, 0.5), float(etat.get("aim", 0)), false, false, teinte)
