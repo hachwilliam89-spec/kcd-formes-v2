@@ -40,6 +40,7 @@ Tower defense médiéval-fantasy, quatre cartes saisonnières. Solo en survie in
 |---|---|---|
 | [0001](docs/adr/0001-client-de-jeu-godot.md) | Client de jeu unique Godot 4 (GDScript) pour mobile + web ; Next.js gardé comme site vitrine | Accepté, sous réserve du spike |
 | [0002](docs/adr/0002-proxy-mutualise-traefik.md) | Proxy HTTP(S) mutualisé du VPS (Traefik, dépôt `vps-edge`) ; KCD déclare ses routes par labels | Accepté |
+| [0003](docs/adr/0003-rendu-2d-hd.md) | Combat en 2D HD : décor en relief, sprites pixel art debout, rendu Compatibility conservé | Accepté, sous réserve de la fluidité en export web |
 
 Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même format) + ligne dans ce tableau.
 

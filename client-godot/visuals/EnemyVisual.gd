@@ -20,12 +20,23 @@ extends Resource
 @export var bar_cells: float = 0.8
 ## Rayon de référence pour placer la barre au-dessus de l'unité, en cases.
 @export var bar_radius_cells: float = 0.3333
+@export_group("Marche")
+## Distance parcourue par cycle de marche, en pixels du plateau, une valeur par variante.
+## Glissement minimal : 4,9 × demi-amplitude du pied sur la planche × échelle d’affichage.
+## Zéro ou absent : l’ennemi vole, son cycle suit le temps (`walk_fps`).
+@export var foulees: PackedFloat32Array = PackedFloat32Array()
+## Planches dont le pied posé avance au lieu de reculer : le cycle se joue à l’envers.
+@export var marche_inversee: bool = false
+## Première image où les deux pieds sont au sol ; l’autre est un demi-cycle plus loin.
+@export var image_appui: int = 0
+
 @export_group("Forme de repli")
 @export var color: Color = Color.WHITE
 @export var radius_cells: float = 0.3333
 
 
 var variante: int = 0
+var foulee: float = 0.0
 var origines: Array[Vector2] = []
 
 
@@ -44,12 +55,28 @@ static func anim_frame(range: Vector2i, fps: float, elapsed: float, loop: bool) 
 	return range.x + (index % count if loop else mini(index, count - 1))
 
 
+## Image de marche après `distance` pixels : les pieds suivent le sol, quelle que soit la vitesse.
+func image_marche(distance: float, temps: float, arrete: bool) -> int:
+	var images: int = walk_frames.y - walk_frames.x + 1
+	if foulee <= 0:
+		return anim_frame(walk_frames, walk_fps, temps, true)
+	var image: int = posmod(floori(distance / foulee * images), images)
+	if marche_inversee:
+		image = images - 1 - image
+	if arrete:
+		var demi_cycle: int = floori(images * 0.5)
+		image = (image_appui + demi_cycle * roundi(float(image - image_appui) / demi_cycle)) % images
+		image = posmod(image, images)
+	return walk_frames.x + image
+
+
 func die_duration() -> float:
 	return float(die_frames.y - die_frames.x + 1) / die_fps
 
 
 func appliquer_fiche(chemin: String, fiche: Dictionary, indice: int) -> void:
 	variante = indice
+	foulee = foulees[mini(indice, foulees.size() - 1)] if not foulees.is_empty() else 0.0
 	origines.clear()
 	var unite: float = float(fiche["display"]) / float(fiche["size"])
 	var centre: Vector2 = Vector2.ONE * float(fiche["size"]) * 0.5
@@ -65,4 +92,6 @@ func appliquer_fiche(chemin: String, fiche: Dictionary, indice: int) -> void:
 	display_cells = float(fiche["display"]) / Grid.CELL_SIZE
 	var pied: float = display_cells * float(fiche["foot"]) / frame_size.y
 	offset_cells = 0.2 - pied + display_cells * 0.5
-	bar_radius_cells = pied - 0.3
+	# Six pixels sous le haut du cadre, treize pour les gardiens. La Veilleuse a un halo à dégager.
+	var marge: float = 13.0 if type == "BOSS_WARLORD" and indice != 3 else 6.0
+	bar_radius_cells = pied - marge / Grid.CELL_SIZE
