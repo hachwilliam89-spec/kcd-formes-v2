@@ -12,9 +12,11 @@ public record PlayerProfileResponse(
         UUID playerId,
         String username,
         int elo,
-        int bestWave
+        int bestWave,
+        boolean guest
 ) {
     public static PlayerProfileResponse from(PlayerData player) {
-        return new PlayerProfileResponse(player.id(), player.username(), player.elo(), player.bestWave());
+        return new PlayerProfileResponse(player.id(), player.username(), player.elo(), player.bestWave(),
+                player.guest());
     }
 }

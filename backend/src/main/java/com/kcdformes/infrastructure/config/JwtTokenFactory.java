@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Date;
 import java.util.UUID;
 
@@ -18,6 +19,8 @@ import java.util.UUID;
  */
 @Component
 public class JwtTokenFactory implements AccessTokenIssuer {
+
+    private static final String GUEST_CLAIM = "guest";
 
     private final SecretKey secretKey;
     private final long expirationMs;
@@ -31,9 +34,24 @@ public class JwtTokenFactory implements AccessTokenIssuer {
 
     @Override
     public String generateToken(UUID playerId, String username) {
+        return buildToken(playerId, username, false);
+    }
+
+    @Override
+    public String generateGuestToken(UUID playerId, String username) {
+        return buildToken(playerId, username, true);
+    }
+
+    @Override
+    public Duration tokenLifetime() {
+        return Duration.ofMillis(expirationMs);
+    }
+
+    private String buildToken(UUID playerId, String username, boolean guest) {
         return Jwts.builder()
                 .subject(playerId.toString())
                 .claim("username", username)
+                .claim(GUEST_CLAIM, guest)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expirationMs))
                 .signWith(secretKey)
@@ -59,6 +77,11 @@ public class JwtTokenFactory implements AccessTokenIssuer {
 
     public UUID extractPlayerId(String token) {
         return UUID.fromString(parseToken(token).getSubject());
+    }
+
+    /** Un jeton émis avant l'arrivée des invités n'a pas cette information : c'est un compte. */
+    public boolean isGuest(String token) {
+        return Boolean.TRUE.equals(parseToken(token).get(GUEST_CLAIM, Boolean.class));
     }
 
     public String extractUsername(String token) {

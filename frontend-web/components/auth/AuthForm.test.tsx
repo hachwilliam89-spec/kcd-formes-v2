@@ -1,11 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useAuthStore } from '@/store/authStore'
 import AuthForm from './AuthForm'
 
-const { handleLogin, handleRegister } = vi.hoisted(() => ({ handleLogin: vi.fn(), handleRegister: vi.fn() }))
+const { handleLogin, handleRegister, handleGuest } = vi.hoisted(() => ({
+    handleLogin: vi.fn(), handleRegister: vi.fn(), handleGuest: vi.fn(),
+}))
 
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ handleLogin, handleRegister }) }))
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ handleLogin, handleRegister, handleGuest }) }))
 // jsdom n'a pas de Web Audio.
 vi.mock('@/lib/audio', () => ({ audio: { music: vi.fn(), resume: vi.fn(), play: vi.fn() } }))
 
@@ -13,6 +16,8 @@ describe('AuthForm', () => {
     beforeEach(() => {
         handleLogin.mockReset()
         handleRegister.mockReset()
+        handleGuest.mockReset()
+        useAuthStore.setState({ player: null })
     })
 
     async function submitLogin() {
@@ -51,6 +56,28 @@ describe('AuthForm', () => {
         await user.click(screen.getByRole('button', { name: 'Se connecter' }))
         expect(screen.queryByText(/adresse inventée/)).toBeNull()
         expect(screen.queryByText(/récupéré/)).toBeNull()
+    })
+
+    it('essaie sans compte en un appui, et explique un refus', async () => {
+        const user = userEvent.setup()
+        handleGuest.mockRejectedValueOnce({ response: { status: 503, data: { error: 'Essai complet.' } } })
+        render(<AuthForm />)
+        expect(screen.getByText('Sans compte, ton score n’est pas classé.')).toBeTruthy()
+        await user.click(screen.getByRole('button', { name: 'Essayer sans compte' }))
+        expect((await screen.findByRole('alert')).textContent).toBe('Essai complet.')
+        await user.click(screen.getByRole('button', { name: 'Essayer sans compte' }))
+        expect(handleGuest).toHaveBeenCalledTimes(2)
+        expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('propose à un invité de créer son compte, pas de redevenir invité', async () => {
+        useAuthStore.setState({ player: { playerId: 'p1', username: 'Invité-1', guest: true } })
+        const user = userEvent.setup()
+        render(<AuthForm />)
+        expect(screen.queryByRole('button', { name: 'Essayer sans compte' })).toBeNull()
+        expect(screen.getByRole('link', { name: 'Continuer à jouer' }).getAttribute('href')).toBe('/game')
+        await user.click(screen.getByRole('button', { name: 'Créer un compte' }))
+        expect(screen.getByText('Garde ta progression et entre au classement.')).toBeTruthy()
     })
 
     it('change d’onglet sans replier le formulaire ni perdre le pseudo', async () => {

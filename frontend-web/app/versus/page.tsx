@@ -92,11 +92,12 @@ export default function VersusPage() {
     const skipTuto = () => { setTutoStep(-1); setTutoOff(true); try { localStorage.setItem('kcd_tuto_off', '1') } catch { /* ignore */ } }
 
     useEffect(() => {
-        if (hasHydrated && !isAuthenticated) router.push('/')
-    }, [hasHydrated, isAuthenticated, router])
+        // Le serveur refuse le temps réel aux invités : l’accueil leur propose un compte.
+        if (hasHydrated && (!isAuthenticated || player?.guest)) router.push('/')
+    }, [hasHydrated, isAuthenticated, player?.guest, router])
 
     useEffect(() => {
-        if (isAuthenticated) actions.connect()
+        if (isAuthenticated && !player?.guest) actions.connect()
         return () => actions.disconnect()
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isAuthenticated])

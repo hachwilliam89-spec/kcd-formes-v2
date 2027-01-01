@@ -91,6 +91,12 @@ public class GameRepositoryAdapter implements GameRepository {
         castleJpaRepository.save(castle);
     }
 
+    @Override
+    public void deleteAllOf(UUID playerId) {
+        gameJpaRepository.deleteAllOfPlayer(playerId);
+        castleJpaRepository.deleteAllOfPlayer(playerId);
+    }
+
     private GameEntity requireEntity(UUID gameId) {
         return gameJpaRepository.findById(gameId)
                 .orElseThrow(() -> new IllegalArgumentException("Game not found: " + gameId));

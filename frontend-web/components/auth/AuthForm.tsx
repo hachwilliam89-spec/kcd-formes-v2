@@ -1,7 +1,9 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/hooks/useAuth'
+import { useAuthStore } from '@/store/authStore'
 import { navigateCommands } from '../home/WarMap'
 import { audio } from '@/lib/audio'
 
@@ -30,7 +32,8 @@ function readError(err: unknown): string {
 
 /** Le formulaire reste déployé quand on change d’onglet. */
 export default function AuthForm() {
-    const { handleLogin, handleRegister } = useAuth()
+    const { handleLogin, handleRegister, handleGuest } = useAuth()
+    const isGuest = useAuthStore(state => state.player?.guest === true)
 
     const [mode, setMode] = useState<Mode>('login')
     const [open, setOpen] = useState(false)
@@ -78,15 +81,16 @@ export default function AuthForm() {
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault()
+        await send(() => mode === 'login'
+            ? handleLogin(username, password)
+            : handleRegister(username, email, password))
+    }
+
+    async function send(request: () => Promise<void>) {
         setError(null)
         setLoading(true)
-
         try {
-            if (mode === 'login') {
-                await handleLogin(username, password)
-            } else {
-                await handleRegister(username, email, password)
-            }
+            await request()
         } catch (err: unknown) {
             setError(readError(err))
         } finally {
@@ -114,12 +118,22 @@ export default function AuthForm() {
             <div className="ws-standard-cloth">
                 <div onKeyDown={navigateCommands} className="ws-standard-choices">
                     {choice('login', 'Se connecter')}
-                    {choice('register', 'S’inscrire')}
+                    {choice('register', isGuest ? 'Créer un compte' : 'S’inscrire')}
+                    {!open && !isGuest && (
+                        <button type="button" disabled={loading} onClick={() => send(handleGuest)}>Essayer sans compte</button>
+                    )}
+                    {!open && isGuest && <Link href="/game">Continuer à jouer</Link>}
                 </div>
+
+                {!open && !isGuest && (
+                    <p className="ws-standard-guest" role={error ? 'alert' : undefined}>
+                        {error ?? 'Sans compte, ton score n’est pas classé.'}
+                    </p>
+                )}
 
                 <div className="ws-standard-body">
                     <form ref={form} id="auth-form" onSubmit={handleSubmit} inert={!open} className="ws-standard-form">
-                        {mode === 'register' && <p className="ws-standard-hint">Ton compte garde ton classement.</p>}
+                        {mode === 'register' && <p className="ws-standard-hint">{isGuest ? 'Garde ta progression et entre au classement.' : 'Ton compte garde ton classement.'}</p>}
                         <div>
                             <label htmlFor="username" className="ws-standard-label">Nom d&apos;utilisateur</label>
                             <input
@@ -169,7 +183,7 @@ export default function AuthForm() {
                             {mode === 'register' && <p className="ws-standard-hint">8 caractères minimum. Retiens-le bien : il ne peut pas être récupéré.</p>}
                         </div>
 
-                        {error && <p role="alert" className="ws-standard-error">{error}</p>}
+                        {open && error && <p role="alert" className="ws-standard-error">{error}</p>}
 
                         <button type="submit" disabled={loading} className="kcd-btn kcd-btn--primary ws-standard-submit">
                             {loading ? 'Chargement…' : mode === 'login' ? 'Entrer dans le royaume' : 'Créer mon compte'}

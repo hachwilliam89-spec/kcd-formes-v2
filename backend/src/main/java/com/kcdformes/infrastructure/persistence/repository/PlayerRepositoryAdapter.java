@@ -35,14 +35,14 @@ public class PlayerRepositoryAdapter implements PlayerRepository, AccountReposit
 
     @Override
     public List<PlayerData> findTopByBestWave(int limit) {
-        return playerJpaRepository.findAllByOrderByBestWaveDescUsernameAsc(PageRequest.of(0, limit)).stream()
+        return playerJpaRepository.findAllByGuestFalseOrderByBestWaveDescUsernameAsc(PageRequest.of(0, limit)).stream()
                 .map(PlayerRepositoryAdapter::toPlayer)
                 .toList();
     }
 
     @Override
     public long countWithBestWaveAbove(int bestWave) {
-        return playerJpaRepository.countByBestWaveGreaterThan(bestWave);
+        return playerJpaRepository.countByGuestFalseAndBestWaveGreaterThan(bestWave);
     }
 
     @Override
@@ -57,7 +57,7 @@ public class PlayerRepositoryAdapter implements PlayerRepository, AccountReposit
 
     @Override
     public Optional<Account> findByUsername(String username) {
-        return playerJpaRepository.findByUsername(username).map(PlayerRepositoryAdapter::toAccount);
+        return playerJpaRepository.findByUsernameAndGuestFalse(username).map(PlayerRepositoryAdapter::toAccount);
     }
 
     @Override
@@ -70,7 +70,8 @@ public class PlayerRepositoryAdapter implements PlayerRepository, AccountReposit
     }
 
     private static PlayerData toPlayer(PlayerEntity player) {
-        return new PlayerData(player.getId(), player.getUsername(), player.getElo(), player.getBestWave());
+        return new PlayerData(player.getId(), player.getUsername(), player.getElo(), player.getBestWave(),
+                player.isGuest());
     }
 
     private static Account toAccount(PlayerEntity player) {

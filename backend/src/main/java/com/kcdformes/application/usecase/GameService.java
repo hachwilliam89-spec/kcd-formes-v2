@@ -72,7 +72,11 @@ public class GameService implements JouerMissionUseCase, PlaceTowerUseCase, Star
     /** Crée une partie sur la carte choisie (désert par défaut). @return l'id de la partie. */
     @Transactional
     public UUID createGame(UUID playerId, String castleName, String mapId) {
-        requirePlayer(playerId);
+        // Un invité n'a qu'une partie à la fois : la création de parties ouverte à tous ne
+        // peut pas remplir la base.
+        if (requirePlayer(playerId).guest()) {
+            gameRepository.deleteAllOf(playerId);
+        }
         Game game = gameRepository.create(new NewGame(
                 playerId,
                 castleName,

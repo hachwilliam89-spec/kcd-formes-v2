@@ -24,7 +24,7 @@ backend/src/main/java/com/kcdformes/
 │   └── exception/      (CellOccupiedException, InsufficientGoldException...)
 │
 ├── application/        ← l'orchestration : fait le lien entre HTTP, domaine et base de données
-│   └── usecase/        (GameService, MatchService, AuthService, LeaderboardService, catalogues)
+│   └── usecase/        (GameService, MatchService, AuthService, GuestService, LeaderboardService, catalogues)
 │
 └── infrastructure/     ← le monde extérieur : tout ce qui est technique
     ├── web/             (controllers REST, DTOs)

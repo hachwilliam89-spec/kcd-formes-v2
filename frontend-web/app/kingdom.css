@@ -439,11 +439,15 @@ button:not(:disabled) { cursor: pointer; }
 .royal-tabs button { font: 650 13px/1.2 var(--ui); padding: 9px 5px; border: 1px solid #e8ba7636; }
 .royal-tabs button:first-child { grid-column: span 2; }
 .royal-tabs [aria-pressed=true] { border-color: #efc573; color: var(--ivory); background: var(--red); }
-.royal-rank p { padding: 7px; border-bottom: 1px solid #c7995338; font: 550 14px var(--ui); }
-.royal-rank p span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-.royal-rank p span:last-child { flex: none; }
+.royal-rank p, .royal-rank li { padding: 7px; border-bottom: 1px solid #c7995338; font: 550 14px var(--ui); }
+.royal-rank li, .royal-rank-me { display: flex; justify-content: space-between; gap: 10px; }
+.royal-rank li span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.royal-rank li span:last-child { flex: none; }
+.royal-rank .royal-rank-me, .royal-rank li[aria-current] { color: #ffdc76; background: #e0b83c26; }
+/* Dix lignes sur un écran normal, moins sur un écran court : la place du joueur reste au-dessus. */
+.royal-rank-list { max-height: clamp(99px,92dvh - 350px,330px); overflow-y: auto; overscroll-behavior: contain; }
 .royal-rank b { color: #efc573; margin-right: 10px; }
-.royal-rank p:first-child b { color: #ffdf71; }
+.royal-rank li:first-child b { color: #ffdf71; }
 .royal-bonus-strip {
   position: absolute;
   top: 6px;
@@ -602,6 +606,8 @@ button:not(:disabled) { cursor: pointer; }
  .sky-home .royal-detail {max-height:90dvh}
  .sky-title {top:4.2dvh}
 }
+/* Sous « Essayer sans compte ». */
+.ws-standard-guest {margin-top:.4em;text-align:center;color:#ede2d5;font-size:15px;text-shadow:0 2px #100a22,0 0 6px #100a22}
 /* Commandes au premier plan et fanions de la cour. */
 .sky-home .sky-entry {bottom:3.5dvh}
 .sky-home .sky-world {bottom:6dvh;max-height:70vw}

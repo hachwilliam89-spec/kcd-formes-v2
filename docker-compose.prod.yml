@@ -51,7 +51,7 @@ services:
       - traefik.http.routers.kcd-api.entrypoints=websecure
       - traefik.http.routers.kcd-api.priority=20
       - traefik.http.services.kcd-api.loadbalancer.server.port=8080
-      # Connexion et inscription : 10 essais d'affilée, puis 5 par minute et par adresse IP
+      # Connexion, inscription et essai sans compte : 10 essais d'affilée, puis 5 par minute et par adresse IP
       # (réponse 429 au-delà), contre les essais de mots de passe et les comptes créés en masse.
       - traefik.http.routers.kcd-auth.rule=(Host(`kcd-formes.fr`) || Host(`www.kcd-formes.fr`)) && PathPrefix(`/api/v1/auth`)
       - traefik.http.routers.kcd-auth.entrypoints=websecure
