@@ -31,8 +31,10 @@ cp .env.example .env
 ## 3. Lancer / mettre à jour
 
 ```bash
-docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+BUILDX_NO_DEFAULT_ATTESTATIONS=1 docker compose -f docker-compose.prod.yml --env-file .env up -d --build
 ```
+
+Sans cette variable, Docker ajoute à chaque image une attestation datée : l'image change d'identifiant même à contenu égal, et Compose redémarre tous les services. Avec elle, seuls les services réellement modifiés redémarrent (Docker Compose 2.39 ou plus récent). C'est important pour le backend : les matchs en cours vivent en mémoire et sont perdus à chaque redémarrage.
 
 Prérequis : la stack `/opt/edge` tourne (elle crée le réseau `edge`). Le site est servi en HTTPS sur `kcd-formes.fr` via Traefik. Flyway applique les migrations au démarrage du backend. Aucun conteneur de ce projet ne publie de port : seul Traefik est exposé.
 
@@ -45,8 +47,8 @@ Géré par le proxy mutualisé (Traefik + Let's Encrypt) : rien à configurer da
 - **`backend-ci.yml`** : tests unitaires, d'architecture et d'intégration (vrai PostgreSQL), seuil de couverture.
 - **`codeql.yml`** : analyse de sécurité du code, sur chaque PR et chaque lundi.
 - **`frontend-ci.yml`** : lint + typecheck + build du front (sans assets, ça suffit). Le nombre d'avertissements ESLint ne peut que baisser.
-- **`deploy.yml`** : à chaque push sur `main`, relance les tests du backend et du frontend, puis, s'ils passent, se connecte en SSH au VPS et relance la stack. Secrets à définir dans *Settings → Secrets and variables → Actions* :
+- **`deploy.yml`** : à chaque push sur `main` qui touche `backend/`, `frontend-web/`, `docker/`, `docker-compose.prod.yml` ou `deploy.yml`, relance les tests du backend et du frontend, puis, s'ils passent, se connecte en SSH au VPS et relance la stack. Secrets à définir dans *Settings → Secrets and variables → Actions* :
   - `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (clé privée), `VPS_PORT` (optionnel), `VPS_APP_DIR` (optionnel, défaut `~/kcd-formes-v2`).
   - Prérequis : dépôt déjà cloné sur le VPS et assets déjà déposés (étape 1).
 
-Flux : une branche par étape, créée depuis `main` ; le merge dans `main` (en terminal, une fois les tests verts) déclenche le déploiement. Si un test échoue, rien n'est déployé et la version en ligne reste en place. Relancer un ancien déploiement depuis l'onglet *Actions* remet en ligne exactement ce commit.
+Flux : une branche par étape, créée depuis `main` ; le merge dans `main` (en terminal, une fois les tests verts) déclenche le déploiement. Un merge limité au client Godot, à la doc ou aux scripts ne déploie rien. Une nouvelle source des images de prod s'ajoute à la liste `paths` de `deploy.yml` ; `node --test scripts/deploiement.test.mjs` vérifie cette liste. Si un test échoue, rien n'est déployé et la version en ligne reste en place. Relancer un ancien déploiement depuis l'onglet *Actions* remet en ligne exactement ce commit.
