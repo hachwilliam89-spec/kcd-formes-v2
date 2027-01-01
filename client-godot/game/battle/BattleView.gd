@@ -23,10 +23,10 @@ const BAR_BACK: Color = Color(0, 0, 0, 0.5)
 ## Bruitage des impacts (IMPACT_SFX du web) : [son, intervalle mini en ms, volume].
 ## Pas de son pour l'éclat du Mage ni la flèche : leur tir porte déjà l'action.
 const IMPACT_SOUNDS: Dictionary = {
-	"explosion": ["catapult_impact", 60, 1.0],
+	"explosion": ["catapult_impact", 100, 0.84],
 	"destroy": ["tower_destroy", 60, 1.0],
 	"bigboom": ["explosion", 40, 1.0],
-	"heavy": ["impact_hit", 70, 1.0],
+	"heavy": ["impact_hit", 75, 0.72],
 	"frost": ["frost_impact", 200, 0.9],
 }
 ## Hauteur du cri de mort selon le gabarit (DEATH_PITCH du web).
@@ -350,10 +350,14 @@ func _play_effects(tick: TickDto, enemies: Dictionary) -> void:
 		state["aim"] = (cible - origine).angle() + PI / 2.0
 		var diametre: float = 0.0
 		if tower.type == "CATAPULT":
-			_sound("shoot_catapult", 0.8, 1.0, 50)
+			_sound("shoot_catapult", 0.8, 1.0, 95)
 			diametre = maxf(1.2, tower.splash_radius * 2)
 		else:
-			_sound("shoot_bolt" if tower.type == "BALLISTA" else "shoot_arrow", 0.8, 1.0, 50)
+			# Un peu de variation sur le bois évite les salves mécaniquement identiques.
+			if tower.type == "BALLISTA":
+				_sound("shoot_bolt", 0.78, randf_range(0.97, 1.03), 75)
+			else:
+				_sound("shoot_arrow", 0.72, randf_range(0.96, 1.04), 60)
 		_lancer(tower.type, tower.level, origine, enemy.pos, diametre)
 
 

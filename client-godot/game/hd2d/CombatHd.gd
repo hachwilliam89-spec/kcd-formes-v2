@@ -246,6 +246,12 @@ func _jouer_tirs(tick: TickDto) -> void:
 		var depart: Vector3 = _bouche(fiche)
 		fiche["tir"] = _temps
 		fiche["angle"] = _angle_ecran(depart, cible)
+		# La pointe se trouve devant le pivot. Le projectile naît au bout de
+		# l’arme et ne traverse donc ni la sentinelle ni le treuil.
+		if tour.type != "MAGE":
+			var axe: Vector3 = Vector3.UP.rotated(Vector3.BACK, fiche["angle"])
+			axe.y *= CadreHd.REDRESSEMENT
+			depart += axe * (0.25 if tour.type == "CATAPULT" else 0.30)
 		_eclats.tirer(tour.type, tour.level, depart, cible, maxf(1.2, tour.splash_radius * 2))
 	for id: String in tick.tirs_chateau:
 		var cible: Variant = _cible(id)
@@ -289,7 +295,7 @@ func _cible(id: String) -> Variant:
 func _angle_ecran(depart: Vector3, arrivee: Vector3) -> float:
 	var inclinaison: float = deg_to_rad(CadreHd.INCLINAISON)
 	var ecart: Vector3 = arrivee - depart
-	return -Vector2(ecart.x, ecart.y * cos(inclinaison) - ecart.z * sin(inclinaison)).angle_to(Vector2.DOWN) + PI
+	return atan2(-ecart.x, ecart.y * cos(inclinaison) - ecart.z * sin(inclinaison))
 
 
 # --- Animation ---------------------------------------------------------------
@@ -326,14 +332,20 @@ func _animer_tours() -> void:
 		var duree: float = catalogue.tower(tour.type).duree_tir
 		var ecoule: float = _temps - float(fiche["tir"])
 		var image: int = (int(_temps * 8) + tour.cell.x * 7 + tour.cell.y * 3) % _defenses.images
+		if MouvementReduit.actif:
+			image = 0
 		var ligne: int = fiche["ligne"]
 		var arme: PlancheHd = fiche["arme"]
 		if arme == null:
 			ligne += _defenses.decalage if ecoule < duree else 0
 		else:
-			var tir: int = int(_defenses.images * ecoule / duree) if ecoule < duree else 0
+			var tir: int = 0
+			if ecoule < duree and not MouvementReduit.actif:
+				tir = int(_defenses.images * ecoule / duree)
+				if tour.type != "CATAPULT":
+					tir = maxi(1, tir)
 			arme.montrer(_defenses.cadre(int(fiche["ligne"]) + _defenses.decalage, tir))
-			arme.rotation.z = lerp_angle(arme.rotation.z, fiche["angle"], 0.35)
+			arme.rotation.z = fiche["angle"]
 		(fiche["socle"] as PlancheHd).montrer(_defenses.cadre(ligne, image))
 
 
