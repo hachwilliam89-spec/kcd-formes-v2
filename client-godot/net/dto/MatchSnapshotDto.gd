@@ -11,13 +11,16 @@ class Shot:
 	var to: Vector2 = Vector2.ZERO
 
 
-## Tour posée, telle que le snapshot la décrit (type, case, niveau).
+## Tour posée, telle que le snapshot la décrit (type, case, niveau, PV).
 class TowerView:
 	extends RefCounted
 	var id: String = ""
 	var type: String = ""
 	var cell: Vector2i = Vector2i(-1, -1)
 	var level: int = 1
+	var hp: int = 0
+	## 0 quand les PV ne sont pas transmis (essai de placement hors ligne).
+	var max_hp: int = 0
 
 
 var tick: int = 0
@@ -63,6 +66,8 @@ static func from_variant(value: Variant) -> MatchSnapshotDto:
 		tower.type = str(raw.get("type", ""))
 		tower.cell = Vector2i(int(raw.get("x", -1)), int(raw.get("y", -1)))
 		tower.level = int(raw.get("level", 1))
+		tower.hp = int(raw.get("hp", 0))
+		tower.max_hp = int(raw.get("maxHp", 0))
 		dto.towers.append(tower)
 	for item: Variant in DtoParse.array(body.get("shots")):
 		var raw: Dictionary = DtoParse.dict(item)
