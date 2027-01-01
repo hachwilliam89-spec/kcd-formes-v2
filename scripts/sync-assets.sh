@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Synchronise les assets gitignorés (sprites + musiques) vers le VPS ET relance
+# Synchronise les assets gitignorés (musiques) vers le VPS ET relance
 # la stack de prod — à lancer depuis ta machine de dev (où les assets existent)
-# après avoir modifié/ajouté des sprites.
+# après avoir modifié/ajouté des musiques.
 #
 # Le déploiement git (deploy.yml) NE met PAS à jour les assets : ce script comble
 # ce trou. Flux : pack-assets.sh → scp → unpack-assets.sh + rebuild Docker (SSH).

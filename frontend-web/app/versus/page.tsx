@@ -6,6 +6,7 @@
 //
 // UX : plateau plein écran (flex-1) + barre d'action en bas (Tours + Envois en
 // pastilles color-codées) → tout tient sans scroll, se réagence en fenêtre étroite.
+import IconeCour from '@/components/game/IconeCour'
 import AudioControls from '@/components/game/AudioControls'
 import { BoardNotice } from '@/components/game/BoardNotice'
 import { Crown } from 'lucide-react'
@@ -368,7 +369,7 @@ export default function VersusPage() {
             {finished && (
                 <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center font-pixel p-4">
                     <div className="kcd-panel-titled royal-end w-[400px] max-w-[92vw] text-center flex flex-col items-center gap-3">
-                        <img src={iWon ? '/sprites/ui/icon_trophy.png' : '/sprites/ui/icon_defeat.png'} alt="" className="kcd-icon" style={{ height: 64 }} />
+                        {iWon ? <IconeCour index={3} taille={64} /> : <img src="/home/fort.png" alt="" width={64} height={64} />}
                         <h2 className={`font-med text-2xl ${iWon ? 'text-[#3a7a12]' : 'text-[#8a3d12]'}`}>
                             {iWon ? 'Victoire !' : 'Défaite'}
                         </h2>

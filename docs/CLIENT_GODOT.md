@@ -57,6 +57,7 @@ client-godot/
     MapPalette.gd + map_palette_default.tres   couleurs de la vue de carte provisoire
     MapNames.gd           libellés affichés des cartes (les ids viennent de l'API)
     VisualCatalog.gd + visual_catalog.tres   catalogue des visuels du combat (valeurs reprises de GameScene.ts) :
+    (les planches du bestiaire se chargent à la première lecture, plateau ouvert ou non ; `tests/BarreEnvoi.gd`)
       TowerVisual.gd      socle + arme pivotante, planche animée (Mage) ou image orientée (Mur)
       EnemyVisual.gd      planche 96 px (marche / mort / attaque), taille, décalage, barre de vie
     TextureCache.gd       chargement tolérant : asset absent → null → forme de repli
@@ -64,7 +65,7 @@ client-godot/
     theme.tres            LE thème unique de l'UI (déclaré dans project.godot → gui/theme/custom)
     boot/ login/ home/    puis MapSelect, Hud, Coop, Versus, Leaderboard
   assets/                 HORS GIT, généré par scripts/sync-godot-assets.sh :
-    sprites/              sprites sous licence copiés de frontend-web/public/sprites
+    bestiary/             planches des combattants Phaser
     sounds/               bruitages et musiques copiés de frontend-web/public/sounds
     baked/<carte>/        sol (ground.png) + décor (decor.json, textures/) exportés du vrai GameScene web
   tests/                  gdUnit4
@@ -97,6 +98,7 @@ client-godot/
 - Pendant le replay, le bouton du bandeau, P ou Start suspendent et reprennent la lecture. Le voile « Reprendre », Échap, Espace et Entrée permettent aussi de repartir. Les ennemis, les tirs et la météo restent sur l’image courante. Une bulle du tutoriel garde la main jusqu’à sa fermeture. La campagne et le multijoueur conservent leurs commandes.
 - Après une fermeture ou un retour à l’accueil, « Reprendre la survie » est disponible sur l’accueil et sur la fiche du même duché dans « Survie solo ». Les deux accès relisent la partie avec `GET /games/{id}`. Le serveur a déjà simulé la vague entière. On retrouve les tours, les PV, l’or et le choix de bonus éventuel au dernier état enregistré. Le replay interrompu ne redémarre pas.
 - `user://solo.cfg` ne garde que les identifiants de partie et de carte pour chaque couple serveur et compte. Une nouvelle survie créée avec succès remplace ce raccourci. Une défaite ou une partie inaccessible le retire. En cas d’erreur réseau ou de session expirée, il reste disponible. « Réessayer le bilan » relit l’état sans relancer la vague.
+- Si la réponse au lancement d’une vague se perd (réseau, erreur 5xx, réponse illisible), le client relit la partie avant de rendre la main. Vague jouée : il affiche l’or, les PV, le renfort ou la défaite, sans replay, car le serveur ne conserve pas les ticks. Vague non jouée : elle peut être relancée. Si la relecture échoue aussi, « Réessayer » relit la partie et ne lance rien. La mission de Solkar suit la même règle.
 
 **Renforts et défaite en survie solo**
 
@@ -162,7 +164,7 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
 - Abonnements : `/user/queue/match`, `/user/queue/errors`, `/topic/match/{id}`, `/topic/match/{id}/chat`, et l'état de jeu : `/topic/match/{id}/state` (coop, plateau commun) ou `/topic/match/{id}/player/{playerId}` (versus : son plateau + résumé de l'adversaire, `VersusPlayerView`).
 - Chaque trame se termine par un octet NULL (découpe en octets : une String Godot ne contient pas de caractère nul) ; heart-beat `0,0` (le broker simple de Spring n'en émet pas) ; reconnexion au bout de 3 s avec renvoi de tous les abonnements.
 - `Origin` : le WebSocket natif de Godot (desktop, Android, iOS) n'envoie pas d'en-tête `Origin`, ce que Spring accepte (seules les origines présentes sont filtrées par `setAllowedOrigins`) ; l'export web est servi par le même domaine que l'API.
-- Snapshots live (`/topic/match/{id}/state`, un par tick de 120 ms) : `SnapshotFeed` en fait des ticks pour `TickPlayer` en mode direct (retard borné à 3 ticks). Le snapshot ne dit ni pourquoi un ennemi disparaît ni qui vise qui : déduit pour le choix de l'animation seulement (présentation). Il porte aussi les options de bonus (`bonusOptions`, libellés du serveur) quand un bonus attend.
+- Snapshots live (`/topic/match/{id}/state`, un par tick de 120 ms) : `SnapshotFeed` en fait des ticks pour `TickPlayer` en mode direct (retard borné à 3 ticks). Le snapshot ne dit ni pourquoi un ennemi disparaît ni qui vise qui : déduit pour le choix de l'animation seulement (présentation). Les PV des tours (`hp`, `maxHp`) viennent du snapshot, le catalogue ne sert qu'au profil de tir et à la portée. Il porte aussi les options de bonus (`bonusOptions`, libellés du serveur) quand un bonus attend.
 - Robustesse : chien de garde (partie en cours sans snapshot depuis 4 s → connexion rouverte, pour une connexion restée « ouverte » sur un réseau mobile coupé ou une appli suspendue) ; trou dans le flux (> 8 ticks) → le plateau repart du snapshot reçu, sans animer de morts fictives ; code de la partie gardé dans `user://multi.cfg` et prérempli à la réouverture de l'écran (rejoindre une partie dont on est membre la reprend, `Match.addPlayer`), effacé en quittant ou à la fin.
 - Détails du protocole de match : `docs/MULTIPLAYER.md`.
 
@@ -200,8 +202,8 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
   - Profondeur : même règle que le web (`1 + pied / 100`), barres de vie au-dessus des unités, puis projectiles et impacts.
   - `Grid.CELL_SIZE = 40`, comme le web : tailles et positions en pixels reprises telles quelles.
 - `node scripts/visual-export/verifier.mjs` contrôle les décors et leurs données après synchronisation. Vérifier également le rendu avec Godot local selon les règles de validation autonome du dépôt.
-- **Assets sous licence (CraftPix) jamais versionnés**, comme côté web : `client-godot/assets/` est ignoré par git. Les visuels référencent les fichiers par **chemin texte** : sans eux (clone frais, CI, Codex), le jeu tourne avec des formes colorées au lieu de planter.
-- Conséquence : un export qui doit contenir les vrais visuels se fait sur une machine qui a les assets (le Mac), ou en CI après restauration du bundle depuis un stockage privé.
+- **Ressources générées localement** : `client-godot/assets/` est ignoré par git. Les planches et décors proviennent du web actuel. Les visuels référencent les fichiers par **chemin texte** : sans eux (clone frais, CI, Codex), le jeu tourne avec des formes colorées au lieu de planter.
+- Conséquence : un export qui doit contenir les vrais visuels se fait sur une machine qui a les assets (le Mac), ou après export des décors Phaser depuis les ressources versionnées.
 - Les portraits originaux des quatre souverains sont versionnés dans `client-godot/ui/dialogue/portraits/`. Chaque duché (`valfleur`, `solkar`, `akagane`, `nordheim`) dispose d’une expression d’écoute et d’une expression de réaction. Les deux ressources par duché pointent vers une même planche.
 - Dans l’atlas solo, la fiche des Terres désolées propose « Mission de Solkar » à côté de la survie. Le conseil s’ouvre sur le plateau avant la création de la partie. Ses trois répliques mènent aux cartes de recrue de Zahir, Nayla et Idriss, puis le joueur peut déployer le héros ou le garder au palais. Pendant le déploiement, le client sélectionne la planche de recrue et affiche le nom et les PV d’après le journal du serveur. Chaque impact du journal déclenche un effet, et `impact.riposteEsquivee` déclenche la riposte de l’ennemi et le pas de côté du héros. Au palais, le journal du héros est vide.
 - La scène instancie `res://ui/dialogue/DialogueSouverain.tscn` et appelle `afficher_replique(nom, replique, portrait)`. Le portrait occupe 96 × 96 pixels dans la résolution de base.
@@ -252,6 +254,7 @@ L’extension [rackrot/godot-mcp v0.1.1](https://github.com/rackrot/godot-mcp/tr
 - Lancer en local (backend sur `localhost:8080`) : `godot --path client-godot` (ou ouvrir `client-godot/project.godot` dans l'éditeur, F5).
 - Vérifier que tout compile sans erreur : `godot --headless --path client-godot --import`.
 - Après import, `godot --headless --path client-godot --script res://tests/PauseReplay.gd` contrôle les pauses, l’interpolation, la fin de vague et le direct. `godot --headless --path client-godot --script res://tests/RepriseSolo.gd` contrôle la relecture, les bonus, les réponses invalides, les erreurs réseau et l’isolation des comptes et serveurs dans un fichier temporaire.
+- `tests/RepriseVague.gd` ouvre l’écran solo face à un serveur HTTP local qui coupe la réponse avant ou après avoir joué la vague.
 - Après import, `godot --headless --path client-godot --script res://tests/BilanSolo.gd` vérifie les renforts reçus du serveur, la relecture après erreur, les données de défaite et ses deux actions.
 - Après import, `godot --headless --path client-godot --script res://tests/Placement.gd` contrôle les indications du catalogue, les clics d’inspection et le pointage sur une carte redimensionnée.
 - Après import, `godot --headless --path client-godot --script res://tests/Siege.gd` vérifie les traces solo et multijoueur, les ondes, la visée du dragon et la jauge de plusieurs boss.
