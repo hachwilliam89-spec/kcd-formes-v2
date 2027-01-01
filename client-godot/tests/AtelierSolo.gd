@@ -146,14 +146,19 @@ func _attendre(condition: Callable) -> void:
 
 func _affiche(texte: String) -> bool:
 	return _atelier.find_children("*", "Label", true, false).any(
-		func(label: Label) -> bool: return label.is_visible_in_tree() and label.text == texte)
+		func(label: Label) -> bool: return label.is_visible_in_tree() and _sur_une_ligne(label.text) == _sur_une_ligne(texte))
 
 
 func _bouton(texte: String) -> Button:
 	for bouton: Button in _atelier.find_children("*", "Button", true, false):
-		if bouton.text == texte:
+		if _sur_une_ligne(bouton.text) == _sur_une_ligne(texte):
 			return bouton
 	return null
+
+
+## L'atelier répartit lui-même ses textes en lignes selon la place.
+func _sur_une_ligne(texte: String) -> String:
+	return texte.replace("\n", " ").replace("\u00a0", " ")
 
 
 func _exiger(condition: bool, message: String) -> void:
