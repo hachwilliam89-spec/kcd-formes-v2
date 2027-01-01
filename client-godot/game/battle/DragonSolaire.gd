@@ -18,9 +18,25 @@ static var _tete: PackedVector2Array = PackedVector2Array([
 const ECAILLES: Array[Color] = [Color("130f29"), Color("29244b"), Color("1c3761"), Color("215689"), Color("2485a5"), Color("6ed2c3")]
 const COLLIER: Array[Color] = [Color("301324"), Color("742919"), Color("ba491a"), Color("f99b19"), Color("ffdc5d"), Color("fff8c4")]
 
+## Le jet dure plus longtemps que les autres coups, pour qu’on le voie sortir, toucher et mourir.
+const DEBUT_JET: float = 5.0
+const FIN_JET: float = 9.0
+const PROLONGATION: float = 0.4
+
 var angle: float = INF
 var gueule: Vector2
 var direction: Vector2
+
+
+## Pose de l’attaque après `temps` secondes : seules les poses du jet sont ralenties.
+static func pose_du_souffle(temps: float, cadence: float) -> float:
+	var debut: float = DEBUT_JET / cadence
+	var duree: float = (FIN_JET - DEBUT_JET) / cadence + PROLONGATION
+	if temps <= debut:
+		return temps * cadence
+	if temps <= debut + duree:
+		return DEBUT_JET + (FIN_JET - DEBUT_JET) * (temps - debut) / duree
+	return (temps - PROLONGATION) * cadence
 
 
 func viser(ecart: Vector2, gauche: bool, pose: float, unite: float) -> void:
@@ -40,14 +56,14 @@ func viser(ecart: Vector2, gauche: bool, pose: float, unite: float) -> void:
 	gueule = RACINE + Vector2.from_angle(angle) * longueur
 
 
-func dessiner(vue: CanvasItem, visuel: EnemyVisual, centre: Vector2, gauche: bool) -> Vector2:
+func dessiner(vue: CanvasItem, visuel: EnemyVisual, centre: Vector2, gauche: bool, corps: int) -> Vector2:
 	var unite: float = visuel.display_cells * Grid.CELL_SIZE / visuel.frame_size.x
 	var facteur: Vector2 = Vector2(-unite if gauche else unite, unite)
 	var origine: Vector2 = centre - Vector2(72, 72) * facteur
 	var texture: Texture2D = visuel.texture()
 	var source: Vector2 = visuel.frame_rect(visuel.attack_frames.x + 5).position
 	vue.draw_set_transform(origine, 0, facteur)
-	_decoupe(vue, texture, _corps, source)
+	_decoupe(vue, texture, _corps, visuel.frame_rect(corps).position)
 	var base: Vector2 = gueule - Vector2.from_angle(angle) * 15
 	var courbure: float = 5 + maxf(0, -cos(angle)) * 10
 	for i: int in 11:

@@ -202,6 +202,8 @@ func _replay_tick(tick: TickDto) -> void:
 		if visee != null:
 			var visuel: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
 			var duree: float = float(visuel.attack_frames.y - visuel.attack_frames.x + 1) / visuel.attack_fps
+			if _est_dragon(enemy.type):
+				duree += DragonSolaire.PROLONGATION
 			_enemy_fx[enemy.id] = {"state": wanted, "since": _time, "fin": _time + duree, "visee": visee}
 		elif fx.is_empty() and wanted == "walk":
 			# Cycles décalés : les ennemis d’une file ne lèvent pas le pied ensemble.
@@ -650,7 +652,7 @@ func _suivre_allure(enemy: EnemyStateDto, sol: Vector2) -> AllureEnnemi:
 	var pose: float = AllureEnnemi.SANS_POSE
 	if fx.has("visee"):
 		pose = (_time - float(fx["since"])) * catalog.combattant(enemy.type, enemy.id, _carte).attack_fps
-	allure.avancer(sol, _time, fx.get("visee"), pose, enemy.type, _est_dragon(enemy.type))
+	allure.avancer(sol, _time, fx.get("visee"), pose, enemy.type, _est_dragon(enemy.type) or _vole(enemy.type))
 	return allure
 
 
@@ -658,10 +660,15 @@ func _est_dragon(type: String) -> bool:
 	return type == "BOSS_WARLORD" and _carte == "desert"
 
 
+## La Veilleuse des glaces plane au-dessus du chemin.
+func _vole(type: String) -> bool:
+	return type == "BOSS_WARLORD" and _carte == "fourche"
+
+
 func _hauteur_vol(type: String, id: String) -> float:
 	if type == "DARK_KNIGHT":
 		return LevitationChevalier.hauteur(LevitationChevalier.instant(_time, id))
-	if type == "BOSS_WARLORD" and _carte == "fourche" and not MouvementReduit.actif:
+	if _vole(type) and not MouvementReduit.actif:
 		return 4 + sin(_time / 0.31) * 3
 	return 0.0
 
@@ -678,16 +685,17 @@ func _draw_enemy(enemy: EnemyStateDto, visual: EnemyVisual, center: Vector2, all
 	var trace: TraceSiege = fx.get("visee")
 	if trace == null or visual.origines.is_empty():
 		var en_marche: bool = str(fx["state"]) != "attack"
-		var image: int = EnemyVisual.anim_frame(visual.walk_frames, visual.walk_fps, elapsed, true) if en_marche \
+		var image: int = visual.image_marche(allure.distance, elapsed, allure.arrete) if en_marche \
 			else EnemyVisual.anim_frame(visual.attack_frames, visual.attack_fps, elapsed, true)
 		_draw_region(tex, visual.frame_rect(image), position_image, taille, Vector2.ONE * 0.5, 0, allure.a_gauche)
 		return
 	# Un coup terminé garde sa dernière pose jusqu’au tick suivant, sans pas de marche parasite.
 	var pose: float = elapsed * visual.attack_fps
 	if _est_dragon(enemy.type):
+		pose = DragonSolaire.pose_du_souffle(elapsed, visual.attack_fps)
 		_dessiner_dragon(trace, visual, fx, pose, position_image, allure)
 		return
-	_draw_region(tex, visual.frame_rect(_image_attaque(visual, trace, allure, pose, 9)), position_image, taille,
+	_draw_region(tex, visual.frame_rect(_image_attaque(visual, allure, pose)), position_image, taille,
 		Vector2.ONE * 0.5, 0, allure.a_gauche)
 	var depart: Vector2 = position_image + _main(enemy.type, visual, pose) * Vector2(-allure.largeur if allure.a_gauche else allure.largeur, 1)
 	# Le web ne fait avancer l’effet entre deux poses que pour les gardiens, les trolls et le chevalier.
@@ -699,12 +707,10 @@ func _echelle(visual: EnemyVisual) -> float:
 	return visual.display_cells * Grid.CELL_SIZE / visual.frame_size.x
 
 
-## Une frappe à distance n’arrête pas la marche : les pas reprennent pendant la récupération.
-func _image_attaque(visual: EnemyVisual, trace: TraceSiege, allure: AllureEnnemi, pose: float, recuperation: int) -> int:
-	if trace.genre == "RAY" and pose >= recuperation and allure.en_mouvement and not MouvementReduit.actif:
-		var pas: int = visual.walk_frames.y + 1
-		var enjambee: float = 20.0 if trace.type == "BOSS_WARLORD" else 14.0
-		return floori(allure.foulee * pas / enjambee) % pas
+## Le coup est porté les pieds plantés, puis les pas reprennent pendant la récupération.
+func _image_attaque(visual: EnemyVisual, allure: AllureEnnemi, pose: float) -> int:
+	if pose >= AllureEnnemi.DERNIERE_POSE_APPUI and allure.en_mouvement and visual.foulee > 0:
+		return visual.image_marche(allure.distance, 0, false)
 	return mini(visual.attack_frames.x + floori(pose), visual.attack_frames.y)
 
 
@@ -721,8 +727,11 @@ func _main(type: String, visual: EnemyVisual, pose: float) -> Vector2:
 
 func _dessiner_dragon(trace: TraceSiege, visual: EnemyVisual, fx: Dictionary, pose: float, centre: Vector2,
 		allure: AllureEnnemi) -> void:
-	if pose < 3 or pose >= 11:
-		var image: int = _image_attaque(visual, trace, allure, pose, 11)
+	# En marche, le cou se dresse dès l’élan : le corps garde ses pas.
+	if pose < (2.0 if allure.en_mouvement else 3.0) or pose >= 11:
+		var image: int = mini(visual.attack_frames.x + floori(pose), visual.attack_frames.y)
+		if allure.en_mouvement:
+			image = visual.image_marche(allure.distance, 0, false)
 		var taille: Vector2 = Vector2(allure.largeur, 1) * Grid.CELL_SIZE * visual.display_cells
 		_draw_region(visual.texture(), visual.frame_rect(image), centre, taille, Vector2.ONE * 0.5, 0, allure.a_gauche)
 		return
@@ -732,7 +741,11 @@ func _dessiner_dragon(trace: TraceSiege, visual: EnemyVisual, fx: Dictionary, po
 	var tete: DragonSolaire = fx["dragon"]
 	var visee: Vector2 = Grid.grid_to_local(trace.cible) + EffetsSiege.VISEE_GARDIEN
 	tete.viser(visee - centre, allure.a_gauche, 7.0 if MouvementReduit.actif else pose, _echelle(visual))
-	var gueule: Vector2 = tete.dessiner(self, visual, centre, allure.a_gauche)
+	# En marche, le corps vient du cycle de pas : seuls le cou et la tête visent la tour.
+	var corps: int = visual.attack_frames.x + 5
+	if allure.en_mouvement:
+		corps = visual.image_marche(allure.distance, 0, false)
+	var gueule: Vector2 = tete.dessiner(self, visual, centre, allure.a_gauche, corps)
 	_frappes.append(_siege.frapper.bind(trace, visual.variante, pose, gueule, _echelle(visual), allure.a_gauche, tete.direction))
 
 

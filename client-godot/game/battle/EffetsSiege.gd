@@ -60,6 +60,8 @@ func frapper(trace: TraceSiege, variante: int, pose: float, depart: Vector2, ech
 	if trace.type == "BOSS_WARLORD":
 		var pose_gardien: float = POSE_FIGEE_GARDIEN if MouvementReduit.actif else pose
 		_gardiens.frapper(saison, pose_gardien, depart, cible + VISEE_GARDIEN, direction)
+		if saison == FrappesGardiens.DRAGON:
+			_gardiens.brasier(cible, pose_gardien)
 		return
 	var pose_troupe: float = POSE_FIGEE_TROUPE if MouvementReduit.actif else pose
 	if trace.type == "DARK_KNIGHT":

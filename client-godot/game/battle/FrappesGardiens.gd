@@ -118,6 +118,19 @@ func _souffle(depart: Vector2, cible: Vector2, t: float, pose: float, direction:
 				_point(centre + normale * ecart, Color("ff9421"), 2 + 2 * k, 0.9)
 
 
+## Ajout propre à Godot : le feu lèche le pied de la tour tant que le jet la touche.
+func brasier(cible: Vector2, pose: float) -> void:
+	if pose < 6.2 or pose >= 9:
+		return
+	_opacite = minf(1, (9 - pose) * 1.5)
+	for i: int in 14:
+		var montee: float = fposmod(pose * 0.9 + i * 0.37, 1)
+		var centre: Vector2 = cible + Vector2((i - 6.5) * 2.6 + sin(pose * 5 + i) * 2, 16 - montee * (14 + i % 4 * 5))
+		_point(centre, TEINTES[DRAGON] if i % 3 else Color("f46015"), 7 * (1 - montee) + 1, 0.85)
+		if i % 2 == 0:
+			_point(centre, CLAIR, 3 * (1 - montee), 0.8)
+
+
 func _croissant(depart: Vector2, cible: Vector2, t: float) -> void:
 	var axe: Vector2 = depart.direction_to(cible)
 	var centre: Vector2 = depart.lerp(cible, minf(1, 0.12 + t * 2))

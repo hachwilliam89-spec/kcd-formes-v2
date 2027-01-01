@@ -46,6 +46,8 @@ short_label = "W"
 [sub_resource type="Resource" id="Enemy_goblin"]
 script = ExtResource("3_enemy")
 type = "GOBLIN"
+foulees = PackedFloat32Array(34)
+image_appui = 6
 sheet_path = "res://assets/sprites/enemies/GOBLIN.png"
 display_cells = 1.4
 bar_cells = 0.8
@@ -56,6 +58,8 @@ radius_cells = 0.3333
 [sub_resource type="Resource" id="Enemy_orc"]
 script = ExtResource("3_enemy")
 type = "ORC"
+foulees = PackedFloat32Array(24)
+image_appui = 6
 sheet_path = "res://assets/sprites/enemies/ORC.png"
 display_cells = 1.9
 bar_cells = 0.8
@@ -66,6 +70,9 @@ radius_cells = 0.3333
 [sub_resource type="Resource" id="Enemy_troll"]
 script = ExtResource("3_enemy")
 type = "TROLL"
+foulees = PackedFloat32Array(20)
+marche_inversee = true
+image_appui = 6
 sheet_path = "res://assets/sprites/enemies/TROLL.png"
 display_cells = 2.3
 bar_cells = 0.8
@@ -76,6 +83,9 @@ radius_cells = 0.3333
 [sub_resource type="Resource" id="Enemy_sapeur"]
 script = ExtResource("3_enemy")
 type = "SAPEUR"
+foulees = PackedFloat32Array(12)
+marche_inversee = true
+image_appui = 6
 sheet_path = "res://assets/sprites/enemies/SAPEUR.png"
 display_cells = 1.4
 bar_cells = 0.8
@@ -86,6 +96,9 @@ radius_cells = 0.3333
 [sub_resource type="Resource" id="Enemy_chariot"]
 script = ExtResource("3_enemy")
 type = "CHARIOT"
+foulees = PackedFloat32Array(23)
+marche_inversee = true
+image_appui = 6
 sheet_path = "res://assets/sprites/enemies/CHARIOT.png"
 display_cells = 1.9
 bar_cells = 0.8
@@ -106,6 +119,7 @@ radius_cells = 0.3333
 [sub_resource type="Resource" id="Enemy_boss_warlord"]
 script = ExtResource("3_enemy")
 type = "BOSS_WARLORD"
+foulees = PackedFloat32Array(40, 24, 44, 0)
 sheet_path = "res://assets/sprites/enemies/BOSS_WARLORD.png"
 display_cells = 3.8
 bar_cells = 1.95
