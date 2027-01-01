@@ -215,8 +215,8 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
 - `game/hd2d/` sépare le cadrage et le pointeur (`CadreHd`), le terrain (`ReliefHd`), les sprites éclairés (`PlancheHd`), le combat (`CombatHd`), les tirs (`EclatsHd`), la lumière (`AmbianceHd`) et les barres de vie (`JaugesHd`).
 - Le décor original de `visuals/hd2d/desert/` vient du code du web, découpé par `node scripts/visual-export/hd2d.mjs`.
 - `tests/CadreHd.gd` vérifie que le pointeur désigne la case affichée en 1920 × 1080, 2560 × 1080 et 1280 × 1024.
-- Mesure : `godot --path client-godot res://game/bench/TemoinHd.tscn -- --mesure` affiche la durée des images et le nombre d'appels de rendu.
-- Limites : les gestes de siège du dragon, les murs et la pose de tours ne sont pas portés. La fluidité sur une vraie carte graphique et l'export web restent à mesurer.
+- Mesure : `godot --path client-godot res://game/bench/TemoinHd.tscn -- --mesure` affiche la durée des images et le nombre d'appels de rendu. Dans un export web dont cette scène est la scène principale, ajouter `?mesure` à l'adresse : le résultat s'affiche à l'écran. Chiffres dans l'ADR 0003.
+- Limites : les gestes de siège du dragon, les murs et la pose de tours ne sont pas portés. La fluidité de l'export web reste à mesurer sur une vraie carte graphique.
 
 ## 7. Tests, CI, distribution
 

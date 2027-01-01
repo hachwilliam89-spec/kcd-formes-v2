@@ -4,6 +4,7 @@ extends Node
 ##
 ## Options : `-- --capture <dossier>` enregistre des images puis quitte,
 ## `-- --mesure` affiche la durée des images sur une lecture puis quitte.
+## Sur le web, `?mesure` dans l'adresse affiche le résultat à l'écran.
 
 const SEQUENCE: String = "res://game/bench/temoin_hd.json"
 const DECOR: String = "res://visuals/hd2d/%s/decor.json"
@@ -173,9 +174,15 @@ func _lire_options() -> void:
 	var rang: int = options.find("--capture")
 	if rang >= 0 and rang + 1 < options.size():
 		_capturer.call_deferred(options[rang + 1])
-	_mesure = options.has("--mesure")
+	_mesure = options.has("--mesure") or _mesure_web_demandee()
 	if _mesure:
 		_lecteur.finished.connect(_conclure_mesure)
+
+
+func _mesure_web_demandee() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	return str(JavaScriptBridge.eval("location.search", true)).contains("mesure")
 
 
 func _process(delta: float) -> void:
@@ -189,8 +196,14 @@ func _conclure_mesure() -> void:
 	var somme: float = 0
 	for duree: float in _durees:
 		somme += duree
-	print("MESURE images=%d moyenne=%.2f ms p95=%.2f ms appels=%d" % [_durees.size(), somme / _durees.size(),
-		_durees[int(_durees.size() * 0.95)], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+	var bilan: String = "MESURE images=%d moyenne=%.2f ms p95=%.2f ms pire=%.2f ms appels=%d" % [
+		_durees.size(), somme / _durees.size(), _durees[int(_durees.size() * 0.95)], _durees.back(),
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
+	print(bilan)
+	if OS.has_feature("web"):
+		_mesure = false
+		%Aide.text = bilan
+		return
 	get_tree().quit()
 
 

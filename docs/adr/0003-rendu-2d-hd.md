@@ -1,6 +1,6 @@
 # ADR 0003 : combat en 2D HD, sprites pixel art dans un décor en relief
 
-- **Statut** : Accepté, sous réserve de la mesure de fluidité
+- **Statut** : Accepté, sous réserve de la fluidité en export web
 - **Date** : 2027-01-01
 - **Décideur** : Kim
 
@@ -38,6 +38,16 @@
 - Les effets dessinés pour la vue 2D sont à refaire dans la scène en relief.
 - Chaque carte demande un décor découpé et un réglage de lumière.
 
-**À mesurer**
-- 60 images par seconde sur le Mac de Kim avec `TemoinHd.tscn`. La scène n'a tourné que sur un rendu logiciel, sans carte graphique.
-- Le même essai en export web.
+## Mesures
+
+Scène `TemoinHd.tscn` sur le Mac de Kim, en application de bureau, plein écran et sans limite d'images, le 2027-01-01 :
+
+| Plan et lumière | Moyenne | Au pire |
+|---|---|---|
+| Large, jour | 92 images/s | 66 images/s |
+| Large, crépuscule | 92 images/s | 73 images/s |
+| Proche, jour | 96 images/s | 78 images/s |
+
+- L'objectif de 60 images/s est tenu sans limite d'images. Le plan proche au crépuscule est à refaire, car la fenêtre avait perdu le focus.
+- Avec la synchronisation de l'écran, seul le plan large de jour a été mesuré. Sa pire image dure 24 ms, donc une saccade isolée reste possible.
+- L'export web s'affiche comme l'application de bureau dans Chromium, sans erreur. Sa fluidité reste à mesurer sur une vraie carte graphique.
