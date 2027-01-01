@@ -24,6 +24,7 @@ func _executer() -> void:
 	_verifier(bord == Rect2(75, 2, 50, 4), "En plan proche, la jauge du gardien est coupée en haut")
 	var milieu: Rect2 = JaugesHd.cadre_jauge(Vector2(100, 40), 50)
 	_verifier(milieu == Rect2(75, 36, 50, 4), "La jauge doit suivre la tête au centre du plateau")
+	_verifier_premier_tick()
 	_verifier_marche()
 	_verifier_dragon()
 	_verifier_assaut()
@@ -147,4 +148,15 @@ func _verifier_assaut() -> void:
 	for i: int in 20:
 		_avancer()
 	_verifier(combat._partants.is_empty(), "Il disparaît ensuite")
+	combat.free()
+
+
+func _verifier_premier_tick() -> void:
+	var ticks: Array[TickDto] = [_tick(0, "GOBLIN", Vector2(6, 3), false)]
+	_installer("desert", ticks)
+	combat.poster_heros("zahir", Vector2(3, 5))
+	lecteur._process(IMAGE)
+	_verifier(combat._heros.has("zahir"), "Le premier tick conserve les héros postés au palais")
+	var cible: Vector3 = combat._cible("a")
+	_verifier(is_equal_approx(cible.x, 6.5), "Le premier tir vise le gobelin avant même le premier rendu")
 	combat.free()

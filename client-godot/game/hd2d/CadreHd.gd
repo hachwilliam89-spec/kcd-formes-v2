@@ -63,3 +63,7 @@ static func hauteur_de(case: Vector2i, disposition: MapLayoutDto) -> float:
 	if disposition.is_water(case):
 		return HAUTEUR_EAU
 	return 0.0 if disposition.is_corridor(case) else HAUTEUR_TERRASSE
+
+
+func recul() -> float:
+	return _recul

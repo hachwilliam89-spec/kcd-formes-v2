@@ -54,6 +54,8 @@ var _explosions: int = 0
 var _allures: Dictionary = {}        # id ennemi → AllureEnnemi
 var _heros: AnimationHeros = AnimationHeros.new()
 var _player: TickPlayer
+var plateau: PlateauHd
+var _repere: Transform2D = Transform2D.IDENTITY
 var _usure: int = 0
 var _pv_chateau: int = PV_INCONNUS
 var _chateau_touche: float = -INF
@@ -90,7 +92,7 @@ func bind(player: TickPlayer) -> void:
 
 
 ## Décor exporté (peut être null) et sens de la route (orientation des murs).
-func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
+func setup(layout: MapLayoutDto, decor: DecorSet, histoire: bool = false) -> void:
 	_carte = layout.id
 	_chateau = Vector2(layout.castle)
 	# Une autre partie peut commencer avec moins de PV, sans que le château ait été touché.
@@ -98,7 +100,18 @@ func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 	_chateau_touche = -INF
 	_brume.clear()
 	_siege.saison = maxi(0, catalog.duches.find(_carte))
-	_installer_ambiance(Vector2(layout.width, layout.height) * Grid.CELL_SIZE)
+	var vue: MapView = get_parent() as MapView
+	if vue != null and vue.en_relief:
+		vue.installer_relief(catalog, _player, histoire)
+		plateau = vue.plateau
+	if plateau == null:
+		_installer_ambiance(Grid.map_size(layout.size()))
+	else:
+		MouvementReduit.relire()
+		ciel.size = Grid.map_size(layout.size())
+		_towers.clear()
+		_tower_fx.clear()
+		_dimmed.clear()
 	catalog.charger_planches()
 	defenses.charger(catalog.fortifications, catalog.saisons.get(_carte, "desert"))
 	_decor = decor
@@ -143,6 +156,8 @@ func show_towers(towers: Array[TowerDto]) -> void:
 				etat["promotion"] = _time
 		effets[tower.id] = etat
 	_tower_fx = effets
+	if plateau != null:
+		plateau.combat.montrer_tours(towers)
 	queue_redraw()
 
 
@@ -200,10 +215,11 @@ func _on_tick(tick: TickDto) -> void:
 
 
 func _replay_tick(tick: TickDto) -> void:
-	if tick.heros != null:
+	if plateau == null and tick.heros != null:
 		var precedent: TickHerosDto = _player.previous.heros if _player.previous != null else null
 		_heros.suivre(tick.heros, precedent, catalog.heros.get(tick.heros.id), _time)
-	_siege.recevoir(tick, _time, _player.previous == null)
+	if plateau == null:
+		_siege.recevoir(tick, _time, _player.previous == null)
 	if _player.previous == null:
 		for etat: Dictionary in _tower_fx.values():
 			etat.erase("dernier_eclat")
@@ -218,6 +234,8 @@ func _replay_tick(tick: TickDto) -> void:
 	for enemy: EnemyStateDto in tick.enemies:
 		by_id[enemy.id] = enemy
 		_types[enemy.id] = enemy.type
+		if plateau != null:
+			continue
 		var visee: TraceSiege = tick.visees.get(enemy.id)
 		var visuel: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
 		_geste(enemy.id).suivre(visee, attacking.has(enemy.id), _time,
@@ -240,9 +258,11 @@ func _replay_tick(tick: TickDto) -> void:
 		# Hauteur selon le gabarit, avec un léger aléa pour éviter la répétition.
 		var pitch: float = float(DEATH_PITCH.get(str(_types.get(enemy_id, "")), 1.0)) * randf_range(0.95, 1.05)
 		_sound("enemy_death", 0.7, pitch, 55)
-		_start_leaving(enemy_id, "die")
+		if plateau == null:
+			_start_leaving(enemy_id, "die")
 	for enemy_id: String in tick.reached_castle:
-		_start_leaving(enemy_id, "attack")
+		if plateau == null:
+			_start_leaving(enemy_id, "attack")
 	for enemy: EnemyStateDto in tick.enemies:
 		_last_pos[enemy.id] = enemy.pos
 	for tower_id: String in tick.destroyed_towers:
@@ -359,6 +379,8 @@ func _spawn_impact(key: String, cell_pos: Vector2, scale_cells: float, angle_deg
 	if IMPACT_SOUNDS.has(key):
 		var sound: Array = IMPACT_SOUNDS[key]
 		_sound(str(sound[0]), float(sound[2]), 1.0, int(sound[1]))
+	if plateau != null:
+		return
 	_impacts.append({"type": key, "niveau": niveau, "at": Grid.grid_to_local(cell_pos), "size": Grid.CELL_SIZE * scale_cells,
 		"angle": deg_to_rad(angle_deg), "since": _time if debut < 0 else debut})
 
@@ -404,9 +426,53 @@ func _animate(delta: float) -> void:
 
 func _draw() -> void:
 	var started: int = Time.get_ticks_usec()
-	_render()
+	if plateau == null:
+		_render()
+	else:
+		_dessiner_reperes()
 	apercu.dessiner(self, _towers)
+	placer_repere(Transform2D.IDENTITY)
 	_cpu_usec += Time.get_ticks_usec() - started
+
+
+func placer_repere(transformation: Transform2D) -> void:
+	_repere = transformation
+	draw_set_transform_matrix(_repere)
+
+
+func _dessiner_reperes() -> void:
+	var combat: CombatHd = plateau.combat
+	var couleur: Color = TEINTE_ECLAT_CHATEAU if _time - _chateau_touche < DUREE_ECLAT_CHATEAU else Color.WHITE
+	if _decor != null:
+		for objet: DecorSet.Item in _decor.items:
+			if objet.chateau:
+				couleur = teinte_chateau(objet)
+				break
+	combat.teinter_palais(couleur)
+	for tour: TowerDto in _towers.values():
+		var teinte: Color = apercu.teinte(tour)
+		if _dimmed.has(tour.id):
+			teinte *= _dim_color
+		var mur: bool = tour.type == "WALL"
+		placer_repere(plateau.repere(tour.cell, not mur))
+		if mur:
+			dessiner_tour(tour, teinte)
+		else:
+			combat.teinter_tour(tour.id, teinte)
+		var centre: Vector2 = Grid.cell_center(tour.cell)
+		var haut: float = centre.y - (18 if mur else defenses.taille.y - 12)
+		var abimee: bool = tour.max_hp > 0 and tour.hp < tour.max_hp
+		if abimee:
+			_draw_bar({"x": centre.x, "y": haut, "w": Grid.CELL_SIZE * 0.8, "ratio": float(tour.hp) / tour.max_hp})
+		if tour.level >= 2 and not mur:
+			_dessiner_niveau(tour.level, Vector2(centre.x, haut - (9 if abimee else 3)))
+		if _brume.has(tour.cell) and not mur:
+			MarqueBrume.dessiner(self, tour.cell)
+		var etat: Dictionary = _tower_fx[tour.id]
+		if etat.has("promotion"):
+			EffetsTir.promotion(self, centre + Vector2.DOWN * 14, tour.type, tour.level, (_time - float(etat.promotion)) / EffetsTir.DUREE_PROMOTION)
+		if _player.playing and _player.current != null and tour.id in _player.current.tours_etourdies:
+			draw_rect(Grid.cell_rect(tour.cell), Color("64748b", 0.55))
 
 
 func _render() -> void:
@@ -526,7 +592,7 @@ func _dessiner_heros(etat: TickHerosDto, centre: Vector2, barres: Array[Dictiona
 	var pied: Vector2 = (centre + Vector2.DOWN * Grid.CELL_SIZE * 0.25).round()
 	draw_set_transform(pied, 0, Vector2(-1 if _heros.droite else 1, 1))
 	draw_texture(pose, Vector2(-40, -62))
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	draw_set_transform_matrix(_repere)
 	if etat.pv > 0:
 		barres.append({"x": pied.x, "y": pied.y - 46 - BAR_GAP, "w": Grid.CELL_SIZE * 0.8,
 			"ratio": float(etat.pv) / etat.pv_max})
@@ -538,6 +604,8 @@ func _unit_depth(foot_cell_y: float) -> float:
 
 ## Rangées de la forteresse exportée, selon les PV reçus (duchy.ts).
 func afficher_etat_chateau(pv: int, maximum: int) -> void:
+	if plateau != null:
+		plateau.combat.afficher_etat_palais(pv, maximum)
 	if pv < _pv_chateau:
 		_chateau_touche = _time
 	_pv_chateau = pv
@@ -735,6 +803,7 @@ func _draw_region(texture: Texture2D, source: Rect2, at: Vector2, size: Vector2,
 		rotation: float = 0.0, flip_x: bool = false, flip_y: bool = false, modulate: Color = Color.WHITE) -> void:
 	if texture == null:
 		return
-	draw_set_transform(at, rotation, Vector2(-1.0 if flip_x else 1.0, -1.0 if flip_y else 1.0))
+	var miroir: Vector2 = Vector2(-1.0 if flip_x else 1.0, -1.0 if flip_y else 1.0)
+	draw_set_transform_matrix(_repere * Transform2D(rotation, miroir, 0.0, at))
 	draw_texture_rect_region(texture, Rect2(-size * origin, size), source, modulate)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	draw_set_transform_matrix(_repere)

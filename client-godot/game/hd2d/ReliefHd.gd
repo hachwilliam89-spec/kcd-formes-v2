@@ -350,3 +350,22 @@ func _process(delta: float) -> void:
 	for i: int in _flammes.size():
 		var vacille: float = 1.0 + 0.12 * sin(_temps * 9 + i * 2.1) + 0.07 * sin(_temps * 23 + i)
 		_flammes[i].light_energy = float(_flammes[i].get_meta("force")) * vacille
+
+
+## Le calque 2D de SeasonView épouse chaque relief. La pluie reste devant les
+## combattants, la boue, les crues et le brouillard passent sous leurs pieds.
+func couvrir_sol(image: Texture2D) -> void:
+	var surface: SurfaceTool = _nouvelle_surface()
+	for z: int in _disposition.height:
+		for x: int in _disposition.width:
+			_poser_dessus(surface, x, z, hauteur(x, z) + 0.025)
+	var matiere: StandardMaterial3D = StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.albedo_texture = image
+	matiere.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	var couche: MeshInstance3D = MeshInstance3D.new()
+	couche.mesh = surface.commit()
+	couche.material_override = matiere
+	couche.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(couche)

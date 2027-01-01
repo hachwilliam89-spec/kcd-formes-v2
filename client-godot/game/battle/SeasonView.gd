@@ -230,15 +230,24 @@ func _reset() -> void:
 	_wakes.clear()
 	if _season.is_empty():
 		return
-	_puddle_root = _node("Puddles")
-	_mud_root = _node("Mud")
-	_alert = _layer("BankAlert", _paint_alert)
-	_flood_root = _node("Flood")
-	_ground_fx = _layer("GroundFx", _paint_ground_fx)
+	var sol: Node = self
+	if _battle.plateau != null:
+		var toile: SubViewport = SubViewport.new()
+		toile.disable_3d = true
+		toile.transparent_bg = true
+		toile.size = Vector2i(_size)
+		add_child(toile)
+		_battle.plateau.relief.couvrir_sol(toile.get_texture())
+		sol = toile
+	_puddle_root = _node("Puddles", sol)
+	_mud_root = _node("Mud", sol)
+	_alert = _layer("BankAlert", _paint_alert, sol)
+	_flood_root = _node("Flood", sol)
+	_ground_fx = _layer("GroundFx", _paint_ground_fx, sol)
 	_fog_root = CalquePlateau.new()
 	_fog_root.name = "Fog"
 	_fog_root.size = _size
-	add_child(_fog_root)
+	sol.add_child(_fog_root)
 	_sky_root = _node("Sky", _battle.ciel)
 	# Comme sur le web, la pluie tombe sous les grains d’ambiance.
 	_battle.ciel.move_child(_sky_root, 0)

@@ -267,6 +267,14 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
 - En bataille solo, les touches physiques de la rangée numérique et du pavé numérique sélectionnent les défenses dans l’ordre du catalogue. Échap ferme d’abord la boîte de classement, annule la confirmation de redémarrage ou ferme la fiche de la tour, puis efface la sélection de défense.
 - Les effets et les morceaux sont copiés depuis `frontend-web/public/sounds/`. La musique du conseil et les transitions en combat reprennent les pistes du web. Les bus conservent leurs volumes séparés et les réglages sont persistés dans `user://`.
 
+### Plateau jouable en 2D HD
+
+Depuis l’accueil, lancer une survie, une coopération ou un versus. Les quatre duchés utilisent automatiquement le relief dans `Game.tscn` et `multi/Match.tscn`. En versus, la miniature adverse reste schématique. La scène de combat utilise la lumière du jour en survie et le crépuscule en campagne à Solkar.
+
+`MapView` installe `PlateauHd` dans le rectangle du HUD. Chaque partie a son propre monde 3D. La disposition et les cases viennent de la partie, seuls les motifs du décor proviennent de l’export local. `CadreHd` projette les cases et retrouve celle du pointeur. Le curseur, les portées, les murs et les aperçus de pose utilisent le même cadrage. `SeasonView` applique les effets au sol sur les reliefs et place les précipitations devant les unités.
+
+`BattleView` transmet les tours et l’état du château. `CombatHd` écoute le même `TickPlayer` que le HUD. Une mise à jour des PV conserve les animations. Une reprise de flux efface les anciennes unités. `tests/PlateauJouable.gd` vérifie les clics sur les cases des quatre cartes dans les trois scènes, ainsi que l’ajout, la conservation et le retrait des tours.
+
 ### Scène témoin 2D HD
 
 `game/bench/TemoinHd.tscn` montre la direction retenue par l'[ADR 0003](adr/0003-rendu-2d-hd.md). Elle n'est reliée à aucun écran du jeu et n'utilise aucun serveur. Elle rejoue sur chacune des quatre cartes une vague 10 calculée par le moteur du backend et enregistrée dans `game/bench/temoin_hd/`.
@@ -277,7 +285,7 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
 - Les décors originaux de `visuals/hd2d/<carte>/` viennent du code du web, découpés par `node scripts/visual-export/hd2d.mjs --map <carte>`. Les parois ont une pierre par saison.
 - `tests/CadreHd.gd` vérifie sur les quatre cartes que le pointeur désigne la case affichée en 1920 × 1080, 2560 × 1080 et 1280 × 1024.
 - Mesure : `godot --path client-godot res://game/bench/TemoinHd.tscn -- --mesure` affiche la durée des images et le nombre d'appels de rendu. Dans un export web dont cette scène est la scène principale, ajouter `?mesure` à l'adresse : le résultat s'affiche à l'écran. Chiffres dans l'ADR 0003.
-- Limites : les murs et la pose de tours ne sont pas portés. La crue, la pluie, la grêle, la boue et la brume non plus : les vagues témoins n'en gardent pas l'état.
+- Le témoin hors ligne ne permet pas la pose de tours ou de murs. Ses enregistrements ne contiennent pas l’état de la météo. Tester ces interactions en partie depuis l’accueil.
 
 ## 7. Tests, CI, distribution
 
