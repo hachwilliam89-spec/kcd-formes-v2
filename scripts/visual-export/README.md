@@ -11,7 +11,8 @@ sans recopier son code de dessin : cet outil charge la **vraie** `GameScene`
   profondeur et animation. Godot les trie avec les tours et les ennemis selon la
   même règle que le web (profondeur = 1 + pied / 100).
 
-La météo (profondeur ≥ 50) n'est pas exportée.
+La météo (profondeur ≥ 50), le halo du soleil et les ondes de chaleur ne sont pas exportés :
+`AmbianceSaison.gd` les anime.
 
 Sortie : `client-godot/assets/baked/<carte>/` (ignoré par git : dérivé d'assets sous licence).
 

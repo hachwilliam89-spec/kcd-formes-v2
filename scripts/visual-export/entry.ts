@@ -30,6 +30,8 @@ const MAP = getMapDef(params.get('map') ?? 'desert')
 const MODE = params.get('mode') ?? 'export'
 const GROUND_MAX_DEPTH = 0.5
 const WEATHER_MIN_DEPTH = 50
+// Halo du soleil et ondes de chaleur : animés par Godot (AmbianceSaison.gd), jamais figés dans le sol.
+const ANIMATED_GROUND = ['sun-glare', 'fx-heat']
 
 type Win = Window & { __export?: unknown; __shots?: { tick: number; png: string }[]; __done?: boolean; __error?: string }
 const win = window as unknown as Win
@@ -63,7 +65,10 @@ async function exportMap() {
     for (const raw of scene.children.list) {
         const obj = raw as Obj
         kinds[obj.type] = (kinds[obj.type] ?? 0) + 1
-        if (obj.depth < GROUND_MAX_DEPTH || !obj.visible) continue
+        if (!obj.visible) continue
+        const texture = (raw as Phaser.GameObjects.Image).texture?.key
+        if (ANIMATED_GROUND.includes(texture)) { hidden.push(obj); continue }
+        if (obj.depth < GROUND_MAX_DEPTH) continue
         hidden.push(obj)
         if (obj.depth >= WEATHER_MIN_DEPTH) continue
         if (!(obj instanceof Phaser.GameObjects.Image) && !(obj instanceof Phaser.GameObjects.Sprite)) {
