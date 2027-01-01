@@ -16,7 +16,8 @@ import java.util.UUID;
 /**
  * Rang du top = position dans la liste triée (nom en départage). Rang de `me` =
  * 1 + nombre de joueurs strictement meilleurs. L'écart possible entre ex æquo est
- * assumé plutôt que de calculer un rang par ligne.
+ * assumé plutôt que de calculer un rang par ligne. Un invité consulte le classement
+ * sans y figurer : son `me` est null.
  */
 @Service
 public class LeaderboardService implements GetLeaderboardUseCase {
@@ -48,6 +49,7 @@ public class LeaderboardService implements GetLeaderboardUseCase {
             top.add(new LeaderboardEntry(top.size() + 1, player.id(), player.username(), player.bestWave()));
         }
         LeaderboardEntry me = playerRepository.findById(requestingPlayerId)
+                .filter(player -> !player.guest())
                 .map(player -> new LeaderboardEntry(
                         (int) playerRepository.countWithBestWaveAbove(player.bestWave()) + 1,
                         player.id(), player.username(), player.bestWave()))
@@ -55,13 +57,15 @@ public class LeaderboardService implements GetLeaderboardUseCase {
         return new LeaderboardResult(top, me);
     }
 
-    /** `me` est null si le joueur n'a jamais joué cette carte. */
+    /** `me` est null si le joueur n'a jamais joué cette carte, ou s'il est invité. */
     private LeaderboardResult mapLeaderboard(UUID requestingPlayerId, String mapId, int limit) {
         List<LeaderboardEntry> top = new ArrayList<>();
         for (MapScore score : mapScoreRepository.findTop(mapId, limit)) {
             top.add(new LeaderboardEntry(top.size() + 1, score.playerId(), score.username(), score.bestWave()));
         }
-        LeaderboardEntry me = mapScoreRepository.find(requestingPlayerId, mapId)
+        LeaderboardEntry me = playerRepository.findById(requestingPlayerId)
+                .filter(player -> !player.guest())
+                .flatMap(player -> mapScoreRepository.find(player.id(), mapId))
                 .map(score -> new LeaderboardEntry(
                         (int) mapScoreRepository.countWithBestWaveAbove(mapId, score.bestWave()) + 1,
                         score.playerId(), score.username(), score.bestWave()))

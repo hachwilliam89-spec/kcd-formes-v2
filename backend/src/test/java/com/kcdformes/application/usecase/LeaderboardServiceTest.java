@@ -65,4 +65,19 @@ class LeaderboardServiceTest {
         assertThat(leaderboardService.getLeaderboard(alice, null, 9999).top()).hasSize(50);
         assertThat(leaderboardService.getLeaderboard(alice, null, 0).top()).hasSize(1);
     }
+
+    @Test
+    @DisplayName("Un invité n'est classé nulle part et ne fait perdre aucun rang")
+    void guest_isNeverRanked() {
+        UUID guest = players.addGuest("Invité-1", 99);
+        players.mapScores().save(guest, "spring", 99);
+        players.mapScores().save(alice, "spring", 9);
+
+        for (String scope : new String[]{"global", "spring"}) {
+            assertThat(leaderboardService.getLeaderboard(alice, scope, 10).top())
+                    .extracting("username").doesNotContain("Invité-1");
+            assertThat(leaderboardService.getLeaderboard(alice, scope, 10).me().rank()).isEqualTo(1);
+            assertThat(leaderboardService.getLeaderboard(guest, scope, 10).me()).isNull();
+        }
+    }
 }

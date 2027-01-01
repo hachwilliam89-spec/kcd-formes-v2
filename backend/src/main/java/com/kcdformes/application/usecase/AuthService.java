@@ -14,8 +14,8 @@ import java.util.UUID;
 @Service
 public class AuthService {
 
-    /** Joueur authentifié et son jeton d'accès. */
-    public record Session(String token, UUID playerId, String username) {}
+    /** Joueur authentifié et son jeton d'accès ; guest : il joue sans compte (voir GuestService). */
+    public record Session(String token, UUID playerId, String username, boolean guest) {}
 
     private final AccountRepository accountRepository;
     private final PlayerRepository playerRepository;
@@ -34,12 +34,7 @@ public class AuthService {
 
     @Transactional
     public Session register(String username, String email, String password) {
-        if (accountRepository.existsByUsername(username)) {
-            throw new IllegalArgumentException("Ce nom d'utilisateur est déjà pris.");
-        }
-        if (accountRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException("Cette adresse email est déjà utilisée.");
-        }
+        requireAvailable(accountRepository, username, email);
         return openSession(accountRepository.create(username, email, passwordEncoder.encode(password)));
     }
 
@@ -61,12 +56,21 @@ public class AuthService {
                 .orElseThrow(() -> new IllegalArgumentException("Player not found: " + playerId));
     }
 
+    static void requireAvailable(AccountRepository accountRepository, String username, String email) {
+        if (accountRepository.existsByUsername(username)) {
+            throw new IllegalArgumentException("Ce nom d'utilisateur est déjà pris.");
+        }
+        if (accountRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("Cette adresse email est déjà utilisée.");
+        }
+    }
+
     private static IllegalArgumentException invalidCredentials() {
         return new IllegalArgumentException("Identifiants incorrects.");
     }
 
     private Session openSession(Account account) {
         String token = tokenIssuer.generateToken(account.id(), account.username());
-        return new Session(token, account.id(), account.username());
+        return new Session(token, account.id(), account.username(), false);
     }
 }

@@ -3,6 +3,7 @@ import com.kcdformes.domain.exception.BonusChoicePendingException;
 import com.kcdformes.domain.exception.CellOccupiedException;
 import com.kcdformes.domain.exception.CellOnPathException;
 import com.kcdformes.domain.exception.GameAlreadyFinishedException;
+import com.kcdformes.domain.exception.GuestLimitReachedException;
 import com.kcdformes.domain.exception.InsufficientGoldException;
 import com.kcdformes.domain.exception.InvalidPositionException;
 import com.kcdformes.domain.exception.TowerNotUnlockedException;
@@ -44,6 +45,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(TowerNotUnlockedException.class)
     public ResponseEntity<Map<String, String>> handleTowerNotUnlocked(TowerNotUnlockedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(GuestLimitReachedException.class)
+    public ResponseEntity<Map<String, String>> handleGuestLimit(GuestLimitReachedException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("error", ex.getMessage()));
     }
 
     @ExceptionHandler(UnknownMapException.class)

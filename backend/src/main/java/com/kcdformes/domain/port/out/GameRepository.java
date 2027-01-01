@@ -22,4 +22,7 @@ public interface GameRepository {
     Optional<GameMap> findMapByGameId(UUID gameId);
 
     void saveMap(UUID gameId, GameMap map);
+
+    /** Efface toutes les parties du joueur, cartes et châteaux compris. */
+    void deleteAllOf(UUID playerId);
 }

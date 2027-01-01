@@ -262,4 +262,18 @@ class GameServiceTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(game().getWaveNumber()).isOne();
     }
+
+    @Test
+    @DisplayName("La nouvelle partie d'un invité remplace l'ancienne ; un compte garde toutes les siennes")
+    void createGame_guestKeepsASingleGame() {
+        UUID guestId = players.addGuest("Invité-1", 0);
+        UUID first = gameService.createGame(guestId, "Test", "desert");
+
+        UUID second = gameService.createGame(guestId, "Test", "spring");
+        gameService.createGame(ownerId, "Test", "spring");
+
+        assertThat(games.findById(first)).isEmpty();
+        assertThat(games.findById(second)).isPresent();
+        assertThat(games.findById(gameId)).as("partie du compte").isPresent();
+    }
 }
