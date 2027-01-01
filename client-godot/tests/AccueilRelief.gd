@@ -18,8 +18,16 @@ func _verifier() -> void:
 	await _verifier_connexion()
 	await _verifier_accueil()
 	_verifier_compte_connu()
+	await _couper_la_musique()
 	print("OK AccueilRelief" if _erreurs == 0 else "Échec AccueilRelief")
 	quit(1 if _erreurs else 0)
+
+
+## Le lecteur audio rend sa piste avec un léger retard. Quitter pendant la musique du menu
+## laisserait ce fichier ouvert, ce que la suite de tests compte comme une erreur.
+func _couper_la_musique() -> void:
+	root.get_node("Sound").queue_free()
+	await create_timer(0.2).timeout
 
 
 func _attendre(condition: bool, message: String) -> void:

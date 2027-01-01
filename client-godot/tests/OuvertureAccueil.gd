@@ -43,6 +43,7 @@ func _verifier() -> void:
 	for nuanceur: String in NUANCEURS:
 		_attendre(ResourceLoader.has_cached(ReliefAccueil.DOSSIER + nuanceur + ".gdshader"),
 			"Le nuanceur %s reste prêt" % nuanceur)
+	await _couper_la_musique()
 	print("OK OuvertureAccueil" if _erreurs == 0 else "Échec OuvertureAccueil")
 	quit(1 if _erreurs else 0)
 
@@ -53,6 +54,13 @@ func _scene_vide() -> PackedScene:
 	scene.pack(noeud)
 	noeud.free()
 	return scene
+
+
+## Le lecteur audio rend sa piste avec un léger retard. Quitter pendant la musique du menu
+## laisserait ce fichier ouvert, ce que la suite de tests compte comme une erreur.
+func _couper_la_musique() -> void:
+	root.get_node("Sound").queue_free()
+	await create_timer(0.2).timeout
 
 
 func _attendre(condition: bool, message: String) -> void:
