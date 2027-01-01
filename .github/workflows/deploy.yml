@@ -1,8 +1,8 @@
 name: Deploy (VPS)
 
-# Déploiement continu : à chaque push sur main (ou déclenchement manuel), on relance
-# les tests puis, s'ils passent, on se connecte en SSH au VPS et on rebuild/relance
-# la stack Docker de prod.
+# Déploiement continu : à chaque push sur main qui touche la prod (ou déclenchement
+# manuel), on relance les tests puis, s'ils passent, on se connecte en SSH au VPS et on
+# rebuild/relance la stack Docker de prod.
 # Les assets du jeu (gitignorés) restent sur le VPS (déposés une fois via
 # scripts/unpack-assets.sh) — ils ne transitent jamais par GitHub.
 #
@@ -13,6 +13,14 @@ name: Deploy (VPS)
 on:
   push:
     branches: [main]
+    # Uniquement ce qui entre dans la prod : les matchs vivent en mémoire, un
+    # redémarrage du backend les coupe. Vérifié par scripts/deploiement.test.mjs.
+    paths:
+      - backend/**
+      - frontend-web/**
+      - docker/**
+      - docker-compose.prod.yml
+      - .github/workflows/deploy.yml
   workflow_dispatch:
 
 # Aucun droit par défaut : seuls les tests lisent le dépôt.
@@ -54,5 +62,8 @@ jobs:
             test -d frontend-web/public/sprites || { echo "Assets manquants — lance scripts/unpack-assets.sh"; exit 1; }
             # Le HTTPS et le routage sont assurés par le proxy mutualisé (stack /opt/edge).
             docker network inspect edge >/dev/null 2>&1 || { echo "Réseau edge absent — démarrer /opt/edge d'abord"; exit 1; }
+            # L'attestation de build contient la date : elle change l'identifiant d'une image
+            # pourtant identique, et Compose recrée alors le conteneur pour rien.
+            export BUILDX_NO_DEFAULT_ATTESTATIONS=1
             docker compose -f docker-compose.prod.yml --env-file .env up -d --build --remove-orphans
             docker image prune -f
