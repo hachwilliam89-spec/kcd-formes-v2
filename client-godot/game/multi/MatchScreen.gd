@@ -35,10 +35,13 @@ const CELL_LABELS: Dictionary = {
 	MapLayoutDto.CellKind.CASTLE: "château",
 }
 
+var _cadre: Node2D
 var _stomp: StompClient
 var _match: MatchStateDto
-var _gardien: BarreGardien = BarreGardien.new()
+@onready var _gardien: BarreGardien = BarreGardien.new()
 var _layout: MapLayoutDto
+var _carte: String
+var _apercu: Texture2D
 var _layout_id: String = ""
 var _feed: SnapshotFeed = SnapshotFeed.new()
 ## Tours du dernier snapshot, au format du rendu.
@@ -46,8 +49,10 @@ var _towers: Array[TowerDto] = []
 var _subscribed_match: String = ""
 ## Abonnements propres au match courant (résiliés en le quittant).
 var _match_subs: Array[String] = []
-var _bonus_count: int = -1
-var _last_wave: int = 0
+var _bonus_count: int = 0
+var _choix_en_attente: bool = false
+var _attente_snapshot: bool = true
+var _dernier_match_quitte: String = ""
 var _since_state: float = 0.0
 var _reconnect_pending: bool = false
 var _leaving: bool = false
@@ -65,20 +70,21 @@ var _fps_timer: float = 0.0
 @onready var _join_row: HBoxContainer = %JoinRow
 @onready var _code: LineEdit = %Code
 @onready var _join: Button = %Join
+@onready var _invitation: Invitation = %Invitation
+@onready var _quitter_salon: Button = %QuitterSalon
+@onready var _defilement: ScrollContainer = %Scroll
 @onready var _players: Label = %Players
 @onready var _ready_button: Button = %Ready
 @onready var _start: Button = %Start
-@onready var _play: VBoxContainer = %Play
+@onready var _grille: GrilleMulti = $Layout
 @onready var _stats: Label = %Stats
 @onready var _tower_bar: TowerBar = %TowerBar
-@onready var _bonus_box: VBoxContainer = %BonusBox
+@onready var _bonus_box: BonusMulti = %BonusBox
 @onready var _chat: ChatBox = %Chat
-@onready var _info: Label = %Info
+@onready var _info: Label = %ErreurSalon
 @onready var _back: Button = %Back
 @onready var _fps: Label = %Fps
-@onready var _end_panel: PanelContainer = %EndPanel
-@onready var _end_title: Label = %EndTitle
-@onready var _end_summary: Label = %EndSummary
+@onready var _end_panel: Control = %EndPanel
 @onready var _replay: Button = %Replay
 @onready var _home: Button = %Home
 
@@ -93,12 +99,22 @@ func _ready() -> void:
 	_code.text_submitted.connect(func(_text: String) -> void: _on_join())
 	_ready_button.toggled.connect(_on_ready_toggled)
 	_start.pressed.connect(_on_start)
+	_quitter_salon.pressed.connect(_on_replay)
+	_chat.cible_changee.connect(_surligner)
 	_chat.message_submitted.connect(_on_chat_submitted)
 	_map_area.resized.connect(_fit_map)
 	_map_view.ecouter(_map_area)
 	_map_view.case_activee.connect(_on_cell_tapped)
-	_play.add_child(_gardien)
-	_play.move_child(_gardien, _stats.get_index() + 1)
+	HabillageBataille.charger(_battle.catalog.habillage)
+	%CadreCarte.texture = TextureCache.get_texture(_battle.catalog.habillage.path_join("panel.png"))
+	%Entete.construire(_battle.catalog, _mode_label(), Session.username)
+	%Marque.text = "War Seasons · %s     %s" % [_mode_label(), Session.username]
+	%Quitter.pressed.connect(_on_quit)
+	%Equipe.add_child(_gardien)
+	%Equipe.move_child(_gardien, 0)
+	_grille.afficher_partie(false)
+	_carte = Router.current_map_id
+	_refresh_lobby()
 	_ticks.tick_played.connect(func(tick: TickDto) -> void: _gardien.actualiser(tick.enemies))
 	_battle.bind(_ticks)
 	_fps.visible = bool(ProjectSettings.get_setting("war_seasons/debug/show_fps", false))
@@ -108,9 +124,9 @@ func _ready() -> void:
 	_battle.apercu.multijoueur = true
 	_tower_bar.tower_selected.connect(func(spec: TowerSpecDto) -> void:
 		_battle.apercu.selection = ""
-		_info.text = _tower_bar.describe(spec)
+		_presenter_tour(spec)
 	)
-	_title.text = _mode_label()
+	_title.text = "Duel des royaumes" if _mode() == "VERSUS" else "Défense en coopération"
 	_create.text = _create_label()
 	_code.text = _load_resume_code()
 	_set_online(false)
@@ -127,20 +143,98 @@ func _ready() -> void:
 		_status.text = error
 		return
 	# Aperçu de la carte choisie à l'accueil (celle d'une partie créée ici).
-	await _load_layout(Router.current_map_id)
+	var cartes: ApiResult = await Api.list_maps()
+	if not cartes.ok:
+		_status.text = cartes.error
+		return
+	var disponibles: Array = DtoParse.array(cartes.data)
+	if disponibles.is_empty():
+		_status.text = "Aucun terrain disponible."
+		return
+	if not disponibles.has(_carte):
+		_carte = str(disponibles.front())
+	_proposer_cartes(disponibles)
+	await _load_layout(_carte)
 
 	_stomp = StompClient.new()
 	add_child(_stomp)
 	_stomp.connected.connect(_on_connected)
 	_stomp.disconnected.connect(_on_disconnected)
 	_stomp.message_received.connect(_on_message)
-	_stomp.stomp_error.connect(func(text: String) -> void: _info.text = "Serveur : %s" % text)
+	_stomp.stomp_error.connect(func(text: String) -> void: _grille.afficher_avis("Serveur : %s" % text))
 	_stomp.subscribe("/user/queue/match")
 	_stomp.subscribe("/user/queue/errors")
 	var err: Error = _stomp.open(Config.ws_url(), Session.token)
 	_status.text = "Connexion au serveur…" if err == OK else "Connexion impossible (%s)" % error_string(err)
 	if err != OK:
 		_schedule_reconnect()
+
+
+func _proposer_cartes(cartes: Array) -> void:
+	var groupe: ButtonGroup = ButtonGroup.new()
+	for id: String in cartes:
+		var bouton: Button = Button.new()
+		bouton.theme_type_variation = &"CommandeBataille"
+		bouton.disabled = true
+		bouton.toggle_mode = true
+		bouton.button_group = groupe
+		bouton.button_pressed = id == _carte
+		bouton.size_flags_horizontal = SIZE_EXPAND_FILL
+		bouton.text = "%s\n%s" % [MapNames.SAISONS.get(id, ""), MapNames.label(id)]
+		bouton.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bouton.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bouton.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		bouton.expand_icon = true
+		bouton.custom_minimum_size.y = 132
+		var decor: DecorSet = DecorSet.load_for(id)
+		if decor != null:
+			bouton.icon = decor.ground
+		bouton.pressed.connect(func() -> void:
+			_carte = id
+			_load_layout(id)
+		)
+		%Cartes.add_child(bouton)
+
+
+func _presenter_tour(spec: TowerSpecDto) -> void:
+	%Entete.presenter_tour(spec)
+	if spec.levels.is_empty():
+		return
+	var niveau: TowerSpecDto.Level = spec.levels[0]
+	%Chiffres.text = "Solidité      %d PV" % niveau.max_hp
+	if spec.type != "WALL":
+		var cadences: Dictionary = {"ARCHER": "Rapide", "MAGE": "Continue", "CATAPULT": "Lente", "BALLISTA": "Lente"}
+		%Chiffres.text += "\nDégâts      %d\nPortée      %s\nCadence      %s" % [
+			niveau.damage, str(niveau.range_cells).replace(".", ","), cadences.get(spec.type, "—")]
+
+
+func _cible(nom: String) -> Control:
+	match nom:
+		"plateau": return _map_area
+		"tours": return %Defenses
+		"chat": return _chat
+	return null
+
+
+func _surligner(nom: String) -> void:
+	%Plus.text = "Chat · Duel" if _mode() == "VERSUS" else "Chat"
+	if not nom.is_empty() and _grille.size.x <= _grille.size.y:
+		%Plus.text = "Conseils du Héraut · " + %Plus.text
+	if is_instance_valid(_cadre):
+		_cadre.queue_free()
+	var cible: Control = _cible(nom)
+	if cible == null:
+		return
+	# Le cadre partage le défilement et le rognage de la cible sans participer au placement.
+	var cadre: Node2D = Node2D.new()
+	_cadre = cadre
+	cible.get_parent().add_child(cadre)
+	cadre.z_index = 2
+	var marge: float = 2.0 if cible == _chat else -2.0
+	cadre.draw.connect(func() -> void:
+		cadre.draw_rect(cible.get_rect().grow(marge), Color("#facc15"), false, 3)
+	)
+	cible.item_rect_changed.connect(cadre.queue_redraw)
 
 
 func _process(delta: float) -> void:
@@ -193,7 +287,10 @@ func _read_game(body: Variant) -> MatchSnapshotDto:
 
 ## Lignes ajoutées sous « Vague · Or · Château ».
 func _extra_stats() -> String:
-	return ""
+	var joueurs: PackedStringArray = []
+	for joueur: MatchStateDto.Player in _match.players:
+		joueurs.append(joueur.username)
+	return "Or partagé · " + " et ".join(joueurs)
 
 
 ## Appelé après chaque snapshot appliqué (or, état de partie à jour).
@@ -201,10 +298,11 @@ func _after_snapshot(_snap: MatchSnapshotDto) -> void:
 	pass
 
 
-## Titre et bilan de l'écran de fin.
-func _end_texts() -> PackedStringArray:
-	var summary: String = "Vous avez tenu ensemble jusqu'à la vague %d." % _last_wave if _last_wave > 0 else "La partie est terminée."
-	return PackedStringArray(["Le château est tombé", summary])
+func _presenter_fin() -> void:
+	_refresh_lobby()
+	_status.text = "Partie terminée."
+	if _match.wave > 0:
+		_status.text = "Partie terminée · Vague %d" % _match.wave
 
 
 ## Le plateau démarre (true) ou le joueur quitte le match (false).
@@ -218,13 +316,16 @@ func _on_connected() -> void:
 	_set_online(true)
 	_since_state = 0.0
 	if _match == null:
-		_status.text = "Connecté. Crée une partie ou rejoins celle de ton %s avec son code." % _partner()
+		_status.text = "Défendez le même château, or partagé. Créez une partie et donnez le code à un ami — ou rejoignez la sienne."
+		if _mode() == "VERSUS":
+			_status.text = "Chacun défend son château. Dépense ton or pour envoyer des ennemis chez l’adversaire. Dernier debout gagne."
 		if not _code.text.is_empty():
 			_status.text = "Partie interrompue : son code %s est prérempli, touche Rejoindre pour la reprendre." % _code.text
-	elif _match.status == "RUNNING":
-		_status.text = _running_status()
+	elif _match.status == "FINISHED":
+		_presenter_fin()
 	else:
-		_refresh_lobby()
+		# Les abonnements ne rejouent pas la fin diffusée pendant la coupure.
+		_stomp.send("/app/match/join", {"code": _match.code})
 
 
 func _on_disconnected(reason: String) -> void:
@@ -270,9 +371,13 @@ func _watch_feed(delta: float) -> void:
 
 
 func _on_message(destination: String, body: Variant) -> void:
+	if _leaving:
+		return
 	if destination == "/user/queue/errors":
-		_info.text = str(DtoParse.dict(body).get("error", "Action refusée par le serveur"))
-		_set_bonus_buttons_enabled(true) # choix refusé : on peut réessayer
+		_grille.afficher_avis(str(DtoParse.dict(body).get("error", "Action refusée par le serveur")))
+		if _choix_en_attente:
+			_choix_en_attente = false
+			_bonus_box.activer(not _attente_snapshot)
 		return
 	if _match != null and destination == _game_topic(_match.id):
 		_since_state = 0.0
@@ -280,7 +385,7 @@ func _on_message(destination: String, body: Variant) -> void:
 		if snap != null:
 			_apply_snapshot(snap)
 		return
-	if _match != null and destination == "/topic/match/%s/chat" % _match.id:
+	if _match != null and _match.status == "RUNNING" and destination == "/topic/match/%s/chat" % _match.id:
 		var message: ChatMessageDto = ChatMessageDto.from_variant(body)
 		if message != null:
 			_chat.add_message(message, message.sender_id == Session.player_id)
@@ -295,34 +400,39 @@ func _on_message(destination: String, body: Variant) -> void:
 
 func _on_create() -> void:
 	_info.text = ""
-	_stomp.send("/app/match/create", {"mode": _mode(), "mapId": Router.current_map_id})
+	_stomp.send("/app/match/create", {"mode": _mode(), "mapId": _carte})
 
 
 func _on_join() -> void:
 	var code: String = _code.text.strip_edges().to_upper()
+	if _join.disabled or _match != null:
+		return
 	if code.length() < 4:
 		_info.text = "Entre le code donné par ton %s." % _partner()
 		return
 	_info.text = ""
+	_dernier_match_quitte = ""
 	_stomp.send("/app/match/join", {"code": code})
 
 
 func _on_ready_toggled(pressed: bool) -> void:
-	if _match != null:
+	if _match != null and _match.status == "LOBBY":
 		_stomp.send("/app/match/%s/ready" % _match.id, {"ready": pressed})
 
 
 func _on_start() -> void:
-	if _match != null:
+	if _match != null and _match.status == "LOBBY":
 		_stomp.send("/app/match/%s/start" % _match.id)
 
 
 func _on_chat_submitted(text: String) -> void:
-	if _match != null:
+	if _match != null and _match.status == "RUNNING":
 		_stomp.send("/app/match/%s/chat" % _match.id, {"text": text})
 
 
 func _apply_match(state: MatchStateDto) -> void:
+	if state.id == _dernier_match_quitte or (_match != null and state.id != _match.id):
+		return
 	if state.mode != _mode():
 		# Code d'une partie de l'autre mode : on ne la rejoint pas depuis cet écran.
 		_info.text = "Ce code est celui d'une partie %s : rejoins-la depuis son écran." % ("coop" if state.mode == "COOP" else "versus")
@@ -331,66 +441,89 @@ func _apply_match(state: MatchStateDto) -> void:
 		if state.status == "LOBBY":
 			_stomp.send("/app/match/%s/leave" % state.id)
 		return
+	if _match != null and _match.status == "FINISHED":
+		if state.status != "FINISHED":
+			return
+		if state.winner_id.is_empty():
+			state.winner_id = _match.winner_id
+		_match = state
+		_presenter_fin()
+		return
 	_match = state
-	_last_wave = maxi(_last_wave, state.wave)
 	if _subscribed_match != state.id:
 		_subscribed_match = state.id
 		_match_subs.append(_stomp.subscribe("/topic/match/%s" % state.id))
 		_match_subs.append(_stomp.subscribe(_game_topic(state.id)))
 		_match_subs.append(_stomp.subscribe("/topic/match/%s/chat" % state.id))
 	if state.status == "FINISHED":
-		_clear_resume_code()
-	else:
-		_save_resume_code(state.code)
+		_end_board()
+		return
+	_save_resume_code(state.code)
 	if state.map_id != _layout_id:
 		await _load_layout(state.map_id)
+		if state != _match or state.status == "FINISHED":
+			return
 	_refresh_lobby()
-	if state.status == "RUNNING" and not _ticks.playing:
+	if state.status == "RUNNING" and not _ticks.playing and _layout_id == state.map_id:
 		_start_board()
-	elif state.status == "FINISHED":
-		_end_board()
 
 
 func _refresh_lobby() -> void:
 	var in_match: bool = _match != null
-	var in_lobby: bool = in_match and _match.status == "LOBBY"
+	var in_lobby: bool = in_match and _match.status in ["LOBBY", "FINISHED"]
 	_lobby.visible = not in_match or in_lobby
 	_create.visible = not in_match
 	_join_row.visible = not in_match
+	if _invitation.visible != in_lobby:
+		_invitation.visible = in_lobby
+		if not _grille.combat:
+			_grille.disposer()
+	_quitter_salon.visible = in_lobby
 	_ready_button.visible = in_lobby
 	_start.visible = in_lobby and _match.is_host(Session.player_id)
-	_chat.visible = in_match
+	%Cartes.visible = not in_match
+	%Ou.visible = not in_match
 	if not in_match:
 		_players.text = ""
 		return
-	_title.text = "%s · %s" % [_mode_label(), MapNames.label(_match.map_id)]
 	var lines: PackedStringArray = []
 	for player: MatchStateDto.Player in _match.players:
-		var state: String = "prêt" if player.ready else "en attente"
+		var state: String = "✓ Prêt" if player.ready else "En attente"
 		if not player.connected:
 			state = "déconnecté"
-		lines.append("• %s : %s" % [player.username, state])
+		var nom: String = player.username
+		if _match.is_host(player.id):
+			nom = "Hôte · " + nom
+		if player.id == Session.player_id:
+			nom += " (toi)"
+		lines.append("%s · %s" % [nom, state])
+	if _match.status == "LOBBY" and _match.players.size() < _match.max_players:
+		lines.append("En attente d’un second joueur…")
 	_players.text = "\n".join(lines)
 	var me: MatchStateDto.Player = _match.player(Session.player_id)
 	_ready_button.set_pressed_no_signal(me != null and me.ready)
 	_ready_button.text = "✓ Prêt" if _ready_button.button_pressed else "Je suis prêt"
-	_start.disabled = not _match.can_start
+	_start.disabled = _match.status != "LOBBY" or not _match.can_start
 	if in_lobby:
-		_status.text = "Code de la partie : %s\nDonne-le à ton %s, puis indiquez que vous êtes prêts." % [_match.code, _partner()]
-		if _match.is_host(Session.player_id) and not _match.can_start:
-			_status.text += "\nTu pourras démarrer quand tout le monde sera prêt."
+		_invitation.presenter(_match.code, _match.map_id, _apercu if _layout_id == _match.map_id else null)
+		_status.text = "Il faut deux joueurs prêts pour démarrer." if not _match.can_start else "Tout le monde est prêt !"
 
 
 ## Actions réseau possibles seulement connecté.
 func _set_online(online: bool) -> void:
 	if not online:
+		_attente_snapshot = true
+		_bonus_box.activer(false)
 		_tower_bar.busy = true
 		_tower_bar.refresh()
 	_create.disabled = not online
 	_join.disabled = not online
-	_ready_button.disabled = not online
-	_start.disabled = not online or _match == null or not _match.can_start
-	_chat.set_enabled(online)
+	_ready_button.disabled = not online or (_match != null and _match.status == "FINISHED")
+	_start.disabled = not online or _match == null or _match.status != "LOBBY" or not _match.can_start
+	_chat.set_enabled(online and (_match == null or _match.status != "FINISHED"))
+	%Entete.phase("EN COMBAT" if online else "RECONNEXION")
+	for choix: Button in %Cartes.get_children():
+		choix.disabled = not online
 
 
 # --- Partie live ---------------------------------------------------------------
@@ -400,44 +533,49 @@ func _start_board() -> void:
 	_map_view.effacer_survol()
 	_feed = SnapshotFeed.new()
 	_feed.castle = _layout.castle if _layout != null else Vector2i(-1, -1)
-	_bonus_count = -1
+	_attente_snapshot = true
 	_since_state = 0.0
 	_lobby.visible = false
 	_end_panel.visible = false
-	_play.visible = true
-	_status.text = _running_status()
+	_info = %Info
+	_info.text = ""
+	_grille.afficher_partie(true)
 	_ticks.play_live()
 	Sound.music("game")
 	_on_board_shown(true)
-	_info.text = "Choisis une tour puis touche une case constructible (verte). Le Mur se pose sur la route."
-
-
-func _running_status() -> String:
-	return "Partie en cours · code %s" % _match.code
+	_defilement.scroll_vertical = 0
+	_chat.commencer(_mode())
 
 
 func _end_board() -> void:
+	_match.status = "FINISHED"
+	_ticks.stop()
 	_battle.apercu.selection = ""
 	_map_view.effacer_survol()
-	Sound.music("menu")
-	if _end_panel.visible:
-		return
-	_ticks.stop()
+	_chat.terminer()
+	_chat.set_enabled(false)
+	_grille.afficher_partie(false)
+	_defilement.scroll_vertical = 0
+	_info = %ErreurSalon
+	_info.text = ""
 	_gardien.hide()
 	_tower_bar.busy = true
 	_tower_bar.refresh()
-	_rebuild_bonus_box(0, [])
+	_actualiser_bonus(0, [])
 	_clear_resume_code()
-	_status.text = "Partie terminée."
-	_info.text = ""
-	var texts: PackedStringArray = _end_texts()
-	_end_title.text = texts[0]
-	_end_summary.text = texts[1]
-	_end_panel.visible = true
+	Sound.music("menu")
+	_ready_button.disabled = true
+	_presenter_fin()
 
 
 func _apply_snapshot(snap: MatchSnapshotDto) -> void:
-	if _layout == null:
+	if _match == null or _match.status == "FINISHED":
+		return
+	if snap.status == "FINISHED":
+		_match.wave = snap.wave
+		_end_board()
+		return
+	if _layout == null or _layout_id != _match.map_id:
 		return
 	if snap.status == "RUNNING" and not _ticks.playing:
 		_start_board()
@@ -452,59 +590,37 @@ func _apply_snapshot(snap: MatchSnapshotDto) -> void:
 			_info.text = ""
 	_ticks.push(_feed.to_tick(snap, _towers))
 	_season.render(snap.terrain)
-	_last_wave = maxi(_last_wave, snap.wave)
 	_battle.afficher_etat_chateau(snap.castle_hp, snap.castle_max_hp)
-	_stats.text = "Vague %d · Or %d\nChâteau %d/%d" % [snap.wave, snap.gold, snap.castle_hp, snap.castle_max_hp]
-	var extra: String = _extra_stats()
-	if not extra.is_empty():
-		_stats.text += "\n" + extra
+	%Entete.show_state(snap.gold, snap.castle_hp, snap.castle_max_hp, snap.wave)
+	_stats.text = _extra_stats()
 	_tower_bar.gold = snap.gold
 	_tower_bar.placed = _towers
 	_tower_bar.busy = snap.status != "RUNNING"
 	_tower_bar.refresh()
-	if snap.pending_bonuses != _bonus_count:
-		_rebuild_bonus_box(snap.pending_bonuses, snap.bonus_options)
+	if snap.status == "RUNNING":
+		_actualiser_bonus(snap.pending_bonuses, snap.bonus_options)
 	_after_snapshot(snap)
-	if snap.status == "FINISHED":
-		_end_board()
 
 
-## Bonus de palier : options et libellés fournis par le serveur dans le snapshot.
-func _rebuild_bonus_box(count: int, options: Array[BonusOptionDto]) -> void:
-	_bonus_count = count
-	for child: Node in _bonus_box.get_children():
-		_bonus_box.remove_child(child)
-		child.queue_free()
-	_bonus_box.visible = count > 0 and not options.is_empty()
-	if not _bonus_box.visible:
+## Après une coupure, seul le nouvel état du plateau fait foi. Aucun renvoi automatique.
+func _actualiser_bonus(nombre: int, options: Array[BonusOptionDto]) -> void:
+	if _attente_snapshot or nombre < _bonus_count:
+		_choix_en_attente = false
+	_attente_snapshot = false
+	if nombre == 0 and _bonus_count == 0:
 		return
-	var heading: Label = Label.new()
-	heading.theme_type_variation = &"SmallLabel"
-	heading.text = "Bonus à choisir : %d" % count
-	_bonus_box.add_child(heading)
-	for option: BonusOptionDto in options:
-		var button: Button = Button.new()
-		button.text = option.label
-		button.tooltip_text = option.description
-		button.theme_type_variation = &"SmallButton"
-		button.pressed.connect(_on_bonus.bind(option.type))
-		_bonus_box.add_child(button)
+	_bonus_count = nombre
+	_bonus_box.presenter(nombre, options)
+	_bonus_box.activer(not _choix_en_attente)
 
 
-## Un choix à la fois : les boutons se réactivent au snapshot suivant (nouveau
-## compte de bonus) ou si le serveur refuse le choix.
-func _on_bonus(bonus_type: String) -> void:
-	if _match == null:
+func _on_bonus(type: String) -> void:
+	if _attente_snapshot or _choix_en_attente or _bonus_count <= 0:
 		return
-	_set_bonus_buttons_enabled(false)
-	_stomp.send("/app/match/%s/bonus" % _match.id, {"type": bonus_type})
-
-
-func _set_bonus_buttons_enabled(enabled: bool) -> void:
-	for child: Node in _bonus_box.get_children():
-		var button: Button = child as Button
-		if button != null:
-			button.disabled = not enabled
+	if _match == null or _match.status != "RUNNING" or not _stomp.is_open():
+		return
+	_choix_en_attente = _stomp.send("/app/match/%s/bonus" % _match.id, {"type": type})
+	_bonus_box.activer(not _choix_en_attente)
 
 
 func _on_cell_tapped(cell: Vector2i) -> void:
@@ -514,7 +630,7 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 	if _battle.apercu.inspecter(tour):
 		_info.text = ""
 		if not _battle.apercu.selection.is_empty():
-			_info.text = "%s niv. %d" % [TowerNames.label(tour.type), tour.level]
+			_grille.afficher_avis("%s niv. %d" % [TowerNames.label(tour.type), tour.level])
 		return
 	var spec: TowerSpecDto = _tower_bar.selected_spec()
 	if spec == null:
@@ -522,20 +638,25 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 		return
 	var reason: String = _tower_bar.motif_refus(spec, _layout, cell)
 	if not reason.is_empty():
-		_info.text = reason
+		_grille.afficher_avis(reason)
 		return
 	# Le serveur valide et débite l'or ; la tour apparaît au snapshot suivant,
 	# un refus arrive sur /user/queue/errors.
 	_stomp.send("/app/match/%s/tower" % _match.id, {"type": spec.type, "x": cell.x, "y": cell.y})
-	_info.text = "%s demandé en (%d, %d)." % [TowerNames.label(spec.type), cell.x, cell.y]
+	_info.text = ""
 
 
 # --- Sortie --------------------------------------------------------------------
 
 ## Fin de partie → retour au lobby pour en créer ou rejoindre une autre.
 func _on_replay() -> void:
+	if _leaving or _match == null:
+		return
 	_leave_match()
+	_defilement.scroll_vertical = 0
 	_refresh_lobby()
+	if _layout_id != _carte:
+		_load_layout(_carte)
 	_set_online(_stomp.is_open())
 	_status.text = "Crée une nouvelle partie ou rejoins celle de ton %s avec son code." % _partner()
 
@@ -543,30 +664,32 @@ func _on_replay() -> void:
 ## Quitte le match courant (côté serveur aussi) et vide le plateau.
 func _leave_match() -> void:
 	Sound.music("menu")
-	if _match != null and _stomp != null:
+	if _stomp != null:
 		_stomp.send("/app/match/%s/leave" % _match.id)
 		for id: String in _match_subs:
 			_stomp.unsubscribe(id)
 	_match_subs.clear()
+	_dernier_match_quitte = _match.id
 	_match = null
 	_subscribed_match = ""
-	_last_wave = 0
 	_clear_resume_code()
 	_code.text = ""
 	_ticks.reset()
 	_towers = []
 	_battle.show_towers(_towers)
 	_feed = SnapshotFeed.new()
-	_rebuild_bonus_box(0, [])
+	_actualiser_bonus(0, [])
 	_chat.clear_messages()
-	_play.visible = false
 	_end_panel.visible = false
+	_grille.afficher_partie(false)
+	_info = %ErreurSalon
 	_info.text = ""
-	_title.text = _mode_label()
 	_on_board_shown(false)
 
 
 func _on_quit() -> void:
+	if _leaving:
+		return
 	_leaving = true
 	_ticks.stop()
 	if _stomp != null:
@@ -610,6 +733,10 @@ func _clear_resume_code() -> void:
 
 func _load_layout(map_id: String) -> void:
 	var result: ApiResult = await Api.get_map_layout(map_id)
+	# Une réponse tardive de l’ancien salon ne doit pas remplacer le duché courant.
+	var attendue: String = _match.map_id if _match != null else _carte
+	if map_id != attendue:
+		return
 	if not result.ok:
 		_info.text = result.error
 		return
@@ -627,7 +754,12 @@ func _load_layout(map_id: String) -> void:
 	_season.setup(layout, _battle)
 	_battle.apercu.configurer(layout, _map_view, _tower_bar, _season)
 	_feed.castle = layout.castle
-	_title.text = "%s · %s" % [_mode_label(), MapNames.label(map_id)]
+	_apercu = decor.ground if decor != null else null
+	%Entete.terrain(map_id, decor)
+	if _tower_bar.get_child_count() > 0 and not _tower_bar.get_child(0).has_node("Libelle"):
+		_tower_bar.illustrer(_battle.defenses, _battle.catalog)
+	if _tower_bar.selected_spec() != null:
+		_presenter_tour(_tower_bar.selected_spec())
 	_fit_map()
 
 
@@ -636,9 +768,12 @@ func _fit_map() -> void:
 	if _layout == null:
 		return
 	var local: Vector2 = _map_view.local_size()
-	var avail: Vector2 = _map_area.size
+	var marge: Vector2 = Vector2(6, 6) if %CadreCarte.texture != null else Vector2.ZERO
+	var avail: Vector2 = _map_area.size - 2 * marge
 	if local.x <= 0.0 or local.y <= 0.0 or avail.x <= 0.0 or avail.y <= 0.0:
 		return
 	var factor: float = minf(avail.x / local.x, avail.y / local.y)
 	_map_view.scale = Vector2(factor, factor)
-	_map_view.position = ((avail - local * factor) * 0.5).floor()
+	_map_view.position = (marge + (avail - local * factor) * 0.5).floor()
+	%CadreCarte.position = _map_view.position - marge
+	%CadreCarte.size = local * factor + 2 * marge

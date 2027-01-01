@@ -33,6 +33,8 @@ client-godot/
     TowerBar.gd           barre de construction depuis le catalogue serveur, partagée solo / coop / versus
     multi/Match.tscn      scène commune des écrans multijoueur (Coop.tscn et Versus.tscn en héritent)
     multi/MatchScreen.gd  socle : lobby (créer, rejoindre par code, prêt, démarrer), plateau live, pose, bonus, chat, écran de fin, reconnexion, chien de garde, reprise
+    multi/BilanDuel.gd    résultat illustré et statistiques du versus
+    multi/BonusMulti.gd   bandeau des choix reçus, reliques communes avec le bilan solo
     multi/Coop.gd         coop : plateau et château partagés (comportement par défaut du socle)
     multi/Versus.gd       versus : son plateau, envois chez l'adversaire, aperçu de sa grille, victoire / défaite
     multi/SendBar.gd      barre d'envoi depuis `GET /api/v1/versus/sends` (coût, revenu)
@@ -96,6 +98,59 @@ client-godot/
 - Le choix de renforts s’ouvre après le replay ou à la reprise d’une partie avec un choix en attente. Le serveur fournit les options, leurs libellés et leurs descriptions. Godot reprend les illustrations de `RewardIcon.tsx` et relit le plateau après le choix, car le renfort peut modifier les PV des tours. Si cette relecture échoue, « Réessayer la lecture » relit la partie sans soumettre le choix une deuxième fois.
 - « Château tombé » affiche la vague de la partie et la meilleure vague du compte, rafraîchie via `GET /players/me`. « Nouvelle partie » relance une survie sur le même duché. « Classement » ouvre la modale sur le duché joué et sa fermeture rend la main au bilan. Les conseils du tutoriel passent au premier plan.
 - La synchronisation reprend le filigrane, les reliques et les icônes du web pour ces écrans. En l’absence des images synchronisées, les textes et les commandes restent disponibles.
+
+**Salons et conseils multijoueurs**
+
+- Le salon centré propose les cartes de l’API avant la création. Après la jonction, il affiche la vignette, la saison et le nom du duché reçu avec le match. « Copier » vérifie le contenu du presse-papiers et propose une sélection manuelle en cas d’échec. « Quitter le salon » revient au choix de création ou de jonction du même mode.
+- Au démarrage, le chat présente les quatre conseils coop ou les cinq conseils versus. « Suivant » avance au rythme du joueur et encadre le plateau ou la commande concernée. Le conseil de bonus désigne le plateau, comme sur le web. Le chat partage le panneau du duché en coop et celui de l’adversaire en versus. Sur les formats compacts, « Chat » ou « Chat · Duel » ouvre ce panneau.
+- Une reconnexion conserve l’étape. « Compris » retire les conseils pour la partie. « Passer le tuto » crée le marqueur local `user://heraut_desactive`, commun aux deux modes. Les messages des joueurs restent dans le fil.
+- Le test isolé `tests/Multijoueur.gd` couvre les scènes, la copie manuelle, le changement de salon et les deux parcours du Héraut.
+
+**Bonus en coop et en versus**
+
+- Le bandeau suit le haut du cadre de la carte. Le compteur vient de `pendingBonuses`. Seules les entrées de `bonusOptions` apparaissent, dans l’ordre du serveur. « Or », « Château » et « Tours » reprennent les textes courts des deux pages web. Chaque bouton conserve le nom accessible et la description du serveur. Un type inconnu affiche son libellé et la relique par défaut de `visuals/reliques.tres`, partagée avec le solo.
+- Le bandeau ne prend pas le focus à son apparition. Tab ou la croix permettent de parcourir les commandes. Un clic, Entrée ou A transmet un seul choix. Les boutons attendent une baisse du compteur ou un refus. Après reconnexion, ils attendent le premier état de jeu sans renvoyer le choix. Le canal d’erreurs STOMP ne précise pas quelle commande a été refusée.
+- `tests/BonusMulti.gd` couvre les deux scènes avec un transport en mémoire. Sur la boucle locale, deux clients Godot ont joué chaque mode avec deux bonus initiaux dans une copie de test du serveur. Refus, double validation, chat, coupure, reprise et dernier choix à la souris ont été vérifiés. Le gain naturel du palier et les appareils mobiles restent à vérifier.
+- Comparaison locale du bandeau « Bonus x2 ! » sur le plateau Godot avec un extrait HTML des deux pages et les CSS compilées dans Chrome. En 854 × 480, 844 × 390 et 1440 × 720, le bandeau mesure environ 258 × 76 px contre 260 × 76 px dans Chrome. En 390 × 844, la mise à l’échelle de la grille le réduit à environ 240 × 71 px. Les libellés sont plus fins et le fond acier est uni. Les captures web isolent le composant, sans reproduire la partie Phaser entière.
+
+**Fin de partie multijoueur**
+
+- En coop, la fin ramène au salon avec la carte, le code et les joueurs comme dans `app/coop/page.tsx`. Godot précise la vague atteinte et désactive « Prêt » et « Démarrer » une fois la partie terminée. « Quitter le salon » rend les choix de création et de jonction.
+- En versus, le bilan reprend `.royal-end`, avec le trophée ou la croix, « Rejouer » et « Retour au menu ». Seul `winnerId` indique le vainqueur. Sans verdict, le titre reste neutre. La vue privée finale apporte les vagues et les ennemis tués des deux joueurs. Si elle arrive après le message du salon, elle complète le bilan sans déplacer le focus.
+- À la reconnexion, le client rejoint à nouveau le match par son code pour relire son état. Si la vue privée finale a été manquée, le salon fournit seulement la vague maximale et le vainqueur du duel. Un ancien tick ne peut plus réouvrir le plateau. Le chat, les conseils et les bonus se ferment dès la fin.
+- `tests/FinMulti.gd` vérifie la reprise, les messages tardifs et la sortie unique. Deux clients Godot sur boucle locale ont échangé des messages dans chaque mode. Une copie de test du serveur donnait deux bonus et terminait la partie au tick 60, après coupure de l’invité au tick 48. Les essais couvrent le retour au menu au clavier et la sortie à la souris. Fin naturelle, manette physique et appareils mobiles non vérifiés.
+- Captures locales comparées aux extraits HTML des deux pages avec les CSS compilées, en 390 × 844, 854 × 480, 844 × 390 et 1440 × 720. Le bilan de victoire mesure environ 359 × 283 en portrait et 400 × 313 en paysage, contre 358 × 320 et 400 × 336 dans Chrome. Les textes et les espacements sont plus compacts. Le salon avec code atteint 580 px de large en paysage. Godot empile la vignette et le code ainsi que les boutons, avec défilement sur écran court. Le fond et les ornements diffèrent. Les extraits web isolent les panneaux, sans scène Phaser complète.
+
+**Commandes du multijoueur**
+
+`game/multi/CommandesMulti.gd` distribue chaque appui à une seule cible de `Match.tscn`. Le code du salon et le chat gardent la saisie. Dans une fenêtre, les flèches et la croix parcourent ses commandes visibles et actives. B libère d’abord la saisie. Le panneau latéral prend la main seulement quand il recouvre le plateau. Start ouvre le menu sans interrompre le match.
+
+| Action | Clavier | Manette |
+|---|---|---|
+| Viser | Flèches, ZQSD ou WASD selon le clavier | Stick gauche ou croix |
+| Choisir une tour | 1 à 5, pavé numérique compris | LB ou RB |
+| Valider, revenir | Entrée, Échap | A, B |
+| Parcourir les commandes | Tab ou Maj + Tab | Y puis croix |
+| Parcourir les envois en versus | Tab | X |
+| Couper ou rétablir le son | M | LT |
+| Ouvrir l’aide | ? ou « Commandes » dans le menu | Select |
+
+Sans curseur, la première validation affiche la visée. La suivante passe par le même signal que le clic sur la carte. X déplace le focus sans envoyer de créature. Seuls les déplacements se répètent à la manette. Les boutons disponibles viennent des barres existantes et la validation reste au serveur.
+
+`tests/CommandesMulti.gd` injecte des événements dans les deux scènes sans connexion. Comparaison locale des captures de visée, focus et aide avec la grille CSS et le tableau de `BattleHud.tsx` en 390 × 844, 854 × 480, 844 × 390 et 1440 × 720. L’aide Godot conserve des colonnes égales et des caractères de taille fixe. Sa hauteur et les retours à la ligne diffèrent du navigateur. Sur les fenêtres courtes, le tableau défile jusqu’à « Fermer ». La référence HTML isolée ne reproduit pas une partie Phaser complète. Manette physique, tactile sur appareil et exports mobiles et web non vérifiés.
+
+**Formats du multijoueur**
+
+Les pages `frontend-web/app/coop/page.tsx` et `frontend-web/app/versus/page.tsx` définissent le contenu. `BattleHud.tsx` et la cascade complète de `frontend-web/app/battle.css` définissent les panneaux. Dans Godot, `GrilleMulti.gd` affecte leurs emplacements et `BandeauMulti.gd` présente les données des snapshots sans commande de pause.
+
+| Format | Disposition | Envois du duel |
+|---|---|---|
+| Grand écran | Chat à gauche, plateau central, défenses à droite | Sous le bilan de l’équipe |
+| Portrait et carré | Plateau, bilan, cinq défenses en ligne et accès au chat | Entre les défenses et le chat |
+| Paysage compact | Bandeau horizontal, défenses à droite, accès au chat en bas | À gauche du plateau |
+| Paysage très large et court | Bandeau à gauche, plateau sur toute la hauteur | Sous le bandeau |
+
+Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare les grilles calculées par Chrome à `client-godot/tests/formats-web.json`. Il utilise les dépendances de `scripts/visual-export` et Chrome local ou `BENCH_CHROME`. `node scripts/tester-godot.mjs` vérifie les mêmes emplacements dans les deux modes avec `FormatsMulti.gd` et les contrôles effectivement disposés avec `DispositionMulti.gd`. Si le CSS change, vérifier les nouvelles dispositions dans la page du mode avant d’actualiser la référence et le client.
 
 **STOMP** sur WebSocket brut `/ws` (pas de SockJS) :
 - Trame `CONNECT` avec l'en-tête `Authorization: Bearer <token>` (comme `frontend-web/hooks/useCoop.ts`).

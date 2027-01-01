@@ -9,7 +9,7 @@
 - Code, commentaires, commits et docs en **français**.
 - Commits : `type(portée): description` — types utilisés : `feat`, `fix`, `balance`, `refactor`, `test`, `docs`, `chore`.
 - Merges Git **uniquement en terminal**, jamais via l'interface web GitHub (pertes de fichiers constatées).
-- **`main` = production** : chaque push sur `main` déploie automatiquement sur le serveur, une fois les tests repassés (`deploy.yml`). On n'y travaille jamais directement.
+- **`main` = production** : chaque push sur `main` qui touche la prod (`backend/`, `frontend-web/`, `docker/`, Compose de prod, `deploy.yml`) déploie automatiquement sur le serveur, une fois les tests repassés. On n'y travaille jamais directement.
 - **Une branche par étape**, créée depuis `main`, préfixe `feature/` (ou `fix/`, `docs/`) : ex. `feature/maps-endpoint`, `feature/godot-map-render`, `feature/godot-wave-replay`. Push de la branche pour la sauvegarder.
 - Étape terminée et tests verts → merge **en terminal** avec `git merge --no-ff` (le commit de merge garde l'étape lisible dans l'historique), puis push de `main`.
 - Projet **personnel** : le code est poussé sur **GitHub uniquement** (pas sur le GitLab UHA, réservé aux projets d'école).
@@ -45,7 +45,10 @@ Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même f
 
 ## Transition Phaser → Godot
 
-- **Seule référence visuelle et sonore pour l’existant : les sources locales de `frontend-web/`.** Reprendre les composants, styles, polices, sprites, sons, textes et règles d’interface du web. Le contenu Godot historique est obsolète et ne sert pas de référence. Suivre WarMap, KingdomMenu, BattleHud, GameScene et BattleFx. Ne pas réintroduire les anciens packs. Pour chaque changement d’interface, comparer au même état Phaser en bureau (1440 × 710), tablette (1024 × 768 et 768 × 1024) et téléphone (844 × 390 et 390 × 844). Appliquer les seuils de kingdom.css, battle.css et fortifications.css, y compris les conditions de hauteur et de proportions.
+- **Seule référence visuelle et sonore pour l’existant : les sources locales de `frontend-web/`.** Reprendre les composants, styles, polices, sprites, sons, textes et règles d’interface du web. Le contenu Godot historique est obsolète et ne sert pas de référence. Suivre WarMap, KingdomMenu, BattleHud, GameScene et BattleFx. Ne pas réintroduire les anciens packs.
+- **Avant de modifier une interface**, relever les sources web du mode, les états et les dispositions à chaque seuil CSS, y compris les règles qui en remplacent d’autres en fin de fichier. Pour le HUD, partir de `frontend-web/app/{game,coop,versus}/page.tsx`, `frontend-web/components/game/BattleHud.tsx` et `frontend-web/app/battle.css`. Une capture du solo ne définit pas la coop ou le versus.
+- **Remplacer l’interface antérieure à décembre 2026 dans le parcours traité.** Conserver le socle technique et les portages de décembre conformes au web. Ne pas greffer des commandes sur l’ancien HUD ni le garder comme repli sur un autre format.
+- **Avant la PR**, tester la disposition effective et comparer les captures locales aux références du même mode en portrait, paysage compact, paysage très large et court, et grand écran. Consigner les dimensions, écarts et formats non vérifiés. Ne pas annoncer la parité sur la seule base de tests fonctionnels. Pour le multijoueur, exécuter `node scripts/visual-export/verifier-hud.mjs` puis la suite Godot. Les deux vérifient la même grille de référence, voir `docs/CLIENT_GODOT.md` §4.
 - Godot, l’éditeur, les tests headless, un aperçu sur la boucle locale et les captures du jeu sont autorisés pour vérifier le travail. Ne pas inspecter le jeu en production. Voir la validation autonome ci-dessous.
 - Limiter chaque changement aux fichiers nécessaires à l’étape. Pour les décors, conserver les exports du `GameScene` web. Les paramètres des tours, ennemis et tirs proviennent également du web.
 

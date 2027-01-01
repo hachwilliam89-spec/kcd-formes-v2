@@ -2,6 +2,10 @@ class_name MapNames
 extends RefCounted
 ## Libellés affichés des cartes (présentation uniquement ; les ids viennent de l'API).
 
+const SAISONS: Dictionary[String, String] = {
+	"spring": "Printemps", "desert": "Été", "autumn": "Automne", "fourche": "Hiver",
+}
+
 const LABELS: Dictionary = {
 	"desert": "Terres désolées",
 	"fourche": "La Fourche",
