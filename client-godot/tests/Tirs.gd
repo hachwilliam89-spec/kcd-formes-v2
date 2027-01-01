@@ -13,6 +13,7 @@ func _executer() -> void:
 		var attendu: Color = [Color("8feaff"), Color("52afff"), Color("e7a6ff")][niveau - 1]
 		_verifier(EffetsTir.teinte_magique(niveau) == attendu, "Teinte du mage au niveau %d" % niveau)
 	_verifier_salve()
+	_verifier_artillerie()
 	_verifier_promotion()
 	quit(1 if erreurs else 0)
 
@@ -78,3 +79,23 @@ func _verifier_promotion() -> void:
 	vue._animate(0.36)
 	_verifier(not vue._tower_fx.mage.has("promotion"), "Un état identique ne prolonge pas les 850 ms")
 	vue.free()
+
+
+func _verifier_artillerie() -> void:
+	var combat := CombatHd.new()
+	root.add_child(combat)
+	for cible: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var angle: float = combat._angle_ecran(Vector3.ZERO, cible)
+		var pointe: Vector3 = Vector3.UP.rotated(Vector3.BACK, angle)
+		var direction := Vector3(cible.x, -cible.z, 0)
+		_verifier(pointe.dot(direction) > 0.99, "Le trait pointe vers sa cible %s" % cible)
+	var eclats: EclatsHd = combat._eclats
+	eclats.tirer("CATAPULT", 2, Vector3.ZERO, Vector3.RIGHT * 4, 1.5)
+	eclats.avancer(0.03)
+	_verifier(eclats._lot.visible_instance_count == 0, "La pierre reste dans la cuillère pendant le début du geste")
+	eclats.effacer()
+	eclats.avancer(0.1)
+	_verifier(eclats._lot.visible_instance_count > 0, "Le projectile est visible pendant le vol")
+	eclats.avancer(0.081)
+	_verifier(eclats._tirs.is_empty() and not eclats._cubes.is_empty(), "Impact sans décaler la fin des 210 ms")
+	combat.free()

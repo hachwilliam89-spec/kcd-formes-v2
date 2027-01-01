@@ -10,7 +10,9 @@ const OR: Color = Color("ffc054")
 const FEU: Color = Color("ff7a34")
 const BRAISE: Color = Color("ffd27a")
 const FUMEE: Color = Color("8a6a62")
-const BALISTE: Color = Color("62f5be")
+const BALISTE: Color = Color("ff7652")
+## Deux poses de 40 ms avant que la cuillère libère la pierre.
+const LACHER: float = 0.08
 const PIERRE: Color = Color("8d7c86")
 ## Couleurs du mage par niveau, choisies par Kim : bleu glacé, bleu électrique, violet arcane.
 const MAGIE: Array[Color] = [Color("8feaff"), Color("52afff"), Color("e7a6ff")]
@@ -58,12 +60,10 @@ func tirer(type: String, niveau: int, depart: Vector3, arrivee: Vector3, rayon: 
 	if type == "MAGE":
 		rayonner(depart, arrivee, MAGIE[clampi(niveau - 1, 0, 2)], niveau)
 		return
-	var duree: float = 0.09
-	if type == "CATAPULT":
-		duree = 0.21
-	elif type == "BALLISTA":
-		duree = 0.11
-	_tirs.append({"type": type, "de": depart, "a": arrivee, "age": 0.0, "duree": duree, "rayon": rayon})
+	var duree: float = EffetsTir.duree_vol(type)
+	var attente: float = LACHER if type == "CATAPULT" and not MouvementReduit.actif else 0.0
+	_tirs.append({"type": type, "de": depart, "a": arrivee, "age": -attente,
+		"duree": duree - attente, "rayon": rayon, "niveau": niveau})
 
 
 func rayonner(depart: Vector3, arrivee: Vector3, couleur: Color, epaisseur: float) -> void:
@@ -157,27 +157,68 @@ func _avancer_tirs(delta: float) -> void:
 		if tir["age"] >= tir["duree"]:
 			_arriver(tir)
 			continue
-		for i: int in 7:
-			var t: float = maxf(0, (float(tir["age"]) - i * 0.008) / float(tir["duree"]))
-			_dessiner_tir(tir, t, i)
+		if tir["age"] < 0:
+			continue
+		var t: float = float(tir["age"]) / float(tir["duree"])
+		if tir["type"] == "CATAPULT":
+			_pierre(tir, t)
+		else:
+			_trait_empenne(tir, t)
 	_tirs.assign(_tirs.filter(func(tir: Dictionary) -> bool: return tir["age"] < tir["duree"]))
 
 
-func _dessiner_tir(tir: Dictionary, t: float, rang: int) -> void:
-	var lieu: Vector3 = (tir["de"] as Vector3).lerp(tir["a"], t)
-	if tir["type"] == "CATAPULT":
-		lieu.y += 6.4 * t * (1 - t)
-		_cube(lieu, 0.24 if rang == 0 else 0.12 - rang * 0.012, PIERRE if rang == 0 else FEU)
-	elif tir["type"] == "BALLISTA":
-		_cube(lieu, 0.11 - rang * 0.01, BALISTE.lerp(Color.WHITE, 0.5 if rang == 0 else 0.0))
-	else:
-		_cube(lieu, 0.08 - rang * 0.008, OR.lerp(Color.WHITE, 0.5 if rang == 0 else 0.0))
+func _trait_empenne(tir: Dictionary, t: float) -> void:
+	var lourd: bool = tir["type"] == "BALLISTA"
+	var depart: Vector3 = tir["de"]
+	var arrivee: Vector3 = tir["a"]
+	var courbe: float = 0.06 if lourd else 0.42
+	var pointe: Vector3 = depart.lerp(arrivee, t) + Vector3.UP * courbe * t * (1.0 - t)
+	var axe: Vector3 = (arrivee - depart + Vector3.UP * courbe * (1.0 - 2.0 * t)).normalized()
+	var taille: float = 0.055 if lourd else 0.029
+	var longueur: float = minf(0.72 if lourd else 0.44, pointe.distance_to(depart))
+	var queue: Vector3 = pointe - axe * longueur
+	var teinte: Color = BALISTE if lourd else OR
+	_trait(queue, pointe, taille, Color("73392b") if lourd else Color("503148"))
+	_trait(pointe - axe * longueur * 0.26, pointe, taille * 1.8, Color("fff3cf"))
+	var travers: Vector3 = axe.cross(Vector3(0, 0.76, 0.64)).normalized()
+	for sens: float in [-1.0, 1.0]:
+		_trait(queue + axe * longueur * 0.3, queue + travers * taille * sens, taille, teinte)
+
+
+func _pierre(tir: Dictionary, t: float) -> void:
+	var depart: Vector3 = tir["de"]
+	var arrivee: Vector3 = tir["a"]
+	var hauteur: float = minf(6.4, 2.5 + depart.distance_to(arrivee))
+	var centre: Vector3 = depart.lerp(arrivee, t) + Vector3.UP * hauteur * t * (1.0 - t)
+	var taille: float = 0.20 + int(tir["niveau"]) * 0.025
+	# Trois facettes imbriquées cassent les angles du bloc et révèlent sa rotation.
+	var phase: float = 0.0 if MouvementReduit.actif else t
+	var rotation := Basis(Vector3.RIGHT, phase * TAU) * Basis(Vector3.UP, phase * PI)
+	_poser(Transform3D(rotation * Basis.from_scale(Vector3(0.86, 0.86, 0.86) * taille), centre), PIERRE)
+	_poser(Transform3D(rotation * Basis.from_scale(Vector3(1.05, 0.59, 0.66) * taille), centre), Color("514155"))
+	_poser(Transform3D(rotation * Basis.from_scale(Vector3(0.58, 1.05, 0.64) * taille), centre), Color("c4b8a4"))
+	_cube(centre + rotation.z * taille * 0.44, taille * 0.35, Color("55485b"))
+	if MouvementReduit.actif:
+		return
+	for i: int in range(1, 7):
+		var avant: float = t - i * 0.047
+		if avant < 0:
+			break
+		var lieu: Vector3 = depart.lerp(arrivee, avant) + Vector3.UP * hauteur * avant * (1.0 - avant)
+		var couleur: Color = BRAISE.lerp(FEU, i / 6.0) if tir["niveau"] == 3 else FUMEE
+		_cube(lieu, taille * (0.60 - 0.08 * i), couleur)
 
 
 func _arriver(tir: Dictionary) -> void:
 	var lieu: Vector3 = tir["a"]
 	match tir["type"]:
-		"CATAPULT": exploser(lieu, tir["rayon"])
+		"CATAPULT":
+			exploser(lieu, tir["rayon"])
+			if not MouvementReduit.actif:
+				for i: int in 10:
+					var direction := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 10)
+					var elan: Vector3 = direction * randf_range(1.0, 2.3) + Vector3.UP * 1.6
+					_ajouter(lieu, elan, PIERRE, 0.11, 0.36, 1.8)
 		"BALLISTA": eclater(lieu, BALISTE, 9, 2.0)
 		_: eclater(lieu, OR, 5, 1.4)
 

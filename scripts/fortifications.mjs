@@ -7,7 +7,7 @@ import { writeFileSync, mkdirSync } from 'node:fs'
 const output = new URL('../frontend-web/public/fortifications/', import.meta.url)
 mkdirSync(output, { recursive: true })
 const frames = 12, width = 40, height = 64
-const mounts = { ARCHER: [29, 24, 21], MAGE: [22, 18, 15], CATAPULT: [35, 32, 29], BALLISTA: [30, 26, 22] }
+const mounts = { ARCHER: [29, 24, 19], MAGE: [22, 18, 15], CATAPULT: [35, 32, 29], BALLISTA: [40, 36, 32] }
 const seasons = ['desert', 'spring', 'autumn', 'snow']
 const types = Object.keys(mounts)
 writeFileSync(new URL('../../components/game/fortifications.json',output),
@@ -156,23 +156,6 @@ function brazier(x,y){
     px(x+(frame%3)-1,y-8-frame%4,fire[3])
     trim(x-3,y,7,steel)
 }
-function dragon(x,y,s){
-    for(let i=0;i<10;i++){
-        const dx=x+s*Math.round(3*Math.sin(i*.4))
-        box(dx-3,y+10-i,7,3,ink)
-        box(dx-2,y+10-i,5,1,jade[2])
-        px(dx-s*2,y+10-i,gold[3])
-        if(i%3===0)box(dx+s*3-1,y+8-i,3,2,gold[3])
-    }
-    for(let i=0;i<8;i++){
-        line(x,y-i,x+s*(6-i),y-i-3,ink)
-        if(i<6)line(x,y-i,x+s*(5-i),y-i-2,gold[3])
-    }
-    box(x-4,y-3,9,7,ink);box(x-3,y-2,7,5,jade[2])
-    box(x-s*3-2,y,5,4,ink);box(x-s*3-1,y,3,2,jade[4])
-    line(x+s*2,y-2,x-s*2,y,gold[4]);px(x,y,fire[2])
-    px(x-s*3,y+3,gold[5])
-}
 const ash=['252132','423547','675566','938381','c2afa0','ffe5ae']
 const slate=['201f32','32334b','465175','607e9a','9ac5ce','ffe7bc']
 const oak=['291e2a','543039','854536','b86b43','e5995a','ffe6a3']
@@ -242,74 +225,80 @@ function castellation(x,y,p){
     block(x,y,4,3,4,p)
     if(season==='snow')line(x,y-4,x+4,y-3,snow[3])
 }
-function archer(){
-    const m=mount,t=tier,p=t===1?oak:ash
-    plinth()
-    if(t===1){
-        // Poteaux, contrefiches et échelle dans la pénombre.
-        face([[9,35],[33,31],[33,54],[24,58],[9,55]],ink)
-        face([[10,37],[22,40],[22,57],[10,54]],oak[1])
-        face([[23,38],[31,34],[31,52],[23,57]],'342336')
-        girder(23,39,32,51,2,oak,0)
-        girder(24,56,31,37,2,oak,0)
-        for(let i=0;i<5;i++)line(12,43+3*i,19,44+3*i,oak[3])
-        girder(12,42,12,56,1,ash,0)
-        girder(19,43,19,58,1,ash,0)
-        for(const [x,y] of [[30,54],[8,56],[22,59]]) {
-            girder(x,35,x,y,3,oak,x===30?0:1)
-            for(const h of [y-4,38]){
-                box(x-1,h,5,3,ink)
-                box(x,h,3,2,slate[2]);px(x,h,slate[5])
-            }
-        }
-        girder(7,38,12,44,2,oak)
-        girder(21,44,25,39,2,oak)
-    }else{
-        block(8,55,16,9,57-m-6,ash,4)
-        block(7,56,17,10,3,slate)
-        arch(15,44,13,oak)
-        for (const [x,y] of [[8,54],[21,56],[30,52]]) {
-            girder(x,m+9,x,y,3,x===30?slate:ash,x===30?0:1)
-            box(x,y-1,3,2,slate[2])
-        }
-        for(const y of [37,45]){box(26,y,3,6,ink);box(27,y+2,1,3,fire[3])}
-        lantern(10,41,fire)
-        if(t===3) {
-            turret(31,35,18,slate)
-            turret(6,38,17,slate)
-            banner(31,39,12,red)
-        }
+// La sentinelle reste verticale quand son arc tourne. Le visage est décalé
+// à gauche de la flèche et le carquois se découpe sur le ciel.
+function sentinelle(x,y) {
+    const souffle = frame>=4 && frame<=8 ? -1 : 0
+    y+=souffle
+    for(const i of [0,1,2]){
+        const a=x-9+i*2
+        line(a,y-4-i%2*2,x-3+i,y+8,ink)
+        box(a-1,y-5-i%2*2,2,4,red[3])
+        px(a,y-5-i%2*2,gold[5])
     }
-    // Plancher et bandeau, larges pans visibles autour du pivot.
-    block(4,m+8,21,11,4,t===1?oak:slate)
-    block(3,m+5,22,12,3,p)
-    for(let i=0;i<5;i++)line(6+2*i,m+1-i,24+2*i,m+5-i,p[2])
-    if(t===1) {
-        for(const [x,y] of [[5,m+3],[23,m+6],[34,m+1]])castellation(x-1,y,oak)
-        girder(5,m,23,m+4,2,slate)
-        girder(26,m+3,35,m-2,2,slate,0)
-    }else{
-        for(let i=0;i<4;i++)castellation(3+6*i,m+3+i,p)
-        for(let i=0;i<2;i++)castellation(26+i*5,m+4-i*3,slate)
-        if(t===3)line(3,m+6,25,m+10,gold[4])
+    face([[x-4,y],[x+3,y],[x+6,y+9],[x-8,y+9]],ink)
+    face([[x-3,y],[x+2,y],[x+4,y+8],[x-6,y+8]],jade[2])
+    line(x-4,y+5,x-6,y+8,jade[4])
+    line(x-3,y+3,x+3,y+8,wood[4])
+    oval(x,y,6,6,ink)
+    oval(x,y,5,5,jade[2])
+    face([[x-5,y],[x-5,y-7],[x+2,y-5],[x+5,y-1]],jade[3])
+    line(x-5,y-7,x+2,y-5,jade[5])
+    oval(x+1,y+1,4,3,ink)
+    line(x-3,y,x+1,y-3,jade[4])
+    line(x+1,y-3,x+5,y,jade[4])
+    if(frame!==10){
+        box(x,y+1,2,1,gold[5])
+        px(x+4,y+1,gold[5])
     }
-    // Fanion d'arrière-plan, écu décentré, lumière de la guérite.
-    const mast=11
-    line(mast,m-15,mast,m-2,ink)
-    flag(mast,m-17,1,red,true)
-    if(t===3)flag(31,m-13,-1,red,false)
-    banner(16,m+7,11,azure)
-    if(t===1){
-        box(14,m+9,4,6,azure[3])
-        line(14,m+9,14,m+14,azure[4])
-        diamond(16,m+11,1,2,gold)
-        line(5,m,11,m+1,slate[4])
-        line(18,m+3,23,m+4,slate[4])
-        box(8,47,1,4,oak[5])
-    }
-    if(t===1)lantern(27,39,fire)
-    oval(20,m,6,3,ink);oval(20,m-1,4,2,slate[3])
+    line(x-3,y+4,x+3,y+5,jade[4])
+    if(tier===3)diamond(x+1,y-4,2,3,gold)
 }
+
+function archer(){
+    const m=mount
+    plinth()
+    if(tier===1){
+        // Échafaudage ouvert, échelle sur le flanc et poutres en croix.
+        girder(11,38,24,55,3,oak,0)
+        girder(24,38,10,54,3,oak)
+        for(let y=42;y<=55;y+=4)line(25,y,30,y-3,wood[4])
+        for(const x of [8,23,30]){
+            girder(x,35,x,55,3,oak,x===30?0:1)
+            box(x-1,52,5,3,slate[1])
+            px(x,53,steel[4])
+        }
+        flag(28,14,1,jade,false)
+    }else{
+        block(9,55,15,7,50-m,ash,5)
+        arch(16,43,14,oak)
+        for(const x of [9,22,29])girder(x,m+7,x,54,2,ash,x===29?0:1)
+        for(const y of [37,47])box(26,y,2,5,ink)
+        turret(31,m-1,21,azure)
+        if(tier===3){
+            turret(6,m+2,23,azure)
+            flag(31,2,-1,red,true)
+            girder(7,53,24,56,3,slate)
+            girder(24,56,33,51,3,slate,0)
+            trim(10,36,14,gold)
+            lantern(27,44,fire)
+        }
+    }
+    block(6,m+9,17,10,5,tier===1?oak:slate)
+    block(5,m+5,18,11,3,tier===1?oak:ash)
+    sentinelle(11,m-10)
+    girder(5,m+2,23,m+6,3,oak)
+    girder(24,m+6,34,m+1,3,oak,0)
+    if(tier>1){
+        for(let i=0;i<4;i++)castellation(5+5*i,m+4+i,ash)
+        castellation(29,m+4,slate)
+    }
+    banner(17,m+8,tier===1?10:14,jade)
+    if(tier===3)line(5,m+6,23,m+10,gold[4])
+    lantern(29,m+9,fire)
+    weather(5,m+2,8)
+}
+
 function mage(active) {
     const m=mount,h=m+12
     plinth()
@@ -413,96 +402,121 @@ function catapult(){
     if(season==='snow')line(11,m,27,m-4,snow[3])
 }
 function ballista(){
-    const m=mount, p=tier===1?oak:tier===2?slate:jade
-    const trimColor=tier===3?gold:steel
+    const m=mount
+    const blindage = [oak,steel,gold][tier-1]
     plinth()
-    block(7,55,18,8,50-m,p,tier===1?0:4)
-    block(6,56,19,9,4,trimColor)
-    // Embrasures à l'ombre et contreforts du bastion.
-    for(const y of [41,47]){
-        face([[26,y],[31,y-3],[31,y],[26,y+3]],ink)
-        line(27,y+2,30,y,p[3])
+    // Châssis trapu, roues cerclées et bobine de tension en façade.
+    block(3,55,23,10,55-m-5,tier===1?oak:slate,4)
+    for(const x of [6,25]){
+        girder(x,m+2,x,55,4,blindage)
+        siegeWheel(x,54,5)
     }
-    for(const [x,y] of [[8,54],[22,56],[31,51]]){
-        girder(x,m+7,x,y,3,p,x===31?0:1)
-        for(const v of [m+10,y-4]){
-            box(x,v,3,3,ink)
-            box(x,v,3,2,trimColor[2])
-            px(x,v,trimColor[5])
+    block(2,m+8,24,11,5,oak)
+    block(2,m+4,24,11,3,blindage)
+    for(let i=0;i<5;i++)girder(11+2*i,50,11+2*i,55,1,wood)
+    line(10,51,21,51,gold[3])
+    if(tier>=2){
+        for(const x of [3,30]){
+            box(x,m-12,7,20,ink)
+            box(x+1,m-11,5,18,red[2])
+            for(const dy of [-11,3])trim(x,m+dy,7,blindage)
         }
+        banner(16,m+7,13,red)
     }
-    for(let i=0;i<3;i++)girder(12,43+4*i,20,45+4*i,2,p)
-    block(4,m+10,21,11,5,p)
-    block(3,m+6,22,11,3,trimColor)
-    oval(20,m+1,10,4,ink)
-    oval(20,m,8,3,p[2])
     if(tier===3){
-        banner(16,38,17,jade)
-        for(const [x,y,s] of [[7,39,-1],[32,35,1]]){
-            dragon(x,y,s)
-            twinkle(x,y,x%8,fire)
+        for(const x of [5,34]){
+            diamond(x,m-10,4,9,gold)
+            diamond(x,m-10,2,5,red)
+            twinkle(x,m-12,x,fire)
         }
-    }else{
-        diamond(16,m+10,4,6,tier===2?gold:steel)
-        if(tier===2)banner(16,42,14,azure)
-        for(const [x,y] of [[6,m+5],[33,m+2]]){
-            girder(x-1,y-7,x-1,y,3,slate)
-            diamond(x,y-8,2,5,tier===2?gold:steel)
-            twinkle(x,y-8,x%9,steel)
-        }
+        trim(7,46,19,gold)
+        diamond(16,49,5,7,gold)
+        diamond(16,49,3,4,red)
     }
-    if(season==='snow')line(5,m+4,24,m+7,snow[3])
+    oval(20,m,11,5,ink)
+    oval(20,m,9,4,steel[2])
+    oval(20,m,6,3,wood[1])
 }
-// Armement. La pointe regarde vers le nord, le pivot est au pixel (20, 32).
-function bow(heavy){
-    const kick=[0,3,5,3,1,0,0,0,0,0,0,0][frame]
-    // Les branches fléchissent au recul pour rester dans le disque de rotation.
-    const y=30+kick
-    const span=(heavy?11:8)+tier*2-(heavy?Math.round(kick/2):0)
-    const p=heavy?steel:wood
-    const edge=tier===3?gold:steel
-    const tail=y+(frame<4?3:8)
-    for(const s of [-1,1]) {
-        const a=20+span*s
-        line(a,y+4,20,tail,ink)
-        line(a,y+5,20,tail+1,stone[4])
-        for(let i=0;i<=span;i++){
-            const j=Math.round(5*(i/span)**2)
-            const x=20+s*i
-            box(x,y+j-2,1,heavy?6:5,ink)
-            box(x,y+j-1,1,heavy?4:3,p[2])
-            px(x,y+j-1,edge[4])
-            if(heavy)px(x,y+j+1,p[3])
-            if(tier>1&&i===span-3)box(x,y+j-1,1,3,gold[4])
+
+// Les armes pivotent autour de (20,32). Au repos la corde est tendue.
+// Le premier mouvement libère le trait, la corde oscille puis revient au cran.
+function arc(){
+    const tension=[8,-2,2,-1,1,1,2,4,6,7,8,8][frame]
+    const y=30+[0,2,1,0,0,0,0,0,0,0,0,0][frame]
+    const bois=tier===3?gold:wood
+    const largeur=9+tier
+    for(const s of [-1,1]){
+        const x=20+s*largeur
+        const bout=y+Math.round(tension/2)
+        line(x,bout,20,y+tension+2,ink)
+        line(x,bout-1,20,y+tension+1,stone[5])
+        for(let i=0;i<=largeur;i++){
+            const h=y-4+Math.round((bout-y+4)*(i/largeur)**2)
+            box(20+s*i,h-1,1,4,ink)
+            box(20+s*i,h,1,2,bois[3])
+            px(20+s*i,h,bois[5])
         }
-        if(heavy&&tier===3) {
-            line(a,y+3,a-2*s,y-4,gold[2])
-            line(a-s,y+3,a-3*s,y-4,gold[5])
-        }
+        diamond(x,bout,1,2,tier===1?steel:gold)
     }
-    if(heavy)column(17,y-5,7,18,steel)
-    if(frame===0||frame>5) {
-        const top=y-(heavy?13:12)+(frame===6?4:0)
-        box(19,top,3,tail-top+2,ink)
-        line(20,top,20,tail,gold[4])
-        diamond(20,top,heavy?3:2,4,tier===3?(heavy?jade:gold):steel)
-        for(const s of [-1,1])line(20,tail-3,20+s*2,tail+1,heavy?jade[3]:red[3])
-    }
-    diamond(20,y+1,3,3,edge)
-    if(heavy)px(20,y+1,jade[4])
-    if(frame>0&&frame<4)twinkle(20,y-8,1,gold)
-}
-function sling(){
-    const recoil=[0,6,10,12,10,7,3,1,0,0,0,0][frame]
-    const y=(tier===3?22:20)+recoil
-    const p=tier===1?wood:tier===2?steel:gold
-    column(17,y,7,43-y,wood)
-    box(15,39,11,7,ink);trim(15,40,11,p)
-    diamond(20,33,5,4,p)
-    oval(20,y,6,6,ink);oval(20,y,5,5,p[2])
-    oval(20,y,4,4,wood[0])
     if(frame===0||frame>=7){
-        oval(20,y,3,3,steel[2]);oval(19,y-1,2,1,steel[4])
+        const pointe=y+tension-18
+        line(20,pointe,20,y+tension+2,ink)
+        line(21,pointe,21,y+tension+1,gold[5])
+        diamond(20,pointe,2,3,tier===3?gold:steel)
+        for(const s of [-1,1])line(20,y+tension-2,20+s*2,y+tension+1,red[3])
+    }
+    box(18,y-5,3,3,oak[1])
+    px(19,y-5,gold[5])
+}
+
+function arbalete(){
+    const recul=[0,3,4,3,2,1,0,0,0,0,0,0][frame]
+    const y=29+recul
+    const cran=y+[12,0,2,0,1,3,5,7,9,11,12,12][frame]
+    const metal=tier===3?gold:steel
+    for(const s of [-1,1]){
+        const x=20+15*s
+        line(x,y+4,20,cran,ink)
+        line(x,y+5,20,cran+1,steel[4])
+        // Deux lames plates boulonnées au bâti, triple ressort au rang III.
+        girder(20,y-5,20+10*s,y-4,4,metal)
+        girder(20+10*s,y-4,x,y+1,4,metal)
+        if(tier>=2)girder(20,y,20+11*s,y+1,2,red)
+        if(tier===3)girder(20+6*s,y-5,20+13*s,y-9,2,gold)
+        diamond(20+10*s,y-2,3,4,metal)
+        px(20+10*s,y-2,red[4])
+        box(x-1,y+3,3,4,ink)
+        box(x,y+3,2,3,red[3])
+    }
+    column(16,y-8,9,22,metal)
+    box(18,y-7,5,19,ink)
+    line(19,y-7,19,y+10,wood[3])
+    trim(15,y+9,11,metal)
+    if(frame===0||frame>=8){
+        const pointe=cran-19
+        box(19,pointe,3,19,wood[2])
+        line(20,pointe,20,cran,gold[5])
+        diamond(20,pointe,4,5,metal)
+        for(const s of [-1,1])girder(20,cran-5,20+s*3,cran-1,2,red)
+    }
+}
+
+function sling(){
+    // Le bras bascule au-delà de son axe, rebondit contre la butée puis se réarme.
+    const y=[40,31,21,20,23,21,24,29,34,38,40,40][frame]
+    const contrepoids=32+Math.round((32-y)*0.82)
+    const p=tier===1?wood:tier===2?steel:gold
+    column(17,Math.min(y,contrepoids),7,Math.abs(y-contrepoids)+2,wood)
+    trim(14,contrepoids-2,12,p)
+    diamond(20,32,5,4,p)
+    oval(20,y,7,6,ink)
+    oval(20,y,6,5,p[3])
+    oval(20,y,5,4,wood[0])
+    line(16,y+3,24,y+3,p[5])
+    if(frame===0||frame===1||frame>=9){
+        oval(20,y,4,4,ink)
+        oval(20,y,3,3,steel[2])
+        oval(19,y-1,2,1,steel[4])
         if(tier===3){
             for(let i=0;i<3;i++)line(18+i*2,y-1,17+i*2,y-6-(i+frame)%3,fire[2+i])
             diamond(20,y,3,4,fire)
@@ -554,7 +568,8 @@ for(season of seasons) {
             if(type==='MAGE')base(true)
             else {
                 if(type==='CATAPULT')sling()
-                else bow(type==='BALLISTA')
+                else if(type==='BALLISTA')arbalete()
+                else arc()
                 checkPivot(type)
             }
         }
