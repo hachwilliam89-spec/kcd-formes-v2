@@ -50,6 +50,7 @@ size_flags_horizontal = 3
 [node name="MapView" type="Node2D" parent="Layout/MapArea"]
 unique_name_in_owner = true
 script = ExtResource("2_mapview")
+en_relief = true
 palette = ExtResource("3_palette")
 
 [node name="SeasonView" type="Node2D" parent="Layout/MapArea/MapView"]

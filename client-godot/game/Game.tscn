@@ -160,6 +160,7 @@ mouse_filter = 2
 [node name="MapView" type="Node2D" parent="Layout/MapArea/Toile"]
 unique_name_in_owner = true
 script = ExtResource("2_mapview")
+en_relief = true
 palette = ExtResource("3_palette")
 
 [node name="SeasonView" type="Node2D" parent="Layout/MapArea/Toile/MapView"]

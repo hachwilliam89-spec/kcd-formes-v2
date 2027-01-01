@@ -35,6 +35,7 @@ var _tours: Dictionary = {}
 var _ennemis: Dictionary = {}
 var _partants: Array[Dictionary] = []
 var _heros: Dictionary = {}
+var _flux_actif: bool = false
 var _temps: float = 0.0
 
 
@@ -66,11 +67,38 @@ func preparer(disposition: MapLayoutDto, palais: Texture2D) -> void:
 
 
 func montrer_tours(tours: Array[TowerDto]) -> void:
-	for id: String in _tours:
-		(_tours[id]["socle"] as Node).queue_free()
-	_tours.clear()
+	# Un snapshot peut ne changer que les PV. Conserver la visée et le tir en cours.
+	var restantes: Dictionary = _tours.duplicate()
 	for tour: TowerDto in tours:
+		if _tours.has(tour.id):
+			var fiche: Dictionary = _tours[tour.id]
+			var ancienne: TowerDto = fiche["tour"]
+			restantes.erase(tour.id)
+			if ancienne.level == tour.level and ancienne.type == tour.type and ancienne.cell == tour.cell:
+				fiche["tour"] = tour
+				continue
+			_retirer_tour(tour.id)
 		_batir(tour)
+	for id: String in restantes:
+		_retirer_tour(id)
+
+
+func _retirer_tour(id: String) -> void:
+	(_tours[id]["socle"] as Node).queue_free()
+	_tours.erase(id)
+
+
+func teinter_tour(id: String, couleur: Color) -> void:
+	if not _tours.has(id):
+		return
+	var fiche: Dictionary = _tours[id]
+	(fiche["socle"] as PlancheHd).modulate = couleur
+	if fiche["arme"] != null:
+		(fiche["arme"] as PlancheHd).modulate = couleur
+
+
+func teinter_palais(couleur: Color) -> void:
+	_palais.modulate = couleur
 
 
 func _batir(tour: TowerDto) -> void:
@@ -106,6 +134,7 @@ func poster_heros(id: String, case: Vector2) -> void:
 	var etat: TickHerosDto = TickHerosDto.lire({"heros": id, "x": case.x, "y": case.y, "pv": 1, "pvMax": 1})
 	_suivre_heros(etat, null)
 	_heros[id]["jauge"] = false
+	_heros[id]["poste"] = true
 
 
 func _suivre_heros(etat: TickHerosDto, precedent: TickHerosDto) -> void:
@@ -125,6 +154,9 @@ func _suivre_heros(etat: TickHerosDto, precedent: TickHerosDto) -> void:
 # --- Rejeu d'un tick ---------------------------------------------------------
 
 func _rejouer(tick: TickDto) -> void:
+	if _lecteur.previous == null:
+		_oublier_unites()
+	_flux_actif = true
 	if tick.heros != null:
 		_suivre_heros(tick.heros, _lecteur.previous.heros if _lecteur.previous != null else null)
 	var presents: Dictionary = {}
@@ -139,8 +171,24 @@ func _rejouer(tick: TickDto) -> void:
 	for id: String in tick.destroyed_towers:
 		if _tours.has(id):
 			_eclats.exploser((_tours[id]["socle"] as Node3D).position + Vector3.UP * 0.6, 1.6)
-			(_tours[id]["socle"] as Node).queue_free()
-			_tours.erase(id)
+			_retirer_tour(id)
+
+
+## Les identifiants peuvent être réutilisés après une coupure ou une nouvelle vague.
+func _oublier_unites() -> void:
+	for fiche: Dictionary in _ennemis.values():
+		(fiche["planche"] as Node).queue_free()
+	_ennemis.clear()
+	for id: String in _heros.keys():
+		if _heros[id].get("poste", false):
+			continue
+		(_heros[id]["planche"] as Node).queue_free()
+		_heros.erase(id)
+	for fiche: Dictionary in _partants:
+		(fiche["planche"] as Node).queue_free()
+	_partants.clear()
+	if _dragon != null:
+		_dragon.cacher()
 
 
 func _suivre_ennemi(ennemi: EnemyStateDto, tick: TickDto) -> void:
@@ -158,6 +206,9 @@ func _suivre_ennemi(ennemi: EnemyStateDto, tick: TickDto) -> void:
 func _accueillir(ennemi: EnemyStateDto, visuel: EnemyVisual) -> void:
 	var pied: float = (PIED_UNITE - visuel.offset_cells + visuel.display_cells * 0.5) / visuel.display_cells
 	var planche: PlancheHd = PlancheHd.creer(visuel.texture(), Vector2(visuel.frame_size), visuel.display_cells, pied)
+	# Un tir peut arriver dans le même tick que la première apparition.
+	var sol: float = CadreHd.hauteur_de(Vector2i(ennemi.pos.round()), _disposition)
+	planche.position = CadreHd.vers_monde(ennemi.pos, sol) + Vector3.BACK * PIED_UNITE
 	add_child(planche)
 	if _dragon == null and GesteEnnemi.est_dragon(ennemi.type, _disposition.id):
 		_dragon = DragonHd.new()
@@ -252,6 +303,9 @@ func _angle_ecran(depart: Vector3, arrivee: Vector3) -> float:
 func _process(delta: float) -> void:
 	if _lecteur == null or _lecteur.est_en_pause():
 		return
+	if _flux_actif and not _lecteur.playing:
+		_flux_actif = false
+		_oublier_unites()
 	_temps += delta
 	_eclats.effacer()
 	_frappes.effacer()

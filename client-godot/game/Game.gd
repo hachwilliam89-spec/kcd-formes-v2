@@ -118,7 +118,7 @@ func _ready() -> void:
 	# Décor exporté du web (scripts/visual-export) ; absent → cases colorées.
 	var decor: DecorSet = DecorSet.load_for(_layout.id)
 	_map_view.show_layout(_layout, decor.ground if decor != null else null)
-	_battle.setup(_layout, decor)
+	_battle.setup(_layout, decor, Router.est_campagne_solkar())
 	_presenter_panneaux(decor)
 	_season.setup(_layout, _battle)
 	_battle.apercu.configurer(_layout, _map_view, _tower_bar, _season)
