@@ -1,6 +1,6 @@
 extends SceneTree
 ## Même référence que scripts/visual-export/verifier-hud.mjs. Les cases CSS
-## vides (envois en coop) ne génèrent pas de commande dans le client.
+## vides (envois hors du duel) ne génèrent pas de commande dans le client.
 
 const ZONES: Dictionary = {
 	"head": "entete", "board": "plateau", "right": "defenses", "left": "gauche",
@@ -14,8 +14,8 @@ func _initialize() -> void:
 	for format: Dictionary in formats.values():
 		for dimensions: Array in format.tailles:
 			var taille: Vector2 = Vector2(dimensions[0], dimensions[1])
-			for mode: String in ["coop", "versus"]:
-				var zones: Dictionary = GrilleMulti.zones(taille, mode == "versus")
+			for mode: String in ["solo", "coop", "versus"]:
+				var zones: Dictionary = ZonesBataille.zones(taille, mode == "versus")
 				_verifier(taille, zones, format[mode], mode)
 	quit()
 
@@ -28,7 +28,7 @@ func _verifier(taille: Vector2, zones: Dictionary, grille: String, mode: String)
 		var cellules: PackedStringArray = ligne.split(" ")
 		for colonne: int in range(cellules.size()):
 			var cle: String = ZONES[cellules[colonne]]
-			if cle == "envois" and mode == "coop":
+			if cle == "envois" and mode != "versus":
 				continue
 			assert(zones.has(cle), cle)
 			var zone: Rect2 = zones[cle]
