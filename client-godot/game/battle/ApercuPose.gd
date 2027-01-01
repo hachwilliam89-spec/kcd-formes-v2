@@ -4,6 +4,7 @@ extends RefCounted
 
 const OR: Color = Color("f2c94c")
 const CREME: Color = Color("f5ecd0")
+const OPACITE_CHATEAU_DEGAGE: float = 0.25
 
 var selection: String = ""
 var multijoueur: bool = false
@@ -41,6 +42,15 @@ func teinte(tour: TowerDto) -> Color:
 	if tour.cell == _vue.survol:
 		return Color(1.23, 1.23, 1.23)
 	return Color.WHITE
+
+
+## Le donjon déborde sur la grille : il s’efface pour laisser voir la case visée derrière ses toits.
+func opacite_chateau(chateau: DecorSet.Item) -> float:
+	if _vue == null or not _carte.is_buildable(_vue.survol):
+		return 1.0
+	var coin: Vector2 = chateau.position - Vector2(chateau.size.x * 0.5, chateau.size.y)
+	var masque: Rect2 = Rect2(coin, chateau.size)
+	return OPACITE_CHATEAU_DEGAGE if masque.intersects(Grid.cell_rect(_vue.survol)) else 1.0
 
 
 func dessiner(combat: BattleView, tours: Dictionary) -> void:

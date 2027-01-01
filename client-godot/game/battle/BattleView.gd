@@ -13,6 +13,9 @@ const DEPTH_UNITS: float = 1.0
 ## Délai d'attaque d'un ennemi arrivé au château avant de disparaître.
 const REACHED_SECONDS: float = 0.6
 const BAR_HEIGHT: float = 4.0
+const DUREE_ECLAT_CHATEAU: float = 0.12
+const TEINTE_ECLAT_CHATEAU: Color = Color("ff9982")
+const PV_INCONNUS: int = -1
 const BAR_GAP: float = 6.0
 const BAR_OK: Color = Color("22c55e")
 const BAR_LOW: Color = Color("ef4444")
@@ -49,6 +52,8 @@ var _gauche: Dictionary = {}
 var _heros: AnimationHeros = AnimationHeros.new()
 var _player: TickPlayer
 var _usure: int = 0
+var _pv_chateau: int = PV_INCONNUS
+var _chateau_touche: float = -INF
 var _decor: DecorSet
 var _road_dir: Dictionary = {}       # Vector2i → Vector2i (sens de déplacement des ennemis)
 var _towers: Dictionary = {}         # id → TowerDto
@@ -78,6 +83,9 @@ func bind(player: TickPlayer) -> void:
 func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 	_carte = layout.id
 	_chateau = Vector2(layout.castle)
+	# Une autre partie peut commencer avec moins de PV, sans que le château ait été touché.
+	_pv_chateau = PV_INCONNUS
+	_chateau_touche = -INF
 	_siege.saison = maxi(0, catalog.duches.find(_carte))
 	catalog.charger_planches()
 	defenses.charger(catalog.fortifications, catalog.saisons.get(_carte, "desert"))
@@ -497,6 +505,9 @@ func _unit_depth(foot_cell_y: float) -> float:
 
 ## Rangées de la forteresse exportée, selon les PV reçus (duchy.ts).
 func afficher_etat_chateau(pv: int, maximum: int) -> void:
+	if pv < _pv_chateau:
+		_chateau_touche = _time
+	_pv_chateau = pv
 	_usure = 0
 	if pv > 0:
 		_chute = INF
@@ -515,12 +526,22 @@ func afficher_etat_chateau(pv: int, maximum: int) -> void:
 		_usure = 1
 
 
+func teinte_chateau(chateau: DecorSet.Item) -> Color:
+	var teinte: Color = chateau.modulate
+	if _time - _chateau_touche < DUREE_ECLAT_CHATEAU:
+		teinte *= TEINTE_ECLAT_CHATEAU
+	teinte.a *= apercu.opacite_chateau(chateau)
+	return teinte
+
+
 func _draw_decor(item: DecorSet.Item) -> void:
 	var cadre: Rect2 = item.frame_at(_time)
+	var teinte: Color = item.modulate
 	if item.chateau:
 		cadre = TextureCache.frame_rect(item.texture, Vector2i(item.frame.size), _usure * 12 + int(_time * 10) % 12)
+		teinte = teinte_chateau(item)
 	_draw_region(item.texture, cadre, item.position, item.size, item.origin, item.rotation,
-		item.flip_x, item.flip_y, item.modulate)
+		item.flip_x, item.flip_y, teinte)
 
 
 ## Dessine une tour (placeTowerParts) et renvoie le haut de son sprite (pour la barre de vie).
