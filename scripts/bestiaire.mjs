@@ -8,7 +8,7 @@ import { sheet } from './pixel.mjs'
 import { bosses } from './boss.mjs'
 const output = new URL('../frontend-web/public/bestiary/',import.meta.url)
 mkdirSync(output,{recursive:true})
-const meta={types:{BOSS_WARLORD:bosses()}}
+const meta={types:{BOSS_WARLORD:bosses(output)}}
 // Douze colonnes pour éviter les textures de plus de 2048 pixels sur mobile.
 // Chaque variante a ses propres points d'impact calculés à la pointe de l'arme.
 function troupe(type,display,foot,walkFps,attackFps,drawPose){

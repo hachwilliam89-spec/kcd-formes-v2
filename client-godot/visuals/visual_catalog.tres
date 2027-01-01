@@ -113,7 +113,7 @@ radius_cells = 0.3333
 [sub_resource type="Resource" id="Enemy_boss_warlord"]
 script = ExtResource("3_enemy")
 type = "BOSS_WARLORD"
-foulees = PackedFloat32Array(40, 24, 44, 0)
+foulees = PackedFloat32Array(34.5, 32.2, 45.2, 0)
 display_cells = 3.8
 bar_cells = 1.95
 bar_radius_cells = 0.55

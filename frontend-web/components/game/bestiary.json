@@ -2,7 +2,7 @@
   "types": {
     "BOSS_WARLORD": {
       "size": 144,
-      "walk": 12,
+      "walk": 24,
       "death": 12,
       "attack": 12,
       "display": 126,
