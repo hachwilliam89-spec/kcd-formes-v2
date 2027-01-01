@@ -11,7 +11,8 @@ var _pv: Label = Label.new()
 var _aile: Texture2D
 
 
-func _ready() -> void:
+func _init() -> void:
+	super()
 	_titre.hide()
 	remove_child(jauge)
 	var ligne: HBoxContainer = HBoxContainer.new()

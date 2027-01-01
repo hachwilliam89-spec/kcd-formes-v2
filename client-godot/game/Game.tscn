@@ -149,11 +149,6 @@ unique_name_in_owner = true
 clip_contents = true
 script = ExtResource("45_plateau")
 
-[node name="CadreCarte" type="PanelContainer" parent="Layout/MapArea"]
-unique_name_in_owner = true
-mouse_filter = 2
-theme_type_variation = &"HudCadrePlateau"
-
 [node name="MapView" type="Node2D" parent="Layout/MapArea"]
 unique_name_in_owner = true
 script = ExtResource("2_mapview")
@@ -167,6 +162,11 @@ script = ExtResource("20_season")
 unique_name_in_owner = true
 script = ExtResource("4_battle")
 catalog = ExtResource("5_catalog")
+
+[node name="CadreCarte" type="PanelContainer" parent="Layout/MapArea"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_type_variation = &"HudCadrePlateau"
 
 [node name="Gemmes" type="Control" parent="Layout/MapArea"]
 unique_name_in_owner = true

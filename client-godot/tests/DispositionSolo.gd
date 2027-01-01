@@ -22,6 +22,7 @@ func _verifier(condition: bool, message: String) -> void:
 
 func _lancer() -> void:
 	root.get_node("Sound").muted = true
+	_verifier_liberation()
 	_ecran = load("res://game/Game.tscn").instantiate()
 	# Retirer le contrôleur avant l'entrée dans l'arbre exclut tout démarrage réseau.
 	_ecran.set_script(null)
@@ -32,12 +33,22 @@ func _lancer() -> void:
 		for image: int in 3:
 			await process_frame
 		_verifier_panneaux(fenetre)
+	await _verifier_bestiaire()
+	await _verifier_raccourci()
 	_verifier_or_manquant()
 	_verifier_gardien()
 	await _verifier_avis()
 	_ecran.queue_free()
 	await process_frame
 	quit(1 if _erreurs else 0)
+
+
+## Un écran fermé avant son ouverture ne laisse aucun élément du HUD en mémoire.
+func _verifier_liberation() -> void:
+	var avant: float = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	load("res://game/Game.tscn").instantiate().free()
+	var restants: float = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) - avant
+	_verifier(restants == 0, "%d éléments oubliés en mémoire" % restants)
 
 
 func _remplir() -> void:
@@ -75,6 +86,32 @@ func _verifier_panneaux(fenetre: Vector2) -> void:
 		var cadre: Rect2 = (_ecran.get_node(cadre_et_contenu[0]) as Control).get_global_rect().grow(0.5)
 		var contenu: Rect2 = (_ecran.get_node(cadre_et_contenu[1]) as Control).get_global_rect()
 		_verifier(cadre.encloses(contenu), "%s déborde de %s en %s" % [cadre_et_contenu[1], cadre_et_contenu[0], fenetre])
+
+
+## La liste grandit avec la vague : la précédente ne fixe pas sa hauteur.
+func _verifier_bestiaire() -> void:
+	(_ecran.get_node("Layout") as Control).call(&"adapter_format", Vector2(1440, 810))
+	var livre: Control = _ecran.get_node("%Livre")
+	for types: Array in [["GOBLIN"], ["GOBLIN", "ORC", "TROLL"]]:
+		livre.call(&"annoncer", WavePreviewDto.from_variant({"waveNumber": types.size(), "enemyTypes": types}))
+		for image: int in 3:
+			await process_frame
+		var liste: Rect2 = (_ecran.get_node("%DefilementBestiaire") as Control).get_global_rect().grow(0.5)
+		for case_ennemi: Control in _ecran.get_node("%Bestiaire").get_children():
+			_verifier(liste.encloses(case_ennemi.get_global_rect()),
+				"Bestiaire de %d ennemis : case %d cachée" % [types.size(), case_ennemi.get_index() + 1])
+
+
+## L'ornement d'une case choisie occupe les coins sur 18 px.
+func _verifier_raccourci() -> void:
+	var barre: TowerBar = _ecran.get_node("%TowerBar")
+	barre.select_slot(0)
+	await process_frame
+	var choisie: Control = barre.get_child(0)
+	var chiffre: Control = choisie.get_node("Raccourci")
+	_verifier(choisie.size.x - chiffre.get_rect().end.x >= 18, "L'ornement cache le raccourci de la tour choisie")
+	_verifier(choisie.size.x - (barre.get_child(1).get_node("Raccourci") as Control).get_rect().end.x < 18,
+		"Les autres raccourcis gardent la place du web")
 
 
 ## Comme sur le web, une tour trop chère se consulte ; une tour verrouillée non.

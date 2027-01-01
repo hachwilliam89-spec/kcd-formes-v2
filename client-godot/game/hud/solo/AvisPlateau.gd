@@ -13,11 +13,12 @@ var text: String = "":
 		text = valeur
 		_actualiser()
 
-var _delai: Timer = Timer.new()
+var _delai: Timer
 @onready var _message: Label = $Message
 
 
 func _ready() -> void:
+	_delai = Timer.new()
 	_delai.one_shot = true
 	_delai.timeout.connect(_expirer)
 	add_child(_delai)

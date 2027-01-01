@@ -33,7 +33,8 @@ func illustrer(atlas: Fortifications, visuels: VisualCatalog) -> void:
 		case_tour.add_child(raccourci)
 		raccourci.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE)
 		raccourci.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		raccourci.position += Vector2(-11, 11)
+		_placer_raccourci(case_tour.button_pressed, raccourci)
+		case_tour.toggled.connect(_placer_raccourci.bind(raccourci))
 	if _mesures != null:
 		adapter(_mesures)
 	refresh()
@@ -71,6 +72,15 @@ func refresh() -> void:
 		montant.text = "Vague %d" % spec.unlock_wave if verrouillee else str(spec.cost)
 		montant.theme_type_variation = &"HudVerrou" if verrouillee else &"HudPrix"
 		montant.modulate = OR_MANQUANT / OR if not verrouillee and gold < spec.cost else Color.WHITE
+
+
+## L'ornement d'une case choisie couvre le coin, où le web laisse le chiffre à moitié caché.
+func _placer_raccourci(choisie: bool, raccourci: Label) -> void:
+	var retrait: float = 20 if choisie else 11
+	raccourci.offset_right = -retrait
+	raccourci.offset_left = -retrait
+	raccourci.offset_top = 11
+	raccourci.offset_bottom = 11
 
 
 func _nouvelle_case() -> Button:

@@ -12,12 +12,12 @@ const SON_COUPE: Texture2D = preload("res://game/hud/solo/icones/son-coupe.svg")
 
 var bouton_pause: Button
 var _blason: TextureRect
-var _vie: VBoxContainer = VBoxContainer.new()
+var _vie: VBoxContainer
 var _mode: HBoxContainer
 var _joueur: HBoxContainer
 var _banniere: TextureRect
-var _tresor: HBoxContainer = HBoxContainer.new()
-var _volume: HSlider = HSlider.new()
+var _tresor: HBoxContainer
+var _volume: HSlider
 var _son: Button
 var _menu: Button
 
@@ -72,6 +72,7 @@ func presenter_pause(disponible: bool, en_pause: bool) -> void:
 func _construire_chateau(ligne: HBoxContainer, mode: String) -> void:
 	_blason = _icone(_region("crests", maxi(0, _catalog.duches.find(_carte)), _catalog.duches.size()), Vector2.ZERO)
 	ligne.add_child(_blason)
+	_vie = VBoxContainer.new()
 	_vie.theme_type_variation = &"HudVie"
 	_vie.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ligne.add_child(_vie)
@@ -102,6 +103,7 @@ func _construire_banniere(cadre: Control) -> void:
 
 
 func _construire_tresor(cadre: Control) -> void:
+	_tresor = HBoxContainer.new()
 	_tresor.theme_type_variation = &"HudSerre"
 	_tresor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cadre.add_child(_tresor)
@@ -116,6 +118,7 @@ func _construire_commandes(ligne: HBoxContainer, joueur: String) -> void:
 	commandes.theme_type_variation = &"HudRangeeCommandes"
 	ligne.add_child(commandes)
 	_joueur = _pictogramme(commandes, 3, joueur, &"HudJoueur", 35)
+	_volume = HSlider.new()
 	_volume.theme_type_variation = &"HudVolume"
 	_volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_volume.tooltip_text = "Volume général"

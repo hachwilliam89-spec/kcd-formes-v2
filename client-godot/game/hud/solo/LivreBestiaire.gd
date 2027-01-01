@@ -21,6 +21,8 @@ var _mesures: MesuresSolo
 func _ready() -> void:
 	_defilement.resized.connect(_ajuster)
 	_contenu.minimum_size_changed.connect(_ajuster)
+	# Un défilement ne transmet pas la taille de son contenu à ses parents.
+	_bestiaire.minimum_size_changed.connect(_ajuster)
 	hide()
 
 
