@@ -3,10 +3,12 @@ extends Node3D
 ## Pendant 2D HD de BattleView : affiche les tours reçues et les ticks rejoués par
 ## TickPlayer. Les positions, les cibles et les dégâts viennent du serveur.
 
-const DUREE_PASSAGE: float = 0.48
+## Un ennemi sorti d’un portail grandit depuis le gouffre, sans quitter sa position réelle.
+const DUREE_EMERGENCE: float = 0.38
+## Teintes relevées sur la spirale de chaque portail.
 const LUEURS_PORTAIL: Dictionary = {
-	"spring": Color("ffc138"), "autumn": Color("ff54bb"),
-	"desert": Color("ff662d"), "fourche": Color("739aff"),
+	"spring": Color("ffdf52"), "autumn": Color("e57cff"),
+	"desert": Color("ff7452"), "fourche": Color("c286ff"),
 }
 const PIED_UNITE: float = 0.2
 const PIED_TOUR: float = 0.38
@@ -38,7 +40,7 @@ var _ennemis: Dictionary = {}
 var _partants: Array[Dictionary] = []
 var _heros: Dictionary = {}
 var _flux_actif: bool = false
-var _passages: Dictionary[Vector2i, Dictionary] = {}
+var _vortex: Dictionary[Vector2i, VortexHd] = {}
 var _temps: float = 0.0
 
 
@@ -176,7 +178,8 @@ func _rejouer(tick: TickDto) -> void:
 
 ## Les identifiants peuvent être réutilisés après une coupure ou une nouvelle vague.
 func _oublier_unites() -> void:
-	_passages.clear()
+	for vortex: VortexHd in _vortex.values():
+		vortex.refermer()
 	for fiche: Dictionary in _ennemis.values():
 		(fiche["planche"] as Node).queue_free()
 	_ennemis.clear()
@@ -212,25 +215,18 @@ func _signaler_passage(ennemi: EnemyStateDto, tick: TickDto) -> void:
 	for entree: Vector2i in _disposition.spawns:
 		if Vector2(entree).distance_squared_to(ennemi.pos) > 1.0:
 			continue
-		# Une seule spirale par arche, même pour une arrivée groupée.
-		if _passages.has(entree) and _temps - float(_passages[entree].debut) < 0.16:
-			return
-		var origine := ReliefHd.pied_portail(entree, _disposition.width) + Vector3(0, 1.4, 0.12)
-		var sortie := CadreHd.vers_monde(ennemi.pos) + Vector3.BACK * PIED_UNITE
-		var teinte: Color = LUEURS_PORTAIL.get(_disposition.id, EclatsHd.OR)
-		_passages[entree] = {"debut": _temps, "origine": origine, "sortie": sortie, "teinte": teinte}
-		_eclats.eclairer(origine, teinte, 1.4)
+		if not _vortex.has(entree):
+			var arche: Vector3 = ReliefHd.pied_portail(entree, _disposition.width) + Vector3(0, 1.4, 0.12)
+			_vortex[entree] = VortexHd.new(arche, LUEURS_PORTAIL.get(_disposition.id, EclatsHd.OR))
+			add_child(_vortex[entree])
+		_vortex[entree].eveiller(CadreHd.vers_monde(ennemi.pos) + Vector3.BACK * PIED_UNITE, _eclats)
+		_ennemis[ennemi.id]["emergence"] = _temps
 		return
 
 
-func _animer_passages() -> void:
-	for entree: Vector2i in _passages.keys():
-		var passage: Dictionary = _passages[entree]
-		var phase: float = (_temps - float(passage.debut)) / DUREE_PASSAGE
-		if phase >= 1.0 or MouvementReduit.actif:
-			_passages.erase(entree)
-		else:
-			_eclats.ouvrir_passage(passage.origine, passage.sortie, passage.teinte, phase)
+func _animer_vortex(delta: float) -> void:
+	for vortex: VortexHd in _vortex.values():
+		vortex.animer(delta, _eclats)
 
 
 func _accueillir(ennemi: EnemyStateDto, visuel: EnemyVisual) -> void:
@@ -350,7 +346,7 @@ func _process(delta: float) -> void:
 	_animer_ennemis(delta)
 	_animer_partants()
 	_animer_heros()
-	_animer_passages()
+	_animer_vortex(delta)
 	_eclats.avancer(delta)
 	_frappes.afficher()
 
@@ -412,8 +408,17 @@ func _placer_ennemi(fiche: Dictionary, lieu: Vector2) -> void:
 	var vol: float = GesteEnnemi.hauteur_vol(etat.type, etat.id, carte, _temps) / Grid.CELL_SIZE
 	var planche: PlancheHd = fiche["planche"]
 	planche.position = pied + Vector3.UP * vol * CadreHd.REDRESSEMENT
-	planche.scale.x = allure.largeur
+	var taille: float = _emergence(fiche)
+	planche.scale = Vector3(allure.largeur * taille, CadreHd.REDRESSEMENT * taille, 1)
 	planche.flip_h = allure.a_gauche
+
+
+## De 0,15 à 1, avec un léger dépassement qui donne du poids à la sortie.
+func _emergence(fiche: Dictionary) -> float:
+	var phase: float = (_temps - float(fiche.get("emergence", -INF))) / DUREE_EMERGENCE
+	if phase >= 1.0 or MouvementReduit.actif:
+		return 1.0
+	return lerpf(0.15, 1.0, phase * (2.0 - phase)) + 0.12 * sin(PI * phase * phase)
 
 
 func _montrer_ennemi(fiche: Dictionary) -> void:

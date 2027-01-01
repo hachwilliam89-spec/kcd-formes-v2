@@ -59,9 +59,15 @@ func _verifier_la_vegetation(disposition: MapLayoutDto, nom: String) -> void:
 	_exiger(promeneurs != null and promeneurs.has_node(animal) and promeneurs.has_node("Habitant"),
 		"%s : animal local et habitant sur le bord" % nom)
 	if promeneurs != null:
-		_exiger(promeneurs.get_child_count() >= 5, "Trois nouveaux habitants autour des lieux de vie de %s" % nom)
+		_exiger(promeneurs.get_child_count() >= 12, "%s : un duché peuplé, pas seulement gardé" % nom)
 		for promeneur: Node3D in promeneurs.get_children():
-			_exiger(promeneur.position.x < 0 or promeneur.position.x > disposition.width, "Promenade hors du plateau")
+			var depart := Vector2(promeneur.position.x, promeneur.position.z)
+			var arrivee: Vector2 = promeneur.get_meta("arrivee", depart)
+			for pas: int in 11:
+				var case := Vector2i(depart.lerp(arrivee, pas / 10.0).floor())
+				_exiger(not disposition.is_buildable(case) and not disposition.is_corridor(case)
+					and not disposition.is_water(case) and not disposition.is_bank(case),
+					"%s : %s marche sur la case de jeu %s" % [nom, promeneur.name, case])
 	var vestiges: int = 0
 	for motif: Node in _carte.plateau.relief.get_children():
 		if motif.name.begins_with("Vestige"):
