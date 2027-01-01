@@ -65,4 +65,6 @@ func appliquer_fiche(chemin: String, fiche: Dictionary, indice: int) -> void:
 	display_cells = float(fiche["display"]) / Grid.CELL_SIZE
 	var pied: float = display_cells * float(fiche["foot"]) / frame_size.y
 	offset_cells = 0.2 - pied + display_cells * 0.5
-	bar_radius_cells = pied - 0.3
+	# Six pixels sous le haut du cadre, treize pour les gardiens. La Veilleuse a un halo à dégager.
+	var marge: float = 13.0 if type == "BOSS_WARLORD" and indice != 3 else 6.0
+	bar_radius_cells = pied - marge / Grid.CELL_SIZE

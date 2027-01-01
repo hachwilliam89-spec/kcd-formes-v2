@@ -45,7 +45,7 @@ test('Le test des boss est accessible dans le menu avant et après connexion', (
 })
 
 test('Les contours de siège évitent les constructeurs interdits dans les constantes de Godot 4.7', () => {
-    for (const script of ['DragonSolaire', 'EffetsSiege']) {
+    for (const script of ['DragonSolaire', 'EffetsSiege', 'FrappesTroupes', 'FrappesGardiens']) {
         const source = readFileSync(new URL(`../../client-godot/game/battle/${script}.gd`, import.meta.url), 'utf8')
         assert.doesNotMatch(source, /^\s*const\s+\w+[^=\n]*=\s*PackedVector2Array\s*\(/m,
             `${script} doit initialiser les contours au chargement`)
