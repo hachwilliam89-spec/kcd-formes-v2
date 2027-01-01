@@ -22,6 +22,7 @@ static func construire(mesures: MesuresSolo, dossier: String) -> Theme:
 	fabrique._commandes()
 	fabrique._espacements()
 	fabrique._atelier()
+	fabrique._aide()
 	return fabrique._theme
 
 
@@ -189,6 +190,31 @@ func _atelier() -> void:
 	_theme.set_font_size(&"font_size", &"TitreBataille", roundi(_mesures.titre))
 	_theme.set_font_size(&"font_size", &"CommandeBataille", roundi(_mesures.chiffres + 1))
 	_theme.set_font_size(&"font_size", &"SmallLabel", roundi(_mesures.chiffres))
+
+
+## Panneau « Commandes » (`.hud-help`).
+func _aide() -> void:
+	var largeur: float = _mesures.taille.x / 100
+	var corps: float = clampf(1.5 * largeur, 12, 16)
+	_royal(&"HudAideTitre", 32, OR, 1.47)
+	_geist(&"HudAideNote", corps, OR, 600, 1.35)
+	var cellule: StyleBoxEmpty = StyleBoxEmpty.new()
+	cellule.set_content_margin_all(4)
+	cellule.content_margin_top = 7
+	cellule.content_margin_bottom = 8
+	_geist(&"HudAideEntete", corps, OR, 700, 1.35)
+	_geist(&"HudAideCase", corps, IVOIRE, 600, 1.35)
+	for variante: StringName in [&"HudAideEntete", &"HudAideCase"]:
+		_theme.set_stylebox(&"normal", variante, cellule)
+	_panneau(&"HudPanneauAide", CadreCss.creer(_image("panel"), 30, 24, 10 + clampf(2 * largeur, 8, 24)))
+	_variante(&"HudAideTableau", &"GridContainer")
+	_theme.set_constant(&"h_separation", &"HudAideTableau", 0)
+	_theme.set_constant(&"v_separation", &"HudAideTableau", 0)
+	_pile(&"HudAideColonne", 12)
+	_variante(&"HudAideFermer", &"CommandeBataille")
+	_theme.set_font(&"font", &"HudAideFermer", _police("Geist", 17, 700, 1))
+	_theme.set_font_size(&"font_size", &"HudAideFermer", 17)
+	_theme.set_color(&"font_color", &"HudAideFermer", OR)
 
 
 func _royal(nom: StringName, corps: float, couleur: Color, interligne: float = 1.04) -> void:
