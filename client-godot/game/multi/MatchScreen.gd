@@ -764,7 +764,8 @@ func _clear_resume_code() -> void:
 	if cfg.load(RESUME_FILE) != OK:
 		return
 	if cfg.has_section_key(_resume_section(), "match_code"):
-		cfg.erase_section_key(_resume_section(), "match_code")
+		# Une valeur vide plutôt qu'un fichier vidé, que l'export web n'enregistre pas (RepriseSolo).
+		cfg.set_value(_resume_section(), "match_code", "")
 		cfg.save(RESUME_FILE)
 
 
