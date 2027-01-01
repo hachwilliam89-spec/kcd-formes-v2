@@ -9,8 +9,11 @@ const MENU: Texture2D = preload("res://game/hud/solo/icones/menu.svg")
 const PAUSE: Texture2D = preload("res://game/hud/solo/icones/pause.svg")
 const REPRENDRE: Texture2D = preload("res://game/hud/solo/icones/reprendre.svg")
 const SON_COUPE: Texture2D = preload("res://game/hud/solo/icones/son-coupe.svg")
+const VITESSE_NORMALE: Texture2D = preload("res://game/hud/solo/icones/vitesse-normale.svg")
+const VITESSE_RAPIDE: Texture2D = preload("res://game/hud/solo/icones/vitesse-rapide.svg")
 
 var bouton_pause: Button
+var bouton_vitesse: Button
 var _blason: TextureRect
 var _vie: VBoxContainer
 var _mode: HBoxContainer
@@ -50,7 +53,7 @@ func adapter(mesures: MesuresSolo) -> void:
 	_mode.visible = mesures.mode_visible
 	_joueur.visible = mesures.joueur_visible
 	_volume.custom_minimum_size.x = mesures.volume
-	for touche: Button in [_son, bouton_pause, _menu]:
+	for touche: Button in [_son, bouton_vitesse, bouton_pause, _menu]:
 		touche.custom_minimum_size = Vector2.ONE * mesures.touche
 	var largeur: float = mesures.banniere
 	var hauteur: float = largeur * 84 / 416
@@ -67,6 +70,13 @@ func presenter_pause(disponible: bool, en_pause: bool) -> void:
 	bouton_pause.icon = REPRENDRE if en_pause else PAUSE
 	bouton_pause.tooltip_text = "Reprendre (P)" if en_pause else "Pause (P)"
 	bouton_pause.accessibility_name = bouton_pause.tooltip_text
+
+
+## Le chiffre et la plaque dorée montrent la vitesse en cours.
+func presenter_vitesse(rapide: bool) -> void:
+	bouton_vitesse.icon = VITESSE_RAPIDE if rapide else VITESSE_NORMALE
+	bouton_vitesse.tooltip_text = "Revenir à la vitesse normale (V)" if rapide else "Accélérer les vagues (V)"
+	bouton_vitesse.accessibility_name = bouton_vitesse.tooltip_text
 
 
 func _construire_chateau(ligne: HBoxContainer, mode: String) -> void:
@@ -132,6 +142,8 @@ func _construire_commandes(ligne: HBoxContainer, joueur: String) -> void:
 	_son.pressed.connect(func() -> void: Sound.set_muted(not Sound.muted))
 	Sound.changed.connect(_presenter_son)
 	_presenter_son()
+	bouton_vitesse = _touche(commandes, VITESSE_NORMALE, "")
+	presenter_vitesse(false)
 	bouton_pause = _touche(commandes, PAUSE, "Pause (P)")
 	bouton_pause.hide()
 	_menu = _touche(commandes, MENU, "Menu de partie")

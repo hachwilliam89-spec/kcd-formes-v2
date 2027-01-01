@@ -14,6 +14,7 @@ const LIGNES: Array = [
 const ENVOIS: Array = ["Envois", "Tab", "X"]
 const LANCEMENT: Array = ["Lancer la vague", "Espace", "X"]
 const PAUSE: Array = ["Pause", "P", "Start"]
+const VITESSE: Array = ["Vitesse x1 ou x2", "V", "RT"]
 const AIDE: Array = ["Aide", "?", "Select"]
 
 ## Le solo suit les tailles du web ; le multijoueur garde le thème commun.
@@ -85,9 +86,10 @@ func _lignes() -> Array:
 	var lignes: Array = LIGNES.duplicate()
 	if mode == Mode.SURVIE_SOLO:
 		lignes.append(LANCEMENT)
-		# La campagne se rejoue sans pause : Start y ouvre le menu.
+		# La campagne se rejoue sans pause ni accélération : Start y ouvre le menu.
 		if not Router.est_campagne_solkar():
 			lignes.append(PAUSE)
+			lignes.append(VITESSE)
 	elif get_parent().has_node("SendBox"):
 		lignes.append(ENVOIS)
 	lignes.append(AIDE)

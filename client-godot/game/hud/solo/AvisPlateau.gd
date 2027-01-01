@@ -20,6 +20,8 @@ var _delai: Timer
 
 func _ready() -> void:
 	_delai = Timer.new()
+	# Le temps de lecture ne raccourcit pas quand la vague est accélérée.
+	_delai.ignore_time_scale = true
 	_delai.one_shot = true
 	_delai.timeout.connect(_expirer)
 	add_child(_delai)

@@ -30,6 +30,7 @@ var _preview: WavePreviewDto
 var _wave: WaveResultDto
 ## Réponse de lancement perdue : la vague a peut-être été jouée, à relire avant tout autre envoi.
 var _vague_a_verifier: bool = false
+var _vitesse: VitesseCombat = VitesseCombat.new()
 ## « Recommencer » demande une seconde touche pour confirmer.
 var _restart_armed: bool = false
 
@@ -76,6 +77,10 @@ func _ready() -> void:
 	_presenter_panneaux(null)
 	_hud.menu_demande.connect(func() -> void: %Menu.visible = not %Menu.visible)
 	_hud.bouton_pause.pressed.connect(_basculer_pause)
+	_hud.bouton_vitesse.pressed.connect(_basculer_vitesse)
+	# La campagne se rejoue telle quelle, sans pause ni accélération.
+	_hud.bouton_vitesse.visible = not Router.est_campagne_solkar()
+	tree_exited.connect(VitesseCombat.retablir)
 	_reprendre.pressed.connect(_basculer_pause)
 	%CommandesSolo.tour_demandee.connect(_on_tour_demandee)
 	%CommandesSolo.retour_demande.connect(_revenir_en_arriere)
@@ -255,11 +260,18 @@ func _basculer_pause() -> void:
 	_actualiser_pause()
 
 
+func _basculer_vitesse() -> void:
+	_vitesse.basculer()
+	_hud.presenter_vitesse(_vitesse.rapide)
+	_actualiser_pause()
+
+
 func _actualiser_pause() -> void:
 	var combat: bool = _ticks.playing and not Router.est_campagne_solkar()
 	var manuelle: bool = combat and _ticks.est_en_pause()
 	_hud.presenter_pause(combat, manuelle)
 	_reprendre.visible = manuelle
+	_vitesse.appliquer(combat and not manuelle, _battle)
 	# Les animations saisonnières incluent des tweens liés aux enfants de la carte.
 	_map_view.process_mode = Node.PROCESS_MODE_DISABLED if _ticks.est_en_pause() else Node.PROCESS_MODE_INHERIT
 	if combat:

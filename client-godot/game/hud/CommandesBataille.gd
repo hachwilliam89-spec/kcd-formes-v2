@@ -27,6 +27,7 @@ var _direction: Vector2i = Vector2i.ZERO
 var _prochain: int = 0
 var _appuis: Dictionary = {}
 var _gachette: bool = false
+var _gachette_droite: bool = false
 
 
 func _ready() -> void:
@@ -46,6 +47,7 @@ func _relacher() -> void:
 	_appuis.clear()
 	_stick = Vector2.ZERO
 	_gachette = false
+	_gachette_droite = false
 	_direction = Vector2i.ZERO
 	set_process(false)
 
@@ -100,6 +102,11 @@ func _lancer(_manette_active: bool) -> void:
 
 ## P au clavier.
 func _basculer_pause() -> void:
+	pass
+
+
+## V au clavier, RT à la manette. Sans effet dans une partie en direct.
+func _changer_vitesse() -> void:
 	pass
 
 
@@ -179,6 +186,10 @@ func _clavier(touche: InputEventKey) -> bool:
 		if not touche.echo:
 			_basculer_pause()
 		return true
+	if code == KEY_V:
+		if not touche.echo:
+			_changer_vitesse()
+		return true
 	if touche.unicode == "?".unicode_at(0) or code == KEY_QUESTION:
 		if not touche.echo:
 			_aide.ouvrir()
@@ -211,6 +222,11 @@ func _manette(evenement: InputEvent) -> void:
 				if active and not _gachette and _en_partie() and not get_viewport().gui_get_focus_owner() is LineEdit:
 					Sound.set_muted(not Sound.muted)
 				_gachette = active
+			JOY_AXIS_TRIGGER_RIGHT:
+				var enfoncee: bool = evenement.axis_value >= 0.55
+				if enfoncee and not _gachette_droite and not _raccourcis_suspendus():
+					_changer_vitesse()
+				_gachette_droite = enfoncee
 			_: return
 	var nouvelle: Vector2i = _lire_direction()
 	if nouvelle == _direction:

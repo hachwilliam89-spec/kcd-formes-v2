@@ -101,6 +101,7 @@ client-godot/
 **Pause et reprise en survie solo**
 
 - Pendant le replay, le bouton du bandeau, P ou Start suspendent et reprennent la lecture. Le voile « Reprendre », Échap, Espace et Entrée permettent aussi de repartir. Les ennemis, les tirs et la météo restent sur l’image courante. Un conseil ne suspend jamais la vague. La campagne et le multijoueur n’ont pas de pause : Start y ouvre le menu.
+- « x2 » dans le bandeau, V ou RT doublent la vitesse du replay, et y reviennent. `VitesseCombat` accélère l’horloge du moteur pendant la vague seulement : ticks, tirs, météo et animations restent synchronisés. La pause, la fin de vague et la sortie de l’écran rendent la vitesse normale. Le choix vaut pour les vagues suivantes de la même partie et du même écran. Le serveur ayant déjà joué la vague, le résultat ne change pas. Les bruitages répétés sont alors espacés trois fois plus. La coop et le versus sont en direct et la campagne se rejoue telle quelle : ils n’ont pas ce réglage (`tests/VitesseSolo.gd`).
 - Après une fermeture ou un retour à l’accueil, « Reprendre la survie » est disponible sur l’accueil et sur le panneau du même duché dans « Survie solo ». Les deux accès relisent la partie avec `GET /games/{id}`. Le serveur a déjà simulé la vague entière. On retrouve les tours, les PV, l’or et le choix de bonus éventuel au dernier état enregistré. Le replay interrompu ne redémarre pas.
 - `user://solo.cfg` ne garde que les identifiants de partie et de carte pour chaque couple serveur et compte. Une nouvelle survie créée avec succès remplace ce raccourci. Une défaite ou une partie inaccessible le retire. En cas d’erreur réseau ou de session expirée, il reste disponible. « Réessayer le bilan » relit l’état sans relancer la vague.
 - Si la réponse au lancement d’une vague se perd (réseau, erreur 5xx, réponse illisible), le client relit la partie avant de rendre la main. Vague jouée : il affiche l’or, les PV, le renfort ou la défaite, sans replay, car le serveur ne conserve pas les ticks. Vague non jouée : elle peut être relancée. Si la relecture échoue aussi, « Réessayer » relit la partie et ne lance rien. La mission de Solkar suit la même règle.
@@ -146,12 +147,13 @@ client-godot/
 
 **Commandes de la survie solo**
 
-`game/hud/CommandesBataille.gd` porte les règles de `GameControls.tsx` communes aux trois modes : une seule cible par appui, visée, parcours du HUD, son et aide. `CommandesSolo.gd` et `CommandesMulti.gd` y ajoutent leurs fenêtres et leurs actions. En solo, les commandes actionnent les boutons visibles du HUD. Seuls le choix d’une tour et le retour passent par un signal de l’écran, qui explique aussi un refus. Les commandes sont celles du tableau ci-dessous, avec trois ajouts.
+`game/hud/CommandesBataille.gd` porte les règles de `GameControls.tsx` communes aux trois modes : une seule cible par appui, visée, parcours du HUD, son et aide. `CommandesSolo.gd` et `CommandesMulti.gd` y ajoutent leurs fenêtres et leurs actions. En solo, les commandes actionnent les boutons visibles du HUD. Seuls le choix d’une tour et le retour passent par un signal de l’écran, qui explique aussi un refus. Les commandes sont celles du tableau ci-dessous, avec quatre ajouts.
 
 | Action | Clavier | Manette |
 |---|---|---|
 | Lancer la vague | Espace | X |
 | Suspendre ou reprendre | P | Start |
+| Passer de x1 à x2 et revenir | V | RT |
 | Ouvrir le menu hors combat | Tab puis Entrée | Start |
 
 - Un conseil affiché prend Échap, B, Entrée et A pour se fermer, sauf si un bouton est parcouru. Toutes les autres commandes restent disponibles.
