@@ -30,6 +30,17 @@ float bruit(vec2 p) {
 		mix(hasard(i + vec2(0.0, 1.0)), hasard(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+float nuee(vec2 p) {
+	float somme = 0.0;
+	float poids = 0.5;
+	for (int i = 0; i < 4; i++) {
+		somme += poids * bruit(p);
+		p = p * 2.03 + 7.1;
+		poids *= 0.5;
+	}
+	return somme;
+}
+
 float clarte(vec3 couleur) {
 	return dot(couleur, vec3(0.3, 0.6, 0.1));
 }

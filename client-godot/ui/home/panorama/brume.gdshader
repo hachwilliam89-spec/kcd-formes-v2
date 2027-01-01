@@ -10,17 +10,6 @@ uniform float force;
 uniform vec3 clair : source_color = vec3(0.89, 0.78, 0.84);
 uniform vec3 sombre : source_color = vec3(0.78, 0.604, 0.69);
 
-float nuee(vec2 p) {
-	float somme = 0.0;
-	float poids = 0.5;
-	for (int i = 0; i < 4; i++) {
-		somme += poids * bruit(p);
-		p = p * 2.03 + 7.1;
-		poids *= 0.5;
-	}
-	return somme;
-}
-
 void fragment() {
 	// Aplats de pixels, comme le reste du dessin.
 	vec2 grille = taille * 7.0;

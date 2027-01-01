@@ -3,7 +3,7 @@ extends Node3D
 ## Panorama de l’accueil en relief. L’illustration est découpée en plans, et les terres
 ## sont posées sur une surface en profondeur. Les positions sont en pixels de l’illustration.
 
-enum Cadrage { TITRE, MENU, ATLAS, APPROCHE }
+enum Cadrage { TITRE, MENU, APPROCHE, PLONGEE }
 
 const DOSSIER: String = "res://ui/home/panorama/"
 const PANORAMA: Vector2 = Vector2(1672, 941)
@@ -12,16 +12,16 @@ const FOCALE: float = 1290.0
 const PRES: float = 1.0
 ## Recul du sol au milieu de l’image. Ce point reste immobile quand la caméra glisse.
 const RECUL_MILIEU: float = 42.0
-## Largeur à garder dans l’atlas pour voir les quatre châteaux en entier.
-const LARGEUR_ATLAS: float = 1660.0
 const DUREE_APPROCHE: float = 4.2
 const DUREE_CADRAGE: float = 1.4
+## La plongée rapproche assez le château visé pour que les nuages prennent le relais.
+const ZOOM_PLONGEE: float = 1.72
 ## Position de la caméra, part de l’image montrée et hauteur visée pour chaque cadrage.
 const POSES: Dictionary[Cadrage, Dictionary] = {
-	Cadrage.TITRE: {"position": Vector3.ZERO, "zoom": 1.0, "vise": 470.0, "decalage": 0.0},
-	Cadrage.MENU: {"position": Vector3(0, -0.3, -1.2), "zoom": 1.0, "vise": 470.0, "decalage": 0.0},
-	Cadrage.ATLAS: {"position": Vector3.ZERO, "zoom": 1.0, "vise": 470.0, "decalage": 0.0},
-	Cadrage.APPROCHE: {"position": Vector3(0, 1.2, -5), "zoom": 1.9, "vise": 320.0, "decalage": -0.1},
+	Cadrage.TITRE: {"position": Vector3.ZERO, "zoom": 1.0, "vise": CENTRE, "decalage": 0.0},
+	Cadrage.MENU: {"position": Vector3(0, -0.3, -1.2), "zoom": 1.0, "vise": CENTRE, "decalage": 0.0},
+	Cadrage.APPROCHE: {"position": Vector3(0, 1.2, -5), "zoom": 1.9, "vise": Vector2(836, 320), "decalage": -0.1},
+	Cadrage.PLONGEE: {"position": Vector3(0, -0.35, -2), "zoom": ZOOM_PLONGEE, "vise": CENTRE, "decalage": 0.0},
 }
 ## Position, taille et profondeur des lanternes volantes.
 const LANTERNES: Array[Dictionary] = [
@@ -61,7 +61,7 @@ var _avance: float = 1.0
 var _duree: float = DUREE_CADRAGE
 var _temps: float = 0.0
 var _pointeur: Vector2
-var _hauteur_depart: float = PANORAMA.y
+var _vise: Vector2 = CENTRE
 var _format: float = 16.0 / 9.0
 
 @onready var _camera: Camera3D = %Camera
@@ -74,11 +74,8 @@ static func poser(point: Vector2, recul: float) -> Vector3:
 	return Vector3((point.x - CENTRE.x) * recul / FOCALE, (CENTRE.y - point.y) * recul / FOCALE, -recul)
 
 
-## Hauteur d’illustration visible. L’image couvre tout l’écran, sauf dans l’atlas où
-## les quatre châteaux passent avant les bords.
-static func hauteur_visible(cadrage: Cadrage, format: float) -> float:
-	if cadrage == Cadrage.ATLAS:
-		return LARGEUR_ATLAS / format
+## Hauteur d’illustration visible : l’image couvre tout l’écran.
+static func hauteur_visible(format: float) -> float:
 	return minf(PANORAMA.y, PANORAMA.x / format) * 0.955
 
 
@@ -95,22 +92,16 @@ func _ready() -> void:
 		_ajouter_lanterne(lanterne)
 	for index: int in POUSSIERES.size():
 		_ajouter_poussieres(POUSSIERES[index], index)
-	for cle: Variant in _regrouper_plans():
+	for cle: Variant in regrouper_plans(self):
 		if cle is Shader:
 			_nuanceurs[cle] = true
 	_cadrer()
 
 
 ## Plans visibles du relief, réunis par nuanceur pour les dessiner une première fois sans à-coup.
-func plans_par_nuanceur() -> Array[Array]:
-	var groupes: Array[Array] = []
-	groupes.assign(_regrouper_plans().values())
-	return groupes
-
-
-func _regrouper_plans() -> Dictionary:
+static func regrouper_plans(racine: Node) -> Dictionary:
 	var groupes: Dictionary = {}
-	for noeud: Node in find_children("*", "GeometryInstance3D", true, false):
+	for noeud: Node in racine.find_children("*", "GeometryInstance3D", true, false):
 		var plan: GeometryInstance3D = noeud as GeometryInstance3D
 		if not plan.visible:
 			continue
@@ -128,7 +119,6 @@ func adapter(dimensions: Vector2i) -> void:
 
 
 func aller(cadrage: Cadrage, glisser: bool) -> void:
-	_hauteur_depart = _hauteur()
 	_depart = _pose
 	_cadrage = cadrage
 	_duree = DUREE_CADRAGE
@@ -140,6 +130,12 @@ func approcher() -> void:
 	aller(Cadrage.APPROCHE, false)
 	aller(Cadrage.TITRE, true)
 	_duree = DUREE_APPROCHE
+
+
+## Plonge vers un point de l’illustration, avant de disparaître dans les nuages.
+func plonger(point: Vector2, glisser: bool) -> void:
+	_vise = point
+	aller(Cadrage.PLONGEE, glisser)
 
 
 func animer(temps: float, delta: float, pointeur: Vector2) -> void:
@@ -154,40 +150,37 @@ func animer(temps: float, delta: float, pointeur: Vector2) -> void:
 	_cadrer()
 
 
-## Place, dans la vue 3D, d’un point de l’espace.
-func place_a_l_image(point: Vector3) -> Vector2:
-	return _camera.unproject_position(point)
+func camera() -> Camera3D:
+	return _camera
 
 
 func montrer_dragon(cinematique: CinematiqueAccueil) -> void:
 	_dragon.visible = cinematique != null and cinematique.poser_dragon(_dragon, _temps)
 
 
-func _hauteur() -> float:
-	return lerpf(_hauteur_depart, hauteur_visible(_cadrage, _format), _adoucir(_avance))
-
-
 func _cadrer() -> void:
-	var arrivee: Dictionary = POSES[_cadrage]
-	var part: float = _adoucir(_avance)
+	var arrivee: Dictionary = POSES[_cadrage].duplicate()
+	if _cadrage == Cadrage.PLONGEE:
+		arrivee["vise"] = _vise
+	var part: float = adoucir(_avance)
 	_pose = {}
 	for cle: String in arrivee:
 		_pose[cle] = lerp(_depart[cle], arrivee[cle], part)
 	var lieu: Vector3 = _pose["position"]
-	# Dans l’atlas, la caméra se fige pour garder les châteaux sous leurs boutons.
-	var liberte: float = 1.0 - part if _cadrage == Cadrage.ATLAS else 1.0
 	lieu += Vector3(_pointeur.x * 0.95 + sin(_temps * 0.17) * 0.3,
-		-_pointeur.y * 0.3 + sin(_temps * 0.23) * 0.1, 0) * liberte
+		-_pointeur.y * 0.3 + sin(_temps * 0.23) * 0.1, 0)
 	_camera.position = lieu
 	# L’objectif se décentre au lieu de tourner : le dessin reste droit et le milieu du sol immobile.
-	var hauteur: float = _hauteur() / FOCALE * PRES / float(_pose["zoom"])
-	var vise: Vector2 = Vector2(0, (CENTRE.y - float(_pose["vise"])) * RECUL_MILIEU / FOCALE)
+	var hauteur: float = hauteur_visible(_format) / FOCALE * PRES / float(_pose["zoom"])
+	var ecart: Vector2 = (_pose["vise"] as Vector2 - CENTRE) * Vector2(1, -1)
+	var vise: Vector2 = ecart * RECUL_MILIEU / FOCALE
 	var decentrement: Vector2 = (vise - Vector2(lieu.x, lieu.y)) * PRES / (RECUL_MILIEU + lieu.z)
 	decentrement.y -= float(_pose["decalage"]) * hauteur * 0.5
 	_camera.set_frustum(hauteur, decentrement, PRES, 200.0)
 
 
-static func _adoucir(avance: float) -> float:
+## Départ et arrivée en douceur, entre 0 et 1.
+static func adoucir(avance: float) -> float:
 	return avance * avance * avance * (avance * (avance * 6.0 - 15.0) + 10.0)
 
 
@@ -218,13 +211,28 @@ func _ajouter_lanterne(lanterne: Dictionary) -> void:
 
 
 func _ajouter_poussieres(poussieres: Dictionary, graine: int) -> void:
+	var recul: float = poussieres["recul"]
+	var zone: Rect2 = poussieres["zone"]
+	var bas: Vector3 = poser(Vector2(zone.position.x, zone.end.y), recul)
+	var haut: Vector3 = poser(Vector2(zone.end.x, zone.position.y), recul)
+	var volume: AABB = AABB(bas - Vector3(0, 0, 6), haut - bas + Vector3(0, 0, 10))
+	var points: MeshInstance3D = fabriquer_poussieres(poussieres, volume, graine + 1, DOSSIER + "poussieres.gdshader")
+	var materiau: ShaderMaterial = points.material_override as ShaderMaterial
+	materiau.render_priority = 6
+	_materiaux.append(materiau)
+	_points.append(materiau)
+	add_child(points)
+
+
+## Poussières, feuilles ou flocons qui tournent en boucle dans un volume.
+static func fabriquer_poussieres(reglages: Dictionary, volume: AABB, graine: int, nuanceur: String) -> MeshInstance3D:
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
-	hasard.seed = graine + 1
+	hasard.seed = graine
 	var places: PackedVector3Array = PackedVector3Array()
 	var teintes: PackedColorArray = PackedColorArray()
 	var variations: PackedVector2Array = PackedVector2Array()
-	var couleurs: Array = poussieres["couleurs"]
-	for index: int in int(poussieres["nombre"]):
+	var couleurs: Array = reglages["couleurs"]
+	for index: int in int(reglages["nombre"]):
 		places.append(Vector3(hasard.randf(), hasard.randf(), hasard.randf()))
 		teintes.append(Color(str(couleurs[index % couleurs.size()])))
 		variations.append(Vector2(hasard.randf(), 0))
@@ -236,25 +244,20 @@ func _ajouter_poussieres(poussieres: Dictionary, graine: int) -> void:
 	var nuage: ArrayMesh = ArrayMesh.new()
 	nuage.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, donnees)
 
-	var recul: float = poussieres["recul"]
-	var zone: Rect2 = poussieres["zone"]
-	var bas: Vector3 = poser(Vector2(zone.position.x, zone.end.y), recul)
-	var haut: Vector3 = poser(Vector2(zone.end.x, zone.position.y), recul)
-	var volume: AABB = AABB(bas - Vector3(0, 0, 6), haut - bas + Vector3(0, 0, 10))
-	var materiau: ShaderMaterial = _materiau("poussieres", 6)
+	var materiau: ShaderMaterial = ShaderMaterial.new()
+	materiau.shader = load(nuanceur)
 	materiau.set_shader_parameter(&"origine", volume.position)
 	materiau.set_shader_parameter(&"volume", volume.size)
-	materiau.set_shader_parameter(&"chute", poussieres["chute"])
-	materiau.set_shader_parameter(&"houle", poussieres["houle"])
-	materiau.set_shader_parameter(&"grosseur", poussieres["taille"])
-	materiau.set_shader_parameter(&"eclat", poussieres["eclat"])
-	_materiaux.append(materiau)
-	_points.append(materiau)
+	materiau.set_shader_parameter(&"chute", reglages["chute"])
+	materiau.set_shader_parameter(&"houle", reglages["houle"])
+	materiau.set_shader_parameter(&"grosseur", reglages["taille"])
+	materiau.set_shader_parameter(&"eclat", reglages.get("eclat", 1.0))
 	var points: MeshInstance3D = MeshInstance3D.new()
 	points.mesh = nuage
 	points.material_override = materiau
+	points.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	points.custom_aabb = volume.grow(2)
-	add_child(points)
+	return points
 
 
 func _materiau(nuanceur: String, priorite: int) -> ShaderMaterial:
