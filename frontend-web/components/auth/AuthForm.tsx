@@ -119,6 +119,7 @@ export default function AuthForm() {
 
                 <div className="ws-standard-body">
                     <form ref={form} id="auth-form" onSubmit={handleSubmit} inert={!open} className="ws-standard-form">
+                        {mode === 'register' && <p className="ws-standard-hint">Ton compte garde ton classement.</p>}
                         <div>
                             <label htmlFor="username" className="ws-standard-label">Nom d&apos;utilisateur</label>
                             <input
@@ -148,7 +149,7 @@ export default function AuthForm() {
                                     required
                                     className="war-input w-full"
                                 />
-                                <p className="ws-standard-hint">Non vérifié pour l&apos;instant : un email fictif au bon format suffit.</p>
+                                <p className="ws-standard-hint">Pas besoin d’un vrai e-mail : une adresse inventée suffit.</p>
                             </div>
                         )}
 
@@ -165,7 +166,7 @@ export default function AuthForm() {
                                 minLength={mode === 'register' ? 8 : undefined}
                                 className="war-input w-full"
                             />
-                            {mode === 'register' && <p className="ws-standard-hint">8 caractères minimum.</p>}
+                            {mode === 'register' && <p className="ws-standard-hint">8 caractères minimum. Retiens-le bien : il ne peut pas être récupéré.</p>}
                         </div>
 
                         {error && <p role="alert" className="ws-standard-error">{error}</p>}
