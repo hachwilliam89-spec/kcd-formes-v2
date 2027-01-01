@@ -1,5 +1,5 @@
 extends SceneTree
-## La météo se dessine au-dessus des unités, sous le cadre doré, et s’arrête au bord du plateau.
+## La météo se dessine au-dessus des unités et la brume au sol, toutes deux sous le cadre doré, et s’arrêtent au bord du plateau.
 ## Le web obtient ce découpage de son canvas.
 
 const CARTES: Dictionary = {"fourche": "", "desert": "", "spring": "SPRING", "autumn": "AUTUMN"}
@@ -40,7 +40,8 @@ func _verifier_carte(ecran: Node, scene: String, carte: String) -> void:
 	for calque: CanvasItem in calques:
 		var nom: String = "%s, %s, %s" % [scene, carte, calque.name]
 		_verifier(_profondeur(calque) == _profondeur(ecran.get_node("%CadreCarte")), "%s : même profondeur que le cadre" % nom)
-		_verifier(ordre.find(calque) > ordre.find(ecran.get_node("%BattleView")), "%s : au-dessus des unités" % nom)
+		var devant: bool = ordre.find(calque) > ordre.find(ecran.get_node("%BattleView"))
+		_verifier(devant == (calque.name != &"Fog"), "%s : du bon côté des unités" % nom)
 		_verifier(ordre.find(calque) < ordre.find(ecran.get_node("%CadreCarte")), "%s : sous le cadre" % nom)
 		_verifier(_decoupe(calque) == Rect2(Vector2.ZERO, Vector2(PLATEAU) * Grid.CELL_SIZE), "%s : découpé au plateau" % nom)
 

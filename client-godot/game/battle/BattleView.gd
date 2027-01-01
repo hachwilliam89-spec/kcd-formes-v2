@@ -44,8 +44,8 @@ const DEATH_PITCH: Dictionary = {
 
 var defenses: Fortifications = Fortifications.new()
 var apercu: ApercuPose = ApercuPose.new()
-## Météo et brume, au-dessus des unités ; SeasonView y range ses propres calques.
-var ciel: CielPlateau = CielPlateau.new()
+## Météo, au-dessus des unités ; SeasonView y range la pluie et la grêle.
+var ciel: CalquePlateau = CalquePlateau.new()
 var _ambiance: AmbianceSaison
 var _carte: String
 var _siege: EffetsSiege = EffetsSiege.new(self)
@@ -73,6 +73,8 @@ var _impacts: Array[Dictionary] = []
 ## Tours suspendues par la crue (id → true) : dessinées estompées.
 var _dimmed: Dictionary = {}
 var _dim_color: Color = Color.WHITE
+## Cases où la brume réduit la portée (case → true).
+var _brume: Dictionary = {}
 var _time: float = 0.0
 ## Temps CPU passé dans cette vue (rejeu + animation + dessin), en µs, cumulé
 ## depuis la dernière lecture (banc de perf : take_cpu_usec).
@@ -80,6 +82,7 @@ var _cpu_usec: int = 0
 
 
 func _init() -> void:
+	ciel.name = "Ciel"
 	add_child(ciel)
 
 
@@ -95,6 +98,7 @@ func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 	# Une autre partie peut commencer avec moins de PV, sans que le château ait été touché.
 	_pv_chateau = PV_INCONNUS
 	_chateau_touche = -INF
+	_brume.clear()
 	_siege.saison = maxi(0, catalog.duches.find(_carte))
 	_installer_ambiance(Vector2(layout.width, layout.height) * Grid.CELL_SIZE)
 	catalog.charger_planches()
@@ -151,6 +155,23 @@ func set_dimmed_towers(ids: Array[String], alpha: float) -> void:
 		_dimmed[id] = true
 	_dim_color = Color(1, 1, 1, alpha)
 	queue_redraw()
+
+
+## Cases dont la brume réduit la portée (SeasonView) : leurs tours portent un pictogramme.
+func signaler_brume(cellules: Array[Vector2i]) -> void:
+	_brume.clear()
+	for cellule: Vector2i in cellules:
+		_brume[cellule] = true
+	queue_redraw()
+
+
+## Un rempart n’a pas de portée à perdre : il ne porte pas la marque.
+func tours_dans_la_brume() -> Array[Vector2i]:
+	var cellules: Array[Vector2i] = []
+	for tour: TowerDto in _towers.values():
+		if tour.type != "WALL" and _brume.has(tour.cell):
+			cellules.append(tour.cell)
+	return cellules
 
 
 ## Case d'une tour affichée, (-1, -1) si elle n'y est pas.
@@ -477,6 +498,8 @@ func _render() -> void:
 				var case_tour: Rect2 = Grid.cell_rect(tower_cell(id))
 				draw_rect(case_tour, Color("64748b", 0.55))
 				draw_rect(case_tour.grow(-2), Color("94a3b8", 0.9), false, 2)
+	for cellule: Vector2i in tours_dans_la_brume():
+		MarqueBrume.dessiner(self, cellule)
 	# Les tours au premier plan ne doivent pas masquer les frappes de siège.
 	_siege.dessiner_ondes(_time)
 	for frappe: Callable in _frappes:
