@@ -1,0 +1,121 @@
+extends Node
+## Serveur HTTP minimal sur la boucle locale. Il joue la vague avant de couper la
+## réponse : c'est le cas qui distingue une vague perdue d'une vague jamais partie.
+
+enum Coupure { AUCUNE, AVANT_LA_VAGUE, APRES_LA_VAGUE }
+
+const PARTIE: String = "00000000-0000-0000-0000-000000000051"
+
+var coupure: Coupure = Coupure.AUCUNE
+## Renvoyé à la place de la réponse de lancement (0 : réponse normale ou coupure).
+var code_lancement: int = 0
+var lecture_coupee: bool = false
+var lancements: int = 0
+var lectures: int = 0
+var vague: int = 0
+var renfort_choisi: bool = false
+var statut: String = "IN_PROGRESS"
+## Statut de la partie une fois la prochaine vague jouée.
+var statut_apres_vague: String = "IN_PROGRESS"
+var _ecoute: TCPServer = TCPServer.new()
+var _connexions: Array[StreamPeerTCP] = []
+var _recus: Dictionary[StreamPeerTCP, String] = {}
+
+
+func demarrer() -> String:
+	if _ecoute.listen(0, "127.0.0.1") != OK:
+		return ""
+	return "http://127.0.0.1:%d" % _ecoute.get_local_port()
+
+
+func _process(_delta: float) -> void:
+	while _ecoute.is_connection_available():
+		var nouvelle: StreamPeerTCP = _ecoute.take_connection()
+		_connexions.append(nouvelle)
+		_recus[nouvelle] = ""
+	for connexion: StreamPeerTCP in _connexions.duplicate():
+		connexion.poll()
+		if connexion.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+			_connexions.erase(connexion)
+			_recus.erase(connexion)
+			continue
+		var disponibles: int = connexion.get_available_bytes()
+		if disponibles > 0:
+			_recus[connexion] += connexion.get_utf8_string(disponibles)
+		if _est_complete(_recus[connexion]):
+			_traiter(connexion, _recus[connexion].get_slice("\r\n", 0))
+			_connexions.erase(connexion)
+			_recus.erase(connexion)
+
+
+func _est_complete(requete: String) -> bool:
+	var fin: int = requete.find("\r\n\r\n")
+	if fin < 0:
+		return false
+	var taille: RegExMatch = RegEx.create_from_string("(?i)content-length: *(\\d+)").search(requete)
+	return taille == null or requete.substr(fin + 4).to_utf8_buffer().size() >= int(taille.get_string(1))
+
+
+func _traiter(connexion: StreamPeerTCP, ligne: String) -> void:
+	var chemin: String = ligne.get_slice(" ", 1)
+	if chemin.ends_with("/waves/start") or chemin.ends_with("/campagne/mission"):
+		_lancer(connexion, chemin.ends_with("/mission"))
+	elif chemin.ends_with("/waves/next"):
+		_repondre(connexion, 200, {"waveNumber": vague + 1, "enemyTypes": ["GOBLIN"]})
+	elif chemin.ends_with("/games/" + PARTIE):
+		lectures += 1
+		if lecture_coupee:
+			connexion.disconnect_from_host()
+			return
+		_repondre(connexion, 200, _etat())
+	elif chemin.ends_with("/games"):
+		_repondre(connexion, 201, _etat())
+	elif chemin.ends_with("/bonus/choose"):
+		renfort_choisi = true
+		_repondre(connexion, 200, _etat())
+	elif chemin.ends_with("/towers"):
+		_repondre(connexion, 200, [{"type": "ARCHER", "cost": 50, "unlockWave": 0, "levels": []}])
+	elif chemin.ends_with("/players/me"):
+		_repondre(connexion, 200, {"bestWave": vague})
+	else:
+		_repondre(connexion, 200, {"id": "hiver", "width": 3, "height": 3, "castle": {"x": 2, "y": 1}})
+
+
+func _lancer(connexion: StreamPeerTCP, mission: bool) -> void:
+	lancements += 1
+	if coupure == Coupure.AVANT_LA_VAGUE:
+		connexion.disconnect_from_host()
+		return
+	if code_lancement >= 400 and code_lancement < 500:
+		_repondre(connexion, code_lancement, {"error": "Refus du serveur"})
+		return
+	vague += 1
+	statut = statut_apres_vague
+	if coupure == Coupure.APRES_LA_VAGUE:
+		connexion.disconnect_from_host()
+		return
+	if code_lancement >= 500:
+		_repondre(connexion, code_lancement, null)
+		return
+	var resultat: Dictionary = {"number": vague, "status": "VICTORY", "goldEarned": 15,
+		"castleHp": _chateau(), "castleMaxHp": 100, "gameStatus": statut,
+		"ticks": [{"tick": 0, "castleHp": _chateau()}]}
+	_repondre(connexion, 200, {"vague": resultat, "heros": [], "partie": _etat()} if mission else resultat)
+
+
+func _chateau() -> int:
+	return 0 if statut == "DEFEAT" else 100 - 10 * vague
+
+
+func _etat() -> Dictionary:
+	var palier: bool = statut == "IN_PROGRESS" and vague > 0 and vague % 5 == 0 and not renfort_choisi
+	return {"gameId": PARTIE, "status": statut, "waveNumber": vague, "gold": 100 + 15 * vague,
+		"castleHp": _chateau(), "castleMaxHp": 100, "map": {"towers": []}, "awaitingBonusChoice": palier,
+		"availableBonuses": [{"type": "CASTLE_REPAIR", "label": "Maçons"}] if palier else []}
+
+
+func _repondre(connexion: StreamPeerTCP, code: int, donnees: Variant) -> void:
+	var corps: PackedByteArray = JSON.stringify(donnees).to_utf8_buffer()
+	var entete: String = "HTTP/1.1 %d Essai\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
+	connexion.put_data((entete % [code, corps.size()]).to_utf8_buffer())
+	connexion.put_data(corps)

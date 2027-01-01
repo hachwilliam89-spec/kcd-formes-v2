@@ -26,7 +26,9 @@ client-godot/
   game/
     Game.tscn / Game.gd   écran de jeu (contrôleur) : carte, création de partie, pose au tap, vagues, bonus, recommencer
     hud/BilanSolo.tscn    renforts et défaite en survie, au-dessus du plateau
-    hud/Hud.gd            bandeau au-dessus du plateau : or, PV du château (en direct), vague, aperçu de la suivante (ennemis, nouveautés, Boss)
+    hud/Hud.gd            socle des bandeaux solo et multijoueur : or, PV du château (en direct), vague, jauge, portraits d'ennemis
+    hud/ZonesBataille.gd  emplacements des panneaux en pixels CSS, communs au solo, à la coop et au versus
+    hud/solo/             HUD de la survie solo : GrilleSolo place les panneaux, MesuresSolo calcule les tailles du web, ThemeSolo en tire le thème, puis un script par panneau
     hud/LeaderboardPanel.gd classement (Global + une carte par onglet, top 5, ta ligne)
     Grid.gd               seule conversion case ↔ espace local (CELL_SIZE = 40 ; ennemis : entier = centre de case)
     TickPlayer.gd         rejoue les ticks à 120 ms, interpole les ennemis, signaux tick_played / finished ; mode direct (play_live / push) pour le multijoueur
@@ -45,6 +47,12 @@ client-godot/
     battle/ApercuPose.gd  silhouette, indication de pose, sélection et portées en solo, coop et versus
     battle/BattleView.gd  vue du combat, reproduction de GameScene.ts : décor, tours, ennemis, tirs, impacts, triés par profondeur
     battle/EffetsTir.gd   trajectoires, rayons, impacts et échafaudage des améliorations
+    battle/AmbianceSaison.gd  grains de saison, halo du soleil et ondes de chaleur, créés par BattleView
+    battle/EffetsSiege.gd  ondes, impacts et aiguillage des coups vers FrappesTroupes et FrappesGardiens (PinceauSiege)
+    battle/AllureEnnemi.gd orientation, appui et foulée d’un ennemi affiché
+    battle/LevitationChevalier.gd  ombre, anneau et particules du Chevalier noir, et sa hauteur de vol
+    battle/CielPlateau.gd  calque commun à la météo et à la brume, au-dessus des unités, coupé au bord du plateau et sous le cadre doré (pas de z_index)
+    battle/MouvementReduit.gd préférence système « réduire les animations »
     battle/DecorSet.gd    sol + décor exportés du web (assets/baked/<carte>/)
     battle/SeasonView.gd  terrain saisonnier, reproduction de GameScene.renderTerrainState : crue, berges annoncées, pluie, flaques, grêle (printemps) ; boue, averse, brume (automne) ; tours suspendues estompées
     entities/             scènes Tower, Enemy, Projectile, Castle avec sprites — à venir
@@ -52,14 +60,15 @@ client-godot/
     MapPalette.gd + map_palette_default.tres   couleurs de la vue de carte provisoire
     MapNames.gd           libellés affichés des cartes (les ids viennent de l'API)
     VisualCatalog.gd + visual_catalog.tres   catalogue des visuels du combat (valeurs reprises de GameScene.ts) :
+    (les planches du bestiaire se chargent à la première lecture, plateau ouvert ou non ; `tests/BarreEnvoi.gd`)
       TowerVisual.gd      socle + arme pivotante, planche animée (Mage) ou image orientée (Mur)
-      EnemyVisual.gd      planche 96 px (marche / mort / attaque), taille, décalage, barre de vie, anneau au sol
+      EnemyVisual.gd      planche 96 px (marche / mort / attaque), taille, décalage, barre de vie
     TextureCache.gd       chargement tolérant : asset absent → null → forme de repli
   ui/
     theme.tres            LE thème unique de l'UI (déclaré dans project.godot → gui/theme/custom)
     boot/ login/ home/    puis MapSelect, Hud, Coop, Versus, Leaderboard
   assets/                 HORS GIT, généré par scripts/sync-godot-assets.sh :
-    sprites/              sprites sous licence copiés de frontend-web/public/sprites
+    bestiary/             planches des combattants Phaser
     sounds/               bruitages et musiques copiés de frontend-web/public/sounds
     baked/<carte>/        sol (ground.png) + décor (decor.json, textures/) exportés du vrai GameScene web
   tests/                  gdUnit4
@@ -69,7 +78,7 @@ client-godot/
 
 1. **La logique ne dessine pas.** `TickPlayer`, `Api`, `Stomp` n'accèdent jamais aux nœuds visuels. Ils émettent des signaux (`enemy_spawned`, `enemy_moved`, `tower_fired`, `castle_hit`, `wave_ended`…) auxquels les scènes visuelles s'abonnent. C'est la séparation modèle / vue, le pendant côté client de l'hexagonal du backend.
 2. **Le visuel est une donnée.** Aucun chemin d'asset en dur dans les scripts. Un type d'unité est rendu via sa ressource `UnitVisual`, trouvée dans `visuals/catalog.tres`. Une refonte graphique = de nouveaux `.tres` et de nouveaux assets, pas de code.
-3. **Un seul Theme.** Toute l'UI hérite de `ui/theme.tres`. Aucune surcharge de style locale dans les scènes (`theme_override_*` interdit sauf exception justifiée en commentaire).
+3. **Un seul Theme.** Toute l'UI hérite de `ui/theme.tres`. Le HUD solo le complète avec `ThemeSolo`, construit au chargement : ses tailles suivent la fenêtre comme les `clamp()` du web et ne peuvent pas être figées dans un fichier. Aucune surcharge de style locale dans les scènes (`theme_override_*` interdit sauf exception justifiée en commentaire).
 4. **Une seule conversion case ↔ écran** : `Grid.gd`. La taille de case est une constante unique.
 5. **Mises en page en ancres et conteneurs**, jamais en positions absolues.
 6. **GDScript typé partout** (paramètres, retours, variables). Les avertissements de typage sont des erreurs.
@@ -92,6 +101,7 @@ client-godot/
 - Pendant le replay, le bouton du bandeau, P ou Start suspendent et reprennent la lecture. Le voile « Reprendre », Échap, Espace et Entrée permettent aussi de repartir. Les ennemis, les tirs et la météo restent sur l’image courante. Une bulle du tutoriel garde la main jusqu’à sa fermeture. La campagne et le multijoueur conservent leurs commandes.
 - Après une fermeture ou un retour à l’accueil, « Reprendre la survie » est disponible sur l’accueil et sur la fiche du même duché dans « Survie solo ». Les deux accès relisent la partie avec `GET /games/{id}`. Le serveur a déjà simulé la vague entière. On retrouve les tours, les PV, l’or et le choix de bonus éventuel au dernier état enregistré. Le replay interrompu ne redémarre pas.
 - `user://solo.cfg` ne garde que les identifiants de partie et de carte pour chaque couple serveur et compte. Une nouvelle survie créée avec succès remplace ce raccourci. Une défaite ou une partie inaccessible le retire. En cas d’erreur réseau ou de session expirée, il reste disponible. « Réessayer le bilan » relit l’état sans relancer la vague.
+- Si la réponse au lancement d’une vague se perd (réseau, erreur 5xx, réponse illisible), le client relit la partie avant de rendre la main. Vague jouée : il affiche l’or, les PV, le renfort ou la défaite, sans replay, car le serveur ne conserve pas les ticks. Vague non jouée : elle peut être relancée. Si la relecture échoue aussi, « Réessayer » relit la partie et ne lance rien. La mission de Solkar suit la même règle.
 
 **Renforts et défaite en survie solo**
 
@@ -184,14 +194,23 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
   - Tours et ennemis reprennent les planches et les métadonnées de `fortifications.json` et `bestiary.json`. Les tirs et impacts suivent `GameScene.ts` et `BattleFx.ts` en pixels du plateau. Les flèches du château et de l’archer volent 90 ms, le carreau 110 ms et la pierre 210 ms. L’impact visuel attend leur arrivée. Les dégâts restent ceux du tick serveur.
   - Choix validé pour Godot, le rayon et l’impact du mage passent du bleu glacé `#8feaff` au bleu électrique `#52afff` puis au violet arcane `#e7a6ff`. Le sceau apparaît au niveau 2. Le rayon dure 142 ms et l’orbe revient au repos après 195 ms sans tir.
   - Une montée de niveau sur une tour déjà présente déclenche un échafaudage de 850 ms. Le premier état reçu et les répétitions ne le déclenchent pas. La pause du replay suspend tous ces effets.
+  - `AmbianceSaison` reprend `initWeather` : 36 pétales ou feuilles, 90 flocons, 70 grains de sable, halo et chaleur de l’été. Aucun effet sur le jeu. `densite` réduit le nombre de grains pour un appareil modeste. La pause la suspend. Le halo et la chaleur ne sont plus figés dans le sol exporté : relancer `sync-godot-assets.sh` après cette évolution, sinon ils apparaissent deux fois l’été. Le balancement des arbres et les décors animés du web restent figés dans le sol.
+  - `LevitationChevalier` reprend `hoverKnight` : le Chevalier noir flotte entre 8 et 16 pixels, son ombre rétrécit quand il monte et six particules tournent autour de l’anneau. Un décalage tiré de son identifiant évite que toute la vague monte d’un bloc. L’ensemble est tracé sous toutes les unités, sur les quatre cartes. `tests/ChevalierNoir.gd` couvre ces règles.
+  - Si le système demande de réduire les animations, la météo, le château, les tours et les lévitations restent immobiles. L’éclat du château, l’échafaudage et les particules des tirs sont supprimés. Les frappes de siège restent sur une pose fixe. Les crues et la pluie ne suivent pas encore cette préférence.
+  - Le château rougit 120 ms à chaque perte de PV reçue. Une réparation, la reprise d’une partie ou un changement de plateau ne déclenchent rien. Il passe à 25 % d’opacité quand la case visée, constructible, se trouve derrière ses toits. `tests/Chateau.gd` couvre ces cas.
   - En solo, les traces de `towerDamageEvents` et les auras de `bossAbilityEvents` rejoignent le même rendu que `sieges` en coop et en duel. Le serveur fixe la cible et le rayon. Une explosion produit une onde par assaillant et un impact par tour. La visée reste disponible jusqu’à la fin du geste, même après destruction de la tour.
-  - `EffetsSiege` reprend les frappes des troupes et des quatre gardiens. `DragonSolaire` articule le cou et la tête à partir de la planche de Solkar. La jauge additionne les PV des gardiens présents. Le replay solo affiche aussi les tours étourdies et les flèches du château, dont les événements sont propres au solo. Les motifs de particules et les écailles sont simplifiés. Comparer les poses et les impacts à la référence web locale.
-  - Le HUD solo reprend `frontend-web/app/battle.css`. Le conseil de Solkar réutilise ses cadres, couleurs, polices et états de boutons. Les variantes sont déclarées dans le thème commun.
+  - `EffetsSiege` aiguille les coups vers `FrappesTroupes` (`strikes.ts`, `knightHit`) et `FrappesGardiens` (`boss.ts`), tracés au pixel près. `tests/Attaques.gd` les compare à `tests/frappes-web.json`, relevé du web par `node scripts/visual-export/releve-frappes.mjs --ecrire`. `DragonSolaire` articule le cou et la tête à partir de la planche de Solkar ; ses écailles sont simplifiées. La jauge additionne les PV des gardiens présents. Le replay solo affiche aussi les tours étourdies et les flèches du château, dont les événements sont propres au solo.
+  - **Écart voulu avec le web, la marche suit la distance parcourue** (`AllureEnnemi`, `EnemyVisual.image_marche`), pas le temps. `foulees` donne dans le catalogue la distance d’un cycle par variante, à recalculer avec toute nouvelle planche. `marche_inversee` corrige les planches du troll, du Troll des glaces et du sapeur, dont le pied posé avançait. La Veilleuse et le Chevalier noir volent, leur cycle suit le temps. `tests/Marche.gd` mesure le sens des pieds sur les planches.
+  - Un ennemi frappe les pieds plantés, avec 16 pixels de retard au plus sur la position du serveur, puis la rattrape en marchant. Le dragon souffle sans s’arrêter : corps du cycle de pas, cou et tête articulés. Son jet dure 0,4 seconde de plus que sur le web et un feu lèche le pied de la tour. L’agonie se joue là où l’ennemi était affiché, en vol compris.
+  - Le HUD solo reprend les dispositions de bureau de `frontend-web/app/battle.css`, y compris les seuils de hauteur (700 et 820 px) et le grand écran (1800 × 900). Il travaille en pixels CSS, puis se met à l’échelle de la fenêtre. Il ne connaît pas le rendu du plateau : `CadrePlateau` annonce la surface libre par `surface_changee` et l’écran y place sa vue. Un autre plateau, en 2D HD par exemple, se branche sur ce signal.
+  - Portrait et paysage compact ne sont pas encore portés en solo. Sous 1001 × 571, la disposition de bureau est réduite en entier : tout reste accessible, mais trop petit pour un téléphone. Les emplacements de ces formats existent déjà dans `ZonesBataille`.
+  - Écarts assumés avec le web : bords des panneaux au pixel entier (1,5 px au plus), corps de texte entiers, raccourci de la tour choisie dégagé de l’ornement du coin, la jauge du château reprend aussi les bandes du web en coop et versus. Comparé au web en 1280 × 720, 1440 × 720, 1440 × 900, 1680 × 1050, 1920 × 1080 et 2560 × 1440. Non vérifié sur un vrai écran Retina ni sur un appareil mobile.
+  - Le conseil de Solkar réutilise ses cadres, couleurs, polices et états de boutons. Les variantes sont déclarées dans le thème commun.
   - Profondeur : même règle que le web (`1 + pied / 100`), barres de vie au-dessus des unités, puis projectiles et impacts.
   - `Grid.CELL_SIZE = 40`, comme le web : tailles et positions en pixels reprises telles quelles.
 - `node scripts/visual-export/verifier.mjs` contrôle les décors et leurs données après synchronisation. Vérifier également le rendu avec Godot local selon les règles de validation autonome du dépôt.
-- **Assets sous licence (CraftPix) jamais versionnés**, comme côté web : `client-godot/assets/` est ignoré par git. Les visuels référencent les fichiers par **chemin texte** : sans eux (clone frais, CI, Codex), le jeu tourne avec des formes colorées au lieu de planter.
-- Conséquence : un export qui doit contenir les vrais visuels se fait sur une machine qui a les assets (le Mac), ou en CI après restauration du bundle depuis un stockage privé.
+- **Ressources générées localement** : `client-godot/assets/` est ignoré par git. Les planches et décors proviennent du web actuel. Les visuels référencent les fichiers par **chemin texte** : sans eux (clone frais, CI, Codex), le jeu tourne avec des formes colorées au lieu de planter.
+- Conséquence : un export qui doit contenir les vrais visuels se fait sur une machine qui a les assets (le Mac), ou après export des décors Phaser depuis les ressources versionnées.
 - Les portraits originaux des quatre souverains sont versionnés dans `client-godot/ui/dialogue/portraits/`. Chaque duché (`valfleur`, `solkar`, `akagane`, `nordheim`) dispose d’une expression d’écoute et d’une expression de réaction. Les deux ressources par duché pointent vers une même planche.
 - Dans l’atlas solo, la fiche des Terres désolées propose « Mission de Solkar » à côté de la survie. Le conseil s’ouvre sur le plateau avant la création de la partie. Ses trois répliques mènent aux cartes de recrue de Zahir, Nayla et Idriss, puis le joueur peut déployer le héros ou le garder au palais. Pendant le déploiement, le client sélectionne la planche de recrue et affiche le nom et les PV d’après le journal du serveur. Chaque impact du journal déclenche un effet, et `impact.riposteEsquivee` déclenche la riposte de l’ennemi et le pas de côté du héros. Au palais, le journal du héros est vide.
 - La scène instancie `res://ui/dialogue/DialogueSouverain.tscn` et appelle `afficher_replique(nom, replique, portrait)`. Le portrait occupe 96 × 96 pixels dans la résolution de base.
@@ -253,6 +272,8 @@ L’extension [rackrot/godot-mcp v0.1.1](https://github.com/rackrot/godot-mcp/tr
 - Lancer en local (backend sur `localhost:8080`) : `godot --path client-godot` (ou ouvrir `client-godot/project.godot` dans l'éditeur, F5).
 - Vérifier que tout compile sans erreur : `godot --headless --path client-godot --import`.
 - Après import, `godot --headless --path client-godot --script res://tests/PauseReplay.gd` contrôle les pauses, l’interpolation, la fin de vague et le direct. `godot --headless --path client-godot --script res://tests/RepriseSolo.gd` contrôle la relecture, les bonus, les réponses invalides, les erreurs réseau et l’isolation des comptes et serveurs dans un fichier temporaire.
+- `tests/RepriseVague.gd` ouvre l’écran solo face à un serveur HTTP local qui coupe la réponse avant ou après avoir joué la vague.
+- `tests/MesuresSolo.gd` compare les tailles du HUD solo à `tests/mesures-solo.json`, calculé par Chrome pour onze fenêtres. `node scripts/visual-export/verifier-hud.mjs` contrôle cette référence ; après un changement voulu de `battle.css`, l’option `--ecrire` la met à jour. `tests/DispositionSolo.gd` contrôle le HUD réellement disposé : panneaux sans recouvrement, or manquant, gardien et avis.
 - Après import, `godot --headless --path client-godot --script res://tests/BilanSolo.gd` vérifie les renforts reçus du serveur, la relecture après erreur, les données de défaite et ses deux actions.
 - Après import, `godot --headless --path client-godot --script res://tests/Placement.gd` contrôle les indications du catalogue, les clics d’inspection et le pointage sur une carte redimensionnée.
 - Après import, `godot --headless --path client-godot --script res://tests/Siege.gd` vérifie les traces solo et multijoueur, les ondes, la visée du dragon et la jauge de plusieurs boss.
@@ -302,7 +323,8 @@ L’extension [rackrot/godot-mcp v0.1.1](https://github.com/rackrot/godot-mcp/tr
 Lecture : sur CPU, Godot consomme ≈ 2,7× plus que Phaser sur cette scène (≈ 5,4 ms contre 1,97 ms), tout en restant loin du budget de 16,7 ms. Si le téléphone ne tient pas 60 FPS, piste connue : passer `BattleView` du dessin immédiat en GDScript à des nœuds `Sprite2D` triés par le moteur (y-sort en C++).
 - [ ] Prérequis backend (§5).
 - [x] Saisons dans Godot (solo, coop, versus) : état de chaque tick (`terrain` des ticks et des snapshots), annonce de la vague suivante entre deux vagues (`GET /games/{id}/waves/next`), précisions « berge inondable » et « brume : −1 portée » sur les cases et la fiche de tour.
-- [x] HUD du solo, comme le web : or, PV du château en direct pendant la vague, vague, aperçu de la suivante (`GET /games/{id}/waves/next` : types, nouveautés cerclées d'or, Boss), bouton « Lancer la vague N » / « Choisis un bonus », bilan de vague (or gagné, PV perdus), classement, recommencer avec confirmation.
+- [x] HUD du solo, comme le web : or, PV du château en direct pendant la vague, vague, aperçu de la suivante (`GET /games/{id}/waves/next` : types, nouveautés cerclées d'or, Boss), bouton « Lancer la vague N » / « Choisis un bonus », bilan de vague (or gagné, PV perdus), classement, recommencer avec confirmation. Disposition grand écran conforme au web.
+- [ ] HUD du solo en portrait et en paysage compact.
 - [x] Son, comme le web : musique de menu et de partie, bruitages des tirs, impacts, morts (hauteur selon le gabarit), destructions de tours, pose, erreur, lancement de vague, victoire, défaite ; mêmes intervalles anti-rafale ; menu « Son » (couper, Musique de fond, Bruitages) à l'accueil, en solo et en multijoueur. Coupé dans le banc de perf.
 - [x] Tutoriel contextuel du solo (construction, ennemis, astuces, réglages par compte).
 - [x] Coop complète (chat, fin de partie, reconnexion en cours de vague).

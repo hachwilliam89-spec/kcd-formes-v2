@@ -61,12 +61,11 @@ même auteur pour garder la cohérence.
 - **Kenney.nl** (CC0, très propre, "Tiny Town", "Tower Defense", "RPG Urban/Nature").
 - **itch.io** (rechercher "top down tileset", "tower defense tileset", "RPG tileset",
   "pixel art nature" — beaucoup de packs gratuits/pas chers).
-- **CraftPix** (tu en utilises déjà — ils ont des tilesets TD/RPG top-down).
 - **OpenGameArt.org** (CC0/CC-BY).
 
 ## Ce que je fais une fois le pack récupéré
 
-1. Découpe/organisation des tuiles dans `public/sprites/terrain` (+ `props`, `decor`).
+1. Reprendre les planches de `frontend-web/public/duchies` et les décors de GameScene.
 2. **Autotiling du chemin** (bords/coins nets) au lieu de la route géométrique.
 3. Placement du décor sur les bords / cases non constructibles (déterministe).
 4. Éléments animés (torches, eau) + ambiance (brume).

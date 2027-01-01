@@ -13,6 +13,11 @@ const DEPTH_UNITS: float = 1.0
 ## Délai d'attaque d'un ennemi arrivé au château avant de disparaître.
 const REACHED_SECONDS: float = 0.6
 const BAR_HEIGHT: float = 4.0
+## Écart maximal entre les cycles de marche de deux ennemis, en secondes.
+const DECALAGE_MARCHE: float = 2.0
+const DUREE_ECLAT_CHATEAU: float = 0.12
+const TEINTE_ECLAT_CHATEAU: Color = Color("ff9982")
+const PV_INCONNUS: int = -1
 const BAR_GAP: float = 6.0
 const BAR_OK: Color = Color("22c55e")
 const BAR_LOW: Color = Color("ef4444")
@@ -39,16 +44,21 @@ const DEATH_PITCH: Dictionary = {
 
 var defenses: Fortifications = Fortifications.new()
 var apercu: ApercuPose = ApercuPose.new()
+## Météo et brume, au-dessus des unités ; SeasonView y range ses propres calques.
+var ciel: CielPlateau = CielPlateau.new()
+var _ambiance: AmbianceSaison
 var _carte: String
 var _siege: EffetsSiege = EffetsSiege.new(self)
 var _chateau: Vector2
 var _frappes: Array[Callable] = []
 var _chute: float = INF
 var _explosions: int = 0
-var _gauche: Dictionary = {}
+var _allures: Dictionary = {}        # id ennemi → AllureEnnemi
 var _heros: AnimationHeros = AnimationHeros.new()
 var _player: TickPlayer
 var _usure: int = 0
+var _pv_chateau: int = PV_INCONNUS
+var _chateau_touche: float = -INF
 var _decor: DecorSet
 var _road_dir: Dictionary = {}       # Vector2i → Vector2i (sens de déplacement des ennemis)
 var _towers: Dictionary = {}         # id → TowerDto
@@ -57,7 +67,7 @@ var _enemy_fx: Dictionary = {}       # id → {state, since}
 var _last_pos: Dictionary = {}       # id ennemi → Vector2 (cases)
 var _types: Dictionary = {}          # id ennemi → type
 var _rayons: Array[Dictionary] = []
-var _dying: Array[Dictionary] = []   # {visual, pos, since, frames, fps}
+var _dying: Array[Dictionary] = []   # {visual, centre, depth, since, frames, fps}
 var _projectiles: Array[Dictionary] = []
 var _impacts: Array[Dictionary] = []
 ## Tours suspendues par la crue (id → true) : dessinées estompées.
@@ -69,6 +79,10 @@ var _time: float = 0.0
 var _cpu_usec: int = 0
 
 
+func _init() -> void:
+	add_child(ciel)
+
+
 func bind(player: TickPlayer) -> void:
 	_player = player
 	_player.tick_played.connect(_on_tick)
@@ -78,7 +92,11 @@ func bind(player: TickPlayer) -> void:
 func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 	_carte = layout.id
 	_chateau = Vector2(layout.castle)
+	# Une autre partie peut commencer avec moins de PV, sans que le château ait été touché.
+	_pv_chateau = PV_INCONNUS
+	_chateau_touche = -INF
 	_siege.saison = maxi(0, catalog.duches.find(_carte))
+	_installer_ambiance(Vector2(layout.width, layout.height) * Grid.CELL_SIZE)
 	catalog.charger_planches()
 	defenses.charger(catalog.fortifications, catalog.saisons.get(_carte, "desert"))
 	_decor = decor
@@ -88,6 +106,18 @@ func setup(layout: MapLayoutDto, decor: DecorSet) -> void:
 			var cell: Vector2i = lane[i]
 			_road_dir[cell] = (lane[i + 1] as Vector2i) - cell
 	queue_redraw()
+
+
+func _installer_ambiance(taille: Vector2) -> void:
+	ciel.size = taille
+	MouvementReduit.relire()
+	if _ambiance == null:
+		_ambiance = AmbianceSaison.new()
+		# Le halo et la chaleur éclairent le sol ; les grains ont leur propre calque au-dessus.
+		_ambiance.show_behind_parent = true
+		add_child(_ambiance)
+		_ambiance.placer_grains(ciel)
+	_ambiance.installer(catalog.saisons.get(_carte, ""), taille, get_parent() as MapView)
 
 
 func tour_affichee(cellule: Vector2i) -> TowerDto:
@@ -107,7 +137,7 @@ func show_towers(towers: Array[TowerDto]) -> void:
 		var niveau: int = etat.get("niveau", tower.level)
 		if etat.is_empty() or niveau != tower.level:
 			etat = {"niveau": tower.level, "aim": 0.0, "fired_at": -INF}
-			if tower.level > niveau and tower.type != "WALL":
+			if tower.level > niveau and tower.type != "WALL" and not MouvementReduit.actif:
 				etat["promotion"] = _time
 		effets[tower.id] = etat
 	_tower_fx = effets
@@ -159,7 +189,7 @@ func _replay_tick(tick: TickDto) -> void:
 		for etat: Dictionary in _tower_fx.values():
 			etat.erase("dernier_eclat")
 		_enemy_fx.clear()
-		_gauche.clear()
+		_allures.clear()
 		_last_pos.clear()
 		_types.clear()
 	var attacking: Dictionary = {}
@@ -167,13 +197,6 @@ func _replay_tick(tick: TickDto) -> void:
 		attacking[enemy_id] = true
 	var by_id: Dictionary = {}
 	for enemy: EnemyStateDto in tick.enemies:
-		var avant: Vector2 = _last_pos.get(enemy.id, enemy.pos)
-		if not _gauche.has(enemy.id):
-			var cellule: Vector2i = Vector2i(enemy.pos.round())
-			var sens: Vector2i = _road_dir.get(cellule, Vector2i.ZERO)
-			_gauche[enemy.id] = sens.x < 0
-		if absf(avant.x - enemy.pos.x) * Grid.CELL_SIZE >= 0.001:
-			_gauche[enemy.id] = enemy.pos.x < avant.x
 		by_id[enemy.id] = enemy
 		_types[enemy.id] = enemy.type
 		var visee: TraceSiege = tick.visees.get(enemy.id)
@@ -187,7 +210,12 @@ func _replay_tick(tick: TickDto) -> void:
 		if visee != null:
 			var visuel: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
 			var duree: float = float(visuel.attack_frames.y - visuel.attack_frames.x + 1) / visuel.attack_fps
+			if _est_dragon(enemy.type):
+				duree += DragonSolaire.PROLONGATION
 			_enemy_fx[enemy.id] = {"state": wanted, "since": _time, "fin": _time + duree, "visee": visee}
+		elif fx.is_empty() and wanted == "walk":
+			# Cycles décalés : les ennemis d’une file ne lèvent pas le pied ensemble.
+			_enemy_fx[enemy.id] = {"state": wanted, "since": _time - randf() * DECALAGE_MARCHE}
 		elif fx.is_empty() or str(fx["state"]) != wanted or fx.has("visee"):
 			_enemy_fx[enemy.id] = {"state": wanted, "since": _time}
 	# Le coup fatal est annoncé après la disparition de la cible.
@@ -226,16 +254,24 @@ func _replay_tick(tick: TickDto) -> void:
 func _start_leaving(enemy_id: String, kind: String) -> void:
 	if not _last_pos.has(enemy_id):
 		return
-	var visual: EnemyVisual = catalog.combattant(str(_types.get(enemy_id, "")), enemy_id, _carte)
-	var gauche: bool = _gauche.get(enemy_id, false)
-	_gauche.erase(enemy_id)
+	var type: String = str(_types.get(enemy_id, ""))
+	var visual: EnemyVisual = catalog.combattant(type, enemy_id, _carte)
+	var allure: AllureEnnemi = _allures.get(enemy_id)
+	_allures.erase(enemy_id)
 	_types.erase(enemy_id)
 	_enemy_fx.erase(enemy_id)
 	if visual.texture() == null:
 		return
 	var dying: bool = kind == "die"
+	# L’agonie se joue là où l’ennemi était affiché, en vol compris.
+	var centre: Vector2 = Grid.grid_to_local(_last_pos[enemy_id])
+	var sol: float = centre.y
+	if allure != null:
+		sol = allure.centre.y
+		centre = allure.centre + Vector2.UP * _hauteur_vol(type, enemy_id)
 	_dying.append({
-		"visual": visual, "gauche": gauche, "pos": _last_pos[enemy_id], "since": _time,
+		"visual": visual, "gauche": allure != null and allure.a_gauche, "centre": centre,
+		"depth": _unit_depth(sol / Grid.CELL_SIZE + 0.25), "since": _time,
 		"frames": visual.die_frames if dying else visual.attack_frames,
 		"fps": visual.die_fps if dying else visual.attack_fps,
 		"loop": not dying,
@@ -393,16 +429,18 @@ func _render() -> void:
 			items.append({"depth": profondeur, "heros": heros, "centre": Grid.grid_to_local(lieu) + decalage})
 		for enemy: EnemyStateDto in _player.current.enemies:
 			var pos: Vector2 = positions.get(enemy.id, enemy.pos)
-			items.append({"depth": _unit_depth(pos.y + 0.75), "enemy": enemy, "pos": pos})
+			var allure: AllureEnnemi = _suivre_allure(enemy, Grid.grid_to_local(pos))
+			items.append({"depth": _unit_depth(allure.centre.y / Grid.CELL_SIZE + 0.25), "enemy": enemy, "allure": allure})
 	for fx: Dictionary in _dying:
-		items.append({"depth": _unit_depth((fx["pos"] as Vector2).y + 0.75), "dying": fx})
+		items.append({"depth": fx["depth"], "dying": fx})
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["depth"]) < float(b["depth"]))
 
-	# Repères au sol des unités (profondeur 0 du web), sous tout ce qui est trié.
-	if _decor == null or not _decor.ground_covers_depth0:
-		for item: Dictionary in items:
-			if item.has("enemy"):
-				_draw_ring(catalog.enemy((item["enemy"] as EnemyStateDto).type), Grid.grid_to_local(item["pos"]))
+	# Ombres et particules au sol (profondeur 0 du web), sous tout ce qui est trié.
+	for item: Dictionary in items:
+		var chevalier: EnemyStateDto = item.get("enemy")
+		if chevalier != null and chevalier.type == "DARK_KNIGHT":
+			var moment: float = LevitationChevalier.instant(_time, chevalier.id)
+			LevitationChevalier.dessiner_sol(self, (item["allure"] as AllureEnnemi).centre, moment)
 
 	var bars: Array[Dictionary] = []
 	for item: Dictionary in items:
@@ -426,13 +464,10 @@ func _render() -> void:
 		elif item.has("enemy"):
 			var enemy: EnemyStateDto = item["enemy"]
 			var visual: EnemyVisual = catalog.combattant(enemy.type, enemy.id, _carte)
-			var center: Vector2 = Grid.grid_to_local(item["pos"])
-			if enemy.type == "DARK_KNIGHT":
-				center.y -= 12 + sin(_time * PI / 0.88) * 4
-			elif enemy.type == "BOSS_WARLORD" and _carte == "fourche":
-				center.y -= 4 + sin(_time / 0.31) * 3
-			_draw_enemy(enemy, visual, center)
-			bars.append({"x": center.x, "y": center.y - Grid.CELL_SIZE * visual.bar_radius_cells - BAR_GAP,
+			var allure: AllureEnnemi = item["allure"]
+			var center: Vector2 = allure.centre + Vector2.UP * _hauteur_vol(enemy.type, enemy.id)
+			_draw_enemy(enemy, visual, center, allure)
+			bars.append({"x": center.x, "y": maxf(2, center.y - Grid.CELL_SIZE * visual.bar_radius_cells - BAR_GAP),
 				"w": Grid.CELL_SIZE * visual.bar_cells, "ratio": float(enemy.hp) / maxf(1.0, float(enemy.max_hp))})
 		elif item.has("dying"):
 			_draw_leaving(item["dying"])
@@ -497,6 +532,9 @@ func _unit_depth(foot_cell_y: float) -> float:
 
 ## Rangées de la forteresse exportée, selon les PV reçus (duchy.ts).
 func afficher_etat_chateau(pv: int, maximum: int) -> void:
+	if pv < _pv_chateau:
+		_chateau_touche = _time
+	_pv_chateau = pv
 	_usure = 0
 	if pv > 0:
 		_chute = INF
@@ -515,12 +553,26 @@ func afficher_etat_chateau(pv: int, maximum: int) -> void:
 		_usure = 1
 
 
+func teinte_chateau(chateau: DecorSet.Item) -> Color:
+	var teinte: Color = chateau.modulate
+	if _time - _chateau_touche < DUREE_ECLAT_CHATEAU and not MouvementReduit.actif:
+		teinte *= TEINTE_ECLAT_CHATEAU
+	teinte.a *= apercu.opacite_chateau(chateau)
+	return teinte
+
+
+func _pose_chateau() -> int:
+	return 0 if MouvementReduit.actif else int(_time * 10) % 12
+
+
 func _draw_decor(item: DecorSet.Item) -> void:
 	var cadre: Rect2 = item.frame_at(_time)
+	var teinte: Color = item.modulate
 	if item.chateau:
-		cadre = TextureCache.frame_rect(item.texture, Vector2i(item.frame.size), _usure * 12 + int(_time * 10) % 12)
+		cadre = TextureCache.frame_rect(item.texture, Vector2i(item.frame.size), _usure * 12 + _pose_chateau())
+		teinte = teinte_chateau(item)
 	_draw_region(item.texture, cadre, item.position, item.size, item.origin, item.rotation,
-		item.flip_x, item.flip_y, item.modulate)
+		item.flip_x, item.flip_y, teinte)
 
 
 ## Dessine une tour (placeTowerParts) et renvoie le haut de son sprite (pour la barre de vie).
@@ -552,13 +604,15 @@ func _dessiner_defense(tour: TowerDto, visuel: TowerVisual, ligne: int, pied: Ve
 		etat: Dictionary, teinte: Color) -> float:
 	var taille: Vector2 = Vector2(defenses.taille)
 	var image: int = (int(_time * 8) + tour.cell.x * 7 + tour.cell.y * 3) % defenses.images
+	if MouvementReduit.actif:
+		image = 0
 	var ecoule: float = _time - float(etat.get("fired_at", -INF))
 	var canalise: bool = tour.type == "MAGE" and ecoule < visuel.duree_tir
 	var socle: int = ligne + defenses.decalage if canalise else ligne
 	_draw_region(defenses.texture, defenses.cadre(socle, image), pied, taille, Vector2(0.5, 1), 0, false, false, teinte)
 	if tour.type != "MAGE":
 		var tir: int = 0
-		if ecoule < visuel.duree_tir:
+		if ecoule < visuel.duree_tir and not MouvementReduit.actif:
 			tir = int(defenses.images * ecoule / visuel.duree_tir)
 		_draw_region(defenses.texture, defenses.cadre(ligne + defenses.decalage, tir),
 			_weapon_pivot(tour), taille, Vector2(0.5, 0.5), float(etat.get("aim", 0)), false, false, teinte)
@@ -595,71 +649,119 @@ func _draw_tower_fallback(tower: TowerDto, visual: TowerVisual, tint: Color) -> 
 	return center.y - side * 0.5
 
 
-func _draw_enemy(enemy: EnemyStateDto, visual: EnemyVisual, center: Vector2) -> void:
+## Sens, appui et foulée de l’ennemi pour cette image, créés à sa première apparition.
+func _suivre_allure(enemy: EnemyStateDto, sol: Vector2) -> AllureEnnemi:
+	var allure: AllureEnnemi = _allures.get(enemy.id)
+	if allure == null:
+		var sens: Vector2i = _road_dir.get(Vector2i(enemy.pos.round()), Vector2i.ZERO)
+		allure = AllureEnnemi.new(sol, sens.x < 0)
+		_allures[enemy.id] = allure
+	var fx: Dictionary = _enemy_fx.get(enemy.id, {})
+	var pose: float = AllureEnnemi.SANS_POSE
+	if fx.has("visee"):
+		pose = (_time - float(fx["since"])) * catalog.combattant(enemy.type, enemy.id, _carte).attack_fps
+	allure.avancer(sol, _time, fx.get("visee"), pose, enemy.type, _est_dragon(enemy.type) or _vole(enemy.type))
+	return allure
+
+
+func _est_dragon(type: String) -> bool:
+	return type == "BOSS_WARLORD" and _carte == "desert"
+
+
+## La Veilleuse des glaces plane au-dessus du chemin.
+func _vole(type: String) -> bool:
+	return type == "BOSS_WARLORD" and _carte == "fourche"
+
+
+func _hauteur_vol(type: String, id: String) -> float:
+	if type == "DARK_KNIGHT":
+		return LevitationChevalier.hauteur(LevitationChevalier.instant(_time, id))
+	if _vole(type) and not MouvementReduit.actif:
+		return 4 + sin(_time / 0.31) * 3
+	return 0.0
+
+
+func _draw_enemy(enemy: EnemyStateDto, visual: EnemyVisual, center: Vector2, allure: AllureEnnemi) -> void:
 	var tex: Texture2D = visual.texture()
 	if tex == null:
 		draw_circle(center, Grid.CELL_SIZE * visual.radius_cells, visual.color)
 		return
 	var fx: Dictionary = _enemy_fx.get(enemy.id, {"state": "walk", "since": _time})
 	var elapsed: float = _time - float(fx["since"])
-	var attaque: bool = str(fx["state"]) == "attack" and _time < float(fx.get("fin", INF))
-	var frame: int = EnemyVisual.anim_frame(visual.attack_frames, visual.attack_fps, elapsed, true) \
-		if attaque else EnemyVisual.anim_frame(visual.walk_frames, visual.walk_fps, elapsed, true)
-	var side: float = Grid.CELL_SIZE * visual.display_cells
+	var taille: Vector2 = Vector2(allure.largeur, 1) * Grid.CELL_SIZE * visual.display_cells
 	var position_image: Vector2 = center + Vector2(0, Grid.CELL_SIZE * visual.offset_cells)
-	var gauche: bool = _gauche.get(enemy.id, false)
 	var trace: TraceSiege = fx.get("visee")
+	if trace == null or visual.origines.is_empty():
+		var en_marche: bool = str(fx["state"]) != "attack"
+		var image: int = visual.image_marche(allure.distance, elapsed, allure.arrete) if en_marche \
+			else EnemyVisual.anim_frame(visual.attack_frames, visual.attack_fps, elapsed, true)
+		_draw_region(tex, visual.frame_rect(image), position_image, taille, Vector2.ONE * 0.5, 0, allure.a_gauche)
+		return
+	# Un coup terminé garde sa dernière pose jusqu’au tick suivant, sans pas de marche parasite.
 	var pose: float = elapsed * visual.attack_fps
-	if trace == null or not attaque or visual.origines.is_empty():
-		_draw_region(tex, visual.frame_rect(frame), position_image, Vector2.ONE * side, Vector2.ONE * 0.5, 0, gauche)
+	if _est_dragon(enemy.type):
+		pose = DragonSolaire.pose_du_souffle(elapsed, visual.attack_fps)
+		_dessiner_dragon(trace, visual, fx, pose, position_image, allure)
 		return
-	var cible: Vector2 = Grid.grid_to_local(trace.cible)
-	var dragon: bool = enemy.type == "BOSS_WARLORD" and _carte == "desert"
-	var dx: float = cible.x - center.x
-	if not dragon and absf(dx) > 2 and (trace.genre == "CONTACT" or (pose >= 1 and pose < 8)):
-		gauche = dx < 0
+	_draw_region(tex, visual.frame_rect(_image_attaque(visual, allure, pose)), position_image, taille,
+		Vector2.ONE * 0.5, 0, allure.a_gauche)
+	var depart: Vector2 = position_image + _main(enemy.type, visual, pose) * Vector2(-allure.largeur if allure.a_gauche else allure.largeur, 1)
+	# Le web ne fait avancer l’effet entre deux poses que pour les gardiens, les trolls et le chevalier.
+	var pose_effet: float = floorf(pose) if enemy.type in ["GOBLIN", "ORC", "SAPEUR"] else pose
+	_frappes.append(_siege.frapper.bind(trace, visual.variante, pose_effet, depart, _echelle(visual), allure.a_gauche, Vector2.ZERO))
+
+
+func _echelle(visual: EnemyVisual) -> float:
+	return visual.display_cells * Grid.CELL_SIZE / visual.frame_size.x
+
+
+## Le coup est porté les pieds plantés, puis les pas reprennent pendant la récupération.
+func _image_attaque(visual: EnemyVisual, allure: AllureEnnemi, pose: float) -> int:
+	if pose >= AllureEnnemi.DERNIERE_POSE_APPUI and allure.en_mouvement and visual.foulee > 0:
+		return visual.image_marche(allure.distance, 0, false)
+	return mini(visual.attack_frames.x + floori(pose), visual.attack_frames.y)
+
+
+## Point de départ du coup sur l’image. La faille part de la pose où le marteau touche le sol,
+## et les gardiens gardent leur geste tendu jusqu’à la fin.
+func _main(type: String, visual: EnemyVisual, pose: float) -> Vector2:
 	var indice: int = mini(floori(pose), visual.origines.size() - 1)
-	if enemy.type == "TROLL":
+	if type == "TROLL":
 		indice = mini(6, indice)
-	var main: Vector2 = visual.origines[indice]
-	var depart: Vector2 = position_image + Vector2(-main.x if gauche else main.x, main.y)
-	var direction: Vector2 = depart.direction_to(cible)
-	if dragon and pose >= 3 and pose < 11:
-		if not fx.has("dragon") or fx.get("miroir") != gauche:
-			fx["miroir"] = gauche
-			fx["dragon"] = DragonSolaire.new()
-		var tete: DragonSolaire = fx["dragon"]
-		tete.viser(cible + Vector2.UP * 5 - position_image, gauche, pose, side / visual.frame_size.x)
-		depart = tete.dessiner(self, visual, position_image, gauche)
-		direction = tete.direction
-	else:
-		_draw_region(tex, visual.frame_rect(frame), position_image, Vector2.ONE * side, Vector2.ONE * 0.5, 0, gauche)
-		if dragon:
-			return
-	if enemy.type == "BOSS_WARLORD":
-		_frappes.append(_siege.gardien.bind(depart, cible + Vector2.UP * 5, pose, direction))
-	else:
-		_frappes.append(_siege.troupe.bind(trace, visual.variante, depart, cible, pose, gauche))
+	elif type == "BOSS_WARLORD":
+		indice = mini(8, indice)
+	return visual.origines[indice]
 
 
-## Anneau au sol (GameScene.drawEnemies : strokeEllipse sous le Chevalier noir).
-func _draw_ring(visual: EnemyVisual, center: Vector2) -> void:
-	if visual.ring_color.a <= 0.0:
+func _dessiner_dragon(trace: TraceSiege, visual: EnemyVisual, fx: Dictionary, pose: float, centre: Vector2,
+		allure: AllureEnnemi) -> void:
+	# En marche, le cou se dresse dès l’élan : le corps garde ses pas.
+	if pose < (2.0 if allure.en_mouvement else 3.0) or pose >= 11:
+		var image: int = mini(visual.attack_frames.x + floori(pose), visual.attack_frames.y)
+		if allure.en_mouvement:
+			image = visual.image_marche(allure.distance, 0, false)
+		var taille: Vector2 = Vector2(allure.largeur, 1) * Grid.CELL_SIZE * visual.display_cells
+		_draw_region(visual.texture(), visual.frame_rect(image), centre, taille, Vector2.ONE * 0.5, 0, allure.a_gauche)
 		return
-	var radii: Vector2 = visual.ring_size_cells * Grid.CELL_SIZE * 0.5
-	var at: Vector2 = center + Vector2(0, Grid.CELL_SIZE * visual.ring_offset_cells)
-	var points: PackedVector2Array = PackedVector2Array()
-	for i: int in range(33):
-		var a: float = TAU * i / 32.0
-		points.append(at + Vector2(cos(a) * radii.x, sin(a) * radii.y))
-	draw_polyline(points, visual.ring_color, visual.ring_width)
+	if not fx.has("dragon") or fx.get("miroir") != allure.a_gauche:
+		fx["miroir"] = allure.a_gauche
+		fx["dragon"] = DragonSolaire.new()
+	var tete: DragonSolaire = fx["dragon"]
+	var visee: Vector2 = Grid.grid_to_local(trace.cible) + EffetsSiege.VISEE_GARDIEN
+	tete.viser(visee - centre, allure.a_gauche, 7.0 if MouvementReduit.actif else pose, _echelle(visual))
+	# En marche, le corps vient du cycle de pas : seuls le cou et la tête visent la tour.
+	var corps: int = visual.attack_frames.x + 5
+	if allure.en_mouvement:
+		corps = visual.image_marche(allure.distance, 0, false)
+	var gueule: Vector2 = tete.dessiner(self, visual, centre, allure.a_gauche, corps)
+	_frappes.append(_siege.frapper.bind(trace, visual.variante, pose, gueule, _echelle(visual), allure.a_gauche, tete.direction))
 
 
 func _draw_leaving(fx: Dictionary) -> void:
 	var visual: EnemyVisual = fx["visual"]
 	var frame: int = EnemyVisual.anim_frame(fx["frames"], float(fx["fps"]), _time - float(fx["since"]), bool(fx["loop"]))
 	var side: float = Grid.CELL_SIZE * visual.display_cells
-	var center: Vector2 = Grid.grid_to_local(fx["pos"])
+	var center: Vector2 = fx["centre"]
 	_draw_region(visual.texture(), visual.frame_rect(frame), center + Vector2(0, Grid.CELL_SIZE * visual.offset_cells),
 		Vector2(side, side), Vector2(0.5, 0.5), 0, fx["gauche"])
 

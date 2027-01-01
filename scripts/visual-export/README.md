@@ -11,7 +11,8 @@ sans recopier son code de dessin : cet outil charge la **vraie** `GameScene`
   profondeur et animation. Godot les trie avec les tours et les ennemis selon la
   même règle que le web (profondeur = 1 + pied / 100).
 
-La météo (profondeur ≥ 50) n'est pas exportée.
+La météo (profondeur ≥ 50), le halo du soleil et les ondes de chaleur ne sont pas exportés :
+`AmbianceSaison.gd` les anime.
 
 Sortie : `client-godot/assets/baked/<carte>/` (ignoré par git : dérivé d'assets sous licence).
 
@@ -28,8 +29,7 @@ npm run export -- --reference --out /tmp/ref   # captures du web pendant une vag
                                                # déterministe + ses ticks (comparaison)
 ```
 
-Prérequis : `frontend-web/node_modules` installé, assets présents
-(`frontend-web/public/sprites`), Google Chrome (ou `BENCH_CHROME=/chemin/vers/chrome`),
+Prérequis : `frontend-web/node_modules` installé, Google Chrome (ou `BENCH_CHROME=/chemin/vers/chrome`),
 et le **backend lancé** (`docker compose up -d`) : la disposition des cartes et le
 catalogue des tours viennent de l'API, comme en jeu. Autre adresse : `--api <url>`
 (ou `API_URL=…`) ; sans backend : `--catalog <fichier.json>` (format `{ towers, maps }`).

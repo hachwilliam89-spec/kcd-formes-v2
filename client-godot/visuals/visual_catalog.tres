@@ -46,7 +46,8 @@ short_label = "W"
 [sub_resource type="Resource" id="Enemy_goblin"]
 script = ExtResource("3_enemy")
 type = "GOBLIN"
-sheet_path = "res://assets/sprites/enemies/GOBLIN.png"
+foulees = PackedFloat32Array(34)
+image_appui = 6
 display_cells = 1.4
 bar_cells = 0.8
 bar_radius_cells = 0.3333
@@ -56,7 +57,8 @@ radius_cells = 0.3333
 [sub_resource type="Resource" id="Enemy_orc"]
 script = ExtResource("3_enemy")
 type = "ORC"
-sheet_path = "res://assets/sprites/enemies/ORC.png"
+foulees = PackedFloat32Array(24)
+image_appui = 6
 display_cells = 1.9
 bar_cells = 0.8
 bar_radius_cells = 0.3333
@@ -66,7 +68,9 @@ radius_cells = 0.3333
 [sub_resource type="Resource" id="Enemy_troll"]
 script = ExtResource("3_enemy")
 type = "TROLL"
-sheet_path = "res://assets/sprites/enemies/TROLL.png"
+foulees = PackedFloat32Array(20)
+marche_inversee = true
+image_appui = 6
 display_cells = 2.3
 bar_cells = 0.8
 bar_radius_cells = 0.3333
@@ -76,7 +80,9 @@ radius_cells = 0.3333
 [sub_resource type="Resource" id="Enemy_sapeur"]
 script = ExtResource("3_enemy")
 type = "SAPEUR"
-sheet_path = "res://assets/sprites/enemies/SAPEUR.png"
+foulees = PackedFloat32Array(12)
+marche_inversee = true
+image_appui = 6
 display_cells = 1.4
 bar_cells = 0.8
 bar_radius_cells = 0.3333
@@ -86,7 +92,9 @@ radius_cells = 0.3333
 [sub_resource type="Resource" id="Enemy_chariot"]
 script = ExtResource("3_enemy")
 type = "CHARIOT"
-sheet_path = "res://assets/sprites/enemies/CHARIOT.png"
+foulees = PackedFloat32Array(23)
+marche_inversee = true
+image_appui = 6
 display_cells = 1.9
 bar_cells = 0.8
 bar_radius_cells = 0.3333
@@ -96,8 +104,6 @@ radius_cells = 0.3333
 [sub_resource type="Resource" id="Enemy_dark_knight"]
 script = ExtResource("3_enemy")
 type = "DARK_KNIGHT"
-ring_color = Color(0.654902, 0.545098, 0.980392, 0.9)
-sheet_path = "res://assets/sprites/enemies/DARK_KNIGHT.png"
 display_cells = 1.9
 bar_cells = 0.8
 bar_radius_cells = 0.3333
@@ -107,9 +113,9 @@ radius_cells = 0.3333
 [sub_resource type="Resource" id="Enemy_boss_warlord"]
 script = ExtResource("3_enemy")
 type = "BOSS_WARLORD"
-sheet_path = "res://assets/sprites/enemies/BOSS_WARLORD.png"
+foulees = PackedFloat32Array(40, 24, 44, 0)
 display_cells = 3.8
-bar_cells = 1.4
+bar_cells = 1.95
 bar_radius_cells = 0.55
 color = Color(0.8, 0.15, 0.15, 1)
 radius_cells = 0.55

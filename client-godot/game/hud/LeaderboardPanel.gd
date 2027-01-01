@@ -18,7 +18,7 @@ var _group: ButtonGroup = ButtonGroup.new()
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
-	# Au-dessus de la météo du plateau (SeasonView : brume z 1, pluie et grêle z 2).
+	# Au-dessus des repères et des voiles du plateau (z 2 à 4).
 	z_index = 10
 	var shade: ColorRect = ColorRect.new()
 	shade.color = Color(0, 0, 0, 0.7)
@@ -41,7 +41,7 @@ func _ready() -> void:
 
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
-	var trophy: Texture2D = TextureCache.get_texture("res://assets/sprites/ui/icon_trophy.png")
+	var trophy: Texture2D = TextureCache.icone_cour(TextureCache.get_texture("res://assets/accueil/icons.png"), 3)
 	if trophy != null:
 		var icon: TextureRect = TextureRect.new()
 		icon.texture = trophy
