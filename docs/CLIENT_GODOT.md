@@ -214,6 +214,7 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
   - Tours et ennemis reprennent les planches et les métadonnées de `fortifications.json` et `bestiary.json`. Les tirs et impacts suivent `GameScene.ts` et `BattleFx.ts` en pixels du plateau. Les flèches du château et de l’archer volent 90 ms, le carreau 110 ms et la pierre 210 ms. L’impact visuel attend leur arrivée. Les dégâts restent ceux du tick serveur.
   - Choix validé pour Godot, le rayon et l’impact du mage passent du bleu glacé `#8feaff` au bleu électrique `#52afff` puis au violet arcane `#e7a6ff`. Le sceau apparaît au niveau 2. Le rayon dure 142 ms et l’orbe revient au repos après 195 ms sans tir.
   - Une montée de niveau sur une tour déjà présente déclenche un échafaudage de 850 ms. Le premier état reçu et les répétitions ne le déclenchent pas. La pause du replay suspend tous ces effets.
+  - Le château rougit 120 ms à chaque perte de PV reçue. Une réparation, la reprise d’une partie ou un changement de plateau ne déclenchent rien. Il passe à 25 % d’opacité quand la case visée, constructible, se trouve derrière ses toits. `tests/Chateau.gd` couvre ces cas.
   - En solo, les traces de `towerDamageEvents` et les auras de `bossAbilityEvents` rejoignent le même rendu que `sieges` en coop et en duel. Le serveur fixe la cible et le rayon. Une explosion produit une onde par assaillant et un impact par tour. La visée reste disponible jusqu’à la fin du geste, même après destruction de la tour.
   - `EffetsSiege` reprend les frappes des troupes et des quatre gardiens. `DragonSolaire` articule le cou et la tête à partir de la planche de Solkar. La jauge additionne les PV des gardiens présents. Le replay solo affiche aussi les tours étourdies et les flèches du château, dont les événements sont propres au solo. Les motifs de particules et les écailles sont simplifiés. Comparer les poses et les impacts à la référence web locale.
   - Le HUD solo reprend les dispositions de bureau de `frontend-web/app/battle.css`, y compris les seuils de hauteur (700 et 820 px) et le grand écran (1800 × 900). Il travaille en pixels CSS, puis se met à l’échelle de la fenêtre. Il ne connaît pas le rendu du plateau : `CadrePlateau` annonce la surface libre par `surface_changee` et l’écran y place sa vue. Un autre plateau, en 2D HD par exemple, se branche sur ce signal.
@@ -250,11 +251,15 @@ Depuis la racine, avec Godot 4.7 et Node disponibles, utiliser les commandes sui
 
 ```bash
 node scripts/visual-export/verifier.mjs
-node --test scripts/tester-godot.test.mjs scripts/visual-export/*.test.mjs
+node --test scripts/*.test.mjs scripts/visual-export/*.test.mjs
 node scripts/tester-godot.mjs
 ```
 
-Le dernier contrôle copie le projet et les ressources dans un répertoire temporaire, sans cache, export, extension MCP ou surcharge réseau locale. Il isole les préférences et la session, importe le projet puis lance chaque script autonome de `client-godot/tests/` dans un processus distinct. Chaque étape dispose de 45 secondes. Une erreur moteur même avec code zéro, une expiration ou un test en échec font échouer la commande. Consulter les avertissements. Le test de placement nécessite les décors synchronisés. Ne pas publier ces ressources.
+Sur un clone neuf, sans les sprites ni les décors exportés, lancer le backend puis `./scripts/preparer-tests-godot.sh` avant les deux dernières commandes (`verifier.mjs` contrôle les décors, absents dans ce cas). Ce script copie les planches versionnées et enregistre les cartes et les tours servies par le backend. Aucun test n’est sauté.
+
+La CI (`.github/workflows/godot-ci.yml`) fait exactement cela sur chaque PR qui touche le client, les scripts, le web ou le backend, puis après chaque merge sur `main`. Elle ne déploie rien. Les fichiers `client-godot/tests/*.gd` et `*.test.mjs` sont découverts : un nouveau test n’y demande aucun réglage. Elle ne vérifie ni les pixels, ni les sprites, ni les décors exportés. La version de Godot et sa somme de contrôle sont fixées en tête du workflow.
+
+Le dernier contrôle copie le projet et les ressources dans un répertoire temporaire, sans cache, export, extension MCP ou surcharge réseau locale. Il isole les préférences et la session, importe le projet puis lance chaque script autonome de `client-godot/tests/` dans un processus distinct. Chaque étape dispose de 45 secondes. Une erreur moteur même avec code zéro, une expiration ou un test en échec font échouer la commande. Consulter les avertissements. Le test de placement nécessite les cartes du backend, enregistrées par `preparer-tests-godot.sh` ou `sync-godot-assets.sh`. Ne pas publier ces ressources.
 
 Pour une modification visuelle, compléter par une inspection locale du jeu avec les mêmes données et instants de comparaison. Suivre la section « Validation autonome » de [AGENTS.md](../AGENTS.md). Ne jamais déduire une validation graphique des seuls tests sans affichage.
 
@@ -266,7 +271,7 @@ L’extension [rackrot/godot-mcp v0.1.1](https://github.com/rackrot/godot-mcp/tr
 
 ### Distribution visée
 
-- Exports Godot en mode headless (`godot --headless --export-release <preset> <sortie>`). Les workflows GitHub actuels ne lancent pas la suite Godot.
+- Exports Godot en mode headless (`godot --headless --export-release <preset> <sortie>`).
   - Export web → fichiers statiques servis sous `/jouer`.
   - Export Android → APK signé (keystore en secret CI), servi en téléchargement comme celui d'Equilibre.
   - iOS : Xcode sur le Mac, compte Apple Developer seulement au moment de publier.
