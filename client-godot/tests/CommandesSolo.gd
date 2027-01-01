@@ -114,7 +114,7 @@ func _consulter_l_aide() -> void:
 	_touche(KEY_QUESTION)
 	_exiger(aide.visible, "? ouvre l'aide")
 	var textes: Array[Node] = aide.find_children("*", "Label", true, false)
-	for attendu: String in ["Lancer la vague", "Pause", "Espace", "Select"]:
+	for attendu: String in ["Lancer la vague", "Pause", "Vitesse x1 ou x2", "Espace", "Select"]:
 		_exiger(textes.any(func(texte: Label) -> bool: return texte.text == attendu), "L'aide mentionne « %s »" % attendu)
 	_touche(KEY_SPACE)
 	_touche(KEY_1)
@@ -159,9 +159,26 @@ func _conduire_la_vague() -> void:
 	_exiger(_jeu._ticks.est_en_pause(), "Start suspend le combat")
 	_touche(KEY_ESCAPE)
 	_exiger(not _jeu._ticks.est_en_pause(), "Échap reprend le combat")
+	_accelerer_la_vague()
+
+
+func _accelerer_la_vague() -> void:
+	_exiger(is_equal_approx(Engine.time_scale, 1.0), "La vague commence à la vitesse normale")
+	_touche(KEY_V)
+	_touche(KEY_V, true)
+	_exiger(is_equal_approx(Engine.time_scale, 2.0), "V accélère la vague une seule fois")
+	_touche(KEY_P)
+	_exiger(is_equal_approx(Engine.time_scale, 1.0), "La pause rend la vitesse normale")
+	_touche(KEY_P)
+	_exiger(is_equal_approx(Engine.time_scale, 2.0), "La reprise retrouve la vitesse choisie")
+	for pression: float in [0.7, 1.0, 0.0]:
+		_axe(JOY_AXIS_TRIGGER_RIGHT, pression)
+	_exiger(is_equal_approx(Engine.time_scale, 1.0), "RT revient à la vitesse normale")
+	_touche(KEY_V)
 
 
 func _choisir_un_renfort() -> void:
+	_exiger(is_equal_approx(Engine.time_scale, 1.0), "Quitter la partie rend la vitesse normale")
 	await _ouvrir(4)
 	_bouton(JOY_BUTTON_X)
 	await _attendre(func() -> bool: return _jeu._bilan.visible)
@@ -179,6 +196,9 @@ func _campagne() -> void:
 	await _ouvrir(0, "DEPLOYER")
 	_bouton(JOY_BUTTON_START)
 	_exiger(_jeu.get_node("%Menu").visible, "En campagne, Start ouvre le menu")
+	_touche(KEY_ESCAPE)
+	_touche(KEY_V)
+	_exiger(not _jeu._vitesse.rapide, "La campagne n'a pas d'accélération")
 	await _fermer()
 
 

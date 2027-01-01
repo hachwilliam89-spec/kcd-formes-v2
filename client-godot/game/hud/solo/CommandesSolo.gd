@@ -101,6 +101,10 @@ func _basculer_pause() -> void:
 	_appuyer(%Hud.bouton_pause)
 
 
+func _changer_vitesse() -> void:
+	_appuyer(%Hud.bouton_vitesse)
+
+
 func _demarrer() -> void:
 	if %Hud.bouton_pause.visible:
 		_basculer_pause()
