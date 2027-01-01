@@ -340,7 +340,7 @@ L’extension [rackrot/godot-mcp v0.1.1](https://github.com/rackrot/godot-mcp/tr
 ### Distribution visée
 
 - Exports Godot en mode headless (`godot --headless --export-release <preset> <sortie>`).
-  - Export web → fichiers statiques servis sous `/jouer/` par le conteneur `jeu`. `./scripts/exporter-jeu-web.sh` le prépare dans `docker/jeu/export` après `sync-godot-assets.sh`, et `node scripts/visual-export/essai-jeu-web.mjs <adresse>` vérifie qu'il démarre.
+  - Export web → fichiers statiques servis sous `/jouer/` par le conteneur `jeu`. `./scripts/exporter-jeu-web.sh` le prépare dans `docker/jeu/export` après `sync-godot-assets.sh`, et `node scripts/visual-export/essai-jeu-web.mjs <adresse>` vérifie qu'il démarre et qu'un bruitage arrive réellement à la sortie audio. Les bus sont déclarés dans `default_bus_layout.tres` : créés par `AudioServer.add_bus`, ils rendent l'export web muet (Godot 4.7).
     - `web/page.html` est la page du jeu : chargement, message en cas d'échec, renvoi vers Phaser des téléphones, des iPad et des navigateurs sans WebGL 2. Ajouter `?essai` à l'adresse garde Godot, pour l'essayer sur un téléphone.
     - Les musiques privées ne sont pas dans l'export : `Sound.gd` les lit sous `/sounds/`. À la première ouverture, `Session.gd` reprend la session de la version Phaser.
     - `HTTPRequest.accept_gzip` doit rester faux sur le web : le navigateur a déjà décompressé la réponse, et Godot la perdrait en recommençant. Ce défaut n'apparaît que derrière Traefik, qui compresse l'API.
