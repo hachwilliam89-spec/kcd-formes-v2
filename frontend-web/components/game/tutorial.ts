@@ -9,7 +9,7 @@
 export type TutorialEntry = {
   title: string
   body: string
-  icon?: string // chemin d'icône pixel optionnel (public/sprites/ui)
+  icon?: string // chemin d'icône pixel optionnel
 }
 
 import { bossVariant } from './boss'

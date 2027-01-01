@@ -41,7 +41,7 @@ func _ready() -> void:
 
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
-	var trophy: Texture2D = TextureCache.get_texture("res://assets/sprites/ui/icon_trophy.png")
+	var trophy: Texture2D = TextureCache.icone_cour(TextureCache.get_texture("res://assets/accueil/icons.png"), 3)
 	if trophy != null:
 		var icon: TextureRect = TextureRect.new()
 		icon.texture = trophy

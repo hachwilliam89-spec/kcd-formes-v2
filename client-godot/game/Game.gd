@@ -37,6 +37,8 @@ var _targeting_buttons: Array[Button] = []
 var _preview: WavePreviewDto
 ## Vague en cours de rejeu (bilan affiché à la fin).
 var _wave: WaveResultDto
+## Réponse de lancement perdue : la vague a peut-être été jouée, à relire avant tout autre envoi.
+var _vague_a_verifier: bool = false
 ## « Recommencer » demande une seconde touche pour confirmer.
 var _restart_armed: bool = false
 
@@ -406,6 +408,9 @@ func _on_wave_pressed() -> void:
 		_wave_button.disabled = true
 		await _on_wave_finished()
 		return
+	if _vague_a_verifier:
+		await _verifier_vague()
+		return
 	if _state == null:
 		if _sauvegarde == null or _sauvegarde.partie.is_empty():
 			Router.goto_home()
@@ -431,14 +436,16 @@ func _on_wave_pressed() -> void:
 		result = await Api.jouer_mission(_state.game_id, Router.ordre_mission, Router.heros_mission)
 	else:
 		result = await Api.start_wave(_state.game_id)
+	if result.est_incertain():
+		await _verifier_vague()
+		return
 	if not result.ok:
 		_set_busy(false)
 		_info.text = result.error
 		return
 	var wave: WaveResultDto = WaveResultDto.lire_mission(result.data) if mission else WaveResultDto.from_variant(result.data)
 	if wave == null:
-		_set_busy(false)
-		_info.text = "Réponse du serveur illisible"
+		await _verifier_vague()
 		return
 	_wave = wave
 	_info.text = "Vague %d en cours…" % wave.number
@@ -452,6 +459,33 @@ func _on_wave_pressed() -> void:
 		_sauvegarde.oublier()
 	_ticks.play(wave.ticks)
 	_actualiser_pause()
+
+
+## Le serveur joue la vague avant de répondre : sans réponse, seul l'état de la
+## partie dit si elle a eu lieu. Relancer à l'aveugle jouerait la suivante.
+func _verifier_vague() -> void:
+	_vague_a_verifier = true
+	_set_busy(true)
+	_info.text = "Connexion perdue. Vérification de la vague…"
+	var avant: GameStateDto = _state
+	var apercu: WavePreviewDto = _preview
+	_preview = null
+	if not _apply_state_result(await Api.get_game(avant.game_id)):
+		_preview = apercu
+		_info.text = "Connexion perdue. Réessaie pour savoir si la vague a été jouée."
+		_wave_button.text = "Réessayer"
+		_wave_button.disabled = false
+		return
+	_vague_a_verifier = false
+	if _state.wave_number == avant.wave_number:
+		_set_busy(false)
+		_info.text = "La vague n'a pas été lancée : la connexion a coupé. Tu peux la relancer."
+		await _refresh_preview()
+		return
+	if not Router.ordre_mission.is_empty():
+		_terminer_mission(_state)
+		return
+	await _conclure_vague(_state.gold - avant.gold, avant.castle_hp - _state.castle_hp)
 
 
 func _on_tick(tick: TickDto) -> void:
@@ -481,27 +515,34 @@ func _on_wave_finished() -> void:
 	_hud.phase("PRÉPARATION")
 	_wave_button.show()
 	if not Router.ordre_mission.is_empty():
-		_terminer_mission()
+		_terminer_mission(_wave.partie_finale)
 		return
 	if not _apply_state_result(await Api.get_game(_state.game_id)):
 		_wave_button.text = "Réessayer le bilan"
 		_wave_button.disabled = false
 		return
+	await _conclure_vague(_wave.gold_earned, _wave.castle_damage_taken)
+
+
+## Bilan de la vague (mêmes messages que le web). Sans `_wave`, une coupure a
+## emporté les ticks : le joueur n'a pas vu la vague.
+func _conclure_vague(earned: int, lost: int) -> void:
 	var previous_best: int = _best_wave
 	await _refresh_best_wave()
-	# Bilan de la vague (mêmes messages que le web).
-	var number: int = _wave.number if _wave != null else _state.wave_number
-	var earned: int = _wave.gold_earned if _wave != null else 0
-	var lost: int = _wave.castle_damage_taken if _wave != null else 0
+	var number: int = _state.wave_number
 	if _state.is_over():
 		Sound.music("")
 		Sound.play("defeat")
 		_info.text = "Le château est tombé à la vague %d. Partie terminée." % number
+	elif _wave == null:
+		var degats: String = "−%d PV" % lost if lost > 0 else "château intact"
+		_info.text = "Vague %d jouée pendant la coupure, sans animation : +%d or, %s." % [number, earned, degats]
 	elif lost > 0:
 		_info.text = "Vague %d : des ennemis ont atteint le château (−%d PV). +%d or." % [number, lost, earned]
 	else:
 		_info.text = "Vague %d repoussée — +%d or !" % [number, earned]
-	if not _state.is_over() and _wave != null and _wave.status == "VICTORY":
+	var repoussee: bool = lost <= 0 if _wave == null else _wave.status == "VICTORY"
+	if not _state.is_over() and repoussee:
 		Sound.play("victory")
 	if _state.awaiting_bonus_choice:
 		_info.text += "\nPalier atteint : choisis un bonus."
@@ -515,9 +556,9 @@ func _on_wave_finished() -> void:
 	await _refresh_preview()
 
 
-func _terminer_mission() -> void:
+func _terminer_mission(partie: GameStateDto) -> void:
 	_hud.phase("BILAN")
-	_state = _wave.partie_finale
+	_state = partie
 	_battle.show_towers(_state.towers)
 	_rebuild_tower_card()
 	_refresh_hud()
@@ -593,7 +634,7 @@ func _on_bonus_chosen(bonus_type: String) -> void:
 	var result: ApiResult = await Api.choose_bonus(_state.game_id, bonus_type)
 	if not result.ok:
 		# Une coupure peut masquer une réponse à un choix déjà enregistré.
-		_bilan.afficher_erreur(result.error, result.status == 0 or result.status >= 500)
+		_bilan.afficher_erreur(result.error, result.est_incertain())
 		_set_busy(false)
 		return
 	await _relire_apres_renfort()

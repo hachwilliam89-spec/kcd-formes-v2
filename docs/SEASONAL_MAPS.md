@@ -121,14 +121,7 @@ portée et l’aperçu de pose tiennent compte de la brume.
   aucun redessin Canvas par tick. Textures générées au démarrage, sans nouveaux assets à transférer.
 - Placement hors zone constructible : message « Impossible » à la place de
   « Trop loin des routes » ; les raisons utiles (or, occupation, limite de murs) restent explicites.
-- `sprites/seasonal/plants.png` : copie intacte de `TX Plant.png`, pack utilisateur
-  **Pixel Art Top Down - Basic v1** (Cainos). Découpage de l’atlas au rendu ; teinte
-  automnale appliquée uniquement lors de la composition du décor.
-- `sprites/seasonal/garden-road.png` : copie intacte de `Road4_ground.png`, pack
-  **CraftPix Free Path and Road Top Down Pixel Tileset**. Dalles des jardins.
-- Ces deux feuilles de sprites restent gitignorées comme les autres packs sous
-  licence. Exécuter `scripts/pack-assets.sh` pour les inclure dans le transfert
-  privé habituel, puis `scripts/unpack-assets.sh` sur la machine de déploiement.
+- Le paysage est celui de GameScene, exporté par scripts/visual-export. Les anciens atlas saisonniers ont été retirés.
   Un dessin procédural de secours existe si les nouvelles textures manquent.
 
 Les packs 3D, chevaliers/faucheurs de profil, UI et musiques proposés ne sont pas

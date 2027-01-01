@@ -1,6 +1,6 @@
 class_name TextureCache
 extends RefCounted
-## Chargement tolérant des textures sous licence (hors git, voir
+## Chargement tolérant des textures exportées (hors git, voir
 ## scripts/sync-godot-assets.sh) : un chemin absent renvoie null au lieu
 ## d'une erreur, et l'appelant dessine son repli.
 
@@ -30,3 +30,13 @@ static func frame_count(texture: Texture2D, frame_size: Vector2i) -> int:
 	if texture == null or frame_size == Vector2i.ZERO:
 		return 1
 	return maxi(1, (int(texture.get_width()) / frame_size.x) * (int(texture.get_height()) / frame_size.y))
+
+
+static func icone_cour(icones: Texture2D, index: int) -> AtlasTexture:
+	if icones == null:
+		return null
+	var atlas: AtlasTexture = AtlasTexture.new()
+	atlas.atlas = icones
+	var largeur: float = icones.get_width() / 12.0
+	atlas.region = Rect2(largeur * index, 0, largeur, icones.get_height())
+	return atlas

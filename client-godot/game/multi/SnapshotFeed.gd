@@ -23,19 +23,19 @@ var _tower_key: String = ""
 var _last_tick: int = -1
 
 
-## Vrai si les tours posées (ids et niveaux) ont changé depuis le dernier appel :
+## Vrai si les tours posées (ids, niveaux et PV) ont changé depuis le dernier appel :
 ## le rendu des tours n'est reconstruit qu'à ce moment-là, pas à chaque tick.
 func towers_changed(snap: MatchSnapshotDto) -> bool:
 	var key: String = ""
 	for view: MatchSnapshotDto.TowerView in snap.towers:
-		key += "%s:%d;" % [view.id, view.level]
+		key += "%s:%d:%d/%d;" % [view.id, view.level, view.hp, view.max_hp]
 	if key == _tower_key:
 		return false
 	_tower_key = key
 	return true
 
 
-## Tours du snapshot au format du rendu (profil de tir, portée et PV : catalogue serveur).
+## Tours du snapshot au format du rendu (profil de tir et portée : catalogue serveur ; PV : snapshot).
 static func towers_of(snap: MatchSnapshotDto, specs: Array[TowerSpecDto]) -> Array[TowerDto]:
 	var out: Array[TowerDto] = []
 	for view: MatchSnapshotDto.TowerView in snap.towers:
@@ -120,4 +120,8 @@ static func _tower_from(view: MatchSnapshotDto.TowerView, specs: Array[TowerSpec
 				tower.hp = stats.max_hp
 				tower.max_hp = stats.max_hp
 			break
+	# Le catalogue ne connaît que le maximum : l'usure d'un siège vient du snapshot.
+	if view.max_hp > 0:
+		tower.hp = view.hp
+		tower.max_hp = view.max_hp
 	return tower

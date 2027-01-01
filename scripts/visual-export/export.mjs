@@ -2,8 +2,7 @@
 // Exporte les visuels du VRAI GameScene web vers le client Godot.
 //
 // Pour chaque carte : sol (PNG), manifeste du décor (decor.json) et ses textures,
-// écrits dans client-godot/assets/baked/<carte>/ (hors git : dérivés d'assets
-// sous licence). Option --reference : captures du web pendant une vague
+// écrits dans client-godot/assets/baked/<carte>/ (hors git : dérivés du rendu web). Option --reference : captures du web pendant une vague
 // déterministe + ses ticks, pour comparer le rendu Godot (dossier --out).
 //
 // Option --bench : la vague du banc de charge (générateur de scripts/perf-bench)
@@ -37,10 +36,7 @@ const { values: opt } = parseArgs({
         ...CATALOG_OPTIONS,
     },
 })
-if (!fs.existsSync(path.join(front, 'public/sprites'))) {
-    console.error('Assets introuvables (frontend-web/public/sprites) — voir scripts/unpack-assets.sh.')
-    process.exit(1)
-}
+
 
 const PHASER_DIST = path.join(front, 'node_modules/phaser/dist/phaser.js')
 const phaserGlobal = {
@@ -74,7 +70,7 @@ const server = http.createServer((req, res) => {
     }
     const file = url === '/' ? path.join(here, 'index.html')
         : url === '/phaser.js' ? PHASER_DIST
-        : /^\/(sprites|sounds|duchies|fortifications|bestiary)\//.test(url) ? path.join(front, 'public', url)
+        : /^\/(sounds|duchies|fortifications|bestiary)\//.test(url) ? path.join(front, 'public', url)
         : path.join(here, 'dist', url)
     fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404); res.end(); return }
