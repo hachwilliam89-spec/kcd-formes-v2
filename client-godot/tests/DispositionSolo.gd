@@ -73,6 +73,11 @@ func _remplir() -> void:
 
 
 func _verifier_panneaux(fenetre: Vector2) -> void:
+	var grille: Control = _ecran.get_node("Layout")
+	for nom: String in ["BilanSolo", "TutorielSolo"]:
+		var voile: Control = _ecran.get_node(nom)
+		_verifier(voile.size.is_equal_approx(grille.size) and voile.scale.is_equal_approx(grille.scale),
+			"%s suit l’échelle du HUD en %s" % [nom, fenetre])
 	var panneaux: Array[String] = ["%Hud", "%Gauche", "%MapArea", "%Droite", "%Pied"]
 	var surface: Rect2 = (_ecran.get_node("Layout") as Control).get_global_rect().grow(0.5)
 	for i: int in panneaux.size():

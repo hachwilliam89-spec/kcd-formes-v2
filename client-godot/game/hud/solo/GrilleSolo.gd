@@ -36,6 +36,11 @@ func adapter_format(fenetre: Vector2) -> void:
 	var surface: Vector2 = MesuresSolo.surface(fenetre)
 	size = surface
 	scale = get_viewport_rect().size / surface
+	# Ces deux fenêtres reprennent les tailles CSS du web, comme le HUD.
+	for fenetre_solo: Control in [%BilanSolo, %TutorielSolo]:
+		fenetre_solo.set_anchors_preset(PRESET_TOP_LEFT)
+		fenetre_solo.size = surface
+		fenetre_solo.scale = scale
 	if mesures != null and mesures.taille == surface:
 		return
 	mesures = MesuresSolo.calculer(surface)
