@@ -1,6 +1,6 @@
 class_name VisualCatalog
 extends Resource
-## Catalogue des visuels du combat : tours et ennemis. Une refonte
+## Catalogue des visuels du combat : tours, ennemis et héros. Une refonte
 ## graphique remplace ce catalogue (et les assets), pas le code de jeu.
 
 @export_file("*.json") var bestiaire: String

@@ -52,7 +52,7 @@ var _usure: int = 0
 var _decor: DecorSet
 var _road_dir: Dictionary = {}       # Vector2i → Vector2i (sens de déplacement des ennemis)
 var _towers: Dictionary = {}         # id → TowerDto
-var _tower_fx: Dictionary = {}       # id → {aim, fired_at, channeling}
+var _tower_fx: Dictionary = {}       # id → état visuel, conservé entre deux instantanés
 var _enemy_fx: Dictionary = {}       # id → {state, since}
 var _last_pos: Dictionary = {}       # id ennemi → Vector2 (cases)
 var _types: Dictionary = {}          # id ennemi → type
@@ -99,10 +99,18 @@ func tour_affichee(cellule: Vector2i) -> TowerDto:
 
 func show_towers(towers: Array[TowerDto]) -> void:
 	_towers.clear()
+	var effets: Dictionary = {}
 	for tower: TowerDto in towers:
 		_towers[tower.id] = tower
-		if not _tower_fx.has(tower.id):
-			_tower_fx[tower.id] = {"aim": 0.0, "fired_at": -INF, "channeling": false}
+		# Le plateau d’essai peut modifier le même DTO en place.
+		var etat: Dictionary = _tower_fx.get(tower.id, {})
+		var niveau: int = etat.get("niveau", tower.level)
+		if etat.is_empty() or niveau != tower.level:
+			etat = {"niveau": tower.level, "aim": 0.0, "fired_at": -INF}
+			if tower.level > niveau and tower.type != "WALL":
+				etat["promotion"] = _time
+		effets[tower.id] = etat
+	_tower_fx = effets
 	queue_redraw()
 
 
@@ -148,6 +156,8 @@ func _replay_tick(tick: TickDto) -> void:
 		_heros.suivre(tick.heros, precedent, catalog.heros.get(tick.heros.id), _time)
 	_siege.recevoir(tick, _time, _player.previous == null)
 	if _player.previous == null:
+		for etat: Dictionary in _tower_fx.values():
+			etat.erase("dernier_eclat")
 		_enemy_fx.clear()
 		_gauche.clear()
 		_last_pos.clear()
@@ -209,6 +219,7 @@ func _replay_tick(tick: TickDto) -> void:
 		if destroyed != null:
 			_spawn_impact("destroy", Vector2(destroyed.cell), 1.8, 0.0)
 		_towers.erase(tower_id)
+		_tower_fx.erase(tower_id)
 	_play_effects(tick, by_id)
 
 
@@ -260,27 +271,23 @@ func _play_effects(tick: TickDto, enemies: Dictionary) -> void:
 	for hit: HitDto in tick.hits:
 		var tower: TowerDto = _towers.get(hit.tower_id)
 		var enemy: EnemyStateDto = enemies.get(hit.enemy_id)
-		if tower == null or enemy == null:
+		if tower == null or enemy == null or fired.has(hit.tower_id):
 			continue
 		var origine: Vector2 = _weapon_pivot(tower)
 		var cible: Vector2 = Grid.grid_to_local(enemy.pos)
 		var state: Dictionary = _tower_fx[tower.id]
+		fired[tower.id] = true
+		state["fired_at"] = _time
 		if tower.type == "MAGE":
-			state["channeling"] = true
-			fired[tower.id] = true
 			var dernier: int = int(state.get("dernier_eclat", -3))
 			if tick.tick < dernier or tick.tick - dernier >= 3:
 				state["dernier_eclat"] = tick.tick
 				_sound("shoot_mage", 0.32, 1.0, 300)
-				_spawn_impact("fireball", enemy.pos, 0.85 + tower.level * 0.1, 0)
+				_spawn_impact("fireball", enemy.pos, 0.85 + tower.level * 0.1, 0, tower.level)
 			_rayons.append({"origine": origine + Vector2.UP * 2, "cible": cible,
 				"debut": _time, "niveau": tower.level})
 			continue
-		if fired.has(tower.id):
-			continue
-		fired[tower.id] = true
 		state["aim"] = (cible - origine).angle() + PI / 2.0
-		state["fired_at"] = _time
 		var diametre: float = 0.0
 		if tower.type == "CATAPULT":
 			_sound("shoot_catapult", 0.8, 1.0, 50)
@@ -288,10 +295,6 @@ func _play_effects(tick: TickDto, enemies: Dictionary) -> void:
 		else:
 			_sound("shoot_bolt" if tower.type == "BALLISTA" else "shoot_arrow", 0.8, 1.0, 50)
 		_lancer(tower.type, tower.level, origine, enemy.pos, diametre)
-	# Mage sans cible ce tick : l'orbe revient au repos.
-	for tower_id: String in _tower_fx:
-		if not fired.has(tower_id):
-			(_tower_fx[tower_id] as Dictionary)["channeling"] = false
 
 
 func _lancer(type: String, niveau: int, depart: Vector2, cellule: Vector2, diametre: float = 0) -> void:
@@ -311,12 +314,13 @@ func _sound(sound: String, level: float, rate: float, gap_ms: int) -> void:
 		Sound.play(sound, level, rate, gap_ms)
 
 
-func _spawn_impact(key: String, cell_pos: Vector2, scale_cells: float, angle_deg: float) -> void:
+func _spawn_impact(key: String, cell_pos: Vector2, scale_cells: float, angle_deg: float, niveau: int = 1,
+		debut: float = -1.0) -> void:
 	if IMPACT_SOUNDS.has(key):
 		var sound: Array = IMPACT_SOUNDS[key]
 		_sound(str(sound[0]), float(sound[2]), 1.0, int(sound[1]))
-	_impacts.append({"type": key, "at": Grid.grid_to_local(cell_pos), "size": Grid.CELL_SIZE * scale_cells,
-		"angle": deg_to_rad(angle_deg), "since": _time})
+	_impacts.append({"type": key, "niveau": niveau, "at": Grid.grid_to_local(cell_pos), "size": Grid.CELL_SIZE * scale_cells,
+		"angle": deg_to_rad(angle_deg), "since": _time if debut < 0 else debut})
 
 
 # --- Animation -----------------------------------------------------------------
@@ -331,6 +335,9 @@ func _process(delta: float) -> void:
 
 func _animate(delta: float) -> void:
 	_time += delta
+	for etat: Dictionary in _tower_fx.values():
+		if etat.has("promotion") and _time - float(etat.promotion) >= EffetsTir.DUREE_PROMOTION:
+			etat.erase("promotion")
 	while _explosions < 6 and _time >= _chute + _explosions * 0.11:
 		_spawn_impact("bigboom", _chateau + Vector2(randf_range(-1, 1), randf_range(-0.8, 0.8)), 2.6, 0)
 		_explosions += 1
@@ -342,7 +349,9 @@ func _animate(delta: float) -> void:
 			arrived.append(p)
 	for p: Dictionary in arrived:
 		_projectiles.erase(p)
-		_spawn_impact(str(p["impact"]), p["impact_at"], float(p["impact_scale"]), float(p["impact_angle"]))
+		# L’arrivée peut tomber entre deux images, notamment après un ralentissement.
+		var arrivee: float = float(p.since) + float(p.duree)
+		_spawn_impact(p.impact, p.impact_at, p.impact_scale, p.impact_angle, p.niveau, arrivee)
 	_impacts.assign(_impacts.filter(func(fx: Dictionary) -> bool:
 		return _time - float(fx["since"]) < EffetsTir.duree_impact(fx.type)))
 	_dying.assign(_dying.filter(func(fx: Dictionary) -> bool:
@@ -438,6 +447,11 @@ func _render() -> void:
 	for frappe: Callable in _frappes:
 		frappe.call()
 	_frappes.clear()
+	for tour: TowerDto in _towers.values():
+		var etat: Dictionary = _tower_fx[tour.id]
+		if etat.has("promotion"):
+			var pied: Vector2 = Grid.cell_center(tour.cell) + Vector2.DOWN * 18
+			EffetsTir.promotion(self, pied, tour.type, tour.level, (_time - float(etat.promotion)) / EffetsTir.DUREE_PROMOTION)
 	for rayon: Dictionary in _rayons:
 		_dessiner_rayon(rayon)
 	for bar: Dictionary in bars:
@@ -449,14 +463,8 @@ func _render() -> void:
 
 
 func _dessiner_rayon(rayon: Dictionary) -> void:
-	var origine: Vector2 = rayon["origine"]
-	var cible: Vector2 = rayon["cible"]
-	var intensite: float = 1.0 - pow((_time - float(rayon["debut"])) / 0.142, 2)
-	var niveau: float = float(rayon["niveau"])
-	var couleur: Color = Color("e7a6ff") if niveau == 3 else Color("8feaff")
-	draw_line(origine, cible, Color(couleur, 0.22 * intensite), niveau + 4)
-	draw_line(origine, cible, Color(couleur, 0.7 * intensite), niveau + 1)
-	draw_line(origine, cible, Color(1, 1, 1, intensite), 1)
+	EffetsTir.rayon_magique(self, rayon.origine, rayon.cible, rayon.niveau,
+		(_time - float(rayon.debut)) / 0.142)
 
 
 func _dessiner_niveau(niveau: int, centre: Vector2) -> void:
@@ -544,11 +552,11 @@ func _dessiner_defense(tour: TowerDto, visuel: TowerVisual, ligne: int, pied: Ve
 		etat: Dictionary, teinte: Color) -> float:
 	var taille: Vector2 = Vector2(defenses.taille)
 	var image: int = (int(_time * 8) + tour.cell.x * 7 + tour.cell.y * 3) % defenses.images
-	var canalise: bool = bool(etat.get("channeling", false))
+	var ecoule: float = _time - float(etat.get("fired_at", -INF))
+	var canalise: bool = tour.type == "MAGE" and ecoule < visuel.duree_tir
 	var socle: int = ligne + defenses.decalage if canalise else ligne
 	_draw_region(defenses.texture, defenses.cadre(socle, image), pied, taille, Vector2(0.5, 1), 0, false, false, teinte)
 	if tour.type != "MAGE":
-		var ecoule: float = _time - float(etat.get("fired_at", -INF))
 		var tir: int = 0
 		if ecoule < visuel.duree_tir:
 			tir = int(defenses.images * ecoule / visuel.duree_tir)
