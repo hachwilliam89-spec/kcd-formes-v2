@@ -11,12 +11,17 @@ test('Le contrôle isole le joueur, détecte les erreurs malgré un code zéro e
     t.after(() => rmSync(racine, { recursive: true, force: true }))
     const projet = join(racine, 'client-godot')
     mkdirSync(join(projet, 'tests'), { recursive: true })
+    const sons = join(projet, 'assets', 'sounds')
+    mkdirSync(sons, { recursive: true })
+    for (const nom of ['music_siege.mp3', 'music_siege.mp3.import', 'gold.mp3']) writeFileSync(join(sons, nom), 'local')
     const config = '[application]\nconfig/name="War Seasons"\n'
     writeFileSync(join(projet, 'project.godot'), config)
     writeFileSync(join(projet, 'override.cfg'), 'privé')
     for (const nom of ['A', 'B']) writeFileSync(join(projet, 'tests', nom + '.gd'), '')
     writeFileSync(join(racine, 'godot'), `#!/bin/sh
 test ! -f "$3/override.cfg" && grep -q 'config/name="Essai-' "$3/project.godot" || exit 7
+test ! -f "$3/assets/sounds/music_siege.mp3" && test ! -f "$3/assets/sounds/music_siege.mp3.import" || exit 8
+test -f "$3/assets/sounds/gold.mp3" || exit 9
 case "$5" in
   */A.gd) echo 'SCRIPT ERROR: exemple' >&2 ;;
   */B.gd) echo ok > suite ;;
@@ -28,6 +33,7 @@ exit 0
         env: { ...process.env, PATH: racine + ':' + process.env.PATH } })
     assert.match(resultat.stderr, /SCRIPT ERROR: exemple/)
     assert.equal(resultat.status, 1)
+    assert.equal(readFileSync(join(sons, 'music_siege.mp3'), 'utf8'), 'local')
     assert.equal(readFileSync(join(racine, 'suite'), 'utf8').trim(), 'ok')
     assert.equal(readFileSync(join(projet, 'project.godot'), 'utf8'), config)
 })

@@ -25,8 +25,12 @@ function verifier(nom, ...argumentsGodot) {
 }
 
 try {
-    cpSync(source, copie, { recursive: true, filter: chemin =>
-        !exclusions.has(relative(source, chemin).split(sep).join('/')) })
+    cpSync(source, copie, { recursive: true, filter: chemin => {
+        const fichier = relative(source, chemin).split(sep).join('/')
+        // Comme sur le web, MusiqueEnLigne doit demander les pistes au serveur de test
+        // même si le développeur les possède sur son poste. Les bruitages restent locaux.
+        return !exclusions.has(fichier) && !/^assets\/sounds\/music_[^/]+\.mp3(?:\.import)?$/.test(fichier)
+    } })
     const projet = join(copie, 'project.godot')
     const config = readFileSync(projet, 'utf8')
         .replace(/^config\/name=.*$/m, 'config/name="Essai-' + basename(copie) + '"')
