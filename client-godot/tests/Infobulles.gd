@@ -69,7 +69,7 @@ func _verifier_tours() -> void:
 	barre.setup(specs)
 	var textes: Array = barre.get_children().map(func(case_tour: Control) -> String: return case_tour.tooltip_text)
 	_verifier(textes[0].is_empty(), "La fiche de la tour choisie est déjà dans le panneau")
-	_verifier(textes[1] == "Dégâts 40 · portée 2,5 · 450 PV", "Chiffres de la tour : %s" % textes[1])
+	_verifier(textes[1] == "Dégâts 40 · portée 2,5 · 450\u00a0PV", "Chiffres de la tour : %s" % textes[1])
 	_verifier(textes[2] == "Il te manque 100 or", "Seul l’or manquant est donné : %s" % textes[2])
 	_verifier(textes[3] == "Se débloque à la vague 10", "Vague de déblocage : %s" % textes[3])
 	barre.select_slot(1)

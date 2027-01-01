@@ -5,6 +5,7 @@ extends Container
 
 const HALO: Texture2D = preload("res://game/hud/solo/halo.tres")
 const LARGEUR_MENU: float = 290.0
+const LARGEUR_CONSEIL: float = 300.0
 
 var mesures: MesuresSolo
 
@@ -34,11 +35,10 @@ func adapter_format(fenetre: Vector2) -> void:
 	var surface: Vector2 = MesuresSolo.surface(fenetre)
 	size = surface
 	scale = get_viewport_rect().size / surface
-	# Ces deux fenêtres reprennent les tailles CSS du web, comme le HUD.
-	for fenetre_solo: Control in [%BilanSolo, %TutorielSolo]:
-		fenetre_solo.set_anchors_preset(PRESET_TOP_LEFT)
-		fenetre_solo.size = surface
-		fenetre_solo.scale = scale
+	# Le bilan reprend les tailles CSS du web, comme le HUD.
+	%BilanSolo.set_anchors_preset(PRESET_TOP_LEFT)
+	%BilanSolo.size = surface
+	%BilanSolo.scale = scale
 	if mesures != null and mesures.taille == surface:
 		return
 	mesures = MesuresSolo.calculer(surface)
@@ -71,3 +71,14 @@ func _notification(evenement: int) -> void:
 	var haut: float = entete.get_center().y + mesures.touche * 0.5
 	fit_child_in_rect(%Menu, Rect2(droite - LARGEUR_MENU, haut, LARGEUR_MENU, 0))
 	fit_child_in_rect(%Aide, Rect2(Vector2.ZERO, size))
+	_placer_conseil()
+
+
+## En bas de la colonne de gauche, sans toucher au plateau ni aux défenses. La bulle
+## s'élargit dans la marge que le plateau laisse libre.
+func _placer_conseil() -> void:
+	var colonne: Rect2 = mesures.zones.gauche
+	var plateau: float = mesures.zones.plateau.position.x + %MapArea.surface.position.x - CadrePlateau.BORD - mesures.ecart
+	var largeur: float = clampf(plateau - colonne.position.x, colonne.size.x, LARGEUR_CONSEIL)
+	var hauteur: float = minf(%TutorielSolo.get_combined_minimum_size().y, colonne.size.y)
+	fit_child_in_rect(%TutorielSolo, Rect2(colonne.position.x, colonne.end.y - hauteur, largeur, hauteur))

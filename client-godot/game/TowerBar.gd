@@ -142,11 +142,12 @@ func fiche(spec: TowerSpecDto) -> String:
 	if stats == null:
 		return ""
 	if spec.on_corridor:
-		return "%d PV · se pose sur la route, %d au maximum" % [stats.max_hp, spec.max_count]
-	return "Dégâts %d · portée %s · %d PV" % [stats.damage, Nombres.francais(stats.range_cells), stats.max_hp]
+		return "%d\u00a0PV · se pose sur la route, %d au maximum" % [stats.max_hp, spec.max_count]
+	return "Dégâts %d · portée %s · %d\u00a0PV" % [stats.damage, Nombres.francais(stats.range_cells), stats.max_hp]
 
 
-## Indication commune au survol et au clic, sans anticiper le débit du serveur.
+## Règle commune au survol, qui colore la case, et au clic, qui explique le
+## refus. Elle n'anticipe pas le débit du serveur.
 func motif_refus(spec: TowerSpecDto, carte: MapLayoutDto, cellule: Vector2i) -> String:
 	for tour: TowerDto in placed:
 		if tour.cell == cellule:

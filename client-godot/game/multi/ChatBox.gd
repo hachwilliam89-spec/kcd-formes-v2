@@ -185,3 +185,5 @@ func _submit() -> void:
 	_input.clear()
 	_actualiser_envoi("")
 	message_submitted.emit(text)
+	# Les touches reviennent au jeu : sinon 1 à 5 s'écriraient dans le chat.
+	get_viewport().gui_release_focus()

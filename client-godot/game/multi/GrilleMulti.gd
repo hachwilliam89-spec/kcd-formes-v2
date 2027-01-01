@@ -91,7 +91,7 @@ func adapter_format(fenetre: Vector2) -> void:
 	%Voile.hide()
 	if duel:
 		$SendBox.visible = combat
-	_placer(%Menu, _centre(Vector2(290, 155)))
+	_placer(%Menu, _centre(Vector2(290, %Menu.get_combined_minimum_size().y)))
 	if not combat:
 		_placer(%AccueilSalon, Rect2(5, 5, size.x - 10, 52))
 		var avec_code: bool = %Invitation.visible
@@ -122,6 +122,7 @@ func adapter_format(fenetre: Vector2) -> void:
 	%Fermer.visible = not large
 	%Domaine.visible = not duel and (large or portrait)
 	%Description.visible = size.y > 630
+	_ranger_bonus(large)
 	if large:
 		_placer(%Gauche, _zones.gauche)
 	else:
@@ -130,6 +131,15 @@ func adapter_format(fenetre: Vector2) -> void:
 		_placer(%Voile, Rect2(Vector2.ZERO, size))
 		_placer(%Gauche, _centre(Vector2(360, size.y * 0.9)))
 	ouvrir(panneau_ouvert)
+
+
+## Sur grand écran, le choix de bonus tient dans le pied : en haut du plateau, il couvrait
+## des cases de pose tant que le joueur n'avait pas choisi.
+func _ranger_bonus(large: bool) -> void:
+	var place: Control = %Equipe if large else %CentrageBonus
+	if %BonusBox.get_parent() != place:
+		%BonusBox.reparent(place, false)
+	%BonusBox.adapter(large)
 
 
 func _centre(dimensions: Vector2) -> Rect2:

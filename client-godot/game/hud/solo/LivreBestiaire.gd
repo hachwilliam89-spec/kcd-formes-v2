@@ -4,12 +4,17 @@ extends PanelContainer
 
 ## Hauteur minimale de l'estrade quand le texte manque de place (`min-height`).
 const SOCLE_MINIMAL: float = 70.0
+const TITRE: String = "BESTIAIRE"
+const TITRE_NOUVEAU: String = "NOUVEL ENNEMI"
+const ECLAT: Color = Color(1.9, 1.6, 1.1)
 const ATTAQUES_GARDIENS: Array[String] = ["Étreinte des racines", "Souffle solaire", "Lame écarlate", "Lance de glace"]
 
 var _catalogue: VisualCatalog
 var _carte: String
 var _fiches: Dictionary
 var _mesures: MesuresSolo
+var _cases: Dictionary[String, CaseHud] = {}
+var _eclat: Tween
 
 @onready var _defilement: ScrollContainer = %DefilementLivre
 @onready var _contenu: VBoxContainer = %ContenuLivre
@@ -47,6 +52,7 @@ func annoncer(prevision: WavePreviewDto) -> void:
 	for ancienne: Node in _bestiaire.get_children():
 		_bestiaire.remove_child(ancienne)
 		ancienne.queue_free()
+	_cases.clear()
 	visible = prevision != null and not prevision.enemy_types.is_empty()
 	if not visible:
 		return
@@ -66,10 +72,28 @@ func annoncer(prevision: WavePreviewDto) -> void:
 			nouveau.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			case_ennemi.ajouter_detail(nouveau)
 		_bestiaire.add_child(case_ennemi)
+		_cases[type] = case_ennemi
 		_adapter_case(case_ennemi)
 		case_ennemi.button_pressed = type == choix
 		case_ennemi.pressed.connect(_decrire.bind(type))
 	_decrire(choix)
+
+
+## Pendant la vague, le conseil sur un ennemi jamais vu prend la place de sa fiche.
+func signaler_nouveau(type: String, titre: String, conseil: String) -> void:
+	show()
+	if _cases.has(type):
+		_cases[type].button_pressed = true
+		_liste.ensure_control_visible(_cases[type])
+	_decrire(type)
+	%TitreBestiaire.text = TITRE_NOUVEAU
+	%NomEnnemi.text = titre
+	%FicheEnnemi.text = conseil
+	if _eclat != null:
+		_eclat.kill()
+	_eclat = create_tween().set_loops(3)
+	_eclat.tween_property(self, "self_modulate", ECLAT, 0.3)
+	_eclat.tween_property(self, "self_modulate", Color.WHITE, 0.5)
 
 
 func nom(type: String) -> String:
@@ -85,6 +109,7 @@ func _adapter_case(case_ennemi: CaseHud) -> void:
 
 
 func _decrire(type: String) -> void:
+	%TitreBestiaire.text = TITRE
 	_estrade.presenter(_catalogue.combattant(type, "", _carte))
 	var gardien: int = _catalogue.duches.find(_carte)
 	%NomEnnemi.text = ATTAQUES_GARDIENS[gardien] if type == "BOSS_WARLORD" and gardien >= 0 else nom(type)
