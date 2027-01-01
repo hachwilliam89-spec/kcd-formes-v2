@@ -48,6 +48,8 @@ func _couper_puis_reprendre(partie: Control, mode: String) -> void:
 	_exiger(avis.visible and avis.text.contains("Connexion perdue"), "%s : la coupure reste annoncée" % mode)
 	partie._on_cell_tapped(Vector2i(2, 2))
 	_exiger(avis.visible and avis.text.contains("tour") and partie._stomp.poses == 0, "%s : une pose pendant la coupure s'explique" % mode)
+	partie._on_disconnected("")
+	_exiger(avis.text.contains("aucune tour"), "%s : l'essai suivant garde l'explication lisible" % mode)
 	partie._set_online(true)
 	_exiger(avis.text.contains("Connexion perdue"), "%s : l'avis attend l'état du jeu" % mode)
 	partie._apply_snapshot(_etat(1))

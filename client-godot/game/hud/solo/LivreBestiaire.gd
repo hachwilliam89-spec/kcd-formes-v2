@@ -4,6 +4,8 @@ extends PanelContainer
 
 ## Hauteur minimale de l'estrade quand le texte manque de place (`min-height`).
 const SOCLE_MINIMAL: float = 70.0
+## Hauteur ajoutée aux cases qui portent aussi « Nouveau ».
+const PLACE_NOUVEAU: float = 8.0
 const TITRE: String = "BESTIAIRE"
 const TITRE_NOUVEAU: String = "NOUVEL ENNEMI"
 const ECLAT: Color = Color(1.9, 1.6, 1.1)
@@ -71,6 +73,8 @@ func annoncer(prevision: WavePreviewDto) -> void:
 			nouveau.theme_type_variation = &"HudNouveau"
 			nouveau.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			case_ennemi.ajouter_detail(nouveau)
+			case_ennemi.set_meta(&"nouveau", true)
+		case_ennemi.resized.connect(case_ennemi.ajuster_titre)
 		_bestiaire.add_child(case_ennemi)
 		_cases[type] = case_ennemi
 		_adapter_case(case_ennemi)
@@ -104,8 +108,11 @@ func _adapter_case(case_ennemi: CaseHud) -> void:
 	if _mesures == null:
 		return
 	case_ennemi.custom_minimum_size.y = _mesures.rangee_bestiaire
+	if case_ennemi.has_meta(&"nouveau") and not _mesures.tres_court:
+		case_ennemi.custom_minimum_size.y += PLACE_NOUVEAU
 	case_ennemi.illustration.custom_minimum_size = Vector2.ONE * _mesures.portrait_bestiaire
 	case_ennemi.espacer(4, 6)
+	case_ennemi.ajuster_titre()
 
 
 func _decrire(type: String) -> void:
