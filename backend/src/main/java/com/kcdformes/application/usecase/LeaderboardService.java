@@ -25,6 +25,9 @@ public class LeaderboardService implements GetLeaderboardUseCase {
     /** Borne haute du top demandable : un leaderboard n'est pas un export de la table players. */
     private static final int MAX_LIMIT = 50;
 
+    /** Un compte jamais monté au-dessus n'a pas encore joué : il n'est pas classé. */
+    private static final int UNRANKED_WAVE = 0;
+
     private final PlayerRepository playerRepository;
     private final MapScoreRepository mapScoreRepository;
 
@@ -46,30 +49,38 @@ public class LeaderboardService implements GetLeaderboardUseCase {
     private LeaderboardResult globalLeaderboard(UUID requestingPlayerId, int limit) {
         List<LeaderboardEntry> top = new ArrayList<>();
         for (PlayerData player : playerRepository.findTopByBestWave(limit)) {
+            if (player.bestWave() <= UNRANKED_WAVE) {
+                break; // la liste est triée : les suivants n'ont pas joué non plus
+            }
             top.add(new LeaderboardEntry(top.size() + 1, player.id(), player.username(), player.bestWave()));
         }
         LeaderboardEntry me = playerRepository.findById(requestingPlayerId)
                 .filter(player -> !player.guest())
+                .filter(player -> player.bestWave() > UNRANKED_WAVE)
                 .map(player -> new LeaderboardEntry(
                         (int) playerRepository.countWithBestWaveAbove(player.bestWave()) + 1,
                         player.id(), player.username(), player.bestWave()))
                 .orElse(null);
-        return new LeaderboardResult(top, me);
+        return new LeaderboardResult(top, me, playerRepository.countWithBestWaveAbove(UNRANKED_WAVE));
     }
 
     /** `me` est null si le joueur n'a jamais joué cette carte, ou s'il est invité. */
     private LeaderboardResult mapLeaderboard(UUID requestingPlayerId, String mapId, int limit) {
         List<LeaderboardEntry> top = new ArrayList<>();
         for (MapScore score : mapScoreRepository.findTop(mapId, limit)) {
+            if (score.bestWave() <= UNRANKED_WAVE) {
+                break;
+            }
             top.add(new LeaderboardEntry(top.size() + 1, score.playerId(), score.username(), score.bestWave()));
         }
         LeaderboardEntry me = playerRepository.findById(requestingPlayerId)
                 .filter(player -> !player.guest())
                 .flatMap(player -> mapScoreRepository.find(player.id(), mapId))
+                .filter(score -> score.bestWave() > UNRANKED_WAVE)
                 .map(score -> new LeaderboardEntry(
                         (int) mapScoreRepository.countWithBestWaveAbove(mapId, score.bestWave()) + 1,
                         score.playerId(), score.username(), score.bestWave()))
                 .orElse(null);
-        return new LeaderboardResult(top, me);
+        return new LeaderboardResult(top, me, mapScoreRepository.countWithBestWaveAbove(mapId, UNRANKED_WAVE));
     }
 }

@@ -67,6 +67,8 @@ class GuestIT extends IntegrationTest {
         for (String scope : List.of("", "&mapId=desert")) {
             var board = call(HttpMethod.GET, "/leaderboard?limit=50" + scope, guest, null).getBody();
             assertThat(board.get("me")).isNull();
+            assertThat(((Number) board.get("total")).intValue()).as("total affiché, sans les invités")
+                    .isEqualTo(rankedAccounts(scope));
             assertThat((List<Map<String, Object>>) board.get("top")).isNotEmpty()
                     .noneMatch(entry -> guest.username().equals(entry.get("username")));
             jdbc.update("UPDATE players SET best_wave = 9998 WHERE id = ?", UUID.fromString(registered.playerId()));
@@ -79,6 +81,13 @@ class GuestIT extends IntegrationTest {
         jdbc.update("UPDATE players SET best_wave = 1 WHERE id = ?", UUID.fromString(registered.playerId()));
         jdbc.update("UPDATE player_map_score SET best_wave = 1 WHERE player_id = ?",
                 UUID.fromString(registered.playerId()));
+    }
+
+    private int rankedAccounts(String scope) {
+        return jdbc.queryForObject(scope.isEmpty()
+                ? "SELECT count(*) FROM players WHERE NOT guest AND best_wave > 0"
+                : "SELECT count(*) FROM player_map_score s JOIN players p ON p.id = s.player_id "
+                        + "WHERE NOT p.guest AND s.map_id = 'desert' AND s.best_wave > 0", Integer.class);
     }
 
     @Test

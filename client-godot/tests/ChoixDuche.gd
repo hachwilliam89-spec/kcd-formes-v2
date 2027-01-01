@@ -104,19 +104,55 @@ func _verifier_livres(ecran: Control, format: Vector2i, place: Rect2) -> void:
 		_attendre(place.encloses(retour), "Le retour de %s reste visible en %s" % [nom, format])
 		if format.y >= GRAND_ECRAN and format.x > format.y:
 			_attendre(not feuille.defilement.get_v_scroll_bar().visible, "%s défile en %s" % [nom, format])
+		if nom == "Classement":
+			await _verifier_classement(livres, format)
 		ecran._revenir()
 		_attendre(not livres.visible and fanion.has_focus(), "Échap ferme %s et rend la main au fanion" % nom)
+
+
+## Vingt joueurs défilent dans la liste ; la place du joueur, au-dessus, ne défile jamais.
+func _verifier_classement(livres: Control, format: Vector2i) -> void:
+	# Un tableau neuf n'a pas interrogé le serveur absent : aucune réponse tardive ne l'efface.
+	livres.fermer()
+	var tableau: Control = load("res://ui/home/TableauClassement.gd").new()
+	livres._ouvrir("Classement", tableau)
+	_remplir("Classement", tableau)
+	for _image: int in 5:
+		await process_frame
+	var liste: ScrollContainer = tableau._liste
+	var place: Label = tableau._place
+	_attendre(place.text == "Toi : 42e sur 120 · vague 3", "La place du joueur est annoncée : « %s »" % place.text)
+	_attendre(tableau._lignes.get_child_count() == 20, "Les vingt premiers sont listés")
+	_attendre(liste.get_v_scroll_bar().visible and not liste.is_ancestor_of(place),
+		"La liste défile sans emporter la place du joueur en %s" % format)
+	liste.grab_focus()
+	for _appui: int in 30:
+		var bas: InputEventAction = InputEventAction.new()
+		bas.action = &"ui_down"
+		bas.pressed = true
+		root.push_input(bas)
+	await process_frame
+	var dernier: Rect2 = (tableau._lignes.get_child(19) as Control).get_global_rect()
+	_attendre(liste.get_global_rect().grow(1).encloses(dernier), "Le clavier atteint le vingtième en %s" % format)
+	tableau._presenter(LeaderboardDto.from_variant({"top": [{"rank": 1, "username": "Essai", "bestWave": 9}],
+		"me": {"rank": 1, "username": "Essai", "bestWave": 9}, "total": 1}))
+	await process_frame
+	await process_frame
+	_attendre(place.text == "Toi : 1er sur 1 · vague 9", "Le premier se lit « 1er » : « %s »" % place.text)
+	_attendre(not liste.get_v_scroll_bar().visible, "Un classement court ne défile pas en %s" % format)
+	tableau._presenter(LeaderboardDto.from_variant({"top": [{"rank": 1, "username": "Ada", "bestWave": 9}], "me": null, "total": 1}))
+	_attendre(place.text == tableau.HORS_CLASSEMENT, "Sans vague, le joueur sait comment entrer au classement")
 
 
 ## Le serveur est absent : on présente des données de la même taille que les vraies.
 func _remplir(nom: String, livre: Node) -> void:
 	if nom == "Classement":
 		var joueurs: Array[Dictionary] = []
-		for rang: int in range(1, 11):
+		for rang: int in range(1, 21):
 			joueurs.append({"rank": rang, "username": "Joueur %d" % rang, "bestWave": 50 - rang})
 		livre._cartes.assign(CARTES)
 		livre._dresser_onglets()
-		livre._presenter(LeaderboardDto.from_variant({"top": joueurs, "me": {"rank": 42, "username": "Essai", "bestWave": 3}}))
+		livre._presenter(LeaderboardDto.from_variant({"top": joueurs, "me": {"rank": 42, "username": "Essai", "bestWave": 3}, "total": 120}))
 	elif nom == "Arsenal":
 		var niveaux: Array[Dictionary] = []
 		for niveau: int in range(1, 4):

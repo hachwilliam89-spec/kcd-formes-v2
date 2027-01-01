@@ -21,6 +21,7 @@ func _verifier() -> void:
 		_ouvrir(session, invite)
 		await _verifier_menu(invite)
 		await _verifier_bilan(invite)
+		_verifier_classement(invite)
 	_ouvrir(session, true)
 	await _verifier_creation_de_compte()
 	session.compte_connu = false
@@ -83,6 +84,17 @@ func _verifier_bilan(invite: bool) -> void:
 	(bilan.get_node("%CreerCompte") as Button).pressed.emit()
 	_exiger(demandes.size() == 1, "Le bouton du bilan mène au compte")
 	await _fermer(bilan)
+
+
+func _verifier_classement(invite: bool) -> void:
+	# Chargé ici : ce script utilise les autoloads, absents à la compilation du test.
+	var tableau: Control = (load("res://ui/home/TableauClassement.gd") as GDScript).new()
+	root.add_child(tableau)
+	var classement: LeaderboardDto = LeaderboardDto.from_variant(
+		{"top": [{"rank": 1, "username": "Alix", "bestWave": 4}], "me": null, "total": 1})
+	_exiger(str(tableau.call("_phrase_de_place", classement)).contains("Crée un compte") == invite,
+		"Le classement dit à l’invité qu’il faut un compte")
+	tableau.free()
 
 
 func _verifier_creation_de_compte() -> void:

@@ -14,6 +14,7 @@ import { TOP_RESERVED_ROWS } from '@/components/game/constants'
 import { mapIsCorridor, mapIsBuildable } from '@/components/game/maps'
 import { useCatalog, getMapDef, getSeasonalRules, towerLevel, type TowerSpec, type TowerType } from '@/store/catalogStore'
 import type { GameCanvasHandle } from '@/components/game/GameCanvas'
+import Ranking, { RANKING_SIZE, type RankingData } from '@/components/game/Ranking'
 import Overlay from '@/components/game/Overlay'
 import TowerWorkshop from '@/components/game/TowerWorkshop'
 import KingdomMenu from '@/components/game/KingdomMenu'
@@ -104,10 +105,7 @@ export default function GamePage() {
     const [wavePreview, setWavePreview] = useState<WavePreview | null>(null)
     // Pendant le rejeu, la réponse du serveur annonce déjà la vague suivante.
     const [replayPreview, setReplayPreview] = useState<WavePreview | null>(null)
-    const [leaderboard, setLeaderboard] = useState<{
-        top: { rank: number; username: string; bestWave: number }[]
-        me: { rank: number; username: string; bestWave: number } | null
-    } | null>(null)
+    const [leaderboard, setLeaderboard] = useState<RankingData | null>(null)
     // Classement affiché en modale (info non vitale) plutôt que dans le HUD.
     const [showLeaderboard, setShowLeaderboard] = useState(false)
     // Onglet de classement affiché : 'global' (toutes cartes) ou un id de carte.
@@ -163,7 +161,7 @@ export default function GamePage() {
         // de vague) : c'est précisément quand le rang peut avoir changé.
         try {
             const q = lbTab === 'global' ? '' : `&mapId=${lbTab}`
-            const { data } = await api.get(`/api/v1/leaderboard?limit=5${q}`)
+            const { data } = await api.get(`/api/v1/leaderboard?limit=${RANKING_SIZE}${q}`)
             setLeaderboard(data)
         } catch {
             // best-effort également : sans réponse, la carte affiche l'état précédent.
@@ -175,7 +173,7 @@ export default function GamePage() {
         setLbTab(tab)
         try {
             const q = tab === 'global' ? '' : `&mapId=${tab}`
-            const { data } = await api.get(`/api/v1/leaderboard?limit=5${q}`)
+            const { data } = await api.get(`/api/v1/leaderboard?limit=${RANKING_SIZE}${q}`)
             setLeaderboard(data)
         } catch {
             // best-effort : on garde l'affichage précédent.
@@ -605,29 +603,7 @@ export default function GamePage() {
                     ))}
                 </div>
 
-                <div className="flex flex-col gap-1 text-sm text-[#43310f]">
-                    {leaderboard.top.length === 0 && (
-                        <p className="text-center text-[#8a6a2c] py-2">Aucun score sur cette carte pour l&apos;instant.</p>
-                    )}
-                    {leaderboard.top.map((entry) => (
-                        <p
-                            key={entry.rank + entry.username}
-                            className={`flex justify-between px-1 py-0.5 rounded ${
-                                entry.username === player?.username ? 'bg-[#e0b83c]/40 font-semibold' : ''
-                            }`}
-                        >
-                            <span><b>#{entry.rank}</b> {entry.username}</span>
-                            <span>vague {entry.bestWave}</span>
-                        </p>
-                    ))}
-                    {leaderboard.me &&
-                        !leaderboard.top.some((e) => e.username === leaderboard.me!.username) && (
-                        <p className="flex justify-between font-semibold border-t-2 border-[#c9ae76] pt-1 mt-1">
-                            <span>#{leaderboard.me.rank} {leaderboard.me.username}</span>
-                            <span>vague {leaderboard.me.bestWave}</span>
-                        </p>
-                    )}
-                </div>
+                <Ranking {...leaderboard} username={player?.username} guest={player?.guest} />
             </div>
         </Overlay>
     )
