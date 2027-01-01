@@ -3,7 +3,7 @@ extends RefCounted
 ## Même tracé que BattleFx.ts. Les coordonnées sont en pixels du plateau de référence.
 
 const DUREE_PROMOTION: float = 0.85
-const MAGIE: Array[Color] = [Color("4af5c3"), Color("52afff"), Color("e7a6ff")]
+const MAGIE: Array[Color] = [Color("8feaff"), Color("52afff"), Color("e7a6ff")]
 const OR: Color = Color("ffc054")
 const BLANC: Color = Color("fff8d4")
 const PIGMENTS: Dictionary = {

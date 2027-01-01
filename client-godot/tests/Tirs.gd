@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 func _executer() -> void:
 	for niveau: int in [1, 2, 3]:
-		var attendu: Color = [Color("4af5c3"), Color("52afff"), Color("e7a6ff")][niveau - 1]
+		var attendu: Color = [Color("8feaff"), Color("52afff"), Color("e7a6ff")][niveau - 1]
 		_verifier(EffetsTir.teinte_magique(niveau) == attendu, "Teinte du mage au niveau %d" % niveau)
 	_verifier_salve()
 	_verifier_promotion()
