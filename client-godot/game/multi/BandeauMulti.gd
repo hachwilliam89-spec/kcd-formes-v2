@@ -13,7 +13,8 @@ const MENU: Texture2D = preload("res://game/hud/solo/icones/menu.svg")
 var _mode: Label
 var _blason: TextureRect
 var _piece: TextureRect
-var _banniere: TextureRect
+var _banniere: Control
+var _ruban: TextureRect
 var _chateau: Label
 var _joueur: Label
 var _revenu: Label
@@ -39,13 +40,20 @@ func construire(catalogue: VisualCatalog, mode: String, joueur: String) -> void:
 	_vie.add_child(_bar)
 	_mode = _texte(_accueil, mode, &"ModeBataille")
 	_mode.size_flags_horizontal = SIZE_SHRINK_CENTER
-	_banniere = _icone(_texture("banner"), Vector2(250, 50))
-	_banniere.stretch_mode = TextureRect.STRETCH_SCALE
+	# L’emplacement réserve la largeur. Le ruban garde ses proportions et peut
+	# dépasser du bandeau, comme .hud-banner sur le web.
+	_banniere = Control.new()
+	_banniere.mouse_filter = MOUSE_FILTER_IGNORE
 	_ligne.add_child(_banniere)
+	_ruban = _icone(_texture("banner"), Vector2.ZERO)
+	_ruban.stretch_mode = TextureRect.STRETCH_SCALE
+	_ruban.mouse_filter = MOUSE_FILTER_IGNORE
+	_banniere.add_child(_ruban)
+	_ruban.set_anchors_preset(PRESET_HCENTER_WIDE)
 	var titres: VBoxContainer = VBoxContainer.new()
 	titres.theme_type_variation = &"BanniereBataille"
 	titres.alignment = BoxContainer.ALIGNMENT_CENTER
-	_banniere.add_child(titres)
+	_ruban.add_child(titres)
 	titres.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	titres.offset_bottom = -5
 	_wave = _texte(titres, "", &"VagueBataille")
@@ -115,6 +123,9 @@ func adapter(fenetre: Vector2, vertical: bool, large: bool) -> void:
 	if large:
 		largeur = minf(fenetre.x * 0.32, fenetre.y * 0.44)
 	_banniere.custom_minimum_size = Vector2(largeur, 54 if large else 40)
+	var hauteur: float = largeur * 84 / 416 if large else 40.0
+	_ruban.offset_top = -hauteur * 0.5
+	_ruban.offset_bottom = hauteur * 0.5
 	_banniere.size_flags_horizontal = SIZE_FILL if vertical else SIZE_SHRINK_CENTER
 	_gold.theme_type_variation = &"OrBataille" if large else &"TitreBataille"
 	_wave.theme_type_variation = &"VagueBataille" if large else &"TitreBataille"
