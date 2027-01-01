@@ -55,7 +55,7 @@ func _ready() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	_fermer = Button.new()
-	_fermer.text = "✕"
+	_fermer.text = "×"
 	_fermer.accessibility_name = "Fermer le classement"
 	_fermer.theme_type_variation = &"FlatButton"
 	_fermer.pressed.connect(hide)

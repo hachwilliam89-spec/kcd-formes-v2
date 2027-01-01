@@ -58,7 +58,7 @@ func refresh() -> void:
 			var libelle: Label = button.get_node("Libelle")
 			libelle.text = TowerNames.label(spec.type)
 			var prix: Label = button.get_node("Prix")
-			prix.text = "Vague %d" % spec.unlock_wave if _locked(spec) else "●  %d" % spec.cost
+			prix.text = "Vague %d" % spec.unlock_wave if _locked(spec) else "%d or" % spec.cost
 			button.text = ""
 			libelle.modulate = Color("acb3c2") if _locked(spec) else Color.WHITE
 		button.tooltip_text = describe(spec)

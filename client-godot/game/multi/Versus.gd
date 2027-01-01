@@ -128,7 +128,7 @@ func _show_opponent() -> void:
 	if _view == null or _view.opponent == null:
 		return
 	var opp: VersusViewDto.Opponent = _view.opponent
-	_opp_info.text = "⚔ %s%s\nChâteau %d/%d · Vague %d · %d tués" % [
+	_opp_info.text = "Contre %s%s\nChâteau %d/%d · Vague %d · %d tués" % [
 		opp.username, " (vaincu)" if opp.defeated else "",
 		maxi(opp.castle_hp, 0), opp.castle_max_hp, opp.wave, opp.score]
 	_jauge.ratio = float(opp.castle_hp) / maxi(1, opp.castle_max_hp)

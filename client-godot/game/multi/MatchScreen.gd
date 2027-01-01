@@ -488,7 +488,7 @@ func _refresh_lobby() -> void:
 		return
 	var lines: PackedStringArray = []
 	for player: MatchStateDto.Player in _match.players:
-		var state: String = "✓ Prêt" if player.ready else "En attente"
+		var state: String = "Prêt" if player.ready else "En attente"
 		if not player.connected:
 			state = "déconnecté"
 		var nom: String = player.username
@@ -502,7 +502,7 @@ func _refresh_lobby() -> void:
 	_players.text = "\n".join(lines)
 	var me: MatchStateDto.Player = _match.player(Session.player_id)
 	_ready_button.set_pressed_no_signal(me != null and me.ready)
-	_ready_button.text = "✓ Prêt" if _ready_button.button_pressed else "Je suis prêt"
+	_ready_button.text = "Prêt" if _ready_button.button_pressed else "Je suis prêt"
 	_start.disabled = _match.status != "LOBBY" or not _match.can_start
 	if in_lobby:
 		_invitation.presenter(_match.code, _match.map_id, _apercu if _layout_id == _match.map_id else null)

@@ -1,6 +1,6 @@
 class_name MapView
 extends Node2D
-## Le plateau reçoit les coordonnées locales du conteneur, marges comprises.
+## Le plateau reçoit les coordonnées locales de la zone écoutée, marges comprises.
 
 signal case_activee(cellule: Vector2i)
 
@@ -27,7 +27,7 @@ func show_layout(layout: MapLayoutDto, ground: Texture2D = null) -> void:
 
 
 func ecouter(zone: Control) -> void:
-	zone.gui_input.connect(_viser)
+	zone.gui_input.connect(_viser.bind(zone))
 	zone.mouse_exited.connect(effacer_survol)
 
 
@@ -68,13 +68,15 @@ func effacer_survol() -> void:
 	_pression = HORS_CARTE
 
 
-func _viser(evenement: InputEvent) -> void:
+func _viser(evenement: InputEvent, zone: Control) -> void:
 	var souris: InputEventMouse = evenement as InputEventMouse
 	if souris == null or _layout == null:
 		return
 	if _repere != null:
 		_repere.hide()
-	var cellule: Vector2i = Grid.local_to_cell(transform.affine_inverse() * souris.position)
+	# La carte peut être rangée dans un conteneur intermédiaire, lui-même décalé dans la zone.
+	var vers_carte: Transform2D = get_global_transform().affine_inverse() * zone.get_global_transform()
+	var cellule: Vector2i = Grid.local_to_cell(vers_carte * souris.position)
 	if not _layout.contains(cellule):
 		effacer_survol()
 		return

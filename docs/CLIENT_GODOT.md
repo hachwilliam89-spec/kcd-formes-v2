@@ -132,6 +132,16 @@ client-godot/
 - `tests/FinMulti.gd` vérifie la reprise, les messages tardifs et la sortie unique. Deux clients Godot sur boucle locale ont échangé des messages dans chaque mode. Une copie de test du serveur donnait deux bonus et terminait la partie au tick 60, après coupure de l’invité au tick 48. Les essais couvrent le retour au menu au clavier et la sortie à la souris. Fin naturelle, manette physique et appareils mobiles non vérifiés.
 - Captures locales comparées aux extraits HTML des deux pages avec les CSS compilées, en 390 × 844, 854 × 480, 844 × 390 et 1440 × 720. Le bilan de victoire mesure environ 359 × 283 en portrait et 400 × 313 en paysage, contre 358 × 320 et 400 × 336 dans Chrome. Les textes et les espacements sont plus compacts. Le salon avec code atteint 580 px de large en paysage. Godot empile la vignette et le code ainsi que les boutons, avec défilement sur écran court. Le fond et les ornements diffèrent. Les extraits web isolent les panneaux, sans scène Phaser complète.
 
+**Atelier des tours en survie solo**
+
+- `AtelierTour.gd` reprend `TowerWorkshop.tsx` et `fortifications.css` : tour animée sur son socle, aperçu de chaque niveau, caractéristiques actuelles et suivantes, PV, amélioration et priorité de tir. Il prend la place des défenses. Regarder un niveau ne change pas la tour.
+- Les coûts et les niveaux viennent du catalogue, l’état de la tour de la partie. L’atelier émet des intentions et `Game.gd` appelle l’API. Un choix de priorité ne s’allume qu’après la réponse du serveur.
+- Pendant la vague, l’atelier reste consultable sans réglage. Les PV des tours suivent les dégâts de siège du replay, dans l’atelier et sur les jauges du plateau. L’état relu en fin de vague fait foi.
+- Le nom, le surtitre et le bouton répartissent leurs lignes dans `AtelierTour._tenir`, qui réduit le corps si un mot seul ne tient pas. Godot couperait ce mot, et l’export web coupe aussi aux espaces insécables. `tests/TextesAtelier.gd` mesure chaque texte pour chaque tour, niveau construit et niveau regardé.
+- La carte du solo est découpée par `%Toile`, dans `CadrePlateau` : une portée au bord s’arrête au cadre doré, comme sur le canvas du web. `MapView` convertit la position depuis la zone écoutée, quel que soit le conteneur qui les sépare. `tests/PointageSolo.gd` clique, touche et vise à la manette de vraies cases en cinq tailles de fenêtre.
+- Écarts avec le web : les petites capitales ne sont pas espacées, car le numéro du niveau passait sous la croix et le tableau débordait en 1280 px. « 100 or » reste sur une seule ligne. L’avertissement de berge inondable, propre à Godot, est conservé.
+- `MesuresSolo` et `verifier-hud.mjs` comparent le titre, l’écart et le portrait à la feuille de style. `tests/AtelierSolo.gd` couvre les réglages, l’attente, le refus faute d’or et le siège. Captures comparées au web en 1280 × 720, 1440 × 810 et 1920 × 1080.
+
 **Commandes de la survie solo**
 
 `game/hud/CommandesBataille.gd` porte les règles de `GameControls.tsx` communes aux trois modes : une seule cible par appui, visée, parcours du HUD, son et aide. `CommandesSolo.gd` et `CommandesMulti.gd` y ajoutent leurs fenêtres et leurs actions. En solo, les commandes actionnent les boutons visibles du HUD. Seuls le choix d’une tour et le retour passent par un signal de l’écran, qui explique aussi un refus. Les commandes sont celles du tableau ci-dessous, avec trois ajouts.
@@ -143,7 +153,7 @@ client-godot/
 | Ouvrir le menu hors combat | Tab puis Entrée | Start |
 
 - Le tutoriel, le classement, le bilan, l’aide, le son, le menu et le voile de pause reçoivent les appuis avant le plateau, dans cet ordre de premier plan. Échap et B ne ferment jamais un choix de renfort.
-- La fiche d’une tour prend les flèches, la croix et la validation. Espace, P et les chiffres restent disponibles, car elle n’est qu’à côté du plateau. Sur le web, elle retient aussi Espace et P.
+- L’atelier d’une tour prend les flèches, la croix et la validation. Espace, P et les chiffres restent disponibles, car il n’est qu’à côté du plateau. Sur le web, il retient aussi Espace et P.
 - B renonce à la tour choisie comme Échap. Sur le web, il ne fait que masquer la visée.
 - Le conseil de Solkar garde la navigation native de Godot.
 - « Commandes » dans le menu, ? ou Select ouvrent l’aide. En 1440 × 810, le panneau mesure 600 × 629 contre 600 × 628 dans Chrome, avec les mêmes textes. En 854 × 480, il défile jusqu’à « Fermer ».

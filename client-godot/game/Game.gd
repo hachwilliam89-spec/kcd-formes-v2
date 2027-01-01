@@ -9,13 +9,6 @@ extends Control
 
 const CONSEIL_SOLKAR: PackedScene = preload("res://ui/campagne/ConseilSolkar.tscn")
 
-## Priorités de tir (TargetingMode côté serveur) : libellés de présentation.
-const TARGETING_MODES: Array[Dictionary] = [
-	{"mode": "CLOSEST", "label": "Le plus proche"},
-	{"mode": "FIRST", "label": "Le plus avancé"},
-	{"mode": "STRONGEST", "label": "Le plus solide"},
-]
-
 const CELL_LABELS: Dictionary = {
 	MapLayoutDto.CellKind.DEAD: "zone morte (décor)",
 	MapLayoutDto.CellKind.ROAD: "route",
@@ -31,8 +24,6 @@ var _state: GameStateDto
 ## Meilleure vague du compte (GET /players/me) : déblocage des tours.
 var _best_wave: int = 0
 var _busy: bool = false
-var _upgrade_button: Button
-var _targeting_buttons: Array[Button] = []
 ## Aperçu de la prochaine vague (null : indisponible, en combat ou partie finie).
 var _preview: WavePreviewDto
 ## Vague en cours de rejeu (bilan affiché à la fin).
@@ -56,7 +47,7 @@ var _restart_armed: bool = false
 @onready var _tower_bar: TowerBar = %TowerBar
 @onready var _wave_button: Button = %WaveButton
 @onready var _bilan: BilanSolo = %BilanSolo
-@onready var _tower_card: VBoxContainer = %TowerCard
+@onready var _atelier: AtelierTour = %Atelier
 @onready var _info: AvisPlateau = %Info
 @onready var _back: Button = %Back
 @onready var _board_button: Button = %Board
@@ -93,6 +84,9 @@ func _ready() -> void:
 	_map_area.surface_changee.connect(_placer_carte)
 	_map_view.ecouter(_map_area)
 	_map_view.case_activee.connect(_on_cell_tapped)
+	_atelier.ferme.connect(_select_tower.bind(""))
+	_atelier.amelioration_demandee.connect(_on_upgrade_pressed)
+	_atelier.priorite_demandee.connect(_on_targeting_pressed)
 	_battle.bind(_ticks)
 	_ticks.tick_played.connect(_on_tick)
 	_ticks.finished.connect(_on_wave_finished)
@@ -142,6 +136,7 @@ func _ready() -> void:
 	_tower_bar.tower_selected.connect(_on_tower_selected)
 	_tower_bar.setup(catalog)
 	_tower_bar.illustrer(_battle.defenses, _battle.catalog)
+	_atelier.preparer(_battle.defenses, _battle.catalog)
 	# Clic seulement sur un choix du joueur (pas sur la tour présélectionnée).
 	_tower_bar.tower_selected.connect(func(_spec: TowerSpecDto) -> void: Sound.play("ui_click", 0.5))
 	if Router.preparer_mission_solkar:
@@ -406,6 +401,7 @@ func _on_wave_pressed() -> void:
 	if _sauvegarde != null and wave.game_status == "DEFEAT":
 		_sauvegarde.oublier()
 	_ticks.play(wave.ticks)
+	_actualiser_atelier()
 	_actualiser_consigne()
 	_actualiser_pause()
 
@@ -438,6 +434,7 @@ func _verifier_vague() -> void:
 
 
 func _on_tick(tick: TickDto) -> void:
+	_blesser_les_tours(tick)
 	if tick.destroyed_towers.has(_battle.apercu.selection):
 		_select_tower("")
 	_pied.actualiser_gardien(tick.enemies)
@@ -450,6 +447,15 @@ func _on_tick(tick: TickDto) -> void:
 	if _tutoriel.ennemis(tick, _layout.id):
 		_ticks.pause()
 		_actualiser_pause()
+
+
+## Les jauges du plateau et l'atelier suivent le siège sans attendre la fin de la vague.
+func _blesser_les_tours(tick: TickDto) -> void:
+	if tick.degats_tours.is_empty():
+		return
+	for tour: TowerDto in _state.towers:
+		tour.hp = maxi(0, tour.hp - int(tick.degats_tours.get(tour.id, 0)))
+	_actualiser_atelier()
 
 
 func _on_wave_finished() -> void:
@@ -504,7 +510,7 @@ func _terminer_mission(partie: GameStateDto) -> void:
 	_hud.phase("BILAN")
 	_state = partie
 	_battle.show_towers(_state.towers)
-	_rebuild_tower_card()
+	_presenter_atelier()
 	_refresh_hud()
 	_set_busy(false)
 	Sound.music("")
@@ -532,7 +538,7 @@ func _refresh_preview() -> void:
 	_annoncer_vague()
 	_season.render(null, _preview.terrain if _preview != null else null)
 	if not _battle.apercu.selection.is_empty():
-		_rebuild_tower_card()
+		_presenter_atelier()
 	_refresh_hud()
 	_conseils_prevision()
 
@@ -651,7 +657,7 @@ func _apply_state_result(result: ApiResult) -> bool:
 func _afficher_etat(state: GameStateDto) -> void:
 	_state = state
 	_battle.show_towers(_state.towers)
-	_rebuild_tower_card()
+	_presenter_atelier()
 	_refresh_hud()
 
 
@@ -687,7 +693,7 @@ func _set_busy(busy: bool) -> void:
 	_restart.disabled = busy or _ticks.playing or _state == null or _state.is_over()
 	_revoir_tutoriel.disabled = busy or _state == null
 	_sync_tower_bar()
-	_refresh_tower_card()
+	_actualiser_atelier()
 	_bilan.occuper(busy)
 	if not Router.est_campagne_solkar() and not busy and not _ticks.playing:
 		_bilan.presenter(_state, _best_wave)
@@ -698,14 +704,8 @@ func _set_busy(busy: bool) -> void:
 
 func _select_tower(tower_id: String) -> void:
 	_battle.apercu.selection = tower_id
-	_rebuild_tower_card()
+	_presenter_atelier()
 	_actualiser_consigne()
-	if _tower_card.visible:
-		# Le panneau latéral défile : amener la fiche à l'écran une fois mise en page.
-		await get_tree().process_frame
-		var scroll: ScrollContainer = _tower_card.get_parent().get_parent() as ScrollContainer
-		if scroll != null and _tower_card.visible:
-			scroll.ensure_control_visible(_tower_card)
 
 
 func _actualiser_consigne() -> void:
@@ -732,87 +732,28 @@ func _selected_tower() -> TowerDto:
 	return null
 
 
-## Fiche : niveau, stats (→ niveau suivant), amélioration, priorité de tir.
-## Valeurs du serveur : la tour (TowerResponse) et le catalogue pour le niveau suivant.
-func _rebuild_tower_card() -> void:
-	for child: Node in _tower_card.get_children():
-		_tower_card.remove_child(child)
-		child.queue_free()
-	_upgrade_button = null
-	_targeting_buttons.clear()
-	var tower: TowerDto = _selected_tower()
-	_defenses.inspecter(tower != null)
-	if tower == null:
+## Les valeurs viennent du serveur : la tour (TowerResponse) et le catalogue pour
+## les autres niveaux. L'atelier remplace le panneau des défenses.
+func _presenter_atelier() -> void:
+	var tour: TowerDto = _selected_tower()
+	var modele: TowerSpecDto = _tower_bar.spec_of(tour.type) if tour != null else null
+	var ouvert: bool = modele != null and modele.level(tour.level) != null
+	_atelier.visible = ouvert
+	_defenses.visible = not ouvert
+	if not ouvert:
 		# Tour détruite en combat ou partie relancée : la sélection tombe.
 		_battle.apercu.selection = ""
 		return
-	var spec: TowerSpecDto = _tower_bar.spec_of(tower.type)
-	var max_level: int = spec.levels.size() if spec != null and not spec.levels.is_empty() else tower.level
-	var next: TowerSpecDto.Level = spec.level(tower.level + 1) if spec != null and tower.level < max_level else null
-
-	var title: Label = Label.new()
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.theme_type_variation = &"TitreBataille"
-	title.text = "%s · niv. %d/%d" % [TowerNames.label(tower.type), tower.level, max_level]
-	var retour: Button = Button.new()
-	retour.text = "‹ Défenses"
-	retour.theme_type_variation = &"CommandeBataille"
-	retour.pressed.connect(_select_tower.bind(""))
-	_tower_card.add_child(retour)
-	_tower_card.add_child(title)
-
-	var stats: Label = Label.new()
-	stats.theme_type_variation = &"SmallLabel"
-	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var lines: PackedStringArray = []
-	var fog: float = _season.fog_penalty_at(tower.cell)
-	if tower.damage > 0:
-		lines.append("Dégâts %d%s · portée %.1f%s" % [tower.damage, " → %d" % next.damage if next != null else "",
-			tower.range_cells - fog, " → %.1f" % (next.range_cells - fog) if next != null else ""])
-	lines.append("PV %d/%d%s" % [tower.hp, tower.max_hp, " → %d" % next.max_hp if next != null else ""])
-	if fog > 0.0 and tower.range_cells > 0.0:
-		lines.append("Dans la brume : portée −%s." % SeasonView.format_cells(fog))
-	if _layout.is_bank(tower.cell):
-		lines.append("Berge inondable : hors service pendant les crues (v. %s)." % _layout.flood_waves_label())
-	stats.text = "\n".join(lines)
-	_tower_card.add_child(stats)
-
-	if next != null:
-		var cost: int = spec.level(tower.level).upgrade_cost
-		_upgrade_button = Button.new()
-		_upgrade_button.text = "Améliorer : %d or" % cost
-		_upgrade_button.theme_type_variation = &"CommandeBataille"
-		_upgrade_button.set_meta("cost", cost)
-		_upgrade_button.pressed.connect(_on_upgrade_pressed)
-		_tower_card.add_child(_upgrade_button)
-	else:
-		var top: Label = Label.new()
-		top.theme_type_variation = &"SmallLabel"
-		top.text = "Niveau maximum atteint."
-		_tower_card.add_child(top)
-
-	var heading: Label = Label.new()
-	heading.theme_type_variation = &"SmallLabel"
-	heading.text = "Priorité de tir"
-	_tower_card.add_child(heading)
-	for option: Dictionary in TARGETING_MODES:
-		var mode: String = str(option["mode"])
-		var button: Button = Button.new()
-		button.text = ("✓ " if tower.targeting_mode == mode else "") + str(option["label"])
-		button.theme_type_variation = &"CommandeBataille"
-		button.pressed.connect(_on_targeting_pressed.bind(mode, str(option["label"])))
-		_tower_card.add_child(button)
-		_targeting_buttons.append(button)
-	_refresh_tower_card()
+	var berge: String = ""
+	if _layout.is_bank(tour.cell):
+		berge = "Berge inondable : hors service pendant les crues (v. %s)." % _layout.flood_waves_label()
+	_atelier.presenter(tour, modele, _season.fog_penalty_at(tour.cell), berge)
+	_actualiser_atelier()
 
 
-## Actions de la fiche : bloquées pendant une vague, un appel en cours ou une partie finie.
-func _refresh_tower_card() -> void:
-	var locked: bool = _busy or _ticks.playing or _state == null or _state.is_over()
-	if _upgrade_button != null:
-		_upgrade_button.disabled = locked or _state.gold < int(_upgrade_button.get_meta("cost", 0))
-	for button: Button in _targeting_buttons:
-		button.disabled = locked
+func _actualiser_atelier() -> void:
+	if _atelier.visible:
+		_atelier.actualiser(_state.gold, _ticks.playing or _state.is_over(), _busy)
 
 
 func _on_upgrade_pressed() -> void:
@@ -828,11 +769,22 @@ func _on_upgrade_pressed() -> void:
 	# TowerResponse ne contient pas l'or restant : on relit l'état complet.
 	_apply_state_result(await Api.get_game(_state.game_id))
 	_set_busy(false)
-	var upgraded: TowerDto = _selected_tower()
-	_info.text = "%s amélioré au niveau %d." % [TowerNames.label(tower.type), upgraded.level if upgraded != null else tower.level + 1]
+	Sound.play("tower_place", 0.7)
+	_annoncer_amelioration(tower)
 
 
-func _on_targeting_pressed(mode: String, label: String) -> void:
+func _annoncer_amelioration(avant: TowerDto) -> void:
+	var apres: TowerDto = _selected_tower()
+	if apres == null:
+		return
+	var modele: TowerSpecDto = _tower_bar.spec_of(avant.type)
+	var niveau: String = "niveau %d" % apres.level
+	if apres.level >= modele.levels.size():
+		niveau = "niveau MAX — un vrai pilier !"
+	_info.text = "%s : %s (-%d or)" % [TowerNames.label(avant.type), niveau, modele.level(avant.level).upgrade_cost]
+
+
+func _on_targeting_pressed(mode: String) -> void:
 	var tower: TowerDto = _selected_tower()
 	if tower == null or tower.targeting_mode == mode:
 		return
@@ -844,7 +796,6 @@ func _on_targeting_pressed(mode: String, label: String) -> void:
 		return
 	_apply_state_result(await Api.get_game(_state.game_id))
 	_set_busy(false)
-	_info.text = "Priorité de tir : %s." % label.to_lower()
 
 
 # --- Barre de construction ---------------------------------------------------
@@ -865,4 +816,4 @@ func _placer_carte(surface: Rect2) -> void:
 		return
 	var facteur: float = minf(surface.size.x / local.x, surface.size.y / local.y)
 	_map_view.scale = Vector2.ONE * facteur
-	_map_view.position = surface.position + (surface.size - local * facteur) * 0.5
+	_map_view.position = (surface.size - local * facteur) * 0.5

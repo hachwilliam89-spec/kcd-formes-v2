@@ -9,7 +9,7 @@ import { SQUELETTE, mesurer } from './mesures-solo.mjs'
 const MESURES = 'client-godot/tests/mesures-solo.json'
 const formats = JSON.parse(readFileSync('client-godot/tests/formats-web.json', 'utf8'))
 const mesuresSolo = JSON.parse(readFileSync(MESURES, 'utf8'))
-const styles = readFileSync('frontend-web/app/battle.css', 'utf8')
+const styles = ['fortifications', 'battle'].map(nom => readFileSync(`frontend-web/app/${nom}.css`, 'utf8')).join('\n')
 const navigateur = await chromium.launch(process.env.BENCH_CHROME
     ? { executablePath: process.env.BENCH_CHROME }
     : { channel: 'chrome' })

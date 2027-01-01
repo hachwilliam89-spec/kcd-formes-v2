@@ -116,7 +116,7 @@ func _avancer() -> void:
 	if _etape >= _conseils.size():
 		terminer()
 		return
-	suivant.text = "Compris ✓" if _etape == _conseils.size() - 1 else "Suivant →"
+	suivant.text = "Compris" if _etape == _conseils.size() - 1 else "Suivant ›"
 	_commandes()
 	_redessiner()
 	_log.scroll_to_paragraph.call_deferred(_etape)

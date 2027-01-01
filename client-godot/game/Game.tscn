@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://game/hud/solo/PiedSolo.gd" id="48_pied"]
 [ext_resource type="Script" path="res://game/hud/solo/GardienSolo.gd" id="50_gardien"]
 [ext_resource type="Script" path="res://game/hud/AideCommandes.gd" id="51_aide"]
+[ext_resource type="Script" path="res://game/hud/solo/AtelierTour.gd" id="53_atelier"]
 [ext_resource type="Script" path="res://game/hud/solo/CommandesSolo.gd" id="52_commandes"]
 [ext_resource type="Texture2D" path="res://game/hud/solo/icones/epees.svg" id="49_epees"]
 [ext_resource type="PackedScene" path="res://game/tutoriel/TutorielSolo.tscn" id="31_tutoriel"]
@@ -151,16 +152,21 @@ unique_name_in_owner = true
 clip_contents = true
 script = ExtResource("45_plateau")
 
-[node name="MapView" type="Node2D" parent="Layout/MapArea"]
+[node name="Toile" type="Control" parent="Layout/MapArea"]
+unique_name_in_owner = true
+clip_contents = true
+mouse_filter = 2
+
+[node name="MapView" type="Node2D" parent="Layout/MapArea/Toile"]
 unique_name_in_owner = true
 script = ExtResource("2_mapview")
 palette = ExtResource("3_palette")
 
-[node name="SeasonView" type="Node2D" parent="Layout/MapArea/MapView"]
+[node name="SeasonView" type="Node2D" parent="Layout/MapArea/Toile/MapView"]
 unique_name_in_owner = true
 script = ExtResource("20_season")
 
-[node name="BattleView" type="Node2D" parent="Layout/MapArea/MapView"]
+[node name="BattleView" type="Node2D" parent="Layout/MapArea/Toile/MapView"]
 unique_name_in_owner = true
 script = ExtResource("4_battle")
 catalog = ExtResource("5_catalog")
@@ -281,10 +287,10 @@ unique_name_in_owner = true
 theme_type_variation = &"HudGrille"
 columns = 2
 
-[node name="TowerCard" type="VBoxContainer" parent="Layout/Droite/Defilement/Contenu"]
+[node name="Atelier" type="ScrollContainer" parent="Layout"]
 unique_name_in_owner = true
 visible = false
-theme_type_variation = &"ColonneBataille"
+script = ExtResource("53_atelier")
 
 [node name="Pied" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
