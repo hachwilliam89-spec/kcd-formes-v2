@@ -22,9 +22,11 @@ func _verifier() -> void:
 	var son: Node = root.get_node("Sound")
 	son.muted = true
 	await _ouvrir()
+	_rappeler_l_or()
 	_presenter_la_tour()
 	_regarder_un_niveau()
 	await _tenir_dans_le_panneau()
+	await _tenir_sans_defiler()
 	await _changer_la_priorite()
 	await _ameliorer()
 	await _suivre_le_siege()
@@ -35,6 +37,19 @@ func _verifier() -> void:
 	son.music("")
 	await create_timer(0.8).timeout
 	quit(1 if _echecs else 0)
+
+
+func _rappeler_l_or() -> void:
+	var consigne: Label = _jeu.get_node("%Consigne")
+	_jeu._state.gold = 100
+	_jeu._set_busy(false)
+	_exiger(consigne.text == "Il te reste 100 or à dépenser.", "L'or restant est rappelé avant la vague : " + consigne.text)
+	_exiger(not _jeu._wave_button.disabled, "Le rappel ne bloque pas la vague")
+	_jeu._state.gold = 20
+	_jeu._set_busy(false)
+	_exiger(consigne.text == "Choisis une défense, puis une case.", "Aucun rappel sans de quoi acheter une tour")
+	_jeu._state.gold = 100
+	_jeu._set_busy(false)
 
 
 func _presenter_la_tour() -> void:
@@ -74,6 +89,25 @@ func _tenir_dans_le_panneau() -> void:
 		_exiger(_atelier.size.is_equal_approx(_jeu._defenses.size), "L'atelier garde la place des défenses en %s : %s et %s" % [fenetre, _atelier.size, _jeu._defenses.size])
 
 
+## Hauteurs utiles d'un navigateur sur un écran de portable, avec les textes les plus longs.
+func _tenir_sans_defiler() -> void:
+	var tour: TowerDto = _jeu._state.towers[0]
+	var type: String = tour.type
+	for fenetre: Vector2 in [Vector2(1280, 585), Vector2(1280, 720), Vector2(1366, 650), Vector2(1440, 760), Vector2(1536, 730)]:
+		_jeu.get_node("Layout").adapter_format(fenetre)
+		for cas: Array in [["ARCHER", 100, false], ["BALLISTA", 20, false], ["BALLISTA", 100, true]]:
+			tour.type = cas[0]
+			_atelier.presenter(tour, _atelier._modele, 0, "")
+			_atelier.actualiser(cas[1], cas[2], false)
+			for image: int in 4:
+				await process_frame
+			var besoin: float = (_atelier.get_child(0) as Control).get_combined_minimum_size().y
+			_exiger(besoin <= _atelier.size.y + 0.5, "La fiche défile en %s, %s : %d px pour %d" % [fenetre, cas, besoin, _atelier.size.y])
+	tour.type = type
+	_jeu._presenter_atelier()
+	_jeu._actualiser_atelier()
+
+
 func _changer_la_priorite() -> void:
 	var solide: Button = _bouton("Solide")
 	solide.grab_focus()
@@ -104,6 +138,7 @@ func _suivre_le_siege() -> void:
 	_exiger(_affiche("140 / 150") and _affiche("Réglages disponibles entre les vagues."), "L'atelier reste consultable pendant la vague")
 	await _attendre(func() -> bool: return _affiche("120 / 150"))
 	_exiger(_bouton("Proche").disabled, "Aucun réglage pendant la vague")
+	_exiger(_jeu.get_node("%Consigne").text == "Sélectionne une tour pour l’inspecter.", "Aucun rappel de l'or pendant la vague")
 
 
 func _fermer_l_atelier() -> void:

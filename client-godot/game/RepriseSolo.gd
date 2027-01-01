@@ -63,12 +63,10 @@ func _ecrire() -> void:
 	if FileAccess.file_exists(_fichier) and cfg.load(_fichier) != OK:
 		push_warning("Fichier de reprise illisible")
 		return
-	if partie.is_empty():
-		if cfg.has_section(_section):
-			cfg.erase_section(_section)
-	else:
-		cfg.set_value(_section, "partie", partie)
-		cfg.set_value(_section, "carte", carte)
+	# Une partie oubliée laisse des valeurs vides. Effacer la section viderait le fichier, et
+	# l'export web n'enregistre pas ce changement : la partie reviendrait au rechargement.
+	cfg.set_value(_section, "partie", partie)
+	cfg.set_value(_section, "carte", carte)
 	if cfg.save(_fichier) != OK:
 		push_warning("Reprise solo non sauvegardée")
 

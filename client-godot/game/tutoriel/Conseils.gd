@@ -55,7 +55,7 @@ const TOURS: Dictionary = {
 const ASTUCES: Dictionary = {
 	"build": [
 		"Construire",
-		"Choisis une défense, puis désigne une case sur le terrain.",
+		"Choisis une défense, puis désigne une case sur le terrain. Poses-en plusieurs avant de lancer la vague.",
 	],
 	"inspect": [
 		"Tes tours",

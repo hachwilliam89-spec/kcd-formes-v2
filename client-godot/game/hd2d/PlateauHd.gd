@@ -13,12 +13,23 @@ var relief: ReliefHd = ReliefHd.new()
 var intemperies: IntemperiesHd = IntemperiesHd.new()
 var _disposition: MapLayoutDto
 var _taille: Vector2
+var _finesse: FinesseImage = FinesseImage.new()
 
 
 func _init() -> void:
 	own_world_3d = true
 	gui_disable_input = true
 	render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+
+
+func _process(delta: float) -> void:
+	if _finesse.suivre(delta):
+		_alleger()
+
+
+## La taille de la vue ne change pas : les cases visées et les repères restent en place.
+func _alleger() -> void:
+	scaling_3d_scale = _finesse.valeur
 
 
 func installer(disposition: MapLayoutDto, catalogue: VisualCatalog, lecteur: TickPlayer, histoire: bool) -> void:

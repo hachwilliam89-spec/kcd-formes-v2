@@ -45,7 +45,8 @@ func _verifier_cadrage(format: Vector2i) -> void:
 	_attendre(decor.rectangle_monde().grow(1).encloses(ecran), "Le panorama laisse un vide en %s" % format)
 	var vue: Vector2 = Vector2((decor.get_node("%Vue") as SubViewport).size)
 	for _seconde: int in 20:
-		decor._alleger_si_lent(20.0)
+		if decor._finesse.relever(20.0):
+			decor._disposer()
 	var allegee: Vector2 = Vector2((decor.get_node("%Vue") as SubViewport).size)
 	_attendre(allegee.y < vue.y and allegee.y > vue.y * 0.35, "Un appareil lent allège l’image, sans excès")
 	decor.queue_free()

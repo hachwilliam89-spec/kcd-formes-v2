@@ -10,8 +10,6 @@ const IMAGES: String = "res://assets/accueil/"
 const PANORAMA: Vector2 = ReliefAccueil.PANORAMA
 ## Au-delà, l’image demande plus de calcul sans gagner en détail : l’illustration fait 941 px de haut.
 const HAUTEUR_MAX: float = 1440.0
-const IMAGES_MINIMUM: float = 42.0
-const FINESSE_MINIMUM: float = 0.5
 const PLATEAU: String = "res://ui/home/plateau/PlateauDuches.tscn"
 ## Durée pour couvrir l’écran de nuages, puis pour le dégager.
 const FERMER: float = 0.62
@@ -55,9 +53,7 @@ var _ambiance: AmbianceDuches = AmbianceDuches.new()
 var _petit_titre: float = 0.0
 var _mouvement_titre: Tween
 var _fixe: bool = false
-var _finesse: float = 1.0
-var _secondes_lentes: int = 0
-var _prochain_releve: float = 1.0
+var _finesse: FinesseImage = FinesseImage.new()
 var _pointeur: Vector2
 var _cinematique: CinematiqueAccueil
 var _commandes: VBoxContainer
@@ -109,20 +105,8 @@ func _process(delta: float) -> void:
 		cible = get_local_mouse_position() / size * 2.0 - Vector2.ONE
 	_pointeur = _pointeur.lerp(cible, minf(1.0, delta * 3.0))
 	_animer(delta)
-	_prochain_releve -= delta
-	if _prochain_releve <= 0.0:
-		_prochain_releve = 1.0
-		_alleger_si_lent(Engine.get_frames_per_second())
-
-
-## Un appareil trop lent affiche un décor un peu moins fin plutôt qu’un décor saccadé.
-func _alleger_si_lent(images_par_seconde: float) -> void:
-	_secondes_lentes = _secondes_lentes + 1 if images_par_seconde < IMAGES_MINIMUM else 0
-	if _secondes_lentes < 3 or _finesse <= FINESSE_MINIMUM:
-		return
-	_secondes_lentes = 0
-	_finesse -= 0.2
-	_disposer()
+	if _finesse.suivre(delta):
+		_disposer()
 
 
 func _animer(delta: float) -> void:
@@ -332,7 +316,7 @@ func rectangle_monde() -> Rect2:
 func _disposer() -> void:
 	# La vue 3D compte en pixels de l’écran, et non dans la résolution de base de l’interface.
 	var pixels: Vector2 = size * get_viewport().get_final_transform().get_scale()
-	pixels *= minf(1.0, HAUTEUR_MAX / maxf(pixels.y, 1.0)) * _finesse
+	pixels *= minf(1.0, HAUTEUR_MAX / maxf(pixels.y, 1.0)) * _finesse.valeur
 	_vue.size = Vector2i(pixels.round()).max(Vector2i(2, 2))
 	_relief.adapter(_vue.size)
 	if _plateau != null:

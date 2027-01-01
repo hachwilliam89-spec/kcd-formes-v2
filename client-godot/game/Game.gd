@@ -10,9 +10,9 @@ extends Control
 const CONSEIL_SOLKAR: PackedScene = preload("res://ui/campagne/ConseilSolkar.tscn")
 
 const CELL_LABELS: Dictionary = {
-	MapLayoutDto.CellKind.DEAD: "zone morte (décor)",
+	MapLayoutDto.CellKind.DEAD: "décor",
 	MapLayoutDto.CellKind.ROAD: "route",
-	MapLayoutDto.CellKind.BUILDABLE: "constructible",
+	MapLayoutDto.CellKind.BUILDABLE: "case constructible",
 	MapLayoutDto.CellKind.WATER: "eau",
 	MapLayoutDto.CellKind.SPAWN: "entrée ennemie",
 	MapLayoutDto.CellKind.CASTLE: "ton château",
@@ -308,7 +308,7 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 		return
 	var spec: TowerSpecDto = _tower_bar.selected_spec()
 	if _tower_bar.busy or spec == null:
-		_info.text = "Case (%d, %d) : %s%s" % [cell.x, cell.y, CELL_LABELS.get(_layout.kind_at(cell), "?"), _season.cell_note(cell)]
+		_info.text = "Ici : %s%s." % [CELL_LABELS.get(_layout.kind_at(cell), "?"), _season.cell_note(cell)]
 		return
 	var reason: String = _tower_bar.motif_refus(spec, _layout, cell)
 	if not reason.is_empty():
@@ -335,7 +335,7 @@ func _place_tower(cell: Vector2i, spec: TowerSpecDto) -> void:
 	# TowerResponse ne contient pas l'or restant : on relit l'état complet.
 	_apply_state_result(await Api.get_game(_state.game_id))
 	_set_busy(false)
-	_info.text = "%s posé en (%d, %d)%s." % [TowerNames.label(spec.type), cell.x, cell.y, _season.cell_note(cell)]
+	_info.text = "%s posé%s." % [TowerNames.label(spec.type), _season.cell_note(cell)]
 	_tutoriel.tour(spec)
 	_conseils_prevision()
 	_presenter_conseil()
@@ -702,6 +702,8 @@ func _set_busy(busy: bool) -> void:
 	_revoir_tutoriel.disabled = busy or _state == null
 	_sync_tower_bar()
 	_actualiser_atelier()
+	if not busy:
+		_actualiser_consigne()
 	_bilan.occuper(busy)
 	if not Router.est_campagne_solkar() and not busy and not _ticks.playing:
 		_bilan.presenter(_state, _best_wave)
@@ -720,9 +722,18 @@ func _actualiser_consigne() -> void:
 	if _ticks.playing:
 		_pied.consigne(PiedSolo.COMBAT)
 	elif _battle.apercu.selection.is_empty():
-		_pied.consigne(PiedSolo.PREPARATION)
+		_pied.consigne(_consigne_preparation())
 	else:
 		_pied.consigne("Touche une case libre pour fermer la fiche.")
+
+
+## Rappelle l'or qui reste à dépenser, à côté du bouton de lancement, sans rien bloquer.
+func _consigne_preparation() -> String:
+	var achat_possible: bool = _tower_bar.catalog.any(
+		func(modele: TowerSpecDto) -> bool: return _tower_bar.unavailable_reason(modele).is_empty())
+	if _state == null or _state.towers.is_empty() or _state.awaiting_bonus_choice or not achat_possible:
+		return PiedSolo.PREPARATION
+	return "Il te reste %d or à dépenser." % _state.gold
 
 
 ## Un avis reste affiché quand le joueur doit répondre : rien d'autre ne le rappelle.

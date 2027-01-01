@@ -32,6 +32,7 @@ const ECART_FLECHE: float = 6.0
 const TEINTE_ICONE: Color = Color("d7be82")
 const PORTEE_FUTURE: Color = Color("7ef8da")
 
+var _mesures: MesuresSolo
 var _atlas: Fortifications
 var _visuels: VisualCatalog
 var _tour: TowerDto
@@ -39,6 +40,8 @@ var _modele: TowerSpecDto
 ## Niveau regardé dans la vitrine, sans effet sur la tour.
 var _apercu: int = 0
 var _penalite: float = 0
+## Une amélioration possible étend la portée, dessinée en pointillés sur le plateau.
+var _portee_augmente: bool = false
 var _amelioration_en_cours: bool = false
 ## Textes entiers, avant leur répartition en lignes.
 var _libelle_bouton: String = ""
@@ -86,7 +89,10 @@ func preparer(atlas: Fortifications, visuels: VisualCatalog) -> void:
 
 
 func adapter(mesures: MesuresSolo) -> void:
-	_vitrine.custom_minimum_size.x = mesures.atelier_portrait
+	_mesures = mesures
+	_vitrine.custom_minimum_size = Vector2(mesures.atelier_portrait, mesures.atelier_vitrine)
+	_conseil.visible = mesures.atelier_conseil_visible
+	_montrer_legende()
 
 
 ## `penalite` : portée perdue dans la brume. `berge` : avertissement de crue, ou vide.
@@ -124,11 +130,16 @@ func actualiser(or_disponible: int, combat: bool, occupe: bool) -> void:
 	_avis.visible = combat
 	_manque.visible = suivant != null and manque > 0 and not combat
 	_manque.text = "Manque %d or" % manque
-	_legende_portee.visible = suivant != null and not combat \
+	_portee_augmente = suivant != null and not combat \
 		and suivant.range_cells > _modele.level(_tour.level).range_cells
+	_montrer_legende()
 	_pv.text = "%d / %d" % [_tour.hp, _tour.max_hp]
 	for bouton: Button in _priorites:
 		bouton.disabled = combat or occupe
+
+
+func _montrer_legende() -> void:
+	_legende_portee.visible = _portee_augmente and (_mesures == null or _mesures.atelier_legende_visible)
 
 
 func _construire_entete(fiche: VBoxContainer) -> void:

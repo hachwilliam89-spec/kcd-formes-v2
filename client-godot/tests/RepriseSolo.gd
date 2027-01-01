@@ -17,6 +17,11 @@ func _initialize() -> void:
 	var bob: RepriseSolo = RepriseSolo.new("serveur", "bob", fichier)
 	var ailleurs: RepriseSolo = RepriseSolo.new("autre", "alice", fichier)
 	alice.enregistrer(PARTIE, "desert")
+	alice.oublier()
+	_verifier(RepriseSolo.new("serveur", "alice", fichier).partie.is_empty(), "Partie oubliée après fermeture")
+	_verifier(not FileAccess.get_file_as_bytes(fichier).is_empty(),
+		"Le navigateur ne garde pas un fichier vidé : il rendrait l’ancienne partie")
+	alice.enregistrer(PARTIE, "desert")
 	var retour: RepriseSolo = RepriseSolo.new("serveur", "alice", fichier)
 	_verifier(retour.partie == PARTIE and retour.carte == "desert", "Relecture après fermeture")
 	_verifier(RepriseSolo.new("serveur", "bob", fichier).partie.is_empty(), "Autre compte")

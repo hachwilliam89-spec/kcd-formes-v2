@@ -27,9 +27,9 @@ const STALE_SECONDS: float = 4.0
 const RESUME_FILE: String = "user://multi.cfg"
 
 const CELL_LABELS: Dictionary = {
-	MapLayoutDto.CellKind.DEAD: "zone morte (décor)",
+	MapLayoutDto.CellKind.DEAD: "décor",
 	MapLayoutDto.CellKind.ROAD: "route",
-	MapLayoutDto.CellKind.BUILDABLE: "constructible",
+	MapLayoutDto.CellKind.BUILDABLE: "case constructible",
 	MapLayoutDto.CellKind.WATER: "eau",
 	MapLayoutDto.CellKind.SPAWN: "entrée ennemie",
 	MapLayoutDto.CellKind.CASTLE: "château",
@@ -672,7 +672,7 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 		return
 	var spec: TowerSpecDto = _tower_bar.selected_spec()
 	if spec == null:
-		_info.text = "Case (%d, %d) : %s%s" % [cell.x, cell.y, CELL_LABELS.get(_layout.kind_at(cell), "?"), _season.cell_note(cell)]
+		_info.text = "Ici : %s%s." % [CELL_LABELS.get(_layout.kind_at(cell), "?"), _season.cell_note(cell)]
 		return
 	var reason: String = _tower_bar.motif_refus(spec, _layout, cell)
 	if not reason.is_empty():
@@ -764,7 +764,8 @@ func _clear_resume_code() -> void:
 	if cfg.load(RESUME_FILE) != OK:
 		return
 	if cfg.has_section_key(_resume_section(), "match_code"):
-		cfg.erase_section_key(_resume_section(), "match_code")
+		# Une valeur vide plutôt qu'un fichier vidé, que l'export web n'enregistre pas (RepriseSolo).
+		cfg.set_value(_resume_section(), "match_code", "")
 		cfg.save(RESUME_FILE)
 
 
