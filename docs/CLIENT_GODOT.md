@@ -275,6 +275,15 @@ Depuis l’accueil, lancer une survie, une coopération ou un versus. Les quatre
 
 `BattleView` transmet les tours et l’état du château. `CombatHd` écoute le même `TickPlayer` que le HUD. Une mise à jour des PV conserve les animations. Une reprise de flux efface les anciennes unités. `tests/PlateauJouable.gd` vérifie les clics sur les cases des quatre cartes dans les trois scènes, ainsi que l’ajout, la conservation et le retrait des tours.
 
+#### Météo et vie du décor
+
+- `IntemperiesHd` dessine la crue, la boue et la brume. `SeasonView` lui transmet les cases du serveur, un masque d’un pixel par case les porte jusqu’aux nuanceurs. Une case absente du snapshot reste sèche, à un liseré de 0,1 case près, même dans le creux d’un coude. Le masque de la crue indique aussi la direction et la distance du lac : l’eau part du lac, gagne les berges et se retire par le même chemin.
+- `ReliefHd` porte les flaques de pluie, l’ombre des nuages et le sable ou la neige que le vent pousse au ras du sol. Ces effets vivent dans la matière du terrain, sans appel de rendu en plus.
+- `VegetationHd` sème herbes, fleurs et buissons, jamais sur un emplacement de tour. Sur la voie, seules quelques herbes basses poussent au pied des parois. `SoufflesHd` ajoute fumées, braises et éclats de glace. `VolsHd` fait passer les oiseaux, les papillons et les tourbillons au fond du plateau.
+- Les réglages d’une saison sont dans la rubrique `vie` de `SaisonHd`, les petits dessins dans `MotifsVie`. Les nuanceurs partagent `nature.gdshaderinc` et reçoivent leur grain de `NatureHd.matiere`.
+- Le mouvement réduit fige l’eau, le vent et les vols, et retire la fumée. Il est relu avant la construction du plateau.
+- `SeasonView` garde le rendu du web pour un plateau sans relief. `tests/Rives.gd` et `tests/DecorVivant.gd` vérifient les contours, la montée et le retrait de l’eau, le changement de boue, la place de la végétation et le mouvement réduit.
+
 ### Scène témoin 2D HD
 
 `game/bench/TemoinHd.tscn` montre la direction retenue par l'[ADR 0003](adr/0003-rendu-2d-hd.md). Elle n'est reliée à aucun écran du jeu et n'utilise aucun serveur. Elle rejoue sur chacune des quatre cartes une vague 10 calculée par le moteur du backend et enregistrée dans `game/bench/temoin_hd/`.

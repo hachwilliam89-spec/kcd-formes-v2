@@ -100,6 +100,8 @@ func setup(layout: MapLayoutDto, decor: DecorSet, histoire: bool = false) -> voi
 	_chateau_touche = -INF
 	_brume.clear()
 	_siege.saison = maxi(0, catalog.duches.find(_carte))
+	# Relue avant de bâtir le plateau, dont le vent et l'eau en dépendent.
+	MouvementReduit.relire()
 	var vue: MapView = get_parent() as MapView
 	if vue != null and vue.en_relief:
 		vue.installer_relief(catalog, _player, histoire)
@@ -107,7 +109,6 @@ func setup(layout: MapLayoutDto, decor: DecorSet, histoire: bool = false) -> voi
 	if plateau == null:
 		_installer_ambiance(Grid.map_size(layout.size()))
 	else:
-		MouvementReduit.relire()
 		ciel.size = Grid.map_size(layout.size())
 		_towers.clear()
 		_tower_fx.clear()
@@ -125,7 +126,6 @@ func setup(layout: MapLayoutDto, decor: DecorSet, histoire: bool = false) -> voi
 
 func _installer_ambiance(taille: Vector2) -> void:
 	ciel.size = taille
-	MouvementReduit.relire()
 	if _ambiance == null:
 		_ambiance = AmbianceSaison.new()
 		# Le halo et la chaleur éclairent le sol ; les grains ont leur propre calque au-dessus.

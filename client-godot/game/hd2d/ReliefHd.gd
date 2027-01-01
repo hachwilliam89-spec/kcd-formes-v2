@@ -16,8 +16,13 @@ const ECHELLE_ARBRE: float = 1.7
 ## Longueur de route visible sous un portail ou derrière un palais, en cases.
 const PROLONGEMENT: int = 4
 const PIED_MOTIF: float = 0.97
+const ESSENCES: Array[String] = ["tree", "fir", "blossom"]
+const VENT_ARBRES: float = 0.022
 const BOIS: Color = Color("a8683f")
 const BOIS_CLAIR: Color = Color("dc9e61")
+const DUREE_FLAQUES: float = 3.0
+## Le sol sèche plus lentement qu'il ne se mouille.
+const DUREE_SECHAGE: float = 6.0
 const FEUX: Array[String] = ["brazier", "fire", "beacon"]
 
 var _disposition: MapLayoutDto
@@ -28,6 +33,9 @@ var _lots: Dictionary = {}
 var _poutres: Array[Dictionary] = []
 var _flammes: Array[OmniLight3D] = []
 var _temps: float = 0.0
+## Le sol et le lac, dont la pluie change l'aspect.
+var _sols: Array[ShaderMaterial] = []
+var _averse: Tween
 
 
 func construire(carte: String, disposition: MapLayoutDto, motifs: Array) -> void:
@@ -91,10 +99,32 @@ func _lever_terrain(sol: Texture2D, paroi: Texture2D) -> void:
 				var bas: float = hauteur(x + cote.x, z + cote.y)
 				if bas < haut - 0.01:
 					_poser_cote(cotes, x, z, cote, haut, bas)
-	_livrer(dessus, sol, NUANCEUR)
+	_sols.append(_livrer(dessus, sol, NUANCEUR))
 	_livrer(cotes, paroi, NUANCEUR)
 	if not _disposition.water_cells.is_empty():
-		_livrer(eau, sol, NUANCEUR_EAU)
+		var lac: ShaderMaterial = _livrer(eau, sol, NUANCEUR_EAU)
+		var masque: Image = IntemperiesHd.masque_de_cases(_disposition.size(), _disposition.water_cells)
+		lac.set_shader_parameter("lac", ImageTexture.create_from_image(masque))
+		lac.set_shader_parameter("taille", Vector2(_disposition.size()))
+		_sols.append(lac)
+
+
+## Ombres des nuages et poussière portée par le vent, selon la saison.
+func aerer(air: Dictionary) -> void:
+	for sol: ShaderMaterial in _sols:
+		sol.set_shader_parameter("nuages", air["nuages"])
+		sol.set_shader_parameter("souffle", air["souffle"])
+		sol.set_shader_parameter("couleur_souffle", air["couleur_souffle"])
+
+
+func mouiller(force: float) -> void:
+	if _averse != null:
+		_averse.kill()
+	_averse = create_tween().set_parallel()
+	for sol: ShaderMaterial in _sols:
+		var depart: Variant = sol.get_shader_parameter("pluie")
+		_averse.tween_method(func(valeur: float) -> void: sol.set_shader_parameter("pluie", valeur),
+			float(depart) if depart != null else 0.0, force, DUREE_FLAQUES if force > 0 else DUREE_SECHAGE)
 
 
 func _nouvelle_surface() -> SurfaceTool:
@@ -103,15 +133,15 @@ func _nouvelle_surface() -> SurfaceTool:
 	return surface
 
 
-func _livrer(surface: SurfaceTool, image: Texture2D, nuanceur: Shader) -> void:
+func _livrer(surface: SurfaceTool, image: Texture2D, nuanceur: Shader) -> ShaderMaterial:
 	surface.generate_tangents()
-	var matiere: ShaderMaterial = ShaderMaterial.new()
-	matiere.shader = nuanceur
+	var matiere: ShaderMaterial = NatureHd.matiere(nuanceur)
 	matiere.set_shader_parameter("motif", image)
 	var volume: MeshInstance3D = MeshInstance3D.new()
 	volume.mesh = surface.commit()
 	volume.material_override = matiere
 	add_child(volume)
+	return matiere
 
 
 func _poser_dessus(surface: SurfaceTool, x: int, z: int, haut: float) -> void:
@@ -212,11 +242,9 @@ func _planter(dossier: String, motif: Dictionary) -> void:
 	var largeur: float = cadre.x / PlancheHd.PIXELS_PAR_CASE
 	if genre == "tree":
 		largeur *= ECHELLE_ARBRE
-	var x: float = motif["x"]
-	var y: float = motif["y"]
-	var pied: Vector3 = Vector3(x, hauteur(floori(x), floori(y - 0.1)), y - 0.06)
+	var pied: Vector3 = pied_de(motif)
 	if images == 1:
-		_ranger(image, largeur, motif["flip"], pied)
+		_ranger(image, largeur, motif["flip"], pied, VENT_ARBRES if genre in ESSENCES else 0.0)
 		return
 	var planche: PlancheHd = _ajouter_anime(image, cadre, largeur, images, 8, PIED_MOTIF, 0.5 if genre in FEUX else 0.0)
 	planche.flip_h = motif["flip"]
@@ -225,9 +253,15 @@ func _planter(dossier: String, motif: Dictionary) -> void:
 		_allumer(planche.position + Vector3(0, 0.9, 0.35), Color("ffab52"), 3.0, 0.8)
 
 
-func _ranger(image: Texture2D, largeur: float, miroir: bool, pied: Vector3) -> void:
+func pied_de(motif: Dictionary) -> Vector3:
+	var x: float = motif["x"]
+	var y: float = motif["y"]
+	return Vector3(x, hauteur(floori(x), floori(y - 0.1)), y - 0.06)
+
+
+func _ranger(image: Texture2D, largeur: float, miroir: bool, pied: Vector3, vent: float) -> void:
 	if not _lots.has(image):
-		_lots[image] = {"largeur": largeur, "places": [] as Array[Transform3D]}
+		_lots[image] = {"largeur": largeur, "vent": vent, "places": [] as Array[Transform3D]}
 	var base: Basis = Basis.from_scale(Vector3(-1.0 if miroir else 1.0, CadreHd.REDRESSEMENT, 1))
 	(_lots[image]["places"] as Array[Transform3D]).append(Transform3D(base, pied))
 
@@ -238,7 +272,7 @@ func _livrer_lots() -> void:
 		var panneau: QuadMesh = QuadMesh.new()
 		panneau.size = Vector2(largeur, largeur * image.get_height() / image.get_width())
 		panneau.center_offset = Vector3(0, panneau.size.y * (PIED_MOTIF - 0.5), 0)
-		panneau.material = PlancheHd.matiere(image, 0.0)
+		panneau.material = PlancheHd.matiere(image, 0.0, _lots[image]["vent"])
 		_livrer_lot(panneau, _lots[image]["places"])
 
 
@@ -353,7 +387,7 @@ func _process(delta: float) -> void:
 
 
 ## Le calque 2D de SeasonView épouse chaque relief. La pluie reste devant les
-## combattants, la boue, les crues et le brouillard passent sous leurs pieds.
+## combattants ; les berges annoncées et les rebonds de grêle restent sous leurs pieds.
 func couvrir_sol(image: Texture2D) -> void:
 	var surface: SurfaceTool = _nouvelle_surface()
 	for z: int in _disposition.height:
@@ -364,6 +398,8 @@ func couvrir_sol(image: Texture2D) -> void:
 	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	matiere.albedo_texture = image
 	matiere.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	# Au-dessus de la crue et de la boue, sous la brume.
+	matiere.render_priority = 2
 	var couche: MeshInstance3D = MeshInstance3D.new()
 	couche.mesh = surface.commit()
 	couche.material_override = matiere
