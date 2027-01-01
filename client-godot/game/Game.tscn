@@ -28,6 +28,7 @@
 [ext_resource type="PackedScene" path="res://game/tutoriel/TutorielSolo.tscn" id="31_tutoriel"]
 
 [ext_resource type="PackedScene" path="res://game/hud/BilanSolo.tscn" id="32_bilan"]
+[ext_resource type="Script" path="res://game/hud/TexteReserve.gd" id="texte_reserve"]
 
 [node name="Game" type="Panel"]
 layout_mode = 3
@@ -279,6 +280,7 @@ texture_filter = 2
 theme_type_variation = &"HudRole"
 horizontal_alignment = 1
 autowrap_mode = 3
+script = ExtResource("texte_reserve")
 
 [node name="MargeChiffres" type="MarginContainer" parent="Layout/Droite/Defilement/Contenu/FicheDefense"]
 unique_name_in_owner = true

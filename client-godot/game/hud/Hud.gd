@@ -115,6 +115,8 @@ func presenter_carte(decor: DecorSet) -> void:
 	_presentation = decor.presentation if decor != null else {}
 	%MapTitle.text = _presentation.get("nom", MapNames.label(_carte))
 	%Description.text = _presentation.get("description", "")
+	%Role.possibles = PackedStringArray(ROLES.values())
+	%Conseil.possibles = PackedStringArray(_presentation.get("tours", {}).values())
 
 
 func presenter_tour(spec: TowerSpecDto) -> void:

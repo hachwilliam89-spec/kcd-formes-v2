@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://game/hud/solo/AvisPlateau.gd" id="avis"]
 
 [ext_resource type="Script" path="res://game/multi/BilanDuel.gd" id="bilan"]
+[ext_resource type="Script" path="res://game/hud/TexteReserve.gd" id="texte_reserve"]
 
 [node name="Match" type="Panel"]
 layout_mode = 3
@@ -312,6 +313,7 @@ layout_mode = 2
 theme_type_variation = &"TitreBataille"
 horizontal_alignment = 1
 autowrap_mode = 3
+script = ExtResource("texte_reserve")
 
 [node name="Conseil" type="Label" parent="Layout/Defenses/Liste"]
 unique_name_in_owner = true
@@ -319,6 +321,7 @@ layout_mode = 2
 theme_type_variation = &"DetailsBataille"
 horizontal_alignment = 1
 autowrap_mode = 3
+script = ExtResource("texte_reserve")
 
 [node name="Chiffres" type="Label" parent="Layout/Defenses/Liste"]
 unique_name_in_owner = true
@@ -326,6 +329,7 @@ layout_mode = 2
 theme_type_variation = &"DetailsBataille"
 horizontal_alignment = 1
 autowrap_mode = 3
+script = ExtResource("texte_reserve")
 
 [node name="Pied" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true

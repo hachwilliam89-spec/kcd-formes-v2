@@ -142,7 +142,7 @@ func _ready() -> void:
 	if not catalog_result.ok:
 		_status.text = catalog_result.error
 		return
-	_tower_bar.setup(TowerSpecDto.list_from(catalog_result.data))
+	_preparer_defenses(TowerSpecDto.list_from(catalog_result.data))
 	_tower_bar.tower_selected.connect(func(_spec: TowerSpecDto) -> void: Sound.play("ui_click", 0.5))
 	var error: String = await _load_mode_catalog()
 	if not error.is_empty():
@@ -202,16 +202,29 @@ func _proposer_cartes(cartes: Array) -> void:
 		%Cartes.add_child(bouton)
 
 
+func _preparer_defenses(catalogue: Array[TowerSpecDto]) -> void:
+	var chiffres: PackedStringArray = []
+	for spec: TowerSpecDto in catalogue:
+		chiffres.append(_chiffres(spec))
+	%Chiffres.possibles = chiffres
+	_tower_bar.setup(catalogue)
+
+
 func _presenter_tour(spec: TowerSpecDto) -> void:
 	%Entete.presenter_tour(spec)
+	%Chiffres.text = _chiffres(spec)
+
+
+func _chiffres(spec: TowerSpecDto) -> String:
 	if spec.levels.is_empty():
-		return
+		return ""
 	var niveau: TowerSpecDto.Level = spec.levels[0]
-	%Chiffres.text = "Solidité      %d PV" % niveau.max_hp
+	var chiffres: String = "Solidité      %d PV" % niveau.max_hp
 	if spec.type != "WALL":
 		var cadences: Dictionary = {"ARCHER": "Rapide", "MAGE": "Continue", "CATAPULT": "Lente", "BALLISTA": "Lente"}
-		%Chiffres.text += "\nDégâts      %d\nPortée      %s\nCadence      %s" % [
+		chiffres += "\nDégâts      %d\nPortée      %s\nCadence      %s" % [
 			niveau.damage, Nombres.francais(niveau.range_cells), cadences.get(spec.type, "—")]
+	return chiffres
 
 
 func _cible(nom: String) -> Control:
