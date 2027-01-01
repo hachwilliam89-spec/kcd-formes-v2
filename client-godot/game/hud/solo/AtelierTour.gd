@@ -26,6 +26,7 @@ const CROIX: Texture2D = preload("res://game/hud/solo/icones/fermer.svg")
 const COTE_FERMER: float = 26
 ## Débord du bouton dans la marge du cadre.
 const DEBORD_FERMER: float = 6
+const CORPS_MINIMAL: int = 7
 const COTE_FLECHE: float = 18.0
 const ECART_FLECHE: float = 6.0
 const TEINTE_ICONE: Color = Color("d7be82")
@@ -39,6 +40,10 @@ var _modele: TowerSpecDto
 var _apercu: int = 0
 var _penalite: float = 0
 var _amelioration_en_cours: bool = false
+## Textes entiers, avant leur répartition en lignes.
+var _libelle_bouton: String = ""
+var _libelle_surtitre: String = ""
+var _mise_en_lignes: bool = false
 
 var _vitrine: VitrineTour = VitrineTour.new()
 var _surtitre: Label
@@ -113,7 +118,8 @@ func actualiser(or_disponible: int, combat: bool, occupe: bool) -> void:
 	_ameliorer.visible = suivant != null
 	_maximum.visible = suivant == null
 	# L'espace insécable évite de laisser « or » seul sur la deuxième ligne.
-	_ameliorer.text = "%s · %d\u00a0or" % ["En cours…" if _amelioration_en_cours else "Améliorer", cout]
+	_libelle_bouton = "%s · %d\u00a0or" % ["En cours…" if _amelioration_en_cours else "Améliorer", cout]
+	_ajuster_bouton()
 	_ameliorer.disabled = combat or occupe or manque > 0
 	_avis.visible = combat
 	_manque.visible = suivant != null and manque > 0 and not combat
@@ -133,10 +139,12 @@ func _construire_entete(fiche: VBoxContainer) -> void:
 	var identite: VBoxContainer = _colonne(entete, &"AtelierIdentite")
 	identite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	identite.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_surtitre = _texte(identite, "", &"AtelierSurtitre")
+	_surtitre = _paragraphe(identite, &"AtelierSurtitre")
 	_nom = _paragraphe(identite, &"AtelierNom")
 	_niveaux.theme_type_variation = &"HudRangeeSerree"
 	identite.add_child(_niveaux)
+	_surtitre.resized.connect(_ajuster_surtitre)
+	_nom.resized.connect(_ajuster_nom)
 
 
 func _construire_statistiques(fiche: VBoxContainer) -> void:
@@ -149,8 +157,9 @@ func _construire_statistiques(fiche: VBoxContainer) -> void:
 	cadre.add_child(grille)
 	var rubrique: Label = _texte(grille, "CARACTÉRISTIQUES", &"AtelierRubrique")
 	rubrique.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Avec une police de repli plus large, la rubrique se coupe au lieu d'élargir le panneau.
+	# La rubrique laisse la place aux valeurs, puis réduit son corps au lieu d'élargir le panneau.
 	rubrique.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	rubrique.resized.connect(func() -> void: _tenir(rubrique, rubrique.text, rubrique.size.x))
 	for colonne: int in 2:
 		_entetes.append(_valeur(grille, &"AtelierRubrique"))
 	for statistique: Dictionary in STATISTIQUES:
@@ -185,6 +194,7 @@ func _construire_amelioration(fiche: VBoxContainer) -> void:
 	_ameliorer.theme_type_variation = &"AtelierAmeliorer"
 	_ameliorer.draw.connect(_dessiner_fleche)
 	_ameliorer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ameliorer.resized.connect(_ajuster_bouton)
 	_ameliorer.pressed.connect(_demander_amelioration)
 	fiche.add_child(_ameliorer)
 	_maximum = _paragraphe(fiche, &"AtelierMaximum")
@@ -283,10 +293,65 @@ func _regarder(niveau: int) -> void:
 	_apercu = niveau
 	_illustrer(_vitrine.portrait, niveau)
 	var origine: String = TowerNames.label(_tour.type) if niveau == _tour.level else "Aperçu"
-	_surtitre.text = ("%s · Niv. %d" % [origine, niveau]).to_upper()
-	_nom.text = TowerNames.niveau(_tour.type, niveau)
+	_libelle_surtitre = ("%s · Niv.\u00a0%d" % [origine, niveau]).to_upper()
+	_ajuster_surtitre()
+	_ajuster_nom()
 	for bouton: Button in _niveaux.get_children():
 		bouton.set_pressed_no_signal(bouton.get_index() + 1 == niveau)
+
+
+func _ajuster_surtitre() -> void:
+	# La croix mord sur le coin de la fiche, à la hauteur du surtitre des noms longs.
+	_tenir(_surtitre, _libelle_surtitre, _surtitre.size.x - COTE_FERMER + DEBORD_FERMER - 2)
+
+
+func _ajuster_nom() -> void:
+	if _tour != null:
+		_tenir(_nom, TowerNames.niveau(_tour.type, _apercu), _nom.size.x)
+
+
+func _ajuster_bouton() -> void:
+	_tenir(_ameliorer, _libelle_bouton, _ameliorer.size.x - _ameliorer.get_theme_stylebox(&"normal").get_minimum_size().x)
+
+
+## Répartit le texte en lignes entières, et réduit son corps si un mot seul ne tient pas.
+## Godot couperait ce mot en deux. L'export web, sans données de langue, coupe aussi aux
+## espaces insécables : les lignes sont donc décidées ici.
+func _tenir(element: Control, libelle: String, largeur: float) -> void:
+	if libelle.is_empty() or _mise_en_lignes:
+		return
+	# Changer le corps ou le texte redimensionne aussitôt l'élément, et rappellerait cette fonction.
+	_mise_en_lignes = true
+	element.remove_theme_font_size_override(&"font_size")
+	var corps: int = element.get_theme_font_size(&"font_size")
+	var mots: PackedStringArray = libelle.split(" ")
+	# Avant la première mise en page, la place est inconnue : texte entier, corps normal.
+	if largeur <= 0:
+		largeur = INF
+	while corps > CORPS_MINIMAL and _plus_large(element, mots, corps) > largeur:
+		corps -= 1
+	var lignes: PackedStringArray = PackedStringArray([mots[0]])
+	for mot: String in mots.slice(1):
+		var suite: String = "%s %s" % [lignes[-1], mot]
+		if _largeur_texte(element, suite, corps) <= largeur:
+			lignes[-1] = suite
+		else:
+			lignes.append(mot)
+	element.add_theme_font_size_override(&"font_size", corps)
+	element.set(&"text", "\n".join(lignes))
+	_mise_en_lignes = false
+
+
+func _plus_large(element: Control, mots: PackedStringArray, corps: int) -> float:
+	var largeur: float = 0
+	for mot: String in mots:
+		largeur = maxf(largeur, _largeur_texte(element, mot, corps))
+	return largeur
+
+
+## Arrondi au pixel supérieur, comme la mise en page de Godot.
+func _largeur_texte(element: Control, texte: String, corps: int) -> float:
+	return ceilf(element.get_theme_font(&"font").get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, corps).x)
 
 
 func _montrer_statistiques() -> void:
