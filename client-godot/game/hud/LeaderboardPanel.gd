@@ -18,7 +18,7 @@ var _group: ButtonGroup = ButtonGroup.new()
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
-	# Au-dessus de la météo du plateau (SeasonView : brume z 1, pluie et grêle z 2).
+	# Au-dessus des repères et des voiles du plateau (z 2 à 4).
 	z_index = 10
 	var shade: ColorRect = ColorRect.new()
 	shade.color = Color(0, 0, 0, 0.7)
