@@ -209,7 +209,7 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
 
 ### Scène témoin 2D HD
 
-`game/bench/TemoinHd.tscn` montre la direction proposée par l'[ADR 0003](adr/0003-rendu-2d-hd.md). Elle n'est reliée à aucun écran du jeu et n'utilise aucun serveur. Elle rejoue une vague 10 des Terres désolées calculée par le moteur du backend et enregistrée dans `temoin_hd.json`.
+`game/bench/TemoinHd.tscn` montre la direction retenue par l'[ADR 0003](adr/0003-rendu-2d-hd.md). Elle n'est reliée à aucun écran du jeu et n'utilise aucun serveur. Elle rejoue une vague 10 des Terres désolées calculée par le moteur du backend et enregistrée dans `temoin_hd.json`.
 
 - Lancement : `./scripts/essayer-2d-hd.command`. Le script copie les sprites du web puis ouvre la scène.
 - `game/hd2d/` sépare le cadrage et le pointeur (`CadreHd`), le terrain (`ReliefHd`), les sprites éclairés (`PlancheHd`), le combat (`CombatHd`), les tirs (`EclatsHd`), la lumière (`AmbianceHd`) et les barres de vie (`JaugesHd`).
