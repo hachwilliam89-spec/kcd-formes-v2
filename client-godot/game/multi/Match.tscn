@@ -502,6 +502,7 @@ text = "Rejouer"
 [node name="Home" type="Button" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
 unique_name_in_owner = true
 theme_type_variation = &"CommandeBilan"
+custom_minimum_size = Vector2(0, 40)
 text = "Retour au menu"
 
 [node name="Aide" type="ColorRect" parent="Layout"]
