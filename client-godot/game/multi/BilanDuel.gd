@@ -21,7 +21,9 @@ func presenter(gagnant: String, joueur: String, vague: int, vue: VersusViewDto) 
 		%EndTitle.theme_type_variation = &"TitreConseil"
 		%EndTitle.text = "Le duel est terminé"
 	else:
-		%Illustration.texture = TextureCache.get_texture(icone_trophee if victoire else icone_defaite)
+		%Illustration.texture = TextureCache.get_texture(icone_defaite)
+		if victoire:
+			%Illustration.texture = TextureCache.icone_cour(TextureCache.get_texture(icone_trophee), 3)
 		%EndTitle.theme_type_variation = &"DuelGagne" if victoire else &"DuelPerdu"
 		%EndTitle.text = "Victoire !" if victoire else "Défaite"
 		%Explication.text = "Ton château a tenu plus longtemps." if victoire else "Ton château est tombé le premier."

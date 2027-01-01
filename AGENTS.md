@@ -45,7 +45,7 @@ Nouvelle décision structurante → nouvel ADR `docs/adr/NNNN-titre.md` (même f
 
 ## Transition Phaser → Godot
 
-- **Seule référence visuelle et sonore pour l’existant : les sources locales de `frontend-web/`.** Reprendre les composants, styles, polices, sprites, sons, textes et règles d’interface du web. Le contenu Godot historique est obsolète et ne sert pas de référence.
+- **Seule référence visuelle et sonore pour l’existant : les sources locales de `frontend-web/`.** Reprendre les composants, styles, polices, sprites, sons, textes et règles d’interface du web. Le contenu Godot historique est obsolète et ne sert pas de référence. Suivre WarMap, KingdomMenu, BattleHud, GameScene et BattleFx. Ne pas réintroduire les anciens packs.
 - **Avant de modifier une interface**, relever les sources web du mode, les états et les dispositions à chaque seuil CSS, y compris les règles qui en remplacent d’autres en fin de fichier. Pour le HUD, partir de `frontend-web/app/{game,coop,versus}/page.tsx`, `frontend-web/components/game/BattleHud.tsx` et `frontend-web/app/battle.css`. Une capture du solo ne définit pas la coop ou le versus.
 - **Remplacer l’interface antérieure à décembre 2026 dans le parcours traité.** Conserver le socle technique et les portages de décembre conformes au web. Ne pas greffer des commandes sur l’ancien HUD ni le garder comme repli sur un autre format.
 - **Avant la PR**, tester la disposition effective et comparer les captures locales aux références du même mode en portrait, paysage compact, paysage très large et court, et grand écran. Consigner les dimensions, écarts et formats non vérifiés. Ne pas annoncer la parité sur la seule base de tests fonctionnels. Pour le multijoueur, exécuter `node scripts/visual-export/verifier-hud.mjs` puis la suite Godot. Les deux vérifient la même grille de référence, voir `docs/CLIENT_GODOT.md` §4.
@@ -98,7 +98,7 @@ Le code est écrit pour être relu par quelqu'un qui découvre le module.
 - **Cycle rouge → vert → nettoyage** pour tout nouveau comportement et tout bug : écrire le test, le voir échouer pour la bonne raison, corriger, relire.
 - Tester des comportements (JUnit 5 + AssertJ, `@DisplayName` en français), pas l'implémentation. Domaine et use cases se testent sans Spring, avec les doublures en mémoire de `src/test/java/com/kcdformes/testing/`.
 - Une règle qui dépend de la base, de HTTP ou de STOMP a aussi un test d'intégration `*IT`, sur un vrai PostgreSQL, sans mock.
-- Front web : Vitest et Testing Library, fichier `*.test.ts(x)` à côté du code testé, doublures dans `frontend-web/testing/`. Pas de test du rendu Phaser (`GameScene.ts`), ni de dépendance aux sprites ou aux musiques, absents du dépôt.
+- Front web : Vitest et Testing Library, fichier `*.test.ts(x)` à côté du code testé, doublures dans `frontend-web/testing/`. Pas de test du rendu Phaser (`GameScene.ts`), ni de dépendance aux musiques privées.
 - Tout endpoint qui touche une partie a un test d'accès par un autre joueur.
 - Un changement d'équilibrage se mesure avec `BalanceHarnessTest`, avant et après.
 - Couverture : 80 % des lignes au minimum, vérifiée par le build. Le nombre d'avertissements ESLint accepté par la CI ne peut que baisser.
@@ -139,7 +139,7 @@ docker compose up -d
 ```
 
 ```bash
-# Client Godot : visuels et sons du web (sprites et sons sous licence + décor exporté, hors git), import (obligatoire après un clone), lancement
+# Client Godot : visuels et sons du web (planches du web, sons et décor exporté, hors git), import (obligatoire après un clone), lancement
 ./scripts/sync-godot-assets.sh
 godot --headless --path client-godot --import
 godot --path client-godot

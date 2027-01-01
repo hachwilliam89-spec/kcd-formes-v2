@@ -52,6 +52,7 @@ client-godot/
     MapPalette.gd + map_palette_default.tres   couleurs de la vue de carte provisoire
     MapNames.gd           libellés affichés des cartes (les ids viennent de l'API)
     VisualCatalog.gd + visual_catalog.tres   catalogue des visuels du combat (valeurs reprises de GameScene.ts) :
+    (les planches du bestiaire se chargent à la première lecture, plateau ouvert ou non ; `tests/BarreEnvoi.gd`)
       TowerVisual.gd      socle + arme pivotante, planche animée (Mage) ou image orientée (Mur)
       EnemyVisual.gd      planche 96 px (marche / mort / attaque), taille, décalage, barre de vie, anneau au sol
     TextureCache.gd       chargement tolérant : asset absent → null → forme de repli
@@ -59,7 +60,7 @@ client-godot/
     theme.tres            LE thème unique de l'UI (déclaré dans project.godot → gui/theme/custom)
     boot/ login/ home/    puis MapSelect, Hud, Coop, Versus, Leaderboard
   assets/                 HORS GIT, généré par scripts/sync-godot-assets.sh :
-    sprites/              sprites sous licence copiés de frontend-web/public/sprites
+    bestiary/             planches des combattants Phaser
     sounds/               bruitages et musiques copiés de frontend-web/public/sounds
     baked/<carte>/        sol (ground.png) + décor (decor.json, textures/) exportés du vrai GameScene web
   tests/                  gdUnit4
@@ -191,8 +192,8 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
   - Profondeur : même règle que le web (`1 + pied / 100`), barres de vie au-dessus des unités, puis projectiles et impacts.
   - `Grid.CELL_SIZE = 40`, comme le web : tailles et positions en pixels reprises telles quelles.
 - `node scripts/visual-export/verifier.mjs` contrôle les décors et leurs données après synchronisation. Vérifier également le rendu avec Godot local selon les règles de validation autonome du dépôt.
-- **Assets sous licence (CraftPix) jamais versionnés**, comme côté web : `client-godot/assets/` est ignoré par git. Les visuels référencent les fichiers par **chemin texte** : sans eux (clone frais, CI, Codex), le jeu tourne avec des formes colorées au lieu de planter.
-- Conséquence : un export qui doit contenir les vrais visuels se fait sur une machine qui a les assets (le Mac), ou en CI après restauration du bundle depuis un stockage privé.
+- **Ressources générées localement** : `client-godot/assets/` est ignoré par git. Les planches et décors proviennent du web actuel. Les visuels référencent les fichiers par **chemin texte** : sans eux (clone frais, CI, Codex), le jeu tourne avec des formes colorées au lieu de planter.
+- Conséquence : un export qui doit contenir les vrais visuels se fait sur une machine qui a les assets (le Mac), ou après export des décors Phaser depuis les ressources versionnées.
 - Les portraits originaux des quatre souverains sont versionnés dans `client-godot/ui/dialogue/portraits/`. Chaque duché (`valfleur`, `solkar`, `akagane`, `nordheim`) dispose d’une expression d’écoute et d’une expression de réaction. Les deux ressources par duché pointent vers une même planche.
 - Dans l’atlas solo, la fiche des Terres désolées propose « Mission de Solkar » à côté de la survie. Le conseil s’ouvre sur le plateau avant la création de la partie. Ses trois répliques mènent aux cartes de recrue de Zahir, Nayla et Idriss, puis le joueur peut déployer le héros ou le garder au palais. Pendant le déploiement, le client sélectionne la planche de recrue et affiche le nom et les PV d’après le journal du serveur. Chaque impact du journal déclenche un effet, et `impact.riposteEsquivee` déclenche la riposte de l’ennemi et le pas de côté du héros. Au palais, le journal du héros est vide.
 - La scène instancie `res://ui/dialogue/DialogueSouverain.tscn` et appelle `afficher_replique(nom, replique, portrait)`. Le portrait occupe 96 × 96 pixels dans la résolution de base.

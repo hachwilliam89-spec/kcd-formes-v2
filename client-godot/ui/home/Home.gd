@@ -54,7 +54,7 @@ func _ready() -> void:
 	_deconnexion.text = Session.username if not Session.username.is_empty() else "Déconnexion"
 	_deconnexion.pressed.connect(_deconnecter)
 	var icones: Texture2D = TextureCache.get_texture(IMAGES + "icons.png")
-	_deconnexion.icon = _icone_cour(icones, 7)
+	_deconnexion.icon = TextureCache.icone_cour(icones, 7)
 	_illustrer_livre(_ouvrir_scores, icones, 3)
 	_illustrer_livre(_bestiaire, icones, 4)
 	_illustrer_livre(_arsenal, icones, 5)
@@ -252,20 +252,10 @@ func _retour_menu() -> void:
 func _illustrer_livre(bouton: Button, icones: Texture2D, index: int) -> void:
 	if icones == null:
 		return
-	bouton.icon = _icone_cour(icones, index)
+	bouton.icon = TextureCache.icone_cour(icones, index)
 	bouton.tooltip_text = bouton.text
 	bouton.accessibility_name = bouton.text
 	bouton.text = ""
-
-
-func _icone_cour(icones: Texture2D, index: int) -> AtlasTexture:
-	if icones == null:
-		return null
-	var atlas: AtlasTexture = AtlasTexture.new()
-	atlas.atlas = icones
-	var largeur: float = icones.get_width() / 12.0
-	atlas.region = Rect2(largeur * index, 0, largeur, icones.get_height())
-	return atlas
 
 
 func _ouvrir_livre(bouton: Button) -> void:

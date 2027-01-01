@@ -1,11 +1,5 @@
 # ── Frontend Next.js (production, sortie standalone) ───────────────────────
 # Contexte de build attendu : ./frontend-web
-# IMPORTANT : les assets du jeu (public/sprites/, licence CraftPix) sont
-# gitignorés. Ils doivent être PRÉSENTS dans le contexte de build (déposés sur
-# la machine qui construit l'image, voir scripts/unpack-assets.sh + DEPLOY.md).
-# Ils sont alors bakés dans l'image (usage "art dans le jeu" autorisé par la
-# licence) sans jamais transiter par le dépôt git.
-
 # ── Stage 1 : dépendances ─────────────────────────────────────────────────
 FROM node:26-alpine AS deps
 WORKDIR /app
@@ -28,7 +22,7 @@ FROM node:26-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 RUN addgroup -S kcd && adduser -S kcd -G kcd
-# Sortie standalone : serveur Node minimal + statiques + public (avec sprites).
+# Sortie standalone : serveur Node minimal + statiques + public.
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public

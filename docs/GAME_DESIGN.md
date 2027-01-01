@@ -91,7 +91,7 @@ Chaque troupe ordinaire a huit variantes visuelles. Quatre armes se combinent av
 ### 2.8 Château et sa défense
 
 - Le château (arrivée du couloir) encaisse `castleDamage` de chaque ennemi parvenu au bout (mécanique existante, PV du château). Il a en plus une **défense intégrée** (archers des remparts, `WaveSimulationService.CASTLE_DEFENSE_*`) : à cadence fixe, il tire sur l'ennemi vivant le plus proche de l'arrivée dans un rayon donné — dernière ligne contre les fuyards, volontairement modeste (aide à finir les stragglers, ne remplace pas la défense du joueur). Un ennemi achevé par le château ne rapporte pas d'or, en solo comme en multijoueur. Signalé au frontend par `castleAttacks` (flèche de feu depuis les remparts).
-- **Visuel** : château du joueur à l'arrivée (à défendre), château ennemi décoratif au spawn (immersion) — sprites CraftPix, le tien retourné pour faire face aux assaillants.
+- **Visuel** : château du joueur à l'arrivée (à défendre), château ennemi décoratif au spawn (immersion) — planches des duchés de Phaser.
 
 ### 2.9 Interface du jeu web
 
@@ -157,7 +157,7 @@ Ces éléments sont **purement de présentation** : la simulation reste autorita
 - **Séparation stricte des économies** : or de compte (meta-progression) et or de partie (run) sont deux concepts distincts dans le modèle de données, pour pouvoir faire évoluer l'un sans migration ni risque de casser l'autre.
 - **Tests** : suivre la convention existante (JUnit 5 + AssertJ, `@DisplayName` en français) pour toute nouvelle logique de simulation ou d'économie — voir `WaveSimulationServiceTest`, `GameMapMapperTest`, `WaveFactoryTest` comme modèles.
 - **Workflow git** : une branche par fonctionnalité, commit à chaque étape logique testable, merge sur `main` en terminal une fois les tests verts et le jeu essayé (voir `AGENTS.md`).
-- **Déploiement / prod** : le jeu tourne en ligne sur **https://kcd-formes.fr** (VPS OVH). Stack conteneurisée (Docker Compose : PostgreSQL + backend + frontend, derrière le proxy **Traefik** mutualisé du VPS, voir ADR 0002), déploiement **automatique via GitHub Actions** à chaque push sur `main`. Détails : `DEPLOY.md`. Les assets sous licence (sprites CraftPix, musiques) restent hors git et sont transférés par `scripts/pack-assets.sh` / `unpack-assets.sh`.
+- **Déploiement / prod** : le jeu tourne en ligne sur **https://kcd-formes.fr** (VPS OVH). Stack conteneurisée (Docker Compose : PostgreSQL + backend + frontend, derrière le proxy **Traefik** mutualisé du VPS, voir ADR 0002), déploiement **automatique via GitHub Actions** à chaque push sur `main`. Détails : `DEPLOY.md`. Les musiques privées restent hors git et sont transférés par `scripts/pack-assets.sh` / `unpack-assets.sh`.
 
 ### Forteresses des duchés
 
