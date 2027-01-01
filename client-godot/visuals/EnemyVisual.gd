@@ -20,15 +20,6 @@ extends Resource
 @export var bar_cells: float = 0.8
 ## Rayon de référence pour placer la barre au-dessus de l'unité, en cases.
 @export var bar_radius_cells: float = 0.3333
-@export_group("Anneau au sol")
-## Anneau tracé sous l'unité (Chevalier noir : armure enchantée). Alpha 0 = aucun.
-@export var ring_color: Color = Color(0, 0, 0, 0)
-## Taille de l'ellipse (largeur, hauteur), en cases.
-@export var ring_size_cells: Vector2 = Vector2(0.7, 0.35)
-## Décalage vertical du centre de l'anneau, en cases.
-@export var ring_offset_cells: float = 0.2
-@export var ring_width: float = 2.0
-
 @export_group("Forme de repli")
 @export var color: Color = Color.WHITE
 @export var radius_cells: float = 0.3333
