@@ -81,7 +81,8 @@ var _fps_timer: float = 0.0
 @onready var _tower_bar: TowerBar = %TowerBar
 @onready var _bonus_box: BonusMulti = %BonusBox
 @onready var _chat: ChatBox = %Chat
-@onready var _info: Label = %ErreurSalon
+## Erreur du salon, puis AvisPlateau pendant la partie.
+@onready var _info: Control = %ErreurSalon
 @onready var _back: Button = %Back
 @onready var _fps: Label = %Fps
 @onready var _end_panel: Control = %EndPanel
