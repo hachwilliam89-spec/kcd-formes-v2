@@ -15,6 +15,8 @@ const LECTURE_SESSION_SITE: String = "localStorage.getItem('auth-storage')"
 var token: String = ""
 var player_id: String = ""
 var username: String = ""
+## Joue sans compte : solo seulement, hors classement, effacé par le serveur à l’expiration du jeton.
+var invite: bool = false
 ## Un compte a déjà servi sur cet appareil : l’accueil propose alors la connexion
 ## plutôt que l’inscription. Aucun nom n’est gardé après une déconnexion.
 var compte_connu: bool = false
@@ -35,7 +37,8 @@ func open(auth: AuthResponseDto) -> void:
 	token = auth.token
 	player_id = auth.player_id
 	username = auth.username
-	compte_connu = true
+	invite = auth.guest
+	compte_connu = compte_connu or not invite
 	_save()
 	changed.emit()
 
@@ -52,7 +55,8 @@ func reprendre_session_du_site(stockage: String) -> void:
 	token = etat["token"]
 	player_id = str(etat["player"].get("playerId", ""))
 	username = str(etat["player"].get("username", ""))
-	compte_connu = true
+	invite = etat["player"].get("guest") == true
+	compte_connu = not invite
 	_save()
 	changed.emit()
 
@@ -61,6 +65,7 @@ func clear() -> void:
 	token = ""
 	player_id = ""
 	username = ""
+	invite = false
 	if compte_connu:
 		_save()
 	elif FileAccess.file_exists(FILE_PATH):
@@ -73,6 +78,7 @@ func _save() -> void:
 	cfg.set_value(SECTION, "token", token)
 	cfg.set_value(SECTION, "player_id", player_id)
 	cfg.set_value(SECTION, "username", username)
+	cfg.set_value(SECTION, "invite", invite)
 	cfg.set_value(SECTION, "compte_connu", compte_connu)
 	var err: Error = cfg.save_encrypted_pass(FILE_PATH, _key())
 	if err != OK:
@@ -88,6 +94,7 @@ func _load() -> void:
 	token = str(cfg.get_value(SECTION, "token", ""))
 	player_id = str(cfg.get_value(SECTION, "player_id", ""))
 	username = str(cfg.get_value(SECTION, "username", ""))
+	invite = bool(cfg.get_value(SECTION, "invite", false))
 	compte_connu = bool(cfg.get_value(SECTION, "compte_connu", is_logged_in()))
 
 

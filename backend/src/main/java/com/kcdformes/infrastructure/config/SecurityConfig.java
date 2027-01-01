@@ -46,6 +46,8 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(authenticationEntryPoint()))
                 .authorizeHttpRequests(auth -> auth
+                        // Sous /auth pour la limite par adresse IP du proxy, mais réservé à l'invité connecté.
+                        .requestMatchers("/api/v1/auth/guest/account").authenticated()
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         // Données de jeu statiques (cartes, catalogues des tours et des envois) :
                         // rien de personnel, lues avant la connexion (menu, outils d'export, Godot).

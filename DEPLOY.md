@@ -40,7 +40,7 @@ Prérequis : la stack `/opt/edge` tourne (elle crée le réseau `edge`). Le site
 
 ## 4. HTTPS
 
-Géré par le proxy mutualisé (Traefik + Let's Encrypt) : rien à configurer dans ce dépôt. Les routes du projet sont les labels `traefik.*` de `docker-compose.prod.yml` : `/api` et `/ws` vers le backend, `/jouer/` vers le jeu Godot, tout le reste vers le front. Les adresses `/api/v1/auth` (connexion, inscription) ont en plus une limite d'essais par adresse IP ; elle n'existe donc qu'en production, pas en local.
+Géré par le proxy mutualisé (Traefik + Let's Encrypt) : rien à configurer dans ce dépôt. Les routes du projet sont les labels `traefik.*` de `docker-compose.prod.yml` : `/api` et `/ws` vers le backend, `/jouer/` vers le jeu Godot, tout le reste vers le front. Les adresses `/api/v1/auth` (connexion, inscription, essai sans compte) ont en plus une limite d'essais par adresse IP ; elle n'existe donc qu'en production, pas en local.
 
 ## 5. CI/CD (GitHub Actions)
 
@@ -49,7 +49,7 @@ Géré par le proxy mutualisé (Traefik + Let's Encrypt) : rien à configurer da
 - **`version-du-jeu.yml`** : choix du jeu sur ordinateur (§6).
 - **`codeql.yml`** : analyse de sécurité du code, sur chaque PR et chaque lundi.
 - **`frontend-ci.yml`** : lint + typecheck + build du front (sans assets, ça suffit). Le nombre d'avertissements ESLint ne peut que baisser.
-- **`deploy.yml`** : à chaque push sur `main` qui touche une source de la prod (liste `paths` du workflow), relance les tests du backend, du frontend et de Godot, puis, s'ils passent, envoie l'export web du jeu au VPS et relance la stack. Secrets à définir dans *Settings → Secrets and variables → Actions* :
+- **`deploy.yml`** : à chaque push sur `main` qui touche une source de la prod (liste `paths` du workflow), relance les tests du backend, du frontend et de Godot, puis, s'ils passent, envoie l'export web du jeu au VPS, copie la base (§7) et relance la stack. Secrets à définir dans *Settings → Secrets and variables → Actions* :
   - `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (clé privée), `VPS_PORT` (optionnel), `VPS_APP_DIR` (optionnel, défaut `~/kcd-formes-v2`).
   - Prérequis : dépôt déjà cloné sur le VPS et musiques déposées pour la bande-son (étape 1).
 
@@ -64,3 +64,22 @@ Sur ordinateur, le site ouvre Godot ou Phaser ; les téléphones gardent Phaser 
 Sans GitHub, sur le VPS : `./scripts/choisir-version-jeu.sh phaser`.
 
 Pour comparer sans rien changer pour les autres, ouvrir `kcd-formes.fr/?version=phaser`. Ce choix dure jusqu'à la fermeture du navigateur, ou jusqu'à `kcd-formes.fr/?version=godot`.
+
+## 7. Sauvegarde et restauration de la base
+
+Avant chaque déploiement, `scripts/sauvegarder-base.sh` copie la base dans `~/sauvegardes-kcd` sur le VPS et garde les cinq dernières copies. Si la copie échoue, est vide ou illisible, ou si le disque est trop plein, le déploiement s'arrête et la version en ligne continue de tourner. Ces fichiers contiennent des e-mails et des mots de passe chiffrés : ne pas les sortir du serveur. Ils ne protègent pas de la perte du VPS lui-même.
+
+**Revenir à l'ancienne version suffit le plus souvent** : relancer le déploiement précédent depuis *Actions* (§5). Restaurer seulement si les données sont abîmées, car tout ce qui a été joué depuis la copie est perdu.
+
+Sur le VPS, dans le dépôt :
+
+```bash
+ls -l ~/sauvegardes-kcd                      # choisir la copie
+COPIE=~/sauvegardes-kcd/base-AAAAMMJJ-HHMMSS.dump
+dc() { docker compose -f docker-compose.prod.yml --env-file .env "$@"; }
+dc stop backend                              # plus aucune écriture
+# Supprime la base actuelle, puis la recrée depuis la copie.
+dc exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d postgres --clean --if-exists --create --exit-on-error' < "$COPIE"
+```
+
+Ensuite, relancer depuis *Actions* le déploiement de la version voulue, ou `dc start backend` pour garder la version installée (Flyway réapplique alors ses migrations).

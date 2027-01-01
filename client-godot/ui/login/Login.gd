@@ -8,6 +8,8 @@ extends Control
 const AIDE_TITRE: Array[Array] = [["Entrée", "Jouer"]]
 const AIDE_COMPTE: Array[Array] = [["Entrée", "Valider"], ["Échap", "Accueil"]]
 
+const LEGENDE_TITRE: String = "Sans compte, ton score n’est pas classé."
+
 enum Mode { LOGIN, REGISTER }
 
 var _mode: Mode = Mode.LOGIN
@@ -22,6 +24,8 @@ var _busy: bool = false
 @onready var _decor: DecorAccueil = %DecorAccueil
 @onready var _formulaire: Control = %Formulaire
 @onready var _commencer: Button = %Commencer
+@onready var _essayer: Button = %Essayer
+@onready var _essayer_formulaire: Button = %EssayerFormulaire
 @onready var _feuille: FeuilleAccueil = %Feuille
 @onready var _titre: Label = %TitreCompte
 @onready var _phrase: Label = %PhraseCompte
@@ -39,6 +43,8 @@ func _ready() -> void:
 	bench.pressed.connect(Router.goto_bench)
 	_submit.pressed.connect(_on_submit)
 	_commencer.pressed.connect(_choisir_mode.bind(Mode.LOGIN if Session.compte_connu else Mode.REGISTER))
+	_essayer.pressed.connect(_essayer_sans_compte)
+	_essayer_formulaire.pressed.connect(_essayer_sans_compte)
 	_bascule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_bascule.pressed.connect(_changer_de_mode)
 	_retour.icon = TextureCache.icone_cour(TextureCache.get_texture("res://assets/accueil/icons.png"), 6)
@@ -49,9 +55,13 @@ func _ready() -> void:
 	_accueil.visibility_changed.connect(func() -> void: %Essais.visible = _accueil.visible)
 	_decor.suivre_commandes(_accueil)
 	_adapter()
-	_decor.aider(AIDE_TITRE)
-	_decor.jouer_ouverture()
-	_commencer.grab_focus()
+	if Session.invite:
+		# Un invité déjà en jeu ne vient ici que pour créer son compte.
+		_choisir_mode(Mode.REGISTER)
+	else:
+		_decor.aider(AIDE_TITRE)
+		_decor.jouer_ouverture()
+		_commencer.grab_focus()
 	Sound.music("menu")
 
 
@@ -87,15 +97,26 @@ func _appliquer_mode() -> void:
 	%AideCourriel.visible = inscription
 	%AideMotDePasse.visible = inscription
 	_titre.text = "Rejoins le royaume" if inscription else "Bon retour"
-	_phrase.text = ("Ton compte garde ton classement." if inscription
-		else "Tes parties et ton classement t’attendent.")
+	_phrase.text = _phrase_du_mode()
+	_essayer_formulaire.visible = inscription and not Session.invite
 	_bascule.text = "J’ai déjà un compte" if inscription else "Je n’ai pas de compte"
 	_apply_submit_label()
 	_show_error("")
 
 
+func _phrase_du_mode() -> String:
+	if _mode == Mode.LOGIN:
+		return "Tes parties et ton classement t’attendent."
+	if Session.invite:
+		return "Garde ta progression et entre au classement."
+	return "Ton compte garde ton classement."
+
+
 func _replier() -> void:
 	if _busy or not _formulaire.visible:
+		return
+	if Session.invite:
+		Router.goto_home()
 		return
 	_formulaire.hide()
 	_accueil.show()
@@ -127,21 +148,41 @@ func _on_submit() -> void:
 
 	_set_busy(true)
 	var result: ApiResult
-	if _mode == Mode.REGISTER:
+	if _mode == Mode.REGISTER and Session.invite:
+		result = await Api.create_account_from_guest(
+			_username.text.strip_edges(), _email.text.strip_edges(), _password.text)
+	elif _mode == Mode.REGISTER:
 		result = await Api.register(_username.text.strip_edges(), _email.text.strip_edges(), _password.text)
 	else:
 		result = await Api.login(_username.text.strip_edges(), _password.text)
 	_set_busy(false)
 
+	if _ouvrir_session(result):
+		Router.goto_home()
+
+
+## Un clic mène droit à une survie : le visiteur découvre le jeu avant les menus.
+func _essayer_sans_compte() -> void:
+	if _busy:
+		return
+	Sound.play("ui_click", 0.5)
+	_set_busy(true)
+	var result: ApiResult = await Api.play_as_guest()
+	_set_busy(false)
+	if _ouvrir_session(result):
+		Router.goto_game(Router.current_map_id)
+
+
+func _ouvrir_session(result: ApiResult) -> bool:
 	if not result.ok:
 		_show_error(result.error)
-		return
+		return false
 	var auth: AuthResponseDto = AuthResponseDto.from_variant(result.data)
 	if auth == null:
 		_show_error("Réponse du serveur inattendue")
-		return
+		return false
 	Session.open(auth)
-	Router.goto_home()
+	return true
 
 
 func _missing_field() -> String:
@@ -159,6 +200,9 @@ func _set_busy(busy: bool) -> void:
 	_submit.disabled = busy
 	_bascule.disabled = busy
 	_retour.disabled = busy
+	_commencer.disabled = busy
+	_essayer.disabled = busy
+	_essayer_formulaire.disabled = busy
 	if busy:
 		_submit.text = "Chargement…"
 	else:
@@ -172,3 +216,5 @@ func _apply_submit_label() -> void:
 func _show_error(message: String) -> void:
 	_error.text = message
 	_error.visible = not message.is_empty()
+	# Depuis le titre, le formulaire et son message d’erreur sont masqués.
+	%LegendeTitre.text = LEGENDE_TITRE if message.is_empty() else message

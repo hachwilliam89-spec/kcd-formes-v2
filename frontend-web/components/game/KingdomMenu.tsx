@@ -13,6 +13,8 @@ import MapSelector from './MapSelector'
 
 type Props = {
     player?: string
+    /** Joue sans compte : le menu propose d’en créer un au lieu de déconnecter. */
+    guest?: boolean
     mapId: string
     onMap: (id: string) => void
     onStart: () => void
@@ -26,7 +28,7 @@ function Icon({ index }: { index: number }) {
     return <i className="sky-icon" aria-hidden style={{ backgroundPositionX: (index*100/11)+'%' }} />
 }
 
-export default function KingdomMenu({ player, mapId, onMap, onStart, loading, error, onLogout, onRanking }: Props) {
+export default function KingdomMenu({ player, guest, mapId, onMap, onStart, loading, error, onLogout, onRanking }: Props) {
     const [atlas, setAtlas] = useState(false)
     const [book, setBook] = useState<'Arsenal' | 'Bestiaire' | null>(null)
     return (
@@ -45,9 +47,13 @@ export default function KingdomMenu({ player, mapId, onMap, onStart, loading, er
             </div>
             <KingdomTitle />
             <div className="royal-audio">
-                <button className="sky-exit" onClick={onLogout} aria-label="Déconnexion" title="Déconnexion">
-                    <Icon index={7} /><span>{player || 'Déconnexion'}</span>
-                </button>
+                {guest ? (
+                    <Link className="sky-exit" href="/"><Icon index={7} />Créer un compte</Link>
+                ) : (
+                    <button className="sky-exit" onClick={onLogout} aria-label="Déconnexion" title="Déconnexion">
+                        <Icon index={7} /><span>{player || 'Déconnexion'}</span>
+                    </button>
+                )}
                 <AudioControls />
             </div>
             {atlas ? (

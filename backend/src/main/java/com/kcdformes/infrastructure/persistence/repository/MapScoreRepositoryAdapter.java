@@ -45,7 +45,7 @@ public class MapScoreRepositoryAdapter implements MapScoreRepository {
 
     @Override
     public long countWithBestWaveAbove(String mapId, int bestWave) {
-        return scoreJpaRepository.countByMapIdAndBestWaveGreaterThan(mapId, bestWave);
+        return scoreJpaRepository.countByMapIdAndPlayer_GuestFalseAndBestWaveGreaterThan(mapId, bestWave);
     }
 
     private static MapScore toScore(PlayerMapScoreEntity score) {

@@ -6,6 +6,7 @@ signal renfort_choisi(type: String)
 signal relecture_demandee
 signal nouvelle_partie
 signal classement_demande
+signal compte_demande
 
 ## Correspondance visuelle de RewardIcon.tsx. Les options viennent du serveur.
 @export var reliques: Reliques
@@ -31,6 +32,7 @@ func _ready() -> void:
 	_relire.pressed.connect(func() -> void: relecture_demandee.emit())
 	_nouvelle.pressed.connect(func() -> void: nouvelle_partie.emit())
 	_classement.pressed.connect(func() -> void: classement_demande.emit())
+	%CreerCompte.pressed.connect(func() -> void: compte_demande.emit())
 	ThemeAccueil.adoucir_textes(self, true)
 	_classement.icon = TextureCache.icone_cour(TextureCache.get_texture(icone_trophee), 3)
 	%Trophee.texture = _classement.icon
@@ -56,6 +58,7 @@ func presenter(etat: GameStateDto, record: int) -> void:
 	color.a = 0.75 if perdu else 0.7
 	if perdu:
 		%VagueAtteinte.text = "Tu as tenu jusqu’à la vague %d." % etat.wave_number
+		%InvitationCompte.visible = Session.invite
 		%Record.text = "Meilleure vague : %d" % record
 	else:
 		%VagueRepoussee.text = "Vague %d repoussée" % etat.wave_number
@@ -130,6 +133,7 @@ func occuper(occupe: bool) -> void:
 func _actualiser_boutons() -> void:
 	_nouvelle.disabled = _occupe
 	_classement.disabled = _occupe
+	%CreerCompte.disabled = _occupe
 	_relire.disabled = _occupe
 	for enfant: Node in _options.get_children():
 		(enfant as Button).disabled = _occupe or _relire.visible

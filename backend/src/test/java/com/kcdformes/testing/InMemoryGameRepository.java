@@ -46,4 +46,10 @@ public class InMemoryGameRepository implements GameRepository {
     public void saveMap(UUID gameId, GameMap map) {
         maps.put(gameId, map);
     }
+
+    @Override
+    public void deleteAllOf(UUID playerId) {
+        games.values().removeIf(game -> game.belongsTo(playerId));
+        maps.keySet().retainAll(games.keySet());
+    }
 }

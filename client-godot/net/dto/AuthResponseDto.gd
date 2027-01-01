@@ -5,6 +5,8 @@ extends RefCounted
 var token: String = ""
 var player_id: String = ""
 var username: String = ""
+## Joue sans compte : solo seulement, hors classement.
+var guest: bool = false
 
 
 ## Renvoie null si la réponse n'a pas la forme attendue.
@@ -16,6 +18,7 @@ static func from_variant(value: Variant) -> AuthResponseDto:
 	dto.token = str(body.get("token", ""))
 	dto.player_id = str(body.get("playerId", ""))
 	dto.username = str(body.get("username", ""))
+	dto.guest = body.get("guest") == true
 	if dto.token.is_empty() or dto.player_id.is_empty():
 		return null
 	return dto

@@ -17,9 +17,9 @@ public interface PlayerMapScoreJpaRepository extends JpaRepository<PlayerMapScor
 
     /** Top d'une carte : meilleure vague décroissante (username en départage stable). */
     @Query("SELECT s FROM PlayerMapScoreEntity s JOIN FETCH s.player p "
-            + "WHERE s.mapId = :mapId ORDER BY s.bestWave DESC, p.username ASC")
+            + "WHERE s.mapId = :mapId AND p.guest = false ORDER BY s.bestWave DESC, p.username ASC")
     List<PlayerMapScoreEntity> findTopByMap(@Param("mapId") String mapId, Pageable pageable);
 
-    /** Nombre de joueurs strictement meilleurs sur la carte — pour le rang « me ». */
-    long countByMapIdAndBestWaveGreaterThan(String mapId, int bestWave);
+    /** Nombre de comptes strictement meilleurs sur la carte — pour le rang « me ». */
+    long countByMapIdAndPlayer_GuestFalseAndBestWaveGreaterThan(String mapId, int bestWave);
 }

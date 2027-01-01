@@ -91,6 +91,8 @@ jobs:
             git reset --hard ${{ github.sha }}
             # Le HTTPS et le routage sont assurés par le proxy mutualisé (stack /opt/edge).
             docker network inspect edge >/dev/null 2>&1 || { echo "Réseau edge absent — démarrer /opt/edge d'abord"; exit 1; }
+            # Copie de la base avant toute migration. Si elle échoue, rien ne redémarre.
+            ./scripts/sauvegarder-base.sh
             rm -rf docker/jeu/export
             mkdir -p docker/jeu/export
             tar -xf ~/jeu-web.tar -C docker/jeu/export

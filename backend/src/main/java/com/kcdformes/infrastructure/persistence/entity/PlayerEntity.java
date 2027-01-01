@@ -15,11 +15,16 @@ public class PlayerEntity {
     @Column(unique = true, nullable = false, length = 50)
     private String username;
 
-    @Column(unique = true, nullable = false)
+    // Email et mot de passe absents chez un invité seulement (contrainte ck_players_credentials).
+    @Column(unique = true)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash")
     private String passwordHash;
+
+    /** Joue sans compte : hors classement, effacé après expiration de son jeton. */
+    @Column(nullable = false)
+    private boolean guest = false;
 
     @Column(nullable = false)
     private int gems = 0;
@@ -46,6 +51,9 @@ public class PlayerEntity {
 
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+
+    public boolean isGuest() { return guest; }
+    public void setGuest(boolean guest) { this.guest = guest; }
 
     public int getGems() { return gems; }
     public void setGems(int gems) { this.gems = gems; }

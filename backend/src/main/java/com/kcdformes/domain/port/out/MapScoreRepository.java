@@ -14,8 +14,9 @@ public interface MapScoreRepository {
     /** Crée ou remplace le score du joueur sur cette carte. */
     void save(UUID playerId, String mapId, int bestWave);
 
-    /** Meilleurs joueurs de la carte, départagés par nom. */
+    /** Meilleurs joueurs de la carte hors invités, départagés par nom. */
     List<MapScore> findTop(String mapId, int limit);
 
+    /** Nombre de comptes strictement meilleurs sur la carte, hors invités. */
     long countWithBestWaveAbove(String mapId, int bestWave);
 }

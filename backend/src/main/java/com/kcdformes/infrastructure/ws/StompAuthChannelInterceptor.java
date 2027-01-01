@@ -20,7 +20,8 @@ import java.util.UUID;
  * "Authorization: Bearer &lt;jwt&gt;". On le valide, et on attache l'identité du
  * joueur (playerId) à la session WebSocket : tous les messages suivants de cette
  * session porteront ce Principal (récupérable via `Principal` dans les
- * @MessageMapping). Un token absent/invalide fait échouer la connexion.
+ * @MessageMapping). Un token absent/invalide fait échouer la connexion, comme un jeton
+ * d'invité : ouvrir le chat et les matchs à des anonymes demanderait une modération.
  */
 @Component
 public class StompAuthChannelInterceptor implements ChannelInterceptor {
@@ -46,6 +47,9 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
             String token = header.substring(7);
             if (!jwtTokenFactory.isTokenValid(token)) {
                 throw new MessagingException("Token invalide : connexion WebSocket refusée");
+            }
+            if (jwtTokenFactory.isGuest(token)) {
+                throw new MessagingException("Compte requis : la coop et le versus sont fermés aux invités");
             }
             UUID playerId = jwtTokenFactory.extractPlayerId(token);
             String username = jwtTokenFactory.extractUsername(token);

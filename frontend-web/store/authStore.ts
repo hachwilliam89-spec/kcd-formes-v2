@@ -4,6 +4,8 @@ import { persist } from 'zustand/middleware'
 interface Player {
     playerId: string
     username: string
+    /** Joue sans compte : solo seulement, hors classement. */
+    guest?: boolean
 }
 
 interface AuthState {

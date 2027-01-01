@@ -51,9 +51,15 @@ theme_type_variation = &"CommandeAtlas"
 text = "Jouer"
 metadata/principale = true
 
-[node name="Legende" type="Label" parent="Accueil"]
+[node name="Essayer" type="Button" parent="Accueil"]
+unique_name_in_owner = true
+theme_type_variation = &"CommandeAtlas"
+text = "Essayer sans compte"
+
+[node name="LegendeTitre" type="Label" parent="Accueil"]
+unique_name_in_owner = true
 theme_type_variation = &"LegendeAtlas"
-text = "Défends les quatre saisons"
+text = "Sans compte, ton score n’est pas classé."
 horizontal_alignment = 1
 
 [node name="Essais" type="HBoxContainer" parent="."]
@@ -190,6 +196,14 @@ theme_type_variation = &"BoutonFeuille"
 text = "Entrer dans le royaume"
 
 [node name="EcartBas" type="Control" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
+custom_minimum_size = Vector2(0, 2)
+
+[node name="EssayerFormulaire" type="Button" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
+unique_name_in_owner = true
+theme_type_variation = &"BoutonDiscret"
+text = "Essayer sans compte"
+
+[node name="EcartEssai" type="Control" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
 custom_minimum_size = Vector2(0, 2)
 
 [node name="Bascule" type="LinkButton" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
