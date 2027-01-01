@@ -95,15 +95,6 @@ func teinter_palais(couleur: Color) -> void:
 	_palais.teinter(couleur)
 
 
-## Emplacement de tour sous le pointeur : le château s'efface pour le montrer.
-func viser(case: Vector2i) -> void:
-	if _palais.visee == case:
-		return
-	_palais.visee = case
-	# La pause fige l'animation, mais le joueur continue de viser.
-	_animer_palais()
-
-
 func _batir(tour: TowerDto) -> void:
 	var ligne: int = _defenses.ligne(tour.type, tour.level)
 	if ligne < 0:
@@ -326,14 +317,7 @@ func afficher_etat_palais(pv: int, maximum: int) -> void:
 
 
 func _animer_palais() -> void:
-	var caches: Array[Vector4] = []
-	for fiche: Dictionary in _ennemis.values() + _partants:
-		var planche: PlancheHd = fiche["planche"]
-		var pied: Vector3 = planche.position
-		var sujet: Vector4 = Vector4(pied.x, pied.y, pied.z, (fiche["visuel"] as EnemyVisual).display_cells)
-		planche.mettre_au_jour(_palais.cache(sujet))
-		caches.append(sujet)
-	_palais.animer(_temps, caches)
+	_palais.animer(_temps)
 
 
 func _animer_tours() -> void:

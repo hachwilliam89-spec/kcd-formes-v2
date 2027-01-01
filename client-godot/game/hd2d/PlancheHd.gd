@@ -7,8 +7,6 @@ const PIXELS_PAR_CASE: float = 40.0
 
 static var _matieres: Dictionary = {}
 
-var _au_jour: bool = false
-
 
 ## `largeur` en cases. `pied` : hauteur du pied dans l'image, en fraction depuis le haut.
 static func creer(image: Texture2D, cadre: Vector2, largeur: float, pied: float = 1.0, lueur: float = 0.0) -> PlancheHd:
@@ -28,24 +26,15 @@ func montrer(cadre: Rect2) -> void:
 	region_rect = cadre
 
 
-## Un ennemi vu à travers le château échappe à son ombre pour rester lisible.
-func mettre_au_jour(actif: bool) -> void:
-	if _au_jour == actif:
-		return
-	_au_jour = actif
-	material_override = matiere(texture, 0.0, 0.0, actif)
-
-
 ## Une matière par image : les unités du même type partagent leur appel de rendu.
 ## `vent` : balancement de la cime, en cases, pour les arbres et les herbes.
-static func matiere(image: Texture2D, lueur: float, vent: float = 0.0, au_jour: bool = false) -> ShaderMaterial:
-	var cle: String = "%d/%.2f/%.2f/%s/%s" % [image.get_rid().get_id(), lueur, vent, au_jour, MouvementReduit.actif]
+static func matiere(image: Texture2D, lueur: float, vent: float = 0.0) -> ShaderMaterial:
+	var cle: String = "%d/%.2f/%.2f/%s" % [image.get_rid().get_id(), lueur, vent, MouvementReduit.actif]
 	if not _matieres.has(cle):
 		var nouvelle: ShaderMaterial = ShaderMaterial.new()
 		nouvelle.shader = NUANCEUR
 		nouvelle.set_shader_parameter("planche", image)
 		nouvelle.set_shader_parameter("eclat", lueur)
 		nouvelle.set_shader_parameter("vent", 0.0 if MouvementReduit.actif else vent)
-		nouvelle.set_shader_parameter("au_jour", float(au_jour))
 		_matieres[cle] = nouvelle
 	return _matieres[cle]

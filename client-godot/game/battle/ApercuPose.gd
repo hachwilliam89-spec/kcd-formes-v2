@@ -44,13 +44,6 @@ func teinte(tour: TowerDto) -> Color:
 	return Color.WHITE
 
 
-## Case constructible sous le pointeur, ou MapView.HORS_CARTE.
-func emplacement_vise() -> Vector2i:
-	if _vue == null or not _carte.is_buildable(_vue.survol):
-		return MapView.HORS_CARTE
-	return _vue.survol
-
-
 ## Le donjon déborde sur la grille : il s’efface pour laisser voir la case visée derrière ses toits.
 func opacite_chateau(chateau: DecorSet.Item) -> float:
 	if _vue == null or not _carte.is_buildable(_vue.survol):

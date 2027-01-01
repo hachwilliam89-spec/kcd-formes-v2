@@ -7,12 +7,15 @@ extends RefCounted
 ## `ambiance`, `brume` du fond, `rais` pour l'intensité des rayons.
 ## `recul_palais` : cases entre la case du château et son image, vers la droite. Le tracé
 ## et les cases restent ceux du serveur, seul le dessin dégage la voie.
+## `pied_palais` : matière du terrain amassée au pied du château, en nappe ou dispersée, et son
+## `debord` de chaque côté, en cases.
 ## Vie : ombres des `nuages`, `souffle` au ras du sol, air qui tremble (`chaleur`), `fumee`,
 ## `vegetation` semée hors des emplacements et `vols` (voir VolsHd).
 ## Grains : `chute` et `derive` en cases par seconde, `taille` en cases.
 const FICHES: Dictionary = {
 	"desert": {
 		"palais": "Palais de Solkar", "gardien": "Dragon solaire", "largeur_palais": 3.0, "arbres_au_loin": 0.0,
+		"pied_palais": {"clair": Color("f3cf8c"), "sombre": Color("dba765"), "dispersion": 0.0, "debord": 0.45},
 		"jour": {"soleil": Color("ffe6bf"), "force": 0.82, "hauteur": -46.0, "ciel": Color("aab6f0"), "ambiance": 0.36,
 			"brume": Color("e9b98a"), "rais": 0.06},
 		"crepuscule": {"soleil": Color("ff8f5a"), "force": 0.62, "hauteur": -26.0, "ciel": Color("6a70c8"), "ambiance": 0.42,
@@ -29,6 +32,8 @@ const FICHES: Dictionary = {
 	},
 	"spring": {
 		"palais": "Palais de Valfleur", "gardien": "Titan des Racines", "largeur_palais": 3.0, "arbres_au_loin": 0.3,
+		"pied_palais": {"clair": Color("7cbd4e"), "sombre": Color("4f9440"), "dispersion": 0.0, "debord": 0.0,
+			"semis": Color("ffc4d4")},
 		"jour": {"soleil": Color("fff0cf"), "force": 0.84, "hauteur": -50.0, "ciel": Color("a9c4f2"), "ambiance": 0.4,
 			"brume": Color("b9d8c4"), "rais": 0.07},
 		"crepuscule": {"soleil": Color("ff9c86"), "force": 0.58, "hauteur": -28.0, "ciel": Color("7278c8"), "ambiance": 0.46,
@@ -45,6 +50,7 @@ const FICHES: Dictionary = {
 	},
 	"autumn": {
 		"palais": "Palais d’Akagane", "gardien": "Seigneur écarlate", "largeur_palais": 3.0, "arbres_au_loin": 0.3,
+		"pied_palais": {"clair": Color("f09a3a"), "sombre": Color("c0502a"), "dispersion": 1.0, "debord": 0.5},
 		"jour": {"soleil": Color("ffdcae"), "force": 1.06, "hauteur": -42.0, "ciel": Color("bcb4e6"), "ambiance": 0.56,
 			"brume": Color("d9a888"), "rais": 0.09},
 		"crepuscule": {"soleil": Color("ff9a68"), "force": 0.74, "hauteur": -26.0, "ciel": Color("7c78cc"), "ambiance": 0.64,
@@ -63,6 +69,7 @@ const FICHES: Dictionary = {
 	},
 	"fourche": {
 		"palais": "Palais de Nordheim", "gardien": "Veilleuse des glaces", "largeur_palais": 2.6, "recul_palais": 1.6, "arbres_au_loin": 0.34,
+		"pied_palais": {"clair": Color("eef6ff"), "sombre": Color("bcd3ee"), "dispersion": 0.0, "debord": 0.35},
 		"jour": {"soleil": Color("ffe9d2"), "force": 0.6, "hauteur": -44.0, "ciel": Color("93aef0"), "ambiance": 0.4,
 			"brume": Color("b4c9e8"), "rais": 0.04},
 		"crepuscule": {"soleil": Color("ff9a8a"), "force": 0.44, "hauteur": -24.0, "ciel": Color("5f72cc"), "ambiance": 0.44,
