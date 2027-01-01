@@ -5,80 +5,60 @@ content_margin_left = 20.0
 content_margin_top = 16.0
 content_margin_right = 20.0
 content_margin_bottom = 16.0
-bg_color = Color(0.12, 0.09, 0.07, 0.94)
+bg_color = Color(0.055, 0.09, 0.157, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.56, 0.42, 0.24, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+border_color = Color(0.78, 0.6, 0.325, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button"]
 content_margin_left = 12.0
 content_margin_top = 8.0
 content_margin_right = 12.0
 content_margin_bottom = 8.0
-bg_color = Color(0.45, 0.29, 0.14, 1)
-border_width_bottom = 2
-border_color = Color(0.25, 0.15, 0.07, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+bg_color = Color(0.106, 0.157, 0.212, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.53, 0.4, 0.27, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_hover"]
 content_margin_left = 12.0
 content_margin_top = 8.0
 content_margin_right = 12.0
 content_margin_bottom = 8.0
-bg_color = Color(0.55, 0.36, 0.17, 1)
-border_width_bottom = 2
-border_color = Color(0.25, 0.15, 0.07, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+bg_color = Color(0.16, 0.25, 0.34, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.855, 0.565, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_pressed"]
 content_margin_left = 12.0
-content_margin_top = 9.0
+content_margin_top = 8.0
 content_margin_right = 12.0
-content_margin_bottom = 7.0
-bg_color = Color(0.36, 0.23, 0.11, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+content_margin_bottom = 8.0
+bg_color = Color(0.055, 0.09, 0.157, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.855, 0.565, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_disabled"]
 content_margin_left = 12.0
 content_margin_top = 8.0
 content_margin_right = 12.0
 content_margin_bottom = 8.0
-bg_color = Color(0.3, 0.25, 0.2, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_input"]
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 8.0
-bg_color = Color(0.06, 0.05, 0.04, 1)
+bg_color = Color(0.055, 0.09, 0.157, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.4, 0.31, 0.19, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+border_color = Color(0.33, 0.33, 0.36, 1)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_flat"]
 content_margin_left = 8.0
@@ -87,84 +67,43 @@ content_margin_right = 8.0
 content_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_small"]
-content_margin_left = 4.0
+content_margin_left = 8.0
 content_margin_top = 5.0
-content_margin_right = 4.0
+content_margin_right = 8.0
 content_margin_bottom = 5.0
-bg_color = Color(0.3, 0.2, 0.1, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+bg_color = Color(0.106, 0.157, 0.212, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.53, 0.4, 0.27, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_small_on"]
-content_margin_left = 4.0
+content_margin_left = 8.0
 content_margin_top = 5.0
-content_margin_right = 4.0
+content_margin_right = 8.0
 content_margin_bottom = 5.0
-bg_color = Color(0.5, 0.33, 0.15, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.96, 0.78, 0.4, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+bg_color = Color(0.16, 0.25, 0.34, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.855, 0.565, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_small_disabled"]
-content_margin_left = 4.0
+content_margin_left = 8.0
 content_margin_top = 5.0
-content_margin_right = 4.0
+content_margin_right = 8.0
 content_margin_bottom = 5.0
-bg_color = Color(0.22, 0.18, 0.14, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+bg_color = Color(0.055, 0.09, 0.157, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.33, 0.33, 0.36, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_screen"]
-bg_color = Color(0.07, 0.06, 0.05, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_parchemin"]
-content_margin_left = 21.0
-content_margin_top = 20.0
-content_margin_right = 21.0
-content_margin_bottom = 18.0
-bg_color = Color(0.968627, 0.909804, 0.768627, 1)
-border_width_left = 3
-border_width_right = 3
-border_color = Color(0.141176, 0.086275, 0.058824, 1)
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 3
-shadow_offset = Vector2(0, 3)
-
-[sub_resource type="Gradient" id="Gradient_rouleau"]
-interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.25, 0.75)
-colors = PackedColorArray(1, 0.956863, 0.847059, 1, 0.929412, 0.831373, 0.635294, 1, 0.788235, 0.603922, 0.352941, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_rouleau"]
-gradient = SubResource("Gradient_rouleau")
-width = 1
-height = 12
-fill_to = Vector2(0, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bord_rouleau"]
-bg_color = Color(0.141176, 0.086275, 0.058824, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_etiquette"]
-content_margin_left = 8.0
-content_margin_right = 8.0
-content_margin_top = 2.0
-content_margin_bottom = 2.0
-bg_color = Color(0.533333, 0.231373, 0.207843, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.141176, 0.086275, 0.058824, 1)
+bg_color = Color(0.031, 0.055, 0.102, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_arsenal"]
 content_margin_left = 9.0
@@ -192,105 +131,40 @@ border_color = Color(0.53, 0.4, 0.27, 1)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus_accueil"]
 
+[sub_resource type="StyleBoxFlat" id="Focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.855, 0.565, 1)
+
+[sub_resource type="StyleBoxFlat" id="FondInfobulle"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.055, 0.09, 0.157, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.78, 0.6, 0.325, 1)
+
+[sub_resource type="StyleBoxFlat" id="BandeauAvis"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.106, 0.157, 0.212, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.78, 0.6, 0.325, 1)
+
 [sub_resource type="StyleBoxFlat" id="VoilePause"]
 bg_color = Color(0.031, 0.055, 0.102, 0.6)
-
-[sub_resource type="StyleBoxFlat" id="FondBilan"]
-bg_color = Color(0.09, 0.15, 0.17, 1)
-content_margin_left = 0.0
-content_margin_top = 0.0
-content_margin_right = 0.0
-content_margin_bottom = 0.0
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.75, 0.56, 0.31, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-shadow_color = Color(0, 0, 0, 0.55)
-shadow_size = 6
-shadow_offset = Vector2(0, 4)
-
-[sub_resource type="StyleBoxFlat" id="Renfort"]
-bg_color = Color(0.13, 0.23, 0.26, 1)
-content_margin_left = 0.0
-content_margin_top = 0.0
-content_margin_right = 0.0
-content_margin_bottom = 0.0
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.56, 0.45, 0.29, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-shadow_color = Color(0.05, 0.08, 0.1, 1)
-shadow_size = 2
-shadow_offset = Vector2(0, 3)
-
-[sub_resource type="StyleBoxFlat" id="RenfortSurvole"]
-bg_color = Color(0.36, 0.27, 0.15, 1)
-content_margin_left = 0.0
-content_margin_top = 0.0
-content_margin_right = 0.0
-content_margin_bottom = 0.0
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(1, 0.87, 0.59, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-shadow_color = Color(1, 0.83, 0.44, 0.24)
-shadow_size = 4
-shadow_offset = Vector2(0, 1)
-
-[sub_resource type="StyleBoxFlat" id="RenfortIndisponible"]
-bg_color = Color(0.1, 0.15, 0.17, 1)
-content_margin_left = 0.0
-content_margin_top = 0.0
-content_margin_right = 0.0
-content_margin_bottom = 0.0
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.32, 0.28, 0.23, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-shadow_color = Color(0, 0, 0, 0)
-shadow_size = 0
-shadow_offset = Vector2(0, 0)
-
-[sub_resource type="StyleBoxFlat" id="ActionDoree"]
-bg_color = Color(0.94, 0.66, 0.27, 1)
-content_margin_left = 0.0
-content_margin_top = 0.0
-content_margin_right = 0.0
-content_margin_bottom = 0.0
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(1, 0.91, 0.66, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-shadow_color = Color(0.05, 0.08, 0.1, 1)
-shadow_size = 2
-shadow_offset = Vector2(0, 3)
-
-[sub_resource type="StyleBoxEmpty" id="CadreBilanVide"]
 
 [resource]
 RepriseBataille/base_type = &"LancementBataille"
@@ -302,10 +176,11 @@ RepriseBataille/styles/normal = SubResource("VoilePause")
 RepriseBataille/styles/hover = SubResource("VoilePause")
 RepriseBataille/styles/pressed = SubResource("VoilePause")
 default_font_size = 16
-Button/colors/font_color = Color(0.96, 0.9, 0.78, 1)
+Button/colors/font_color = Color(1, 0.945, 0.824, 1)
 Button/colors/font_hover_color = Color(1, 0.95, 0.85, 1)
 Button/colors/font_pressed_color = Color(0.9, 0.82, 0.68, 1)
 Button/colors/font_disabled_color = Color(0.6, 0.55, 0.5, 1)
+Button/styles/focus = SubResource("Focus")
 Button/styles/normal = SubResource("StyleBoxFlat_button")
 Button/styles/hover = SubResource("StyleBoxFlat_button_hover")
 Button/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
@@ -330,7 +205,7 @@ FlatButton/styles/hover = SubResource("StyleBoxEmpty_flat")
 FlatButton/styles/normal = SubResource("StyleBoxEmpty_flat")
 FlatButton/styles/pressed = SubResource("StyleBoxEmpty_flat")
 HeadingLabel/base_type = &"Label"
-HeadingLabel/colors/font_color = Color(0.96, 0.78, 0.4, 1)
+HeadingLabel/colors/font_color = Color(1, 0.855, 0.565, 1)
 HeadingLabel/font_sizes/font_size = 20
 HudLabel/base_type = &"Label"
 HudLabel/font_sizes/font_size = 13
@@ -339,7 +214,9 @@ SmallLabel/base_type = &"Label"
 SmallLabel/font_sizes/font_size = 11
 LineEdit/colors/font_color = Color(0.96, 0.92, 0.84, 1)
 LineEdit/colors/font_placeholder_color = Color(0.6, 0.55, 0.48, 1)
-LineEdit/styles/normal = SubResource("StyleBoxFlat_input")
+LineEdit/styles/focus = SubResource("Focus")
+LineEdit/styles/normal = SubResource("StyleBoxFlat_saisie_ardoise")
+LineEdit/styles/read_only = SubResource("StyleBoxFlat_saisie_ardoise")
 PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel")
 Screen/base_type = &"Panel"
 SmallButton/base_type = &"Button"
@@ -351,7 +228,7 @@ SmallButton/styles/normal = SubResource("StyleBoxFlat_small")
 SmallButton/styles/pressed = SubResource("StyleBoxFlat_small_on")
 Screen/styles/panel = SubResource("StyleBoxFlat_screen")
 TitleLabel/base_type = &"Label"
-TitleLabel/colors/font_color = Color(0.96, 0.78, 0.4, 1)
+TitleLabel/colors/font_color = Color(1, 0.855, 0.565, 1)
 TitleLabel/font_sizes/font_size = 32
 VBoxContainer/constants/separation = 8
 CommandeBataille/base_type = &"Button"
@@ -390,26 +267,6 @@ TitreConseil/base_type = &"TitreBataille"
 TitreConseil/font_sizes/font_size = 32
 RepliqueConseil/base_type = &"DetailsBataille"
 RepliqueConseil/font_sizes/font_size = 17
-ParcheminTutoriel/base_type = &"PanelContainer"
-ParcheminTutoriel/styles/panel = SubResource("StyleBoxFlat_parchemin")
-RouleauTutoriel/base_type = &"Panel"
-RouleauTutoriel/styles/panel = SubResource("StyleBoxFlat_bord_rouleau")
-RouleauTutoriel/icons/papier = SubResource("GradientTexture2D_rouleau")
-EtiquetteTutoriel/base_type = &"PanelContainer"
-EtiquetteTutoriel/styles/panel = SubResource("StyleBoxFlat_etiquette")
-RubriqueTutoriel/base_type = &"Rubrique"
-RubriqueTutoriel/colors/font_color = Color(1, 0.945098, 0.823529, 1)
-TitreTutoriel/base_type = &"HeadingLabel"
-TitreTutoriel/colors/font_color = Color(0.262745, 0.192157, 0.058824, 1)
-TexteTutoriel/base_type = &"Label"
-TexteTutoriel/colors/font_color = Color(0.290196, 0.211765, 0.101961, 1)
-TexteTutoriel/font_sizes/font_size = 14
-TexteTutoriel/constants/line_spacing = 4
-LienTutoriel/base_type = &"FlatButton"
-LienTutoriel/font_sizes/font_size = 13
-LienTutoriel/colors/font_color = Color(0.396078, 0.282353, 0.105882, 1)
-LienTutoriel/colors/font_hover_color = Color(0.352941, 0.239216, 0.086275, 1)
-LienTutoriel/colors/font_pressed_color = Color(0.262745, 0.192157, 0.058824, 1)
 
 CommandeAtlas/base_type = &"FlatButton"
 CommandeAtlas/colors/font_color = Color(0.929, 0.886, 0.835, 1)
@@ -447,52 +304,53 @@ SortieAccueil/base_type = &"FlatButton"
 SortieAccueil/colors/font_color = Color(1, 0.88, 0.63, 1)
 SortieAccueil/font_sizes/font_size = 13
 
-PanneauBilan/base_type = &"PanelContainer"
-PanneauBilan/styles/panel = SubResource("FondBilan")
-CadreBilan/base_type = &"Panel"
-CadreBilan/styles/panel = SubResource("CadreBilanVide")
+PanneauBilan/base_type = &"PanneauBataille"
 MargesBilan/base_type = &"MarginContainer"
-MargesBilan/constants/margin_left = 26
-MargesBilan/constants/margin_top = 22
-MargesBilan/constants/margin_right = 26
-MargesBilan/constants/margin_bottom = 22
+MargesBilan/constants/margin_left = 18
+MargesBilan/constants/margin_top = 16
+MargesBilan/constants/margin_right = 18
+MargesBilan/constants/margin_bottom = 16
+CarteRenfort/base_type = &"CommandeBataille"
+CommandeBilan/base_type = &"CommandeBataille"
+CommandeBilan/font_sizes/font_size = 15
+ActionRoyale/base_type = &"LancementBataille"
+ActionRoyale/font_sizes/font_size = 24
+LienConseils/base_type = &"FlatButton"
+LienConseils/font_sizes/font_size = 14
+LienConseils/colors/font_color = Color(0.76, 0.82, 0.87, 1)
+LienConseils/colors/font_hover_color = Color(1, 0.855, 0.565, 1)
+RubriqueConseils/base_type = &"Rubrique"
+RubriqueConseils/font_sizes/font_size = 13
+CadreInfobulle/base_type = &"Panel"
+CadreInfobulle/styles/panel = SubResource("FondInfobulle")
+TexteInfobulle/base_type = &"Label"
+TexteInfobulle/font_sizes/font_size = 13
+TexteInfobulle/constants/line_spacing = 0
+TexteInfobulle/colors/font_color = Color(1, 0.945, 0.824, 1)
+TitreFenetre/base_type = &"TitreBataille"
+TitreFenetre/font_sizes/font_size = 24
 ColonneBilan/base_type = &"VBoxContainer"
 ColonneBilan/constants/separation = 10
 LigneRenfort/base_type = &"HBoxContainer"
 LigneRenfort/constants/separation = 14
 TexteBilan/base_type = &"Label"
 TexteBilan/colors/font_color = Color(0.95, 0.89, 0.77, 1)
-TexteBilan/font_sizes/font_size = 14
+TexteBilan/font_sizes/font_size = 16
 DescriptionRenfort/base_type = &"TexteBilan"
-DescriptionRenfort/colors/font_color = Color(0.85, 0.78, 0.65, 1)
-DescriptionRenfort/font_sizes/font_size = 12
+DescriptionRenfort/colors/font_color = Color(0.765, 0.816, 0.871, 1)
+DescriptionRenfort/font_sizes/font_size = 14
 ErreurBilan/base_type = &"ErrorLabel"
 ErreurBilan/font_sizes/font_size = 13
-CarteRenfort/base_type = &"Button"
-CarteRenfort/styles/normal = SubResource("Renfort")
-CarteRenfort/styles/hover = SubResource("RenfortSurvole")
-CarteRenfort/styles/pressed = SubResource("RenfortSurvole")
-CarteRenfort/styles/hover_pressed = SubResource("RenfortSurvole")
-CarteRenfort/styles/disabled = SubResource("RenfortIndisponible")
-CommandeBilan/base_type = &"CarteRenfort"
-CommandeBilan/font_sizes/font_size = 14
-NouvelleSurvie/base_type = &"Button"
-NouvelleSurvie/font_sizes/font_size = 24
-NouvelleSurvie/colors/font_color = Color(0.22, 0.12, 0.08, 1)
-NouvelleSurvie/colors/font_hover_color = Color(0.22, 0.12, 0.08, 1)
-NouvelleSurvie/colors/font_pressed_color = Color(0.22, 0.12, 0.08, 1)
-NouvelleSurvie/styles/normal = SubResource("ActionDoree")
-NouvelleSurvie/styles/hover = SubResource("ActionDoree")
-NouvelleSurvie/styles/pressed = SubResource("ActionDoree")
 CodeInvitation/base_type = &"LineEdit"
 CodeInvitation/colors/font_uneditable_color = Color(1, 0.8, 0.36, 1)
 BandeauBonus/base_type = &"PanelContainer"
+BandeauBonus/styles/panel = SubResource("BandeauAvis")
+ChoixBonus/base_type = &"CommandeBataille"
 LigneBonus/base_type = &"HBoxContainer"
 LigneBonus/constants/separation = 7
 TitreBonus/base_type = &"Label"
-TitreBonus/font_sizes/font_size = 14
-TitreBonus/colors/font_color = Color(1, 0.88, 0.29, 1)
-ChoixBonus/base_type = &"Button"
+TitreBonus/font_sizes/font_size = 16
+TitreBonus/colors/font_color = Color(1, 0.855, 0.565, 1)
 ChoixBonus/constants/icon_max_width = 28
 ChoixBonus/constants/v_separation = 2
 ChoixBonus/font_sizes/font_size = 12

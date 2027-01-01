@@ -101,7 +101,7 @@ func presenter(tour: TowerDto, modele: TowerSpecDto, penalite: float, berge: Str
 		scroll_vertical = 0
 	_montrer_statistiques()
 	_brume.visible = penalite > 0
-	_brume.text = "Brume comprise · −%s de portée" % _nombre(penalite)
+	_brume.text = "Brume comprise · −%s de portée" % Nombres.francais(penalite)
 	_berge.visible = not berge.is_empty()
 	_berge.text = berge
 	_montrer_priorite()
@@ -374,7 +374,7 @@ func _niveau_suivant() -> TowerSpecDto.Level:
 
 func _remplir(cases: Array[Label], niveau: TowerSpecDto.Level) -> void:
 	cases[0].text = str(niveau.damage)
-	cases[1].text = _nombre(niveau.range_cells - _penalite)
+	cases[1].text = Nombres.francais(niveau.range_cells - _penalite)
 	cases[2].text = str(niveau.max_hp)
 
 
@@ -436,10 +436,6 @@ func _icone(image: Texture2D) -> TextureRect:
 	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icone.custom_minimum_size = Vector2(14, 14)
 	return icone
-
-
-static func _nombre(valeur: float) -> String:
-	return str(snappedf(valeur, 0.01)).trim_suffix(".0").replace(".", ",")
 
 
 ## Button colle son icône au bord gauche quand le texte peut passer à la ligne.

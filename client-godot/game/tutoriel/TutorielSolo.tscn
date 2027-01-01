@@ -23,40 +23,45 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Parchemin" type="PanelContainer" parent="Centrage"]
-custom_minimum_size = Vector2(340, 0)
+[node name="Panneau" type="PanelContainer" parent="Centrage"]
+custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
-theme_type_variation = &"ParcheminTutoriel"
+theme_type_variation = &"PanneauBilan"
 
-[node name="Contenu" type="VBoxContainer" parent="Centrage/Parchemin"]
+[node name="Marges" type="MarginContainer" parent="Centrage/Panneau"]
 layout_mode = 2
+theme_type_variation = &"MargesBilan"
 
-[node name="Etiquette" type="PanelContainer" parent="Centrage/Parchemin/Contenu"]
+[node name="Contenu" type="VBoxContainer" parent="Centrage/Panneau/Marges"]
 layout_mode = 2
-size_flags_horizontal = 0
-theme_type_variation = &"EtiquetteTutoriel"
+theme_type_variation = &"ColonneBilan"
 
-[node name="Rubrique" type="Label" parent="Centrage/Parchemin/Contenu/Etiquette"]
+[node name="Rubrique" type="Label" parent="Centrage/Panneau/Marges/Contenu"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"RubriqueTutoriel"
+theme_type_variation = &"RubriqueConseils"
+horizontal_alignment = 1
+uppercase = true
 
-[node name="Titre" type="Label" parent="Centrage/Parchemin/Contenu"]
+[node name="Titre" type="Label" parent="Centrage/Panneau/Marges/Contenu"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"TitreTutoriel"
+theme_type_variation = &"TitreConseil"
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Texte" type="Label" parent="Centrage/Parchemin/Contenu"]
+[node name="Texte" type="Label" parent="Centrage/Panneau/Marges/Contenu"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"TexteTutoriel"
+theme_type_variation = &"TexteBilan"
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Compris" type="Button" parent="Centrage/Parchemin/Contenu"]
+[node name="Compris" type="Button" parent="Centrage/Panneau/Marges/Contenu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
+theme_type_variation = &"ActionRoyale"
 focus_neighbor_left = NodePath("../Desactiver")
 focus_neighbor_top = NodePath("../Desactiver")
 focus_neighbor_right = NodePath("../Desactiver")
@@ -65,11 +70,11 @@ focus_next = NodePath("../Desactiver")
 focus_previous = NodePath("../Desactiver")
 text = "Compris !"
 
-[node name="Desactiver" type="Button" parent="Centrage/Parchemin/Contenu"]
+[node name="Desactiver" type="Button" parent="Centrage/Panneau/Marges/Contenu"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-theme_type_variation = &"LienTutoriel"
+theme_type_variation = &"LienConseils"
 focus_neighbor_left = NodePath("../Compris")
 focus_neighbor_top = NodePath("../Compris")
 focus_neighbor_right = NodePath("../Compris")
@@ -77,66 +82,3 @@ focus_neighbor_bottom = NodePath("../Compris")
 focus_next = NodePath("../Compris")
 focus_previous = NodePath("../Compris")
 text = "Ne plus afficher les conseils"
-
-[node name="Ornements" type="Control" parent="Centrage/Parchemin"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Haut" type="Panel" parent="Centrage/Parchemin/Ornements"]
-layout_mode = 1
-anchor_right = 1.0
-offset_left = -33.0
-offset_top = -32.0
-offset_right = 33.0
-offset_bottom = -14.0
-mouse_filter = 2
-theme_type_variation = &"RouleauTutoriel"
-
-[node name="RouleauHaut" type="TextureRect" parent="Centrage/Parchemin/Ornements/Haut"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 3.0
-offset_top = 3.0
-offset_right = -3.0
-offset_bottom = -3.0
-mouse_filter = 2
-expand_mode = 1
-
-[node name="Bas" type="Panel" parent="Centrage/Parchemin/Ornements"]
-layout_mode = 1
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -33.0
-offset_top = 14.0
-offset_right = 33.0
-offset_bottom = 32.0
-mouse_filter = 2
-theme_type_variation = &"RouleauTutoriel"
-
-[node name="RouleauBas" type="TextureRect" parent="Centrage/Parchemin/Ornements/Bas"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 3.0
-offset_top = 3.0
-offset_right = -3.0
-offset_bottom = -3.0
-mouse_filter = 2
-expand_mode = 1
-
-[node name="Pointe" type="Control" parent="Centrage/Parchemin/Ornements/Bas"]
-layout_mode = 1
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 52.0
-mouse_filter = 2
-
-[node name="Triangle" type="Polygon2D" parent="Centrage/Parchemin/Ornements/Bas/Pointe"]
-color = Color(0.141176, 0.086275, 0.058824, 1)
-polygon = PackedVector2Array(0, 0, 24, 0, 12, 14)

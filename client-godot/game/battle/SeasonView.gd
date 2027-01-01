@@ -159,13 +159,8 @@ func cell_note(cell: Vector2i) -> String:
 		notes.append("berge inondable (crues v. %s)" % _layout.flood_waves_label())
 	var penalty: float = fog_penalty_at(cell)
 	if penalty > 0.0:
-		notes.append("brume : −%s portée" % format_cells(penalty))
+		notes.append("brume : −%s portée" % Nombres.francais(penalty))
 	return "" if notes.is_empty() else " · " + " · ".join(notes)
-
-
-## Nombre de cases sans décimale inutile (1.0 → « 1 », 1.5 → « 1.5 »).
-static func format_cells(value: float) -> String:
-	return str(int(value)) if is_equal_approx(value, roundf(value)) else "%.1f" % value
 
 
 ## Portée perdue par une tour posée sur cette case (brume affichée).

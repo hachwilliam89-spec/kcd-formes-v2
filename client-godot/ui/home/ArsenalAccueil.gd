@@ -169,7 +169,7 @@ func _ajouter_niveau(niveau: TowerSpecDto.Level, prix: int, mur: bool) -> void:
 	fiche.add_child(HSeparator.new())
 	if not mur:
 		_ligne(fiche, "Dégâts", str(niveau.damage), &"DetailsBataille")
-		_ligne(fiche, "Portée", str(niveau.range_cells).replace(".", ","), &"DetailsBataille")
+		_ligne(fiche, "Portée", Nombres.francais(niveau.range_cells), &"DetailsBataille")
 	_ligne(fiche, "PV", str(niveau.max_hp), &"DetailsBataille")
 
 

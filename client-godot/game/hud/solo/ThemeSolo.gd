@@ -157,33 +157,6 @@ func _espacements() -> void:
 	_theme.set_stylebox(&"scroll", &"VScrollBar", glissiere)
 	for etat: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
 		_theme.set_stylebox(etat, &"VScrollBar", curseur)
-	_volume()
-
-
-## Curseur de volume : rail sombre, partie réglée et bouton dorés (`accent-color`).
-func _volume() -> void:
-	var rail: StyleBoxFlat = StyleBoxFlat.new()
-	rail.bg_color = Color("3b3b3b")
-	rail.set_corner_radius_all(4)
-	rail.content_margin_top = 4
-	rail.content_margin_bottom = 4
-	var regle: StyleBoxFlat = rail.duplicate()
-	regle.bg_color = Color("edb64a")
-	_variante(&"HudVolume", &"HSlider")
-	_theme.set_stylebox(&"slider", &"HudVolume", rail)
-	_theme.set_stylebox(&"grabber_area", &"HudVolume", regle)
-	_theme.set_stylebox(&"grabber_area_highlight", &"HudVolume", regle)
-	var bouton: GradientTexture2D = GradientTexture2D.new()
-	bouton.width = 16
-	bouton.height = 16
-	bouton.fill = GradientTexture2D.FILL_RADIAL
-	bouton.fill_from = Vector2(0.5, 0.5)
-	bouton.fill_to = Vector2(1, 0.5)
-	bouton.gradient = Gradient.new()
-	bouton.gradient.offsets = PackedFloat32Array([0.9, 1.0])
-	bouton.gradient.colors = PackedColorArray([Color("edb64a"), Color("edb64a", 0)])
-	for etat: StringName in [&"grabber", &"grabber_highlight", &"grabber_disabled"]:
-		_theme.set_icon(etat, &"HudVolume", bouton)
 
 
 ## Le menu de partie garde ses variantes communes, à l'échelle du HUD.

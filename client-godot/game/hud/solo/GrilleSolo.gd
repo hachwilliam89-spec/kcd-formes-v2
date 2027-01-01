@@ -20,14 +20,12 @@ func _ready() -> void:
 	var mode: String = "Campagne" if Router.est_campagne_solkar() else "Survie solo"
 	%Hud.construire(catalogue, Router.current_map_id, mode, Session.username)
 	get_viewport().size_changed.connect(disposer)
+	ThemeAccueil.adoucir_textes(%Menu, true)
 	disposer()
 
 
-## Les seuils CSS portent sur des pixels logiques : un écran Retina en compte deux fois moins.
 func disposer() -> void:
-	var fenetre: Window = get_window()
-	var densite: float = maxf(1, DisplayServer.screen_get_scale(fenetre.current_screen))
-	adapter_format(Vector2(fenetre.size) / densite)
+	adapter_format(PixelsCss.fenetre(get_window()))
 
 
 func adapter_format(fenetre: Vector2) -> void:

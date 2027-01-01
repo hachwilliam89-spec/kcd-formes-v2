@@ -12,8 +12,6 @@ signal classement_demande
 @export_file("*.png") var icone_trophee: String
 @export_file("*.png") var icone_defaite: String
 @export_file("*.png") var icone_record: String
-@export_file("*.svg") var filigrane: String
-@export_file("*.png") var bouton_dore: String
 
 var _etat: GameStateDto
 var _occupe: bool = false
@@ -33,7 +31,7 @@ func _ready() -> void:
 	_relire.pressed.connect(func() -> void: relecture_demandee.emit())
 	_nouvelle.pressed.connect(func() -> void: nouvelle_partie.emit())
 	_classement.pressed.connect(func() -> void: classement_demande.emit())
-	HabillageBataille.habiller_bilan(filigrane, bouton_dore)
+	ThemeAccueil.adoucir_textes(self, true)
 	_classement.icon = TextureCache.icone_cour(TextureCache.get_texture(icone_trophee), 3)
 	%Trophee.texture = _classement.icon
 	%ChateauTombe.texture = TextureCache.get_texture(icone_defaite)
@@ -62,6 +60,7 @@ func presenter(etat: GameStateDto, record: int) -> void:
 	else:
 		%VagueRepoussee.text = "Vague %d repoussée" % etat.wave_number
 		_remplir_options(etat.available_bonuses)
+		ThemeAccueil.adoucir_textes(_options)
 		if etat.available_bonuses.is_empty():
 			afficher_erreur("Choix de renforts incomplet.", true)
 	_actualiser_boutons()
@@ -78,7 +77,7 @@ func _remplir_options(options: Array[BonusOptionDto]) -> void:
 		var carte: Button = Button.new()
 		carte.theme_type_variation = &"CarteRenfort"
 		carte.accessibility_name = option.label
-		carte.tooltip_text = option.description
+		carte.accessibility_description = option.description
 		carte.pressed.connect(func() -> void: renfort_choisi.emit(option.type))
 		_options.add_child(carte)
 

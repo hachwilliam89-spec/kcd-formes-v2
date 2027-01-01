@@ -9,6 +9,7 @@ extends Control
 
 
 func _ready() -> void:
+	HabillageBataille.charger()
 	_retry.pressed.connect(_check_session)
 	if Router.bench_requested():
 		Router.goto_bench()

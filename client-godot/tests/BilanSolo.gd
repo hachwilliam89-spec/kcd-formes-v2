@@ -30,7 +30,7 @@ func _verifier() -> void:
 	_exiger(ecran.visible and options.get_child_count() == 2, "Les deux options du serveur sont visibles.")
 	var premiere: Button = options.get_child(0) as Button
 	_exiger(premiere.accessibility_name == "Secours", "Le libellé vient du serveur.")
-	_exiger(premiere.tooltip_text == "Description du serveur.", "La description vient du serveur.")
+	_exiger(premiere.accessibility_description == "Description du serveur.", "La description vient du serveur.")
 	premiere.pressed.emit()
 	_exiger(choix == ["NOUVEAU"], "L’action transmet l’identifiant du serveur.")
 	ecran.call("occuper", true)

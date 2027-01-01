@@ -18,6 +18,8 @@ func _ready() -> void:
 	%Voile.gui_input.connect(_hors_panneau)
 	%Entete.menu_demande.connect(func() -> void: %Menu.visible = not %Menu.visible)
 	get_viewport().size_changed.connect(disposer)
+	for fenetre: Control in [%AccueilSalon, %Salon, %Menu]:
+		ThemeAccueil.adoucir_textes(fenetre, true)
 	if duel:
 		%Gauche.move_child($Gauche/Adversaire, 2)
 		move_child($SendBox, %Voile.get_index())
@@ -70,13 +72,13 @@ func _placer(element: Control, zone: Rect2) -> void:
 
 
 func disposer() -> void:
-	adapter_format(Vector2(get_window().size))
+	adapter_format(PixelsCss.fenetre(get_window()))
 
 
 func adapter_format(fenetre: Vector2) -> void:
 	if fenetre.x <= 0 or fenetre.y <= 0:
 		return
-	# Les seuils CSS utilisent la fenêtre réelle. Le projet travaille en unités 640 × 360.
+	# Les seuils CSS utilisent les pixels logiques de la fenêtre. Le projet travaille en unités 640 × 360.
 	var facteur: float = maxf(1, maxf(420 / fenetre.x, 340 / fenetre.y))
 	size = (fenetre * facteur).round()
 	scale = get_viewport_rect().size / size

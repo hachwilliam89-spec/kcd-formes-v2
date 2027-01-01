@@ -16,8 +16,7 @@ cp frontend-web/public/home/{war-seasons,pennant,sword}.png \
   frontend-web/public/ui-pixel/{frame-screen,icons,divider-ornate,panel-slate,btn-slate}.png \
   client-godot/assets/accueil/
 mkdir -p client-godot/assets/bilan_solo
-cp frontend-web/public/home/{tresor,fort,atelier}.png frontend-web/public/home/filigrane.svg \
-  frontend-web/public/ui/btn-gold.png client-godot/assets/bilan_solo/
+cp frontend-web/public/home/{tresor,fort,atelier}.png client-godot/assets/bilan_solo/
 node scripts/visual-export/cinematique.mjs
 # Les polices latines de la compilation Next, vérifiées sur le site en production.
 for css in frontend-web/.next/static/chunks/*.css; do

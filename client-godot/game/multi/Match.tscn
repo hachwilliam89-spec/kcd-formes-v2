@@ -63,7 +63,7 @@ unique_name_in_owner = true
 script = ExtResource("4_battle")
 catalog = ExtResource("5_catalog")
 
-[node name="CadreCarte" type="NinePatchRect" parent="Layout/MapArea"]
+[node name="CadreCarte" type="NinePatchRect" parent="Layout/MapArea" groups=["plateau"]]
 unique_name_in_owner = true
 mouse_filter = 2
 draw_center = false
@@ -199,6 +199,7 @@ columns = 4
 
 [node name="Create" type="Button" parent="Layout/Salon/Scroll/Box/Lobby"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_type_variation = &"LancementBataille"
 text = "Créer une partie"
@@ -217,8 +218,10 @@ layout_mode = 2
 
 [node name="Code" type="LineEdit" parent="Layout/Salon/Scroll/Box/Lobby/JoinRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"CodeInvitation"
 placeholder_text = "CODE"
 max_length = 6
 alignment = 1
@@ -252,6 +255,7 @@ toggle_mode = true
 
 [node name="Start" type="Button" parent="Layout/Salon/Scroll/Box/Lobby"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_type_variation = &"LancementBataille"
 text = "Démarrer"
@@ -441,7 +445,7 @@ layout_mode = 2
 theme_type_variation = &"CommandeBataille"
 text = "Retour au combat"
 
-[node name="EndPanel" type="ColorRect" parent="Layout"]
+[node name="EndPanel" type="ColorRect" parent="Layout" groups=["voile"]]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -454,8 +458,6 @@ color = Color(0, 0, 0, 0.75)
 script = ExtResource("bilan")
 icone_trophee = "res://assets/accueil/icons.png"
 icone_defaite = "res://assets/bilan_solo/fort.png"
-filigrane = "res://assets/bilan_solo/filigrane.svg"
-bouton_dore = "res://assets/bilan_solo/btn-gold.png"
 
 [node name="Centre" type="CenterContainer" parent="Layout/EndPanel"]
 layout_mode = 1
@@ -468,10 +470,6 @@ mouse_filter = 2
 
 [node name="Panneau" type="PanelContainer" parent="Layout/EndPanel/Centre"]
 theme_type_variation = &"PanneauBilan"
-
-[node name="Cadre" type="Panel" parent="Layout/EndPanel/Centre/Panneau"]
-mouse_filter = 2
-theme_type_variation = &"CadreBilan"
 
 [node name="DefilementDuel" type="ScrollContainer" parent="Layout/EndPanel/Centre/Panneau"]
 unique_name_in_owner = true
@@ -512,7 +510,7 @@ autowrap_mode = 3
 
 [node name="Replay" type="Button" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
 unique_name_in_owner = true
-theme_type_variation = &"NouvelleSurvie"
+theme_type_variation = &"ActionRoyale"
 custom_minimum_size = Vector2(0, 48)
 text = "Rejouer"
 
@@ -522,7 +520,7 @@ theme_type_variation = &"CommandeBilan"
 custom_minimum_size = Vector2(0, 40)
 text = "Retour au menu"
 
-[node name="Aide" type="ColorRect" parent="Layout"]
+[node name="Aide" type="ColorRect" parent="Layout" groups=["voile"]]
 unique_name_in_owner = true
 visible = false
 z_index = 7

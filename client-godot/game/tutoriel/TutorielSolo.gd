@@ -18,13 +18,10 @@ var _file: Array[Dictionary] = []
 @onready var _texte: Label = %Texte
 @onready var _compris: Button = %Compris
 @onready var _desactiver: Button = %Desactiver
-@onready var _rouleau_haut: TextureRect = %RouleauHaut
-@onready var _rouleau_bas: TextureRect = %RouleauBas
 
 
 func _ready() -> void:
-	_rouleau_haut.texture = get_theme_icon(&"papier", &"RouleauTutoriel")
-	_rouleau_bas.texture = _rouleau_haut.texture
+	ThemeAccueil.adoucir_textes(self, true)
 	_compris.pressed.connect(_suivant)
 	_desactiver.pressed.connect(basculer)
 
@@ -188,4 +185,4 @@ static func _pourcentage(facteur: float) -> int:
 
 
 static func _chiffres_brume(regles: MapLayoutDto.SeasonalRules) -> Array:
-	return [SeasonView.format_cells(regles.fog_range_penalty), _pourcentage(regles.fog_damage_taken_factor)]
+	return [Nombres.francais(regles.fog_range_penalty), _pourcentage(regles.fog_damage_taken_factor)]

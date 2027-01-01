@@ -39,7 +39,7 @@ func setup(specs: Array[SendSpecDto], visuels: VisualCatalog) -> void:
 		texte.mouse_filter = MOUSE_FILTER_IGNORE
 		texte.text = "%s\n%d  +%d" % [EnemyNames.short(spec.type), spec.cost, spec.income]
 		ligne.add_child(texte)
-		button.tooltip_text = "%s — %d or · revenu +%d/vague" % [EnemyNames.label(spec.type), spec.cost, spec.income]
+		button.accessibility_name = EnemyNames.label(spec.type)
 		button.set_meta("send_type", spec.type)
 		button.pressed.connect(func() -> void: send_requested.emit(spec.type))
 		add_child(button)
@@ -52,6 +52,9 @@ func refresh() -> void:
 		var spec: SendSpecDto = spec_of(str(button.get_meta("send_type", "")))
 		if spec != null:
 			button.disabled = busy or gold < spec.cost
+			button.tooltip_text = "Revenu +%d par vague" % spec.income
+			if gold < spec.cost:
+				button.tooltip_text = "Il te manque %d or" % (spec.cost - gold)
 			button.modulate = Color(0.65, 0.65, 0.65) if button.disabled else Color.WHITE
 
 

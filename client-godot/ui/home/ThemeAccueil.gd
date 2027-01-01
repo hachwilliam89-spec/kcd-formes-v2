@@ -46,8 +46,13 @@ static func creer(unite: float, pixel: float) -> Theme:
 
 ## Le filtre du jeu, au plus proche, sert les images en gros pixels. Sur des lettres de cette
 ## taille, il efface une ligne sur quinze : le bas des « p » et les virgules disparaissent.
-static func adoucir_textes(racine: Node) -> void:
-	for type: String in ["Label", "LineEdit"]:
+## `boutons` : les y joindre quand leur cadre est dessiné à sa taille, comme pendant une partie.
+## Sur l’accueil, il est agrandi et deviendrait flou.
+static func adoucir_textes(racine: Node, boutons: bool = false) -> void:
+	var types: Array[String] = ["Label", "LineEdit"]
+	if boutons:
+		types.append("Button")
+	for type: String in types:
 		for texte: Node in racine.find_children("*", type, true, false):
 			(texte as Control).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 

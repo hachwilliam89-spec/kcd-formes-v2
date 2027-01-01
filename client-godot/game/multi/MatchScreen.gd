@@ -206,7 +206,7 @@ func _presenter_tour(spec: TowerSpecDto) -> void:
 	if spec.type != "WALL":
 		var cadences: Dictionary = {"ARCHER": "Rapide", "MAGE": "Continue", "CATAPULT": "Lente", "BALLISTA": "Lente"}
 		%Chiffres.text += "\nDégâts      %d\nPortée      %s\nCadence      %s" % [
-			niveau.damage, str(niveau.range_cells).replace(".", ","), cadences.get(spec.type, "—")]
+			niveau.damage, Nombres.francais(niveau.range_cells), cadences.get(spec.type, "—")]
 
 
 func _cible(nom: String) -> Control:
