@@ -18,7 +18,7 @@ static func creer(image: Texture2D, cadre: Vector2, largeur: float, pied: float 
 	planche.centered = false
 	planche.offset = Vector2(-cadre.x * 0.5, -cadre.y * (1.0 - pied))
 	planche.scale.y = CadreHd.REDRESSEMENT
-	planche.material_override = _matiere(image, lueur)
+	planche.material_override = matiere(image, lueur)
 	return planche
 
 
@@ -27,12 +27,12 @@ func montrer(cadre: Rect2) -> void:
 
 
 ## Une matière par image : les unités du même type partagent leur appel de rendu.
-static func _matiere(image: Texture2D, lueur: float) -> ShaderMaterial:
+static func matiere(image: Texture2D, lueur: float) -> ShaderMaterial:
 	var cle: String = "%d/%.2f" % [image.get_rid().get_id(), lueur]
 	if not _matieres.has(cle):
-		var matiere: ShaderMaterial = ShaderMaterial.new()
-		matiere.shader = NUANCEUR
-		matiere.set_shader_parameter("planche", image)
-		matiere.set_shader_parameter("eclat", lueur)
-		_matieres[cle] = matiere
+		var nouvelle: ShaderMaterial = ShaderMaterial.new()
+		nouvelle.shader = NUANCEUR
+		nouvelle.set_shader_parameter("planche", image)
+		nouvelle.set_shader_parameter("eclat", lueur)
+		_matieres[cle] = nouvelle
 	return _matieres[cle]

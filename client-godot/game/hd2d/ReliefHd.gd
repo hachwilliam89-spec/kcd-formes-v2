@@ -15,6 +15,7 @@ const PAROI_CASES: float = 4.0
 const ECHELLE_ARBRE: float = 1.7
 ## Longueur de route visible sous un portail ou derrière un palais, en cases.
 const PROLONGEMENT: int = 4
+const PIED_MOTIF: float = 0.97
 const BOIS: Color = Color("a8683f")
 const BOIS_CLAIR: Color = Color("dc9e61")
 const FEUX: Array[String] = ["brazier", "fire", "beacon"]
@@ -22,6 +23,9 @@ const FEUX: Array[String] = ["brazier", "fire", "beacon"]
 var _disposition: MapLayoutDto
 var _bruit: FastNoiseLite = FastNoiseLite.new()
 var _animes: Array[Dictionary] = []
+## Motifs immobiles réunis par image, puis dessinés en un seul appel chacun.
+var _lots: Dictionary = {}
+var _poutres: Array[Dictionary] = []
 var _flammes: Array[OmniLight3D] = []
 var _temps: float = 0.0
 
@@ -37,6 +41,8 @@ func construire(carte: String, disposition: MapLayoutDto, motifs: Array) -> void
 		_planter(dossier, motif)
 	_boiser(dossier, motifs, SaisonHd.fiche(carte)["arbres_au_loin"])
 	_dresser_ponts()
+	_livrer_lots()
+	_livrer_poutres()
 	var image: Texture2D = load(dossier + "portail.png")
 	for entree: Vector2i in disposition.spawns:
 		var portail: PlancheHd = _ajouter_anime(image, Vector2(144, 176), 2.3, 32, 16, 0.89, 0.6)
@@ -206,13 +212,49 @@ func _planter(dossier: String, motif: Dictionary) -> void:
 	var largeur: float = cadre.x / PlancheHd.PIXELS_PAR_CASE
 	if genre == "tree":
 		largeur *= ECHELLE_ARBRE
-	var planche: PlancheHd = _ajouter_anime(image, cadre, largeur, images, 8, 0.97, 0.5 if genre in FEUX else 0.0)
+	var x: float = motif["x"]
+	var y: float = motif["y"]
+	var pied: Vector3 = Vector3(x, hauteur(floori(x), floori(y - 0.1)), y - 0.06)
+	if images == 1:
+		_ranger(image, largeur, motif["flip"], pied)
+		return
+	var planche: PlancheHd = _ajouter_anime(image, cadre, largeur, images, 8, PIED_MOTIF, 0.5 if genre in FEUX else 0.0)
 	planche.flip_h = motif["flip"]
-	var lieu: Vector2 = Vector2(float(motif["x"]), float(motif["y"]))
-	var sol: float = hauteur(floori(lieu.x), floori(lieu.y - 0.1))
-	planche.position = Vector3(lieu.x, sol, lieu.y - 0.06)
+	planche.position = pied
 	if genre in FEUX:
 		_allumer(planche.position + Vector3(0, 0.9, 0.35), Color("ffab52"), 3.0, 0.8)
+
+
+func _ranger(image: Texture2D, largeur: float, miroir: bool, pied: Vector3) -> void:
+	if not _lots.has(image):
+		_lots[image] = {"largeur": largeur, "places": [] as Array[Transform3D]}
+	var base: Basis = Basis.from_scale(Vector3(-1.0 if miroir else 1.0, CadreHd.REDRESSEMENT, 1))
+	(_lots[image]["places"] as Array[Transform3D]).append(Transform3D(base, pied))
+
+
+func _livrer_lots() -> void:
+	for image: Texture2D in _lots:
+		var largeur: float = _lots[image]["largeur"]
+		var panneau: QuadMesh = QuadMesh.new()
+		panneau.size = Vector2(largeur, largeur * image.get_height() / image.get_width())
+		panneau.center_offset = Vector3(0, panneau.size.y * (PIED_MOTIF - 0.5), 0)
+		panneau.material = PlancheHd.matiere(image, 0.0)
+		_livrer_lot(panneau, _lots[image]["places"])
+
+
+func _livrer_lot(volume: Mesh, places: Array[Transform3D], couleurs: Array[Color] = []) -> void:
+	var lot: MultiMesh = MultiMesh.new()
+	lot.transform_format = MultiMesh.TRANSFORM_3D
+	lot.use_colors = not couleurs.is_empty()
+	lot.mesh = volume
+	lot.instance_count = places.size()
+	for i: int in places.size():
+		lot.set_instance_transform(i, places[i])
+		if lot.use_colors:
+			lot.set_instance_color(i, couleurs[i])
+	var groupe: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	groupe.multimesh = lot
+	add_child(groupe)
 
 
 ## Prolonge la forêt de la carte sur les hauteurs, hors du plateau et loin des portails.
@@ -258,16 +300,24 @@ func _dresser_ponts() -> void:
 
 
 func _ajouter_poutre(lieu: Vector3, taille: Vector3, couleur: Color) -> void:
-	var volume: BoxMesh = BoxMesh.new()
-	volume.size = taille
+	_poutres.append({"place": Transform3D(Basis.from_scale(taille), lieu), "couleur": couleur})
+
+
+func _livrer_poutres() -> void:
+	if _poutres.is_empty():
+		return
 	var matiere: StandardMaterial3D = StandardMaterial3D.new()
-	matiere.albedo_color = couleur
+	matiere.vertex_color_use_as_albedo = true
+	matiere.vertex_color_is_srgb = true
 	matiere.roughness = 1.0
+	var volume: BoxMesh = BoxMesh.new()
 	volume.material = matiere
-	var poutre: MeshInstance3D = MeshInstance3D.new()
-	poutre.mesh = volume
-	poutre.position = lieu
-	add_child(poutre)
+	var places: Array[Transform3D] = []
+	var couleurs: Array[Color] = []
+	for poutre: Dictionary in _poutres:
+		places.append(poutre["place"])
+		couleurs.append(poutre["couleur"])
+	_livrer_lot(volume, places, couleurs)
 
 
 func _ajouter_anime(image: Texture2D, cadre: Vector2, largeur: float, images: int, vitesse: float,
