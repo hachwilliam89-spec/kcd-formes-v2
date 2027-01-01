@@ -14,6 +14,7 @@ body { color: #f2e4c0; font: 600 16px/1.5 Georgia, serif; touch-action: none; }
 #accueil[hidden] { display: none; }
 #accueil img { width: min(420px, 70vw); max-height: 45vh; object-fit: contain; }
 #accueil p { margin: 0; max-width: 32em; }
+#detail { font-size: 14px; font-weight: 400; opacity: 0.75; }
 #jauge { width: min(320px, 70vw); height: 12px; appearance: none; border: 2px solid #b98a3c; border-radius: 6px; overflow: hidden; background: #0d1420; }
 #jauge::-webkit-progress-bar { background: #0d1420; }
 #jauge::-webkit-progress-value { background: #e0b04f; }
@@ -43,6 +44,7 @@ $GODOT_HEAD_INCLUDE
   <img src="logo.webp" alt="War Seasons" onerror="this.remove()">
   <p id="message" role="status">Chargement du royaume…</p>
   <progress id="jauge" aria-label="Chargement"></progress>
+  <p id="detail">La première visite télécharge le jeu. Les suivantes sont plus rapides.</p>
   <div id="secours" hidden>
     <a href="">Réessayer</a>
     <a href="/?version=phaser">Jouer à la version classique</a>
@@ -54,10 +56,22 @@ const accueil = document.getElementById('accueil')
 const message = document.getElementById('message')
 const jauge = document.getElementById('jauge')
 
+// Part de la jauge réservée au téléchargement. Le jeu remplit le reste en préparant
+// l'accueil (ui/boot/Boot.gd), puis lève l'écran d'attente.
+const PART_TELECHARGEMENT = 0.85
+window.attente = {
+  avancer(part) { jauge.value = PART_TELECHARGEMENT + (1 - PART_TELECHARGEMENT) * part },
+  lever() {
+    accueil.hidden = true
+    document.documentElement.dataset.jeu = 'pret'
+  },
+}
+
 function signalerEchec(erreur) {
   console.error(erreur)
   message.textContent = 'Le jeu n’a pas pu se charger.'
   jauge.hidden = true
+  document.getElementById('detail').hidden = true
   document.getElementById('secours').hidden = false
   document.documentElement.dataset.jeu = 'echec'
 }
@@ -67,11 +81,9 @@ async function lancerLeJeu() {
   if (manques.length) throw new Error(manques.join(', '))
   await new Engine($GODOT_CONFIG).startGame({
     onProgress(recu, total) {
-      if (total > 0) { jauge.max = total; jauge.value = recu }
+      if (total > 0) jauge.value = PART_TELECHARGEMENT * recu / total
     },
   })
-  accueil.hidden = true
-  document.documentElement.dataset.jeu = 'pret'
 }
 
 if (!versPhaser) {

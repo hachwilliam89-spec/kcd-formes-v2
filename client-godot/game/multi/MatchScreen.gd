@@ -27,9 +27,9 @@ const STALE_SECONDS: float = 4.0
 const RESUME_FILE: String = "user://multi.cfg"
 
 const CELL_LABELS: Dictionary = {
-	MapLayoutDto.CellKind.DEAD: "zone morte (décor)",
+	MapLayoutDto.CellKind.DEAD: "décor",
 	MapLayoutDto.CellKind.ROAD: "route",
-	MapLayoutDto.CellKind.BUILDABLE: "constructible",
+	MapLayoutDto.CellKind.BUILDABLE: "case constructible",
 	MapLayoutDto.CellKind.WATER: "eau",
 	MapLayoutDto.CellKind.SPAWN: "entrée ennemie",
 	MapLayoutDto.CellKind.CASTLE: "château",
@@ -672,7 +672,7 @@ func _on_cell_tapped(cell: Vector2i) -> void:
 		return
 	var spec: TowerSpecDto = _tower_bar.selected_spec()
 	if spec == null:
-		_info.text = "Case (%d, %d) : %s%s" % [cell.x, cell.y, CELL_LABELS.get(_layout.kind_at(cell), "?"), _season.cell_note(cell)]
+		_info.text = "Ici : %s%s." % [CELL_LABELS.get(_layout.kind_at(cell), "?"), _season.cell_note(cell)]
 		return
 	var reason: String = _tower_bar.motif_refus(spec, _layout, cell)
 	if not reason.is_empty():

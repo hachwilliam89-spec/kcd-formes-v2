@@ -10,6 +10,10 @@ for groupe in bestiary fortifications; do
   cp "frontend-web/components/game/$groupe.json" "client-godot/assets/$groupe/"
 done
 cp frontend-web/public/home/duches.png client-godot/assets/hud/
+# Illustration peinte, montrée en vignette : compressée avec une perte invisible, elle pèse
+# quatre fois moins dans le jeu. Godot complète ce fichier à l'import.
+printf '%s\n' '[remap]' 'importer="texture"' '[params]' 'compress/mode=1' 'compress/lossy_quality=0.9' \
+  > client-godot/assets/hud/duches.png.import
 mkdir -p client-godot/assets/accueil
 cp frontend-web/public/home/{war-seasons,pennant,sword}.png \
   frontend-web/public/brand/logo.webp \
