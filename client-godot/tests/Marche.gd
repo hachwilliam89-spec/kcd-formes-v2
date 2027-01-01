@@ -19,6 +19,7 @@ func _executer() -> void:
 	catalogue.charger_planches()
 	_verifier_cadence()
 	_verifier_sens_des_pieds()
+	_verifier_gardiens()
 	_verifier_arret()
 	_verifier_appui()
 	_verifier_souffle()
@@ -68,6 +69,20 @@ func _talon(planche: Image, visuel: EnemyVisual, pas: int) -> int:
 			if planche.get_pixel(coin.x + x, coin.y + y).a > 0.5:
 				return x
 	return 0
+
+
+## Une pose répétée fige le gardien, puis le fait sauter à la suivante.
+func _verifier_gardiens() -> void:
+	for carte: String in ["spring", "desert", "autumn", "fourche"]:
+		var visuel: EnemyVisual = catalogue.combattant("BOSS_WARLORD", "a", carte)
+		var planche: Image = visuel.texture().get_image()
+		if planche.is_compressed():
+			planche.decompress()
+		var vues: Dictionary = {}
+		for i: int in IMAGES:
+			var zone: Rect2i = Rect2i(visuel.frame_rect(visuel.walk_frames.x + i))
+			vues[hash(planche.get_region(zone).get_data())] = true
+		_verifier(vues.size() == IMAGES, "%s : %d images de marche différentes sur %d" % [carte, vues.size(), IMAGES])
 
 
 func _verifier_arret() -> void:
