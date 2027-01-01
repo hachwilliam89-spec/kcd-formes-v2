@@ -6,14 +6,17 @@ import { fileURLToPath } from 'node:url'
 
 const client = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../client-godot')
 
-// Sans `layout_mode` sur la racine, l'export Godot écrit `anchors_preset = 0` sur
-// chaque instance : la fenêtre est bien placée dans l'éditeur, mais réduite à rien dans le jeu exporté.
-test('une scène ancrée garde son placement une fois exportée', () => {
-  const fautives = fs.readdirSync(client, { recursive: true })
-    .filter(f => f.endsWith('.tscn') && !f.startsWith('.godot'))
-    .filter(f => {
-      const racine = fs.readFileSync(path.join(client, f), 'utf8').match(/^\[node [^\n]*\n[^[]*/m)?.[0] ?? ''
-      return /^anchors_preset = /m.test(racine) && !/^layout_mode = /m.test(racine)
-    })
-  assert.deepEqual(fautives, [])
+// Sans `layout_mode`, l'export Godot écrit `anchors_preset = 0` dans les scènes qui
+// instancient ou héritent de l'élément : bien placé dans l'éditeur, il a une taille
+// nulle dans le jeu exporté.
+test('un élément ancré garde son placement une fois exporté', () => {
+  const fautifs = []
+  for (const fichier of fs.readdirSync(client, { recursive: true })) {
+    if (!fichier.endsWith('.tscn') || fichier.startsWith('.godot')) continue
+    for (const noeud of fs.readFileSync(path.join(client, fichier), 'utf8').split(/^(?=\[)/m)) {
+      if (!noeud.startsWith('[node ') || !/^anchors_preset = /m.test(noeud) || /^layout_mode = /m.test(noeud)) continue
+      fautifs.push(`${fichier} : ${noeud.match(/name="([^"]+)"/)[1]}`)
+    }
+  }
+  assert.deepEqual(fautifs, [])
 })
