@@ -92,6 +92,7 @@ client-godot/
 - Pendant le replay, le bouton du bandeau, P ou Start suspendent et reprennent la lecture. Le voile « Reprendre », Échap, Espace et Entrée permettent aussi de repartir. Les ennemis, les tirs et la météo restent sur l’image courante. Une bulle du tutoriel garde la main jusqu’à sa fermeture. La campagne et le multijoueur conservent leurs commandes.
 - Après une fermeture ou un retour à l’accueil, « Reprendre la survie » est disponible sur l’accueil et sur la fiche du même duché dans « Survie solo ». Les deux accès relisent la partie avec `GET /games/{id}`. Le serveur a déjà simulé la vague entière. On retrouve les tours, les PV, l’or et le choix de bonus éventuel au dernier état enregistré. Le replay interrompu ne redémarre pas.
 - `user://solo.cfg` ne garde que les identifiants de partie et de carte pour chaque couple serveur et compte. Une nouvelle survie créée avec succès remplace ce raccourci. Une défaite ou une partie inaccessible le retire. En cas d’erreur réseau ou de session expirée, il reste disponible. « Réessayer le bilan » relit l’état sans relancer la vague.
+- Si la réponse au lancement d’une vague se perd (réseau, erreur 5xx, réponse illisible), le client relit la partie avant de rendre la main. Vague jouée : il affiche l’or, les PV, le renfort ou la défaite, sans replay, car le serveur ne conserve pas les ticks. Vague non jouée : elle peut être relancée. Si la relecture échoue aussi, « Réessayer » relit la partie et ne lance rien. La mission de Solkar suit la même règle.
 
 **Renforts et défaite en survie solo**
 
@@ -240,6 +241,7 @@ L’extension [rackrot/godot-mcp v0.1.1](https://github.com/rackrot/godot-mcp/tr
 - Lancer en local (backend sur `localhost:8080`) : `godot --path client-godot` (ou ouvrir `client-godot/project.godot` dans l'éditeur, F5).
 - Vérifier que tout compile sans erreur : `godot --headless --path client-godot --import`.
 - Après import, `godot --headless --path client-godot --script res://tests/PauseReplay.gd` contrôle les pauses, l’interpolation, la fin de vague et le direct. `godot --headless --path client-godot --script res://tests/RepriseSolo.gd` contrôle la relecture, les bonus, les réponses invalides, les erreurs réseau et l’isolation des comptes et serveurs dans un fichier temporaire.
+- `tests/RepriseVague.gd` ouvre l’écran solo face à un serveur HTTP local qui coupe la réponse avant ou après avoir joué la vague.
 - Après import, `godot --headless --path client-godot --script res://tests/BilanSolo.gd` vérifie les renforts reçus du serveur, la relecture après erreur, les données de défaite et ses deux actions.
 - Après import, `godot --headless --path client-godot --script res://tests/Placement.gd` contrôle les indications du catalogue, les clics d’inspection et le pointage sur une carte redimensionnée.
 - Après import, `godot --headless --path client-godot --script res://tests/Siege.gd` vérifie les traces solo et multijoueur, les ondes, la visée du dragon et la jauge de plusieurs boss.

@@ -25,6 +25,12 @@ static func network_error(message: String) -> ApiResult:
 	return result
 
 
+## Réponse perdue ou panne en route (proxy compris) : le serveur a pu appliquer
+## l'intention. Relire l'état avant de la renvoyer.
+func est_incertain() -> bool:
+	return status == 0 or status >= 500
+
+
 ## Message du backend (`{"error": "..."}`, voir GlobalExceptionHandler) s'il existe,
 ## sinon un libellé générique selon le code HTTP.
 static func _error_message(p_status: int, p_data: Variant) -> String:
