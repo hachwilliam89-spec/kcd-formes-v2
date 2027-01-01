@@ -4,6 +4,7 @@
 // GET /api/v1/towers et /api/v1/maps). Option --catalog <fichier.json> pour
 // travailler sans backend, à partir d'une sauvegarde au format { towers, maps, forecasts? }.
 import fs from 'node:fs'
+import path from 'node:path'
 
 /** Nombre de vagues dont on charge la prévision saisonnière (crues 3 et 6, cycle de brume). */
 const FORECAST_WAVES = 6
@@ -33,6 +34,12 @@ export async function loadCatalog({ api, catalog }) {
         console.error('Lance le backend (docker compose up -d), ou passe --api <url> ou --catalog <fichier.json>.')
         process.exit(1)
     }
+}
+
+/** Écrit les cartes et les tours lues hors ligne par le plateau d’essai du client Godot. */
+export function enregistrerPlacement({ towers, maps }, dossier) {
+    fs.mkdirSync(dossier, { recursive: true })
+    fs.writeFileSync(path.join(dossier, 'placement.json'), JSON.stringify({ towers, maps }))
 }
 
 /** Script servi à la page avant le bundle : la scène lit le catalogue dès sa création. */
