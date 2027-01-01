@@ -4,8 +4,10 @@
 [ext_resource type="Script" path="res://ui/home/AnimationAccueil.gd" id="5_animation"]
 [ext_resource type="PackedScene" path="res://ui/home/ReliefAccueil.tscn" id="6_relief"]
 [ext_resource type="Shader" path="res://ui/home/panorama/finition.gdshader" id="7_finition"]
+[ext_resource type="Script" path="res://ui/home/AideTouches.gd" id="8_aide"]
 
 [sub_resource type="ShaderMaterial" id="Finition"]
+resource_local_to_scene = true
 shader = ExtResource("7_finition")
 shader_parameter/temps = 0.0
 
@@ -106,18 +108,6 @@ theme_type_variation = &"TitleLabel"
 text = "War Seasons"
 horizontal_alignment = 1
 
-[node name="OrnementGauche" type="TextureRect" parent="."]
-unique_name_in_owner = true
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="OrnementDroit" type="TextureRect" parent="."]
-unique_name_in_owner = true
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
 [node name="Epee" type="TextureRect" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -134,3 +124,9 @@ patch_margin_top = 16
 patch_margin_right = 16
 patch_margin_bottom = 16
 draw_center = false
+
+[node name="Aide" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("8_aide")

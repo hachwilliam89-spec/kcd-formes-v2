@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/home/LivresAccueil.gd" id="1_livres"]
+[ext_resource type="Script" path="res://ui/home/FeuilleAccueil.gd" id="2_feuille"]
 
 [node name="LivresAccueil" type="ColorRect"]
 unique_name_in_owner = true
@@ -9,36 +10,29 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.024, 0.034, 0.076, 0.78)
+color = Color(0, 0, 0, 0)
 script = ExtResource("1_livres")
 
-[node name="Centrage" type="CenterContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-
-[node name="Panneau" type="PanelContainer" parent="Centrage"]
-theme_type_variation = &"PanneauArdoise"
-
-[node name="Corps" type="VBoxContainer" parent="Centrage/Panneau"]
-theme_override_constants/separation = 6
-
-[node name="Entete" type="HBoxContainer" parent="Centrage/Panneau/Corps"]
-
-[node name="TitreLivre" type="Label" parent="Centrage/Panneau/Corps/Entete"]
+[node name="RetourLivre" type="Button" parent="."]
 unique_name_in_owner = true
-size_flags_horizontal = 3
-theme_type_variation = &"TitreAtlas"
+layout_mode = 0
+theme_type_variation = &"RetourAccueil"
+text = "Menu"
+
+[node name="FeuilleLivre" type="PanelContainer" parent="." node_paths=PackedStringArray("defilement")]
+unique_name_in_owner = true
+layout_mode = 0
+theme_type_variation = &"FeuilleAccueil"
+script = ExtResource("2_feuille")
+defilement = NodePath("Colonne/DefilementLivre")
+
+[node name="Colonne" type="VBoxContainer" parent="FeuilleLivre"]
+
+[node name="TitreLivre" type="Label" parent="FeuilleLivre/Colonne"]
+unique_name_in_owner = true
+theme_type_variation = &"TitreFeuille"
 horizontal_alignment = 1
 
-[node name="FermerLivre" type="Button" parent="Centrage/Panneau/Corps/Entete"]
-unique_name_in_owner = true
-theme_type_variation = &"FlatButton"
-tooltip_text = "Fermer"
-text = "×"
-
-[node name="DefilementLivre" type="ScrollContainer" parent="Centrage/Panneau/Corps"]
+[node name="DefilementLivre" type="ScrollContainer" parent="FeuilleLivre/Colonne"]
 unique_name_in_owner = true
 horizontal_scroll_mode = 0

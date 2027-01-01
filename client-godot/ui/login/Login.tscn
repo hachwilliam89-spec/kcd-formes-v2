@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://ui/login/Login.gd" id="1_login"]
 [ext_resource type="PackedScene" path="res://ui/home/DecorAccueil.tscn" id="2_decor"]
 [ext_resource type="Script" path="res://ui/AudioMenu.gd" id="3_audio"]
+[ext_resource type="Script" path="res://ui/home/FeuilleAccueil.gd" id="4_feuille"]
+[ext_resource type="Script" path="res://ui/home/ManetteAccueil.gd" id="5_manette"]
 
 [node name="Login" type="Control"]
 layout_mode = 3
@@ -88,91 +90,103 @@ theme_type_variation = &"FlatButton"
 theme_override_font_sizes/font_size = 9
 text = "Banc de perf"
 
-[node name="Formulaire" type="ColorRect" parent="."]
+[node name="Formulaire" type="Control" parent="."]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0.024, 0.035, 0.11, 0.44)
-
-[node name="Alignement" type="MarginContainer" parent="Formulaire"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-theme_override_constants/margin_top = 22
-theme_override_constants/margin_right = 26
-theme_override_constants/margin_bottom = 16
 
-[node name="Panneau" type="PanelContainer" parent="Formulaire/Alignement"]
-custom_minimum_size = Vector2(231, 0)
-layout_mode = 2
-size_flags_horizontal = 8
-size_flags_vertical = 4
-theme_type_variation = &"PanneauArdoise"
-
-[node name="Champs" type="VBoxContainer" parent="Formulaire/Alignement/Panneau"]
-theme_override_constants/separation = 4
-
-[node name="Entete" type="HBoxContainer" parent="Formulaire/Alignement/Panneau/Champs"]
-
-[node name="OngletConnexion" type="Button" parent="Formulaire/Alignement/Panneau/Champs/Entete"]
+[node name="RetourCompte" type="Button" parent="Formulaire"]
 unique_name_in_owner = true
+layout_mode = 0
+theme_type_variation = &"RetourAccueil"
+text = "Accueil"
+
+[node name="Feuille" type="PanelContainer" parent="Formulaire" node_paths=PackedStringArray("defilement")]
+unique_name_in_owner = true
+layout_mode = 0
+theme_type_variation = &"FeuilleAccueil"
+script = ExtResource("4_feuille")
+defilement = NodePath("Colonne/Defilement")
+
+[node name="Colonne" type="VBoxContainer" parent="Formulaire/Feuille"]
+unique_name_in_owner = true
+
+[node name="TitreCompte" type="Label" parent="Formulaire/Feuille/Colonne"]
+unique_name_in_owner = true
+theme_type_variation = &"TitreFeuille"
+horizontal_alignment = 1
+
+[node name="PhraseCompte" type="Label" parent="Formulaire/Feuille/Colonne"]
+unique_name_in_owner = true
+theme_type_variation = &"PhraseFeuille"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Defilement" type="ScrollContainer" parent="Formulaire/Feuille/Colonne"]
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Champs" type="VBoxContainer" parent="Formulaire/Feuille/Colonne/Defilement"]
 size_flags_horizontal = 3
-text = "Se connecter"
+theme_override_constants/separation = 2
 
-[node name="OngletInscription" type="Button" parent="Formulaire/Alignement/Panneau/Champs/Entete"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-text = "S’inscrire"
-
-[node name="Fermer" type="Button" parent="Formulaire/Alignement/Panneau/Champs/Entete"]
-unique_name_in_owner = true
-theme_type_variation = &"FlatButton"
-tooltip_text = "Replier le formulaire"
-text = "×"
-
-[node name="LibelleNom" type="Label" parent="Formulaire/Alignement/Panneau/Champs"]
+[node name="LibelleNom" type="Label" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
 theme_type_variation = &"ChampConnexion"
 text = "Nom d’utilisateur"
 
-[node name="Username" type="LineEdit" parent="Formulaire/Alignement/Panneau/Champs"]
+[node name="Username" type="LineEdit" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
 unique_name_in_owner = true
 theme_type_variation = &"SaisieArdoise"
-placeholder_text = "kim"
 
-[node name="LibelleCourriel" type="Label" parent="Formulaire/Alignement/Panneau/Champs"]
+[node name="LibelleCourriel" type="Label" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
 unique_name_in_owner = true
 theme_type_variation = &"ChampConnexion"
 text = "Email"
 
-[node name="Email" type="LineEdit" parent="Formulaire/Alignement/Panneau/Champs"]
+[node name="Email" type="LineEdit" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
 unique_name_in_owner = true
 theme_type_variation = &"SaisieArdoise"
 placeholder_text = "joueur@exemple.fr"
 virtual_keyboard_type = 5
 
-[node name="LibelleMotDePasse" type="Label" parent="Formulaire/Alignement/Panneau/Champs"]
+[node name="LibelleMotDePasse" type="Label" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
 theme_type_variation = &"ChampConnexion"
 text = "Mot de passe"
 
-[node name="Password" type="LineEdit" parent="Formulaire/Alignement/Panneau/Champs"]
+[node name="Password" type="LineEdit" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
 unique_name_in_owner = true
 theme_type_variation = &"SaisieArdoise"
-placeholder_text = "••••••••"
 virtual_keyboard_type = 6
 secret = true
 
-[node name="Error" type="Label" parent="Formulaire/Alignement/Panneau/Champs"]
+[node name="Error" type="Label" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
 unique_name_in_owner = true
 visible = false
 theme_type_variation = &"ErrorLabel"
 autowrap_mode = 3
 
-[node name="Submit" type="Button" parent="Formulaire/Alignement/Panneau/Champs"]
+[node name="Ecart" type="Control" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
+custom_minimum_size = Vector2(0, 2)
+
+[node name="Submit" type="Button" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
 unique_name_in_owner = true
-theme_type_variation = &"LancementBataille"
+theme_type_variation = &"BoutonFeuille"
 text = "Entrer dans le royaume"
+
+[node name="EcartBas" type="Control" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
+custom_minimum_size = Vector2(0, 2)
+
+[node name="Bascule" type="LinkButton" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
+unique_name_in_owner = true
+size_flags_horizontal = 4
+focus_mode = 2
+theme_type_variation = &"LienAccueil"
+text = "J’ai déjà un compte"
+
+[node name="Manette" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_manette")

@@ -5,6 +5,9 @@ extends Control
 ## pseudo, du mot de passe, format de l'email) restent au backend, qui renvoie
 ## un message d'erreur affiché tel quel — pas de règle dupliquée côté client.
 
+const AIDE_TITRE: Array[Array] = [["Entrée", "Jouer"]]
+const AIDE_COMPTE: Array[Array] = [["Entrée", "Valider"], ["Échap", "Accueil"]]
+
 enum Mode { LOGIN, REGISTER }
 
 var _mode: Mode = Mode.LOGIN
@@ -17,11 +20,13 @@ var _busy: bool = false
 @onready var _submit: Button = %Submit
 @onready var _accueil: VBoxContainer = %Accueil
 @onready var _decor: DecorAccueil = %DecorAccueil
-@onready var _formulaire: ColorRect = %Formulaire
+@onready var _formulaire: Control = %Formulaire
 @onready var _commencer: Button = %Commencer
-@onready var _onglet_connexion: Button = %OngletConnexion
-@onready var _onglet_inscription: Button = %OngletInscription
-@onready var _fermer: Button = %Fermer
+@onready var _feuille: FeuilleAccueil = %Feuille
+@onready var _titre: Label = %TitreCompte
+@onready var _phrase: Label = %PhraseCompte
+@onready var _bascule: LinkButton = %Bascule
+@onready var _retour: Button = %RetourCompte
 
 
 func _ready() -> void:
@@ -34,42 +39,66 @@ func _ready() -> void:
 	bench.pressed.connect(Router.goto_bench)
 	_submit.pressed.connect(_on_submit)
 	_commencer.pressed.connect(_choisir_mode.bind(Mode.LOGIN if Session.compte_connu else Mode.REGISTER))
-	_onglet_connexion.pressed.connect(_choisir_mode.bind(Mode.LOGIN))
-	_onglet_inscription.pressed.connect(_choisir_mode.bind(Mode.REGISTER))
-	_fermer.pressed.connect(_replier)
+	_bascule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_bascule.pressed.connect(_changer_de_mode)
+	_retour.icon = TextureCache.icone_cour(TextureCache.get_texture("res://assets/accueil/icons.png"), 6)
+	_retour.pressed.connect(_replier)
+	(%Manette as ManetteAccueil).retour.connect(_replier)
+	_decor.monde_redimensionne.connect(_adapter)
 	_password.text_submitted.connect(_on_text_submitted)
 	_accueil.visibility_changed.connect(func() -> void: %Essais.visible = _accueil.visible)
 	_decor.suivre_commandes(_accueil)
+	_adapter()
+	_decor.aider(AIDE_TITRE)
 	_decor.jouer_ouverture()
 	_commencer.grab_focus()
 	Sound.music("menu")
 
 
+func _adapter() -> void:
+	var unite: float = _decor.unite()
+	theme = ThemeAccueil.creer(unite, _decor.pixel())
+	ThemeAccueil.adoucir_textes(self)
+	_retour.size = Vector2.ZERO
+	_retour.position = Vector2(4.0, 3.0) * unite
+	%Colonne.add_theme_constant_override("separation", roundi(0.5 * unite))
+	_feuille.adapter(unite, _decor.pixel())
+
+
 func _choisir_mode(mode: Mode) -> void:
-	if _formulaire.visible and _mode == mode:
-		_on_submit()
-		return
 	Sound.play("ui_click", 0.5)
 	_mode = mode
 	_accueil.hide()
 	_formulaire.show()
+	_decor.reduire_titre(true)
+	_decor.aider(AIDE_COMPTE)
 	_appliquer_mode()
 	_username.grab_focus()
+
+
+func _changer_de_mode() -> void:
+	_choisir_mode(Mode.LOGIN if _mode == Mode.REGISTER else Mode.REGISTER)
 
 
 func _appliquer_mode() -> void:
 	var inscription: bool = _mode == Mode.REGISTER
 	_email.visible = inscription
 	%LibelleCourriel.visible = inscription
-	_onglet_connexion.theme_type_variation = &"LancementBataille" if not inscription else &"BoutonArdoise"
-	_onglet_inscription.theme_type_variation = &"LancementBataille" if inscription else &"BoutonArdoise"
+	_titre.text = "Rejoins le royaume" if inscription else "Bon retour"
+	_phrase.text = ("Un nom, un email, un mot de passe, et tu joues." if inscription
+		else "Tes parties et ton classement t’attendent.")
+	_bascule.text = "J’ai déjà un compte" if inscription else "Je n’ai pas de compte"
 	_apply_submit_label()
 	_show_error("")
 
 
 func _replier() -> void:
+	if _busy or not _formulaire.visible:
+		return
 	_formulaire.hide()
 	_accueil.show()
+	_decor.reduire_titre(false)
+	_decor.aider(AIDE_TITRE)
 	_password.clear()
 	_show_error("")
 	_commencer.grab_focus()
@@ -126,9 +155,8 @@ func _missing_field() -> String:
 func _set_busy(busy: bool) -> void:
 	_busy = busy
 	_submit.disabled = busy
-	_onglet_connexion.disabled = busy
-	_onglet_inscription.disabled = busy
-	_fermer.disabled = busy
+	_bascule.disabled = busy
+	_retour.disabled = busy
 	if busy:
 		_submit.text = "Chargement…"
 	else:
@@ -136,7 +164,7 @@ func _set_busy(busy: bool) -> void:
 
 
 func _apply_submit_label() -> void:
-	_submit.text = "Créer mon compte" if _mode == Mode.REGISTER else "Entrer dans le royaume"
+	_submit.text = "Créer mon compte et jouer" if _mode == Mode.REGISTER else "Entrer dans le royaume"
 
 
 func _show_error(message: String) -> void:

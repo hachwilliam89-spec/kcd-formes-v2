@@ -1,11 +1,12 @@
 extends SceneTree
-## L’écran de démarrage prépare le panorama image par image, avec une jauge qui avance,
+## L’écran de démarrage prépare le panorama et le plateau image par image, avec une jauge qui avance,
 ## au lieu de figer le jeu pendant le chargement de l’accueil.
 
 const BOOT: String = "res://ui/boot/Boot.tscn"
 const IMAGES_MAXIMUM: int = 600
 ## Nuanceurs créés par le relief lui-même : sans préparation, ils se compilent tous à l’arrivée.
-const NUANCEURS: Array[String] = ["brume", "plan", "poussieres"]
+const NUANCEURS: Array[String] = ["panorama/brume", "panorama/plan", "panorama/poussieres",
+	"plateau/matiere", "plateau/eau", "plateau/nuages", "plateau/halos"]
 
 var _erreurs: int = 0
 
@@ -41,7 +42,7 @@ func _verifier() -> void:
 	await scene_changed
 	await process_frame
 	for nuanceur: String in NUANCEURS:
-		_attendre(ResourceLoader.has_cached(ReliefAccueil.DOSSIER + nuanceur + ".gdshader"),
+		_attendre(ResourceLoader.has_cached("res://ui/home/" + nuanceur + ".gdshader"),
 			"Le nuanceur %s reste prêt" % nuanceur)
 	await _couper_la_musique()
 	print("OK OuvertureAccueil" if _erreurs == 0 else "Échec OuvertureAccueil")

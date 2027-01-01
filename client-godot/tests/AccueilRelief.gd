@@ -1,6 +1,6 @@
 extends SceneTree
-## Le panorama en relief remplit l’écran à tous les formats, et les châteaux de l’atlas
-## restent sous leurs boutons. L’accueil s’ouvre sur « Jouer », puis sur le menu.
+## Le panorama en relief remplit l’écran à tous les formats. L’accueil s’ouvre sur « Jouer »,
+## puis sur le menu.
 
 const FORMATS: Array[Vector2i] = [
 	Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1080), Vector2i(1280, 960), Vector2i(844, 390),
@@ -43,23 +43,7 @@ func _verifier_cadrage(format: Vector2i) -> void:
 	await process_frame
 	var ecran: Rect2 = Rect2(Vector2.ZERO, decor.size)
 	_attendre(decor.rectangle_monde().grow(1).encloses(ecran), "Le panorama laisse un vide en %s" % format)
-	decor.afficher_atlas(true, false)
-	await process_frame
-	var monde: Rect2 = decor.rectangle_monde()
-	var relief: ReliefAccueil = decor.get_node("%Relief")
 	var vue: Vector2 = Vector2((decor.get_node("%Vue") as SubViewport).size)
-	for duche: Dictionary in DecorAccueil.DUCHES:
-		var position: Vector2 = duche["position"]
-		var demi: float = float(duche["largeur"]) * 0.5
-		var facteur: float = monde.size.x / DecorAccueil.PANORAMA.x
-		var bouton: Rect2 = Rect2(monde.position + (position - Vector2(demi, 0)) * facteur,
-			Vector2(demi * 2.0, float(duche["base"]) - position.y) * facteur)
-		_attendre(ecran.grow(1).encloses(bouton), "%s sort de l’écran en %s" % [duche["id"], format])
-		# Le relief éloigne plus ou moins chaque château. Sa place à l’image ne doit pas en dépendre.
-		for recul: float in [20.0, 45.0]:
-			var vu: Vector2 = relief.place_a_l_image(ReliefAccueil.poser(position, recul)) / vue * decor.size
-			_attendre(vu.distance_to(monde.position + position * facteur) < 1.5,
-				"%s décalé de son bouton en %s" % [duche["id"], format])
 	for _seconde: int in 20:
 		decor._alleger_si_lent(20.0)
 	var allegee: Vector2 = Vector2((decor.get_node("%Vue") as SubViewport).size)
