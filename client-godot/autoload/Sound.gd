@@ -19,6 +19,9 @@ const TRANSITION: float = 0.65
 ## Gains de base des bus (mix de référence du web) ; les réglages 0..1 les multiplient.
 const SFX_BASE: float = 0.11
 const MUSIC_BASE: float = 0.32
+## Bus déclarés dans default_bus_layout.tres, jamais par AudioServer.add_bus : l'export web
+## de Godot 4.7 les range alors dans le désordre, les branche en boucle, et le navigateur
+## rend muet tout ce qui passe par une boucle.
 const SFX_BUS: StringName = &"Sfx"
 const MUSIC_BUS: StringName = &"Music"
 ## Bruitages joués en même temps au plus (les plus anciens sont coupés).
@@ -49,8 +52,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if OS.has_feature("web"):
 		adresse_musiques = Config.api_base_url() + "/sounds"
-	_ensure_bus(SFX_BUS)
-	_ensure_bus(MUSIC_BUS)
 	for i: int in range(VOICES):
 		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 		voice.bus = SFX_BUS
@@ -205,15 +206,6 @@ func _telecharger(nom: String) -> AudioStream:
 			piste = AudioStreamMP3.load_from_buffer(reponse[3])
 	requete.queue_free()
 	return piste
-
-
-func _ensure_bus(bus_name: StringName) -> void:
-	if AudioServer.get_bus_index(bus_name) >= 0:
-		return
-	AudioServer.add_bus()
-	var index: int = AudioServer.bus_count - 1
-	AudioServer.set_bus_name(index, bus_name)
-	AudioServer.set_bus_send(index, &"Master")
 
 
 func _load_prefs() -> void:
