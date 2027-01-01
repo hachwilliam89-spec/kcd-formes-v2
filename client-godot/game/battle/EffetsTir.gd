@@ -44,11 +44,14 @@ static func projectile(vue: CanvasItem, tir: Dictionary, t: float) -> void:
 	var niveau: int = tir.niveau
 	var teinte: Color = PIGMENTS.get(type, OR)
 	var pierre: bool = type == "CATAPULT"
-	var hauteur: float = minf(58, minf(depart.distance_to(arrivee) * 0.5, depart.y * 0.85)) if pierre else 0.0
+	var hauteur: float = 0.0
+	if pierre and not MouvementReduit.actif:
+		hauteur = minf(58, minf(depart.distance_to(arrivee) * 0.5, depart.y * 0.85))
 	var position: Vector2 = depart.lerp(arrivee, t)
 	var direction: Vector2 = (arrivee - depart - Vector2.DOWN * 4 * hauteur * (1 - 2 * t)).normalized()
 	var normale: Vector2 = direction.orthogonal()
-	for i: int in range(1, 6 + niveau):
+	var trainee: int = 0 if MouvementReduit.actif else 5 + niveau
+	for i: int in range(1, trainee + 1):
 		var phase: float = maxf(0, t - i * 0.046)
 		var point: Vector2 = depart.lerp(arrivee, phase) + normale * sin(i * 8 + t * 4) * i * 0.48
 		point.y -= 4 * hauteur * phase * (1 - phase)
@@ -81,6 +84,8 @@ static func rayon_magique(vue: CanvasItem, origine: Vector2, cible: Vector2, niv
 	vue.draw_line(origine, cible, Color(Color("271c47"), 0.72 * alpha), niveau + 5)
 	vue.draw_line(origine, cible, Color(couleur, alpha), niveau + 2)
 	vue.draw_line(origine, cible, Color(BLANC, alpha), 1)
+	if MouvementReduit.actif:
+		return
 	var normale: Vector2 = origine.direction_to(cible).orthogonal()
 	for i: int in 13:
 		var progression: float = (i + t) / 13.0
@@ -114,6 +119,8 @@ static func impact(vue: CanvasItem, effet: Dictionary, t: float) -> void:
 	var distance: float = rayon * (1 - alpha * alpha)
 	if t < 0.32:
 		_eclat(vue, centre, couleur, minf(14, roundf(rayon * 0.55 * alpha)))
+	if MouvementReduit.actif:
+		return
 	if explosion:
 		_detonation(vue, centre, type, rayon, distance, t)
 	var nombre: int = 13 if explosion else 7
