@@ -1,0 +1,4 @@
+# Contexte de build Docker du backend.
+# Les tests ne sont pas dans l'image : les modifier ne doit pas redémarrer le serveur.
+src/test
+target
