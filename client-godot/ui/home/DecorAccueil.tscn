@@ -7,11 +7,15 @@
 [ext_resource type="Script" path="res://ui/home/AideTouches.gd" id="8_aide"]
 [ext_resource type="Script" path="res://ui/home/CurseurMenu.gd" id="9_curseur"]
 [ext_resource type="Script" path="res://ui/home/TitreJeu.gd" id="10_titre"]
+[ext_resource type="Shader" path="res://ui/home/panorama/estompe.gdshader" id="11_estompe"]
 
 [sub_resource type="ShaderMaterial" id="Finition"]
 resource_local_to_scene = true
 shader = ExtResource("7_finition")
 shader_parameter/temps = 0.0
+
+[sub_resource type="ShaderMaterial" id="Flou"]
+shader = ExtResource("11_estompe")
 
 [sub_resource type="Gradient" id="Gradient_ciel"]
 colors = PackedColorArray(0.078, 0.157, 0.318, 1, 0.031, 0.043, 0.106, 1)
@@ -64,6 +68,21 @@ render_target_update_mode = 0
 [node name="AnimationAccueil" type="Node2D" parent="Calque"]
 unique_name_in_owner = true
 script = ExtResource("5_animation")
+
+[node name="Estompe" type="SubViewport" parent="."]
+unique_name_in_owner = true
+disable_3d = true
+size = Vector2i(480, 270)
+render_target_update_mode = 0
+
+[node name="Paysage" type="TextureRect" parent="Estompe"]
+unique_name_in_owner = true
+texture_filter = 2
+material = SubResource("Flou")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
 
 [node name="Monde" type="TextureRect" parent="."]
 unique_name_in_owner = true

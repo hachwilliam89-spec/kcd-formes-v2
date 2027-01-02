@@ -10,6 +10,8 @@ const IMAGES: String = "res://assets/accueil/"
 const PANORAMA: Vector2 = ReliefAccueil.PANORAMA
 ## Au-delà, l’image demande plus de calcul sans gagner en détail : l’illustration fait 941 px de haut.
 const HAUTEUR_MAX: float = 1440.0
+## Le paysage flou se calcule sur une image quatre fois plus petite.
+const FINESSE_ESTOMPE: float = 0.25
 const PLATEAU: String = "res://ui/home/plateau/PlateauDuches.tscn"
 ## Durée pour couvrir l’écran de nuages, puis pour le dégager.
 const FERMER: float = 0.62
@@ -68,6 +70,7 @@ var _commandes: VBoxContainer
 
 @onready var _monde: TextureRect = %Monde
 @onready var _vue: SubViewport = %Vue
+@onready var _estompe: SubViewport = %Estompe
 @onready var _relief: ReliefAccueil = %Relief
 @onready var _calque: SubViewport = %Calque
 @onready var _animation: AnimationAccueil = %AnimationAccueil
@@ -91,6 +94,10 @@ func _ready() -> void:
 	_habiller_theme()
 	_fixe = AnimationAccueil.mouvement_reduit()
 	_monde.texture = _vue.get_texture()
+	(%Paysage as TextureRect).texture = _vue.get_texture()
+	_finition.set_shader_parameter(&"paysage_flou", _estompe.get_texture())
+	# Une première image compile le nuanceur avant l’ouverture d’une fenêtre.
+	_estompe.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_relief.installer(_calque.get_texture())
 	_animation.installer(DUCHES)
 	_cinematique = CinematiqueAccueil.charger(IMAGES)
@@ -321,6 +328,8 @@ func estomper(oui: bool) -> void:
 func _voiler(part: float) -> void:
 	_retrait = part
 	_finition.set_shader_parameter(&"retrait", part)
+	var mode: SubViewport.UpdateMode = SubViewport.UPDATE_ONCE if _fixe else SubViewport.UPDATE_ALWAYS
+	_estompe.render_target_update_mode = mode if part > 0.0 else SubViewport.UPDATE_DISABLED
 
 
 func aider(commandes: Array[Array]) -> void:
@@ -350,6 +359,7 @@ func _disposer() -> void:
 	var pixels: Vector2 = size * get_viewport().get_final_transform().get_scale()
 	pixels *= minf(1.0, HAUTEUR_MAX / maxf(pixels.y, 1.0)) * _finesse.valeur
 	_vue.size = Vector2i(pixels.round()).max(Vector2i(2, 2))
+	_estompe.size = Vector2i((Vector2(_vue.size) * FINESSE_ESTOMPE).round()).max(Vector2i(2, 2))
 	_relief.adapter(_vue.size)
 	if _plateau != null:
 		_plateau.adapter(_vue.size)

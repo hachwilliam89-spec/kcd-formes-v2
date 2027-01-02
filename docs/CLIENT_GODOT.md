@@ -268,7 +268,7 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
   - Le polish du 2027-01-02, demandé par Kim, quitte la maquette sur quelques points :
     - `CurseurMenu` fait glisser un ruban sombre et deux épées derrière la commande choisie, et pose une ombre entre le menu et le paysage.
     - Le formulaire de compte laisse la gauche au château (`Cadrage.COMPTE`) dès que l’écran fait 1,45 fois sa hauteur. Sinon il reste au milieu. Deux onglets passent de l’inscription à la connexion, un œil montre le mot de passe, et un champ oublié reprend la main.
-    - Derrière un livre, le paysage devient flou et sombre (`DecorAccueil.estomper`).
+    - Derrière un livre, le paysage devient flou et sombre (`DecorAccueil.estomper`). Le flou se calcule sur une image quatre fois plus petite (`estompe.gdshader`), car en plein écran il ralentissait les PC modestes.
     - `VignetteDuche` découpe un coin du panorama derrière les ennemis du bestiaire et les défenses de l’arsenal. Aucune image n’est ajoutée.
     - Pétales et feuilles tournoient, la neige est ronde : paramètre `forme` de `poussieres.gdshaderinc`. À 0, le nuanceur garde les pixels carrés.
     - Ces mouvements s’arrêtent si le navigateur préfère les mouvements réduits.

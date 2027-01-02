@@ -95,8 +95,18 @@ func _verifier_formulaire() -> void:
 		var champs: Control = ecran.get_node("%Submit").get_parent()
 		_attendre(feuille.defilement.size.y >= champs.get_combined_minimum_size().y, "Le formulaire ne défile pas en %s" % format)
 		_verifier_saisie(ecran)
+		_verifier_flou(ecran)
 		ecran.queue_free()
 		await process_frame
+
+
+## Le flou ne se calcule que derrière une fenêtre, et sur une petite image.
+func _verifier_flou(ecran: Control) -> void:
+	var decor: DecorAccueil = ecran.get_node("%DecorAccueil")
+	var flou: SubViewport = decor.get_node("%Estompe")
+	_attendre((flou.render_target_update_mode == SubViewport.UPDATE_ALWAYS) == not decor.compte_de_cote(),
+		"Le paysage n’est estompé que derrière un formulaire centré")
+	_attendre(flou.size.x * 3 < (decor.get_node("%Vue") as SubViewport).size.x, "Le flou se calcule sur une petite image")
 
 
 func _verifier_saisie(ecran: Control) -> void:

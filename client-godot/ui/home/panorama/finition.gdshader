@@ -16,6 +16,7 @@ uniform float nuages = 0.0;
 uniform vec3 brume = vec3(0.57, 0.32, 0.43);
 // 1 : une fenêtre est ouverte, le paysage s'estompe derrière elle.
 uniform float retrait = 0.0;
+uniform sampler2D paysage_flou : filter_linear, repeat_disable;
 const int PAS = 18;
 varying vec4 teinte;
 
@@ -44,9 +45,9 @@ vec3 couvrir(vec3 image, vec2 uv, vec2 pixel) {
 
 void fragment() {
 	float ecart = max(bande_haute - UV.y, 0.0) / bande_haute + max(UV.y - 1.0 + bande_basse, 0.0) / bande_basse;
-	float rayon = max(flou * smoothstep(0.0, 1.0, ecart), 3.6 * retrait) / TEXTURE_PIXEL_SIZE.y / 1080.0;
+	float rayon = flou * smoothstep(0.0, 1.0, ecart) / TEXTURE_PIXEL_SIZE.y / 1080.0;
 	vec3 image = lineaire(texture(TEXTURE, UV).rgb);
-	if (rayon > 0.4) {
+	if (rayon > 0.4 && retrait < 1.0) {
 		float poids = 1.0;
 		for (int i = 0; i < PAS; i++) {
 			float angle = float(i) * 2.39996;
@@ -58,6 +59,9 @@ void fragment() {
 			poids += clair;
 		}
 		image /= poids;
+	}
+	if (retrait > 0.0) {
+		image = mix(image, lineaire(texture(paysage_flou, UV).rgb), retrait);
 	}
 	if (halo > 0.0) {
 		// Les portails, les feux et les fenêtres débordent autour d'eux.
