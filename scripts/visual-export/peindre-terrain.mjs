@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Peint en pixel art le sol et les falaises des quatre duchés, d'après la forme du terrain
-// calculée par le client (TerrainHd). Aucun sprite sous licence : les images sont versionnées.
+// calculée par le client (TerrainHd), puis le sol de l'écran de choix (ReliefDuche). Aucun sprite sous licence : les images sont versionnées.
 //
 // Usage : node scripts/visual-export/peindre-terrain.mjs [carte...]
 import { execFileSync } from 'node:child_process'
@@ -32,10 +32,19 @@ function lireChamps(dossier, nom) {
 }
 
 function peindre(nom, dossier) {
-    const duche = DUCHES[nom]
     const decor = JSON.parse(fs.readFileSync(path.join(racine, `client-godot/visuals/hd2d/${nom}/decor.json`), 'utf8'))
-    const grille = decor.disposition
-    const champs = lireChamps(dossier, nom)
+    const sortie = path.join(racine, `client-godot/visuals/hd2d/${nom}`)
+    peindreSol(DUCHES[nom], decor.disposition, lireChamps(dossier, nom), path.join(sortie, 'terrain.png'))
+    falaise(DUCHES[nom], path.join(sortie, 'falaise.png'))
+
+    // Le plateau de l'écran de choix est plus petit : ses mosaïques aussi.
+    const plateau = lireChamps(dossier, `plateau-${nom}`)
+    const medaillons = plateau.medaillons.map((m) => ({ ...DUCHES[nom].medaillons[0], x: m.x, y: m.y, r: m.part * P }))
+    peindreSol({ ...DUCHES[nom], medaillons, oasis: undefined }, plateau.disposition, plateau,
+        path.join(racine, `client-godot/ui/home/plateau/sol-${nom}.png`))
+}
+
+function peindreSol(duche, grille, champs, fichier) {
     const [ox, oy] = champs.origine
     const L = (champs.cotes[0] - 1) / champs.finesse * P, H = (champs.cotes[1] - 1) / champs.finesse * P
     const cle = (x, y) => `${x},${y}`
@@ -266,10 +275,8 @@ function peindre(nom, dossier) {
             tampon(motif, i, j, duche.couleurs[semis.couleur] ?? duche[semis.couleur], semis.suit ? tons[n] - 2.6 : 0)
         }
     }
-    const sortie = path.join(racine, `client-godot/visuals/hd2d/${nom}`)
-    ecrirePng(path.join(sortie, 'terrain.png'), L, H, image)
-    falaise(duche, path.join(sortie, 'falaise.png'))
-    console.log(`${nom} : terrain ${L}×${H}, ${Math.round(fs.statSync(path.join(sortie, 'terrain.png')).size / 1024)} Ko`)
+    ecrirePng(fichier, L, H, image)
+    console.log(`${path.relative(racine, fichier)} : ${L}×${H}, ${Math.round(fs.statSync(fichier).size / 1024)} Ko`)
 }
 
 /** Paroi répétable : blocs taillés par le temps, bancs horizontaux ou orgues de glace. */

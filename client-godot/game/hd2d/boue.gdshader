@@ -18,8 +18,9 @@ void vertex() {
 
 float epaisseur(vec2 point) {
 	float presence = mix(texture(masque_precedent, point / taille).r, texture(masque, point / taille).r, passage);
-	float bord = presence - 0.56 - (bruit(point * 1.3) - 0.5) * 0.41
-		- (bruit(point * 3.8) - 0.5) * 0.17;
+	// Le seuil rentre dans les cases : les angles s'arrondissent, la rive serpente.
+	float bord = presence - 0.52 - (bruit(point * 0.9) - 0.5) * 0.52
+		- (bruit(point * 2.9) - 0.5) * 0.26;
 	return passage < 0.5 ? borner_au_lisere(bord, masque_precedent, point) : borner_au_lisere(bord, masque, point);
 }
 
@@ -44,7 +45,7 @@ void fragment() {
 	}
 	vec2 point = en_pixels(lieu);
 	float bord = epaisseur(point);
-	float relief = bruit(point * vec2(0.55, 1.1) + 3.0) * 0.62 + bruit(point * vec2(1.6, 3.4)) * 0.38;
+	float relief = bruit(point * vec2(0.8, 1.15) + 3.0) * 0.62 + bruit(point * vec2(2.2, 3.1)) * 0.38;
 	// La lumière vient de la gauche : un côté du bourrelet luit, l'autre s'assombrit.
 	float pente = epaisseur(point - vec2(0.09, 0.07)) - bord;
 
@@ -53,13 +54,13 @@ void fragment() {
 	float bourrelet = 1.0 - smoothstep(0.03, 0.16, bord);
 	vase = mix(vase, pente < 0.0 ? vec3(0.46, 0.275, 0.15) : vec3(0.19, 0.085, 0.055), step(0.45, bourrelet) * 0.85);
 
-	// Stries de terre humide et reflets du ciel dans les cuvettes.
-	float sillon = bruit(point * vec2(0.8, 5.2) + relief * 0.4);
-	vase += vec3(0.13, 0.071, 0.035) * step(0.56, sillon);
+	// Mottes de terre humide et reflets du ciel dans les cuvettes.
+	float sillon = bruit(point * vec2(2.4, 3.6) + relief * 1.6);
+	vase += vec3(0.1, 0.055, 0.03) * step(0.6, sillon);
 	float creux = step(relief + 0.14 * (sillon - 0.5), 0.46) * step(0.10, bord);
-	float ciel = bruit(point * vec2(0.45, 1.5) + vec2(heure(6.0) * 0.07, 0.0));
+	float ciel = bruit(point * vec2(0.6, 1.1) + vec2(heure(6.0) * 0.07, 0.0));
 	vec3 miroir = mix(vec3(0.18, 0.125, 0.14), vec3(0.37, 0.28, 0.26), step(0.55, ciel));
-	float eclaircie = bruit(point * vec2(0.65, 6.4) + vec2(heure(8.0) * 0.13, ciel));
+	float eclaircie = bruit(point * vec2(1.3, 4.2) + vec2(heure(8.0) * 0.13, ciel));
 	miroir = mix(miroir, vec3(0.58, 0.45, 0.34), step(0.66, eclaircie));
 	vase = mix(vase, miroir, creux * 0.92);
 	float rond = ronds_de_pluie(point) * pluie * step(0.05, bord);
@@ -75,7 +76,7 @@ void fragment() {
 		* step(length((fract(point * 5.0) - 0.5) * vec2(1.0, 1.7)), 0.36);
 	vase = mix(vase, mix(vec3(0.62, 0.15, 0.03), vec3(0.85, 0.42, 0.07), step(0.5, tirage.y)), feuille);
 
-	ALBEDO = vase;
+	ALBEDO = vase * 1.2;
 	EMISSION = miroir * creux * step(0.66, ciel) * 0.5;
 	float tache = smoothstep(-0.14, 0.0, bord) * 0.38;
 	if (bord < 0.0) {
