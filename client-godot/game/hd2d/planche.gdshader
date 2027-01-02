@@ -14,6 +14,35 @@ uniform float vent = 0.0;
  *  Une unité qui longe une terrasse n'a ainsi jamais les jambes coupées par son rebord. */
 uniform float avance = 0.0;
 
+/** Épaisseur du contour sombre, en pixels du dessin. Nulle pour le décor. */
+uniform float contour = 0.0;
+/** Taille d'une image de la planche : le contour ne lit jamais l'image voisine. */
+uniform vec2 cadre = vec2(1.0);
+const vec3 ENCRE = vec3(0.012, 0.008, 0.022);
+
+float silhouette(vec2 pixel, vec2 debut, vec2 taille) {
+	vec2 dedans = step(debut, pixel) * step(pixel, debut + cadre - 0.5);
+	return textureLod(planche, pixel / taille, 0.0).a * dedans.x * dedans.y;
+}
+
+/** Un point vide au bord du dessin appartient au contour. */
+bool est_contour(vec2 point, vec2 debut, vec2 taille) {
+	vec2 pas = vec2(contour, 0.0);
+	float voisins = max(
+		max(silhouette(point + pas.xy, debut, taille), silhouette(point - pas.xy, debut, taille)),
+		max(silhouette(point + pas.yx, debut, taille), silhouette(point - pas.yx, debut, taille)));
+	if (voisins < 0.5) {
+		return false;
+	}
+	// Un pixel perdu hors du dessin n'a pas de voisin : cerné, il deviendrait une tache.
+	float appuis = 0.0;
+	for (int i = 0; i < 9; i++) {
+		vec2 ecart = vec2(float(i % 3 - 1), float(i / 3 - 1)) * contour;
+		appuis += step(0.5, silhouette(point + ecart, debut, taille));
+	}
+	return appuis > 1.5;
+}
+
 void vertex() {
 	if (vent > 0.0) {
 		// Le pied ne bouge pas. Une rafale traverse le plateau de gauche à droite.
@@ -38,6 +67,9 @@ void fragment() {
 	vec2 joint = floor(point + 0.5);
 	point = joint + clamp((point - joint) / max(fwidth(point), vec2(0.0001)), -0.5, 0.5);
 	vec4 teinte = texture(planche, point / taille);
+	if (contour > 0.0 && teinte.a < 0.5 && est_contour(point, floor(UV * taille / cadre) * cadre, taille)) {
+		teinte = vec4(ENCRE, 1.0);
+	}
 	ALBEDO = teinte.rgb * COLOR.rgb;
 	ALPHA = teinte.a * COLOR.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

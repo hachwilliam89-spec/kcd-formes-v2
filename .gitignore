@@ -21,7 +21,7 @@ logs/
 # Docker volumes locaux
 postgres_data/
 
-# Bundle d'assets sous licence (généré par scripts/pack-assets.sh) — jamais versionné
+# Bundle des musiques privées (généré par scripts/pack-assets.sh) — jamais versionné
 kcd-assets.tgz
 
 # Export web de Godot servi sous /jouer/ (scripts/exporter-jeu-web.sh)

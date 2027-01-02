@@ -109,7 +109,7 @@ Le code est écrit pour être relu par quelqu'un qui découvre le module.
 
 ## Ne jamais
 
-- Commiter un secret, un `.env` ou un asset sous licence (sprites CraftPix, musiques).
+- Commiter un secret, un `.env` ou un asset sous licence (sprites CraftPix). Les musiques, générées par Kim, restent elles aussi hors du dépôt.
 - Modifier une migration Flyway déjà sur `main` : on en crée une nouvelle.
 - Merger sur `main` avant que la CI de la branche soit verte : `deploy.yml` refuserait de déployer, et `main` resterait cassée.
 - Élargir une tâche sans le signaler.

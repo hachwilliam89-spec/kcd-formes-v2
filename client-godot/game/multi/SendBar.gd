@@ -9,6 +9,8 @@ extends GridContainer
 signal send_requested(type: String)
 
 const TERNI: Color = Color(0.5, 0.52, 0.6)
+## En dessous, on ne reconnaît plus la créature.
+const PORTRAIT_MINIMAL: float = 24.0
 const ECLAT: Color = Color(1.7, 1.55, 1.2)
 
 var catalog: Array[SendSpecDto] = []
@@ -18,6 +20,7 @@ var busy: bool = true
 
 var _visuels: VisualCatalog
 var _carte: String = ""
+var _cote_portrait: float = 36.0
 
 
 func setup(specs: Array[SendSpecDto], visuels: VisualCatalog) -> void:
@@ -67,14 +70,24 @@ func spec_of(type: String) -> SendSpecDto:
 func disposer(mesures: MesuresMulti) -> void:
 	var vertical: bool = not mesures.large and not mesures.portrait
 	columns = 1 if vertical else maxi(1, catalog.size())
-	var cote: float = 54 * mesures.unite if mesures.large else 36.0
+	_cote_portrait = 54 * mesures.unite if mesures.large else 36.0
 	for case_envoi: CaseHud in get_children():
 		case_envoi.custom_minimum_size = Vector2(0, 42)
 		if mesures.portrait:
 			case_envoi.custom_minimum_size.x = 118
-		case_envoi.illustration.custom_minimum_size = Vector2.ONE * cote
 		case_envoi.espacer(0.0 if mesures.large else -3.0, 6.0 if mesures.large else 2.0)
 		(case_envoi.find_child("Piece", true, false) as Control).custom_minimum_size = Vector2.ONE * (20 * mesures.unite if mesures.large else 15.0)
+	_ajuster_cases()
+
+
+## Une fenêtre étroite réduit les portraits, tous du même pas, plutôt que de couper le revenu.
+func _ajuster_cases() -> void:
+	var cote: float = _cote_portrait
+	for case_envoi: CaseHud in get_children():
+		if case_envoi.size.x > 0:
+			cote = minf(cote, case_envoi.place_illustration())
+	for case_envoi: CaseHud in get_children():
+		case_envoi.illustration.custom_minimum_size = Vector2.ONE * maxf(cote, PORTRAIT_MINIMAL)
 		case_envoi.ajuster_titre()
 
 
@@ -100,7 +113,9 @@ func _creer_case(spec: SendSpecDto, visuels: VisualCatalog, image_piece: Texture
 	_etiquette(prix, "Montant", str(spec.cost), &"EnvoiPrix")
 	_etiquette(prix, "Revenu", "+%d" % spec.income, &"EnvoiRevenu")
 	case_envoi.ajouter_detail(prix)
-	case_envoi.resized.connect(case_envoi.ajuster_titre)
+	case_envoi.resized.connect(_ajuster_cases)
+	# Le corps du texte change après la disposition, avec le thème du nouveau format.
+	prix.minimum_size_changed.connect(_ajuster_cases)
 	case_envoi.pressed.connect(_envoyer.bind(case_envoi, spec.type))
 	return case_envoi
 

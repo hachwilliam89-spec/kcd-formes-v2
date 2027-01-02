@@ -115,11 +115,13 @@ func _batir(tour: TowerDto) -> void:
 	var socle: PlancheHd = PlancheHd.creer(_defenses.texture, taille, 1.0, 0.97, lueur)
 	socle.position = CadreHd.vers_monde(Vector2(tour.cell), CadreHd.hauteur_de(tour.cell, _disposition))
 	socle.position.z += PIED_TOUR
+	socle.cerner()
 	add_child(socle)
 	var arme: PlancheHd
 	if tour.type != "MAGE":
 		arme = PlancheHd.creer(_defenses.texture, taille, 1.0, 0.5, lueur)
 		arme.scale.y = 1.0
+		arme.cerner()
 		arme.position = Vector3(0, _hauteur_arme(tour), 0.03)
 		socle.add_child(arme)
 	_tours[tour.id] = {"tour": tour, "socle": socle, "arme": arme, "ligne": ligne, "tir": -INF, "angle": 0.0}
@@ -149,6 +151,7 @@ func _suivre_heros(etat: TickHerosDto, precedent: TickHerosDto) -> void:
 			return
 		var planche: PlancheHd = PlancheHd.creer(poses.get_frame_texture(&"repos", 0).atlas, CADRE_HEROS, 2.0, ANCRE_HEROS)
 		planche.passer_devant_les_rebords(AVANCE_UNITE)
+		planche.cerner()
 		add_child(planche)
 		_heros[etat.id] = {"planche": planche, "animation": AnimationHeros.new(), "jauge": true}
 	var fiche: Dictionary = _heros[etat.id]
@@ -239,6 +242,7 @@ func _accueillir(ennemi: EnemyStateDto, visuel: EnemyVisual) -> void:
 	var pied: float = (PIED_UNITE - visuel.offset_cells + visuel.display_cells * 0.5) / visuel.display_cells
 	var planche: PlancheHd = PlancheHd.creer(visuel.texture(), Vector2(visuel.frame_size), visuel.display_cells, pied)
 	planche.passer_devant_les_rebords(AVANCE_UNITE)
+	planche.cerner()
 	# Un tir peut arriver dans le même tick que la première apparition.
 	var sol: float = CadreHd.hauteur_de(Vector2i(ennemi.pos.round()), _disposition)
 	planche.position = CadreHd.vers_monde(ennemi.pos, sol) + Vector3.BACK * PIED_UNITE
@@ -262,6 +266,7 @@ func _retirer_ennemi(id: String, tick: TickDto) -> void:
 	var visuel: EnemyVisual = fiche["visuel"]
 	fiche["depuis"] = _temps
 	if tick.deaths.has(id):
+		(fiche["planche"] as PlancheHd).effacer_contour()
 		fiche.merge({"images": visuel.die_frames, "cadence": visuel.die_fps, "duree": visuel.die_duration()})
 	elif tick.reached_castle.has(id):
 		fiche.merge({"images": visuel.attack_frames, "cadence": visuel.attack_fps, "duree": DUREE_ASSAUT})
