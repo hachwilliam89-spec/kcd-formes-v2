@@ -11,6 +11,16 @@ uniform float tour = 0.0;
 /** Pixels du dessin sur toute la largeur, au grain des sprites. */
 uniform float grain = 76.0;
 
+/** Même avance que les unités : le rebord d'une terrasse ne rogne pas le gouffre. */
+uniform float avance = 0.0;
+
+void vertex() {
+	vec4 vue = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vec4 devant = PROJECTION_MATRIX * (vue + vec4(0.0, 0.0, avance, 0.0));
+	POSITION = PROJECTION_MATRIX * vue;
+	POSITION.z = devant.z / devant.w * POSITION.w;
+}
+
 void fragment() {
 	vec2 point = (floor(UV * grain) + 0.5) / grain * 2.0 - 1.0;
 	float rayon = length(point) / max(ouverture, 0.001);

@@ -9,14 +9,19 @@ extends RefCounted
 ## et les cases restent ceux du serveur, seul le dessin dégage la voie.
 ## `pied_palais` : matière du terrain amassée au pied du château, en nappe ou dispersée, et son
 ## `debord` de chaque côté, en cases.
+## `chute` : pied de la chute d'eau, en cases, hors de la grille. `eau` : du profond à l'écume, prise
+## par le `gel`, et ce que porte le courant (`flottants`).
 ## Vie : ombres des `nuages`, `souffle` au ras du sol, air qui tremble (`chaleur`), `fumee`,
 ## `vegetation` semée hors des emplacements et `vols` (voir VolsHd).
 ## Grains : `chute` et `derive` en cases par seconde, `taille` en cases.
 const FICHES: Dictionary = {
 	"desert": {
-		"palais": "Palais de Solkar", "gardien": "Dragon solaire", "largeur_palais": 3.0, "recul_palais": 0.0, "arbres_au_loin": 0.0,
-		"pied_palais": {"clair": Color("f3cf8c"), "sombre": Color("dba765"), "dispersion": 0.0, "debord": 0.45},
-		"jour": {"soleil": Color("ffe6bf"), "force": 0.82, "hauteur": -46.0, "ciel": Color("aab6f0"), "ambiance": 0.36,
+		"chute": Vector2(14.0, -1.45),
+		"eau": {"gel": 0.0, "flottants": Color(0, 0, 0, 0),
+			"flots": [Color("12506b"), Color("1b7f8a"), Color("3fb0a2"), Color("8cdcc0"), Color("f2fff0")]},
+		"palais": "Palais de Solkar", "gardien": "Dragon solaire", "largeur_palais": 3.0, "recul_palais": 0.0, "arbres_au_loin": 0.14,
+		"pied_palais": {"clair": Color("eddab2"), "sombre": Color("cbaa7b"), "dispersion": 0.0, "debord": 0.45},
+		"jour": {"soleil": Color("ffe9c9"), "force": 0.74, "hauteur": -46.0, "ciel": Color("aab6f0"), "ambiance": 0.36,
 			"brume": Color("e9b98a"), "rais": 0.06},
 		"crepuscule": {"soleil": Color("ff8f5a"), "force": 0.62, "hauteur": -26.0, "ciel": Color("6a70c8"), "ambiance": 0.42,
 			"brume": Color("5d4470"), "rais": 0.05},
@@ -31,8 +36,11 @@ const FICHES: Dictionary = {
 					"periode": 21.0}]},
 	},
 	"spring": {
+		"chute": Vector2(10.4, -1.45),
+		"eau": {"gel": 0.0, "flottants": Color("ffb9cb"),
+			"flots": [Color("123f72"), Color("1f6a9c"), Color("3e9fc0"), Color("8fd6e2"), Color("f4ffff")]},
 		"palais": "Palais de Valfleur", "gardien": "Titan des Racines", "largeur_palais": 3.0, "arbres_au_loin": 0.3,
-		"pied_palais": {"clair": Color("7cbd4e"), "sombre": Color("4f9440"), "dispersion": 0.0, "debord": 0.0,
+		"pied_palais": {"clair": Color("66a24f"), "sombre": Color("478649"), "dispersion": 0.0, "debord": 0.0,
 			"semis": Color("ffc4d4")},
 		"jour": {"soleil": Color("fff0cf"), "force": 0.84, "hauteur": -50.0, "ciel": Color("a9c4f2"), "ambiance": 0.4,
 			"brume": Color("b9d8c4"), "rais": 0.07},
@@ -49,9 +57,12 @@ const FICHES: Dictionary = {
 					"nombre": 9, "echelle": 1.0, "battements": 8.0, "couleurs": [Color("ffd84f"), Color("8fd0ff"), Color("ffffff")]}]},
 	},
 	"autumn": {
+		"chute": Vector2(13.0, -1.45),
+		"eau": {"gel": 0.0, "flottants": Color("ff8f3a"),
+			"flots": [Color("25345f"), Color("3c5683"), Color("6585a3"), Color("a9bfc6"), Color("fff3e2")]},
 		"palais": "Palais d’Akagane", "gardien": "Seigneur écarlate", "largeur_palais": 3.0, "arbres_au_loin": 0.3,
 		"pied_palais": {"clair": Color("f09a3a"), "sombre": Color("c0502a"), "dispersion": 1.0, "debord": 0.5},
-		"jour": {"soleil": Color("ffdcae"), "force": 1.06, "hauteur": -42.0, "ciel": Color("bcb4e6"), "ambiance": 0.56,
+		"jour": {"soleil": Color("ffe3c2"), "force": 0.84, "hauteur": -42.0, "ciel": Color("b4b2ea"), "ambiance": 0.5,
 			"brume": Color("d9a888"), "rais": 0.09},
 		"crepuscule": {"soleil": Color("ff9a68"), "force": 0.74, "hauteur": -26.0, "ciel": Color("7c78cc"), "ambiance": 0.64,
 			"brume": Color("54385e"), "rais": 0.06},
@@ -68,9 +79,12 @@ const FICHES: Dictionary = {
 					"periode": 19.0, "couleurs": [Color("ff9d40"), Color("d5522e"), Color("ffc65c")]}]},
 	},
 	"fourche": {
+		"chute": Vector2(12.4, -1.45),
+		"eau": {"gel": 1.0, "flottants": Color(0, 0, 0, 0),
+			"flots": [Color("16285c"), Color("2a4f8f"), Color("5f97cf"), Color("a4d2ee"), Color("effaff")]},
 		"palais": "Palais de Nordheim", "gardien": "Veilleuse des glaces", "largeur_palais": 2.6, "recul_palais": 1.6, "arbres_au_loin": 0.34,
-		"pied_palais": {"clair": Color("eef6ff"), "sombre": Color("bcd3ee"), "dispersion": 0.0, "debord": 0.35},
-		"jour": {"soleil": Color("ffe9d2"), "force": 0.6, "hauteur": -44.0, "ciel": Color("93aef0"), "ambiance": 0.4,
+		"pied_palais": {"clair": Color("a5bfe0"), "sombre": Color("84a2cf"), "dispersion": 0.0, "debord": 0.35},
+		"jour": {"soleil": Color("ffe9d6"), "force": 0.56, "hauteur": -44.0, "ciel": Color("93aef0"), "ambiance": 0.4,
 			"brume": Color("b4c9e8"), "rais": 0.04},
 		"crepuscule": {"soleil": Color("ff9a8a"), "force": 0.44, "hauteur": -24.0, "ciel": Color("5f72cc"), "ambiance": 0.44,
 			"brume": Color("46508a"), "rais": 0.03},

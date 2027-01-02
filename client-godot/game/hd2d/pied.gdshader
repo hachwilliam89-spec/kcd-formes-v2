@@ -36,6 +36,8 @@ void fragment() {
 
 	vec2 ecart = vec2(max(abs(place.x) - demi_facade + 0.25, 0.0), max(abs(place.y + 0.05) - 0.1, 0.0));
 	float ombre = 0.62 * (1.0 - smoothstep(0.0, 0.5, length(ecart * vec2(1.3, 1.0))));
+	// Trois tons tramés plutôt qu'un dégradé en colonnes.
+	ombre = floor(ombre / 0.62 * 3.0 + hasard(floor(monde * PIXELS_PAR_CASE)).x * 0.9) / 3.0 * 0.62;
 
 	vec3 teinte = mix(sombre, clair, step(0.5, mix(motif, hasard(floor(monde * PIXELS_PAR_CASE * 0.5) + 7.0).x, max(dispersion, 0.35))));
 	teinte = mix(teinte, semis.rgb, step(0.95, eclat) * semis.a);

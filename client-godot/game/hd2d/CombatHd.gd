@@ -11,6 +11,9 @@ const LUEURS_PORTAIL: Dictionary = {
 	"desert": Color("ff7452"), "fourche": Color("c286ff"),
 }
 const PIED_UNITE: float = 0.2
+## Assez pour passer devant le rebord d'une terrasse, trop peu pour passer devant la tour
+## de la rangée suivante.
+const AVANCE_UNITE: float = 0.62
 const PIED_TOUR: float = 0.38
 const PIED_HEROS: float = 0.25
 const CADRE_HEROS: Vector2 = Vector2(80, 76)
@@ -145,6 +148,7 @@ func _suivre_heros(etat: TickHerosDto, precedent: TickHerosDto) -> void:
 		if poses == null:
 			return
 		var planche: PlancheHd = PlancheHd.creer(poses.get_frame_texture(&"repos", 0).atlas, CADRE_HEROS, 2.0, ANCRE_HEROS)
+		planche.passer_devant_les_rebords(AVANCE_UNITE)
 		add_child(planche)
 		_heros[etat.id] = {"planche": planche, "animation": AnimationHeros.new(), "jauge": true}
 	var fiche: Dictionary = _heros[etat.id]
@@ -234,6 +238,7 @@ func _animer_vortex(delta: float) -> void:
 func _accueillir(ennemi: EnemyStateDto, visuel: EnemyVisual) -> void:
 	var pied: float = (PIED_UNITE - visuel.offset_cells + visuel.display_cells * 0.5) / visuel.display_cells
 	var planche: PlancheHd = PlancheHd.creer(visuel.texture(), Vector2(visuel.frame_size), visuel.display_cells, pied)
+	planche.passer_devant_les_rebords(AVANCE_UNITE)
 	# Un tir peut arriver dans le même tick que la première apparition.
 	var sol: float = CadreHd.hauteur_de(Vector2i(ennemi.pos.round()), _disposition)
 	planche.position = CadreHd.vers_monde(ennemi.pos, sol) + Vector3.BACK * PIED_UNITE

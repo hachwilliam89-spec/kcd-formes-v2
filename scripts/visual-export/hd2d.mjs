@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Prépare les visuels de la scène témoin 2D HD à partir du code de dessin du web :
-// sol, motifs du décor, portail et parois. Tout est dessiné par le dépôt, sans
+// motifs du décor et portail. Le sol et les falaises sont peints à part, par
+// peindre-terrain.mjs, sur la forme exacte du relief. Tout est dessiné par le dépôt, sans
 // sprite sous licence, donc le résultat est versionné dans client-godot/visuals/hd2d/.
 //
 // Usage : node scripts/visual-export/hd2d.mjs [--map desert] [--api URL | --catalog fichier.json]
@@ -48,6 +49,7 @@ try {
     const destination = path.join(root, 'client-godot/visuals/hd2d', options.map)
     fs.mkdirSync(destination, { recursive: true })
     for (const [nom, image] of Object.entries(images)) {
+        if (nom === 'sol' || nom === 'paroi') continue
         fs.writeFileSync(path.join(destination, `${nom}.png`), Buffer.from(image.split(',')[1], 'base64'))
     }
     fs.writeFileSync(path.join(destination, 'decor.json'), JSON.stringify({ disposition: layout, motifs }, null, 1))

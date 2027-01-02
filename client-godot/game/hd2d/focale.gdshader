@@ -4,9 +4,9 @@ shader_type canvas_item;
 // hauteur à l'écran, ce qui laisse toujours les cases jouables nettes.
 
 uniform sampler2D ecran : hint_screen_texture, repeat_disable, filter_linear;
-uniform float haut_net = 0.14;
-uniform float bas_net = 0.94;
-uniform float flou = 5.0;
+uniform float haut_net = 0.1;
+uniform float bas_net = 0.965;
+uniform float flou = 3.6;
 uniform vec4 rais : source_color = vec4(1.0, 0.82, 0.5, 1.0);
 uniform float force_rais = 0.10;
 uniform vec3 ombres = vec3(0.96, 0.95, 1.06);

@@ -29,16 +29,17 @@ func semer(relief: ReliefHd, disposition: MapLayoutDto, motifs: Array, reglage: 
 				var point: Vector2 = Vector2(case) + Vector2(hasard.randf_range(0.15, 0.85), hasard.randf_range(0.2, 0.9))
 				var tirage: float = hasard.randf()
 				var choix: int = _choisir(hasard.randf(), dessins.size())
-				if tirage > densite or _encombre(point, motifs):
+				if tirage > densite or _encombre(point, motifs) or _dans_l_eau(relief, point, disposition):
 					continue
 				var echelle: float = hasard.randf_range(0.8, 1.15)
 				if disposition.is_corridor(case):
 					point.y = z + 0.14
 					echelle = ECHELLE_ROUTE
 					choix = 0
+				var pied := Vector3(point.x, relief.terrain.hauteur_en(point), point.y)
 				if choix == 1:
-					fleurs.append(Vector3(point.x, relief.hauteur(x, z), point.y))
-				places[choix].append(_place(Vector3(point.x, relief.hauteur(x, z), point.y), echelle, hasard.randf() < 0.5))
+					fleurs.append(pied)
+				places[choix].append(_place(pied, echelle, hasard.randf() < 0.5))
 	for i: int in dessins.size():
 		_planter(dessins[i], reglage["palette"], places[i])
 
@@ -55,6 +56,14 @@ func _densite(case: Vector2i, disposition: MapLayoutDto) -> float:
 	if disposition.is_buildable(case) or disposition.is_water(case):
 		return 0.0
 	return DENSITE
+
+
+## Le bassin de la chute et le lit de la rivière restent libres.
+func _dans_l_eau(relief: ReliefHd, point: Vector2, disposition: MapLayoutDto) -> bool:
+	if disposition.contains(Vector2i(point.floor())):
+		return false
+	var chute: Vector2 = relief.terrain.chute
+	return relief.terrain.hauteur_en(point) <= TerrainHd.LIT or (chute.is_finite() and point.distance_to(chute) < TerrainHd.LARGEUR_BASSIN + 0.35)
 
 
 func _encombre(point: Vector2, motifs: Array) -> bool:

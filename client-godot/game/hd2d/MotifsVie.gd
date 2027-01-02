@@ -73,6 +73,16 @@ const FEUILLE: Array[String] = [
 	"aaa.",
 	"a...",
 ]
+const BOUFFEE: Array[String] = [
+	"...aaa....",
+	".aaaaaaa..",
+	".aaaabaaa.",
+	"aaaaabbaa.",
+	"aaabaabbaa",
+	".abbbabba.",
+	"..bbbbbb..",
+	"....bb....",
+]
 const ROND: Array[String] = [
 	"..aaaa..",
 	".aaaaaa.",

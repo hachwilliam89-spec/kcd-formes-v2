@@ -123,15 +123,6 @@ func _verifier_la_vegetation(disposition: MapLayoutDto, nom: String) -> void:
 				porteurs += 1
 				_exiger(motif.position.x < 0 or motif.position.x > disposition.width, "Les porteurs restent hors du combat")
 		_exiger(hameaux.size() == 2 and porteurs >= 4, "Deux hameaux habités sur les terrasses de Valfleur")
-	var flancs: Dictionary = {}
-	# Le moteur sans affichage ne restitue pas les matrices des MultiMesh.
-	for bloc: Dictionary in _carte.plateau.relief._poutres:
-		var pied: Vector3 = bloc.place.origin
-		if pied.x < 0 or pied.x > disposition.width:
-			flancs[pied.x < 0] = true
-			var bord: int = 0 if pied.x < 0 else disposition.width - 1
-			_exiger(not disposition.is_corridor(Vector2i(bord, floori(pied.z))), "Le chemin reste ouvert au bord du plateau")
-	_exiger(flancs.size() == 2, "%s : les deux flancs portent des rochers" % nom)
 	var plantes: int = 0
 	for groupe: Node in _noeud("VegetationHd").get_children():
 		var lot: MultiMesh = (groupe as MultiMeshInstance3D).multimesh

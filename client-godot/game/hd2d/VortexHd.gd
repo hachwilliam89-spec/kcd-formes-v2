@@ -35,6 +35,8 @@ func _init(origine: Vector3, sortie: Vector3, teinte: Color) -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_matiere.shader = NUANCEUR
 	_matiere.set_shader_parameter("teinte", teinte)
+	# Comme les unités qui en sortent : ses pixels restent sous leurs pieds.
+	_matiere.set_shader_parameter("avance", CombatHd.AVANCE_UNITE)
 	material_override = _matiere
 	visible = false
 
