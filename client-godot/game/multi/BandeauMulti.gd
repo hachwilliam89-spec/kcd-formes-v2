@@ -28,6 +28,7 @@ var _pseudo: Label
 var _revenu: Label
 var _menu: Button
 var _montre_joueur: bool = false
+var _montre_volume: bool = false
 var _revenu_lisible: bool = true
 var _vague: int = -1
 var _pv_connus: int = -1
@@ -82,7 +83,8 @@ func adapter(mesures: MesuresMulti) -> void:
 	var naturelle: float = _pseudo.get_theme_font(&"font").get_string_size(
 		_pseudo.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _pseudo.get_theme_font_size(&"font_size")).x
 	_pseudo.custom_minimum_size.x = minf(ceilf(naturelle) + 2, LARGEUR_PSEUDO)
-	_volume.visible = mesures.volume > 0
+	_montre_volume = mesures.volume > 0
+	_volume.visible = _montre_volume
 	_volume.custom_minimum_size.x = mesures.volume
 	_piece.custom_minimum_size = Vector2(46, 40) if mesures.large else Vector2(26, 23)
 	# Une rangée courte n'a pas la place du revenu.
@@ -156,21 +158,34 @@ func recommencer() -> void:
 
 
 func revenu(valeur: int) -> void:
-	_revenu.text = "+%d / vague" % valeur
-	_revenu.visible = _revenu_lisible
+	var texte: String = "+%d / vague" % valeur
+	# Le revenu arrive à chaque tick : ne refaire la mise en page que s'il change.
+	if texte == _revenu.text:
+		return
+	_revenu.text = texte
 	_faire_place()
 
 
-## Le pseudo cède sa place quand le trésor et les commandes se rejoindraient.
+## Quand le trésor et les commandes se rejoindraient, le pseudo s'efface, puis le volume
+## (le bouton du son reste), puis le revenu.
 func _faire_place() -> void:
-	if not _montre_joueur:
+	if _ligne.vertical:
 		return
-	_joueur.show()
+	_joueur.visible = _montre_joueur
+	_volume.visible = _montre_volume
+	_revenu.visible = _revenu_lisible
+	for element: Control in [_joueur, _volume, _revenu]:
+		if _tient_en_ligne():
+			return
+		element.hide()
+
+
+func _tient_en_ligne() -> bool:
 	var chiffres: float = _gold.get_theme_font(&"font").get_string_size(
 		OR_RESERVE, HORIZONTAL_ALIGNMENT_LEFT, -1, _gold.get_theme_font_size(&"font_size")).x
 	var tresor: float = _tresor.get_combined_minimum_size().x + maxf(chiffres - _gold.get_minimum_size().x, 0)
 	var libre: float = _ligne.size.x * 0.5 - _tresor.offset_left
-	_joueur.visible = tresor + _commandes.get_combined_minimum_size().x + 12 <= libre
+	return tresor + _commandes.get_combined_minimum_size().x + 12 <= libre
 
 
 func _compter(gold: int) -> void:
