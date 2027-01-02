@@ -37,17 +37,20 @@ function fairePatienter(): NextResponse {
 export function proxy(requete: NextRequest): NextResponse {
     if (/^\/jouer(\/|$)/.test(requete.nextUrl.pathname)) return fairePatienter()
 
+    const page = NextResponse.next()
+    // Les parties restent accessibles par leur lien mais ne sont pas des pages publiques à indexer.
+    if (requete.nextUrl.pathname !== '/') page.headers.set('X-Robots-Tag', 'noindex')
+
     const versionDemandee = requete.nextUrl.searchParams.get('version')
     if (versionDemandee === 'phaser') {
-        const reponse = NextResponse.next()
-        reponse.cookies.set(COOKIE_VERSION, 'phaser', { path: '/', sameSite: 'lax' })
-        return reponse
+        page.cookies.set(COOKIE_VERSION, 'phaser', { path: '/', sameSite: 'lax' })
+        return page
     }
 
     const godotActif = process.env.JEU_ORDINATEUR === 'godot'
     const prefereLaVersionClassique = versionDemandee !== 'godot' && requete.cookies.get(COOKIE_VERSION)?.value === 'phaser'
     if (!godotActif || prefereLaVersionClassique || !estUnOrdinateur(requete.headers.get('user-agent') ?? '')) {
-        return NextResponse.next()
+        return page
     }
 
     const reponse = NextResponse.redirect(new URL('/jouer/', requete.url))

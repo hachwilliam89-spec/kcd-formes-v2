@@ -22,3 +22,12 @@ describe('Accueil', () => {
         expect(screen.queryByRole('button', { name: /sur ordinateur/i })).toBeNull()
     })
 })
+
+it('présente le jeu et ses modes sans exécuter le moteur', () => {
+    const { container } = render(<HomePage />)
+    const donnees = JSON.parse(container.querySelector('script[type="application/ld+json"]')?.textContent ?? '{}')
+    expect(donnees['@type']).toBe('VideoGame')
+    expect(donnees.url).toBe('https://kcd-formes.fr/')
+    expect(donnees.isAccessibleForFree).toBe(true)
+    expect(screen.getByText(/tower defense/i)).toBeTruthy()
+})
