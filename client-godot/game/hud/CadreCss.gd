@@ -8,6 +8,7 @@ var texture: Texture2D
 var tranche: float
 var largeur: float
 var rempli: bool = true
+var teinte: Color = Color.WHITE
 
 
 static func creer(image: Texture2D, decoupe: float, epaisseur: float, marge: float) -> CadreCss:
@@ -38,4 +39,4 @@ func _draw(canevas: RID, zone: Rect2) -> void:
 			var cible: Rect2 = Rect2(zone.position + Vector2(cible_x[colonne], cible_y[ligne]),
 				Vector2(cible_x[colonne + 1] - cible_x[colonne], cible_y[ligne + 1] - cible_y[ligne]))
 			if source.has_area() and cible.has_area():
-				RenderingServer.canvas_item_add_texture_rect_region(canevas, cible, texture.get_rid(), source)
+				RenderingServer.canvas_item_add_texture_rect_region(canevas, cible, texture.get_rid(), source, teinte)

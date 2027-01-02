@@ -10,6 +10,7 @@ const VERROUILLEE: ShaderMaterial = preload("res://game/hud/solo/verrouillee.tre
 
 var _mesures: MesuresSolo
 var _piece: Texture2D
+var _compact: bool = false
 
 
 func illustrer(atlas: Fortifications, visuels: VisualCatalog) -> void:
@@ -42,7 +43,11 @@ func illustrer(atlas: Fortifications, visuels: VisualCatalog) -> void:
 
 func adapter(mesures: MesuresSolo) -> void:
 	_mesures = mesures
+	_compact = false
+	columns = 1
 	for case_tour: CaseHud in get_children():
+		case_tour.empiler(false)
+		case_tour.retablir_titre()
 		case_tour.custom_minimum_size.y = 48 if mesures.tres_court else 60
 		case_tour.espacer(mesures.retrait_defense, mesures.ecart_defense)
 		if case_tour.illustration == null:
@@ -50,8 +55,29 @@ func adapter(mesures: MesuresSolo) -> void:
 		var cote: float = mesures.portrait_defense
 		var type: String = str(case_tour.get_meta("tower_type"))
 		case_tour.illustration.custom_minimum_size = Vector2(cote if type == "WALL" else cote * 0.625, cote)
+		(case_tour.find_child("Raccourci", true, false) as Control).show()
 		var piece: TextureRect = case_tour.find_child("Piece", true, false)
 		piece.custom_minimum_size = Vector2.ONE * mesures.prix * 1.75
+
+
+## Formats étroits : cinq cases en colonne, ou côte à côte quand l'écran est en portrait.
+func adapter_compact(mesures: MesuresSolo, portrait: bool) -> void:
+	_mesures = mesures
+	_compact = true
+	columns = maxi(1, get_child_count()) if portrait else 1
+	for case_tour: CaseHud in get_children():
+		case_tour.custom_minimum_size.y = 0
+		case_tour.empiler(portrait)
+		case_tour.espacer(-3.0 if portrait else 0.0, 0.0 if portrait else 6.0)
+		case_tour.ajuster_titre()
+		if case_tour.illustration == null:
+			continue
+		case_tour.illustration.custom_minimum_size = Vector2(mesures.portrait_defense, mesures.portrait_defense)
+		case_tour.illustration.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		(case_tour.find_child("Prix", true, false) as HBoxContainer).alignment = \
+			BoxContainer.ALIGNMENT_CENTER if portrait else BoxContainer.ALIGNMENT_BEGIN
+		(case_tour.find_child("Piece", true, false) as Control).custom_minimum_size = Vector2.ONE * mesures.prix * 1.4
+		(case_tour.find_child("Raccourci", true, false) as Control).hide()
 
 
 func refresh() -> void:
@@ -86,6 +112,10 @@ func _placer_raccourci(choisie: bool, raccourci: Label) -> void:
 func _nouvelle_case() -> Button:
 	var case_tour: CaseHud = CaseHud.new()
 	case_tour.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Une case étroite réduit son nom ; celles du grand écran ont la place.
+	case_tour.resized.connect(func() -> void:
+		if _compact:
+			case_tour.ajuster_titre())
 	return case_tour
 
 

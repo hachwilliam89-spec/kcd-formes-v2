@@ -36,6 +36,7 @@ func presenter(nombre: int, options: Array[BonusOptionDto]) -> void:
 ## Dans le pied, l'icône passe à gauche du texte pour tenir sur une ligne.
 func adapter(en_ligne: bool) -> void:
 	_en_ligne = en_ligne
+	theme_type_variation = &"BonusEnLigne" if en_ligne else &"BandeauBonus"
 	for indice: int in _types.size():
 		_disposer(_ligne.get_child(indice + 1))
 
@@ -43,7 +44,7 @@ func adapter(en_ligne: bool) -> void:
 func _disposer(bouton: Button) -> void:
 	bouton.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if _en_ligne else HORIZONTAL_ALIGNMENT_CENTER
 	bouton.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if _en_ligne else VERTICAL_ALIGNMENT_TOP
-	bouton.custom_minimum_size = Vector2(94, 26) if _en_ligne else Vector2(46, 56)
+	bouton.custom_minimum_size = Vector2(104, 26) if _en_ligne else Vector2(46, 56)
 
 
 func _ajouter() -> void:

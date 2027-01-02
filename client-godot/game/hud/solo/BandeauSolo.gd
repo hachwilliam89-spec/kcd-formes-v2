@@ -4,24 +4,14 @@ extends Hud
 
 signal menu_demande
 
-const SON: Texture2D = preload("res://game/hud/solo/icones/son.svg")
-const MENU: Texture2D = preload("res://game/hud/solo/icones/menu.svg")
 const PAUSE: Texture2D = preload("res://game/hud/solo/icones/pause.svg")
 const REPRENDRE: Texture2D = preload("res://game/hud/solo/icones/reprendre.svg")
-const SON_COUPE: Texture2D = preload("res://game/hud/solo/icones/son-coupe.svg")
 const VITESSE_NORMALE: Texture2D = preload("res://game/hud/solo/icones/vitesse-normale.svg")
 const VITESSE_RAPIDE: Texture2D = preload("res://game/hud/solo/icones/vitesse-rapide.svg")
 
 var bouton_pause: Button
 var bouton_vitesse: Button
-var _blason: TextureRect
-var _vie: VBoxContainer
-var _mode: HBoxContainer
 var _joueur: HBoxContainer
-var _banniere: TextureRect
-var _tresor: HBoxContainer
-var _volume: HSlider
-var _son: Button
 var _menu: Button
 
 
@@ -39,7 +29,8 @@ func construire(catalogue: VisualCatalog, carte: String, mode: String, joueur: S
 	ligne.anchor_top = 0.5
 	ligne.anchor_bottom = 0.5
 	ligne.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_construire_chateau(ligne, mode)
+	_construire_chateau(ligne, mode, 0)
+	_blasonner()
 	ligne.add_child(_spacer())
 	_construire_commandes(ligne, joueur)
 	_construire_banniere(cadre)
@@ -79,103 +70,15 @@ func presenter_vitesse(rapide: bool) -> void:
 	bouton_vitesse.accessibility_name = bouton_vitesse.tooltip_text
 
 
-func _construire_chateau(ligne: HBoxContainer, mode: String) -> void:
-	_blason = _icone(_region("crests", maxi(0, _catalog.duches.find(_carte)), _catalog.duches.size()), Vector2.ZERO)
-	ligne.add_child(_blason)
-	_vie = VBoxContainer.new()
-	_vie.theme_type_variation = &"HudVie"
-	_vie.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ligne.add_child(_vie)
-	var mesures_vie: HBoxContainer = HBoxContainer.new()
-	_vie.add_child(mesures_vie)
-	_texte(mesures_vie, "Château", &"HudTitre")
-	mesures_vie.add_child(_spacer())
-	_hp = _texte(mesures_vie, "", &"HudPv")
-	_bar = CastleBar.new()
-	_vie.add_child(_bar)
-	_mode = _pictogramme(ligne, 0, mode, &"HudMode", 31)
-
-
-func _construire_banniere(cadre: Control) -> void:
-	_banniere = _icone(_texture("banner"), Vector2.ZERO)
-	_banniere.stretch_mode = TextureRect.STRETCH_SCALE
-	_banniere.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cadre.add_child(_banniere)
-	_banniere.set_anchors_preset(Control.PRESET_CENTER)
-	var titres: VBoxContainer = VBoxContainer.new()
-	titres.theme_type_variation = &"HudSerre"
-	titres.alignment = BoxContainer.ALIGNMENT_CENTER
-	_banniere.add_child(titres)
-	titres.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	titres.offset_bottom = -5
-	_wave = _texte(titres, "", &"HudVague")
-	_phase = _texte(titres, "PRÉPARATION", &"HudPhase")
-
-
-func _construire_tresor(cadre: Control) -> void:
-	_tresor = HBoxContainer.new()
-	_tresor.theme_type_variation = &"HudSerre"
-	_tresor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cadre.add_child(_tresor)
-	_tresor.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_tresor.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_tresor.add_child(_icone(_texture("coin"), Vector2(46, 40)))
-	_gold = _texte(_tresor, "", &"HudOr")
-
-
 func _construire_commandes(ligne: HBoxContainer, joueur: String) -> void:
 	var commandes: HBoxContainer = HBoxContainer.new()
 	commandes.theme_type_variation = &"HudRangeeCommandes"
 	ligne.add_child(commandes)
 	_joueur = _pictogramme(commandes, 3, joueur, &"HudJoueur", 35)
-	_volume = HSlider.new()
-	_volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_volume.tooltip_text = "Volume général"
-	_volume.accessibility_name = _volume.tooltip_text
-	_volume.value = Sound.volume * 100
-	_volume.value_changed.connect(func(valeur: float) -> void: Sound.set_volume(valeur / 100))
-	var audio: HBoxContainer = HBoxContainer.new()
-	audio.theme_type_variation = &"HudRangeeSerree"
-	commandes.add_child(audio)
-	audio.add_child(_volume)
-	_son = _touche(audio, SON, "Couper le son")
-	_son.pressed.connect(func() -> void: Sound.set_muted(not Sound.muted))
-	Sound.changed.connect(_presenter_son)
-	_presenter_son()
+	_construire_audio(commandes)
 	bouton_vitesse = _touche(commandes, VITESSE_NORMALE, "")
 	presenter_vitesse(false)
 	bouton_pause = _touche(commandes, PAUSE, "Pause (P)")
 	bouton_pause.hide()
 	_menu = _touche(commandes, MENU, "Menu de partie")
 	_menu.pressed.connect(menu_demande.emit)
-
-
-func _presenter_son() -> void:
-	_son.icon = SON_COUPE if Sound.muted else SON
-	_son.tooltip_text = "Réactiver le son" if Sound.muted else "Couper le son"
-	_son.accessibility_name = _son.tooltip_text
-
-
-func _touche(parent: Control, symbole: Texture2D, role: String) -> Button:
-	var touche: Button = Button.new()
-	touche.theme_type_variation = &"HudTouche"
-	touche.icon = symbole
-	touche.tooltip_text = role
-	touche.accessibility_name = role
-	touche.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	touche.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	parent.add_child(touche)
-	return touche
-
-
-func _pictogramme(parent: Control, indice: int, texte: String, style: StringName, cote: float) -> HBoxContainer:
-	var groupe: HBoxContainer = HBoxContainer.new()
-	groupe.theme_type_variation = &"HudRangeeSerree"
-	parent.add_child(groupe)
-	groupe.add_child(_icone(_region("../accueil/icons", indice, 12), Vector2.ONE * cote))
-	_texte(groupe, texte, style)
-	return groupe
-
-
-func _region(planche: String, indice: int, colonnes: int) -> AtlasTexture:
-	return extrait(_texture(planche), indice, colonnes)

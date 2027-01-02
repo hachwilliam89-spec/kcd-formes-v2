@@ -1,10 +1,19 @@
 class_name GrilleMulti
 extends Control
-## Affecte aux panneaux du multijoueur les emplacements de ZonesBataille.
+## Affecte aux panneaux du multijoueur les emplacements de MesuresMulti et leur thème.
+
+const HALO: Texture2D = preload("res://game/hud/solo/halo.tres")
+const LARGEUR_MENU: float = 290.0
+const LARGEUR_CHOIX: float = 980.0
+const LARGEUR_SALLE: float = 860.0
+## Sous cette largeur, le salon empile ce qu'il montre côte à côte.
+const SALON_COTE_A_COTE: float = 640.0
+const ENTETE_SALON: float = 60.0
 
 var combat: bool = false
 var duel: bool = false
 var panneau_ouvert: bool = false
+var mesures: MesuresMulti
 var _zones: Dictionary = {}
 
 
@@ -18,11 +27,12 @@ func _ready() -> void:
 	%Voile.gui_input.connect(_hors_panneau)
 	%Entete.menu_demande.connect(func() -> void: %Menu.visible = not %Menu.visible)
 	get_viewport().size_changed.connect(disposer)
-	for fenetre: Control in [%AccueilSalon, %Salon, %Menu]:
+	for fenetre: Control in [%AccueilSalon, %Salon, %Menu, %Gauche, %CentrageBonus]:
 		ThemeAccueil.adoucir_textes(fenetre, true)
 	if duel:
-		%Gauche.move_child($Gauche/Adversaire, 2)
-		move_child($SendBox, %Voile.get_index())
+		%Gauche.move_child(%Adversaire, 2)
+		move_child(%SendBox, %Voile.get_index())
+	%Box.minimum_size_changed.connect(_placer_salon)
 	%Voile.z_index = 3
 	%Gauche.z_index = 4
 	%Menu.z_index = 5
@@ -82,61 +92,112 @@ func adapter_format(fenetre: Vector2) -> void:
 	var facteur: float = maxf(1, maxf(420 / fenetre.x, 340 / fenetre.y))
 	size = (fenetre * facteur).round()
 	scale = get_viewport_rect().size / size
-	for element: Control in [%Salon, %AccueilSalon]:
-		element.visible = not combat and not %EndPanel.visible
+	if mesures == null or mesures.taille != size:
+		mesures = MesuresMulti.calculer_multi(size, duel)
+		_zones = mesures.zones
+		theme = ThemeMulti.construire_multi(mesures, HabillageBataille.DOSSIER)
+		queue_redraw()
 	for element: Control in [%Entete, %MapArea, %Defenses, %Pied]:
 		element.visible = combat
-	%Plus.hide()
-	%Gauche.hide()
-	%Voile.hide()
+	for element: Control in [%Plus, %Gauche, %Voile]:
+		element.hide()
 	if duel:
-		$SendBox.visible = combat
-	_placer(%Menu, _centre(Vector2(290, %Menu.get_combined_minimum_size().y)))
-	if not combat:
-		_placer(%AccueilSalon, Rect2(5, 5, size.x - 10, 52))
-		var avec_code: bool = %Invitation.visible
-		var largeur: float = minf(580 if avec_code else 960, size.x * 0.94)
-		var hauteur: float = minf(515, size.y - 74)
-		var haut: float = 66 + (size.y - 74 - hauteur) / 2 if avec_code else 66
-		%Cartes.columns = 4 if largeur >= 700 else 2
-		_placer(%Salon, Rect2((size.x - largeur) / 2, haut, largeur, hauteur))
+		%SendBox.visible = combat
+	%Decor.visible = not combat
+	if combat:
+		_disposer_combat()
+	else:
+		_disposer_salon()
+
+
+## Halo bleu nuit des grands écrans, comme en solo.
+func _draw() -> void:
+	if mesures != null and mesures.grand and combat:
+		draw_texture_rect(HALO, Rect2(Vector2.ZERO, size), false)
+
+
+func _disposer_salon() -> void:
+	for element: Control in [%Salon, %AccueilSalon]:
+		element.visible = not %EndPanel.visible
+	_placer(%AccueilSalon, Rect2(6, 6, size.x - 12, _entete_salon() - 8))
+	var largeur: float = _largeur_salon()
+	%Logo.custom_minimum_size.x = minf(220 * mesures.unite, size.x * 0.32)
+	%Marque.visible = size.x >= 900
+	%Cartes.columns = 4 if largeur >= SALON_COTE_A_COTE else 2
+	for carte: Control in %Cartes.get_children():
+		carte.custom_minimum_size.y = clampf(size.y * 0.24, 96, 330)
+		carte.size_flags_horizontal = SIZE_EXPAND_FILL
+	for flux: BoxContainer in [%Entree, %Salle]:
+		flux.vertical = largeur < SALON_COTE_A_COTE
+	%Invitation.vue.custom_minimum_size.y = clampf(size.y * 0.2, 72, 260)
+	_placer_salon()
+
+
+func _entete_salon() -> float:
+	return ENTETE_SALON * mesures.unite
+
+
+func _largeur_salon() -> float:
+	return minf((LARGEUR_SALLE if %Invitation.visible else LARGEUR_CHOIX) * mesures.unite, size.x - 16)
+
+
+## Le panneau prend la hauteur de son contenu, centré sous l'en-tête, et défile s'il déborde.
+func _placer_salon() -> void:
+	if combat or mesures == null:
 		return
-	_zones = ZonesBataille.zones(size, duel)
-	var large: bool = _zones.has("gauche")
-	var portrait: bool = _zones.defenses.position.y > _zones.plateau.position.y
-	var vertical: bool = _zones.entete.end.x <= _zones.plateau.position.x
-	%Entete.adapter(size, vertical, large)
+	var bordures: Vector2 = %Salon.get_theme_stylebox(&"panel").get_minimum_size()
+	var libre: float = size.y - _entete_salon() - 10
+	var hauteur: float = minf(%Box.get_combined_minimum_size().y + bordures.y + 2, libre)
+	var largeur: float = _largeur_salon()
+	_placer(%Salon, Rect2((size.x - largeur) / 2, _entete_salon() + (libre - hauteur) * 0.5, largeur, hauteur).abs())
+
+
+func _disposer_combat() -> void:
+	%Salon.hide()
+	%AccueilSalon.hide()
+	%Entete.adapter(mesures)
 	_placer(%Entete, _zones.entete)
 	_placer(%MapArea, _zones.plateau)
+	%Pied.adapter(mesures)
 	_placer(%Pied, _zones.pied)
-	%Stats.theme_type_variation = &"DetailsBataille" if large else &"SmallLabel"
-	%TitreTours.visible = large and size.y > 700
-	%Role.visible = large
-	%Conseil.visible = large and _zones.defenses.size.y > 455
-	%Chiffres.visible = large and _zones.defenses.size.y > 540
-	%TowerBar.adapter_multi(large, portrait)
+	%Defenses.adapter(mesures)
 	_placer(%Defenses, _zones.defenses)
 	if duel:
-		$SendBox/DefilementEnvois/SendBar.disposer(not large and not portrait)
-		_placer($SendBox, _zones.envois)
-	%Fermer.visible = not large
-	%Domaine.visible = not duel and (large or portrait)
-	%Description.visible = size.y > 630
-	_ranger_bonus(large)
-	if large:
+		%TitreEnvois.visible = mesures.large and size.x >= 1250
+		%SendBar.disposer(mesures)
+		_placer(%SendBox, _zones.envois)
+		%Adversaire.adapter(mesures)
+	%Fermer.visible = not mesures.large
+	%Domaine.visible = not duel and (mesures.large or mesures.portrait)
+	%Domaine.adapter(mesures)
+	_ranger_bonus(mesures.large)
+	%Pied.ajuster()
+	_placer_menu()
+	if mesures.large:
 		_placer(%Gauche, _zones.gauche)
 	else:
 		%Plus.show()
 		_placer(%Plus, _zones.plus)
 		_placer(%Voile, Rect2(Vector2.ZERO, size))
-		_placer(%Gauche, _centre(Vector2(360, size.y * 0.9)))
+		_placer(%Gauche, _centre(Vector2(380, size.y * 0.92)))
 	ouvrir(panneau_ouvert)
+
+
+## Sous le bouton du menu, aligné sur le bord intérieur du bandeau ; au centre sinon.
+func _placer_menu() -> void:
+	var hauteur: float = %Menu.get_combined_minimum_size().y
+	if not mesures.large:
+		_placer(%Menu, _centre(Vector2(LARGEUR_MENU, hauteur)))
+		return
+	var entete: Rect2 = _zones.entete
+	var droite: float = entete.end.x - 10 - mesures.taille.x / 100
+	_placer(%Menu, Rect2(droite - LARGEUR_MENU, entete.get_center().y + mesures.touche * 0.5, LARGEUR_MENU, hauteur))
 
 
 ## Sur grand écran, le choix de bonus tient dans le pied : en haut du plateau, il couvrait
 ## des cases de pose tant que le joueur n'avait pas choisi.
 func _ranger_bonus(large: bool) -> void:
-	var place: Control = %Equipe if large else %CentrageBonus
+	var place: Control = %Place if large else %CentrageBonus
 	if %BonusBox.get_parent() != place:
 		%BonusBox.reparent(place, false)
 	%BonusBox.adapter(large)

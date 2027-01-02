@@ -10,29 +10,21 @@ extends MatchScreen
 
 var _view: VersusViewDto
 
-@onready var _jauge: Hud.CastleBar = Hud.CastleBar.new()
-
 @onready var _send_box: PanelContainer = %SendBox
 @onready var _send_bar: SendBar = %SendBar
-@onready var _opp_box: VBoxContainer = %OppBox
-@onready var _opp_info: Label = %OppInfo
-@onready var _mini: MiniBoard = %MiniBoard
+@onready var _adversaire: PanneauAdversaire = %Adversaire
 
 
 func _ready() -> void:
-	_jauge.custom_minimum_size.y = 10
-	_opp_box.add_child(_jauge)
-	_opp_box.move_child(_jauge, 1)
 	_send_bar.send_requested.connect(_on_send)
 	_send_box.visible = false
-	_opp_box.visible = false
 	super()
 
 
 func _cible(nom: String) -> Control:
 	match nom:
 		"envois": return _send_box
-		"adversaire": return _opp_box
+		"adversaire": return _adversaire
 	return super(nom)
 
 
@@ -86,17 +78,9 @@ func _read_game(body: Variant) -> MatchSnapshotDto:
 	return view.board
 
 
-func _extra_stats() -> String:
-	if _view == null:
-		return ""
-	var texte: String = "Revenu +%d · %d tués" % [_view.income, _view.score]
-	var adverse: VersusViewDto.Opponent = _view.opponent
-	if adverse != null:
-		if _stats.size.x < 260:
-			texte += "\nV%d · %d PV · %d tués" % [adverse.wave, adverse.castle_hp, adverse.score]
-		else:
-			texte += "   %s · V%d · %d PV · %d tués" % [adverse.username, adverse.wave, adverse.castle_hp, adverse.score]
-	return texte
+func _presenter_pied() -> void:
+	if _view != null:
+		%Pied.marquer(Session.username, _view)
 
 
 func _after_snapshot(snap: MatchSnapshotDto) -> void:
@@ -109,37 +93,20 @@ func _after_snapshot(snap: MatchSnapshotDto) -> void:
 
 func _on_board_shown(shown: bool) -> void:
 	_send_box.visible = shown
-	_opp_box.visible = shown
 	if shown:
-		_mini.setup(_layout)
+		_adversaire.presenter(_battle.catalog, _battle.defenses, _layout, _sol)
 	else:
 		_view = null
-		_mini.show_opponent(null)
-		_opp_info.text = ""
+		_adversaire.montrer(null)
 
 
 func _presenter_fin() -> void:
-	%Salon.hide()
-	%AccueilSalon.hide()
 	_end_panel.presenter(_match.winner_id, Session.player_id, _match.wave, _view)
 
 
 func _show_opponent() -> void:
-	if _view == null or _view.opponent == null:
-		return
-	var opp: VersusViewDto.Opponent = _view.opponent
-	_opp_info.text = "Contre %s%s\nChâteau %d/%d · Vague %d · %d tués" % [
-		opp.username, " (vaincu)" if opp.defeated else "",
-		maxi(opp.castle_hp, 0), opp.castle_max_hp, opp.wave, opp.score]
-	_jauge.ratio = float(opp.castle_hp) / maxi(1, opp.castle_max_hp)
-	_jauge.queue_redraw()
-	var noms: PackedStringArray = []
-	for tour: VersusViewDto.Blip in opp.towers:
-		var nom: String = TowerNames.label(tour.type)
-		if not noms.has(nom):
-			noms.append(nom)
-	%Legende.text = "Aucune tour posée" if noms.is_empty() else " · ".join(noms)
-	_mini.show_opponent(opp)
+	if _view != null and _view.opponent != null:
+		_adversaire.montrer(_view.opponent)
 
 
 func _set_online(online: bool) -> void:
@@ -153,3 +120,4 @@ func _on_send(type: String) -> void:
 	if _match == null or _match.status != "RUNNING" or not _stomp.is_open():
 		return
 	_stomp.send("/app/match/%s/send" % _match.id, {"type": type})
+	Sound.play("ui_click", 0.5)

@@ -18,8 +18,12 @@ class CastleBar:
 
 	var ratio: float = 1.0
 	var hostile: bool = false
+	## Se vide de la gauche vers la droite, pour deux jauges face à face.
+	var inverse: bool = false
 
 	func _draw() -> void:
+		if inverse:
+			draw_set_transform(Vector2(size.x, 0), 0, Vector2(-1, 1))
 		draw_rect(Rect2(Vector2.ZERO, size).grow(3), Color("090b18"))
 		draw_rect(Rect2(Vector2.ZERO, size).grow(1), Color("bc824a"))
 		draw_rect(Rect2(Vector2.ZERO, size), Color("130e18"))
@@ -72,26 +76,23 @@ var _bar: CastleBar
 var _hp: Label
 var _wave: Label
 var _phase: Label
-var _presentation: Dictionary
 var _carte: String
+var _blason: TextureRect
+var _vie: VBoxContainer
+var _mode: HBoxContainer
+var _banniere: TextureRect
+var _tresor: HBoxContainer
+var _piece: TextureRect
+var _volume: HSlider
+var _son: Button
 
+const SON: Texture2D = preload("res://game/hud/solo/icones/son.svg")
+const SON_COUPE: Texture2D = preload("res://game/hud/solo/icones/son-coupe.svg")
+const MENU: Texture2D = preload("res://game/hud/solo/icones/menu.svg")
 const DUCHES: Array[String] = ["DUCHÉ DU PRINTEMPS", "DUCHÉ DE L’ÉTÉ", "DUCHÉ DE L’AUTOMNE", "DUCHÉ DE L’HIVER"]
 const CADRAGES: Array[Vector2] = [Vector2(0.1, 0.7), Vector2(0.42, 0.7), Vector2(0.78, 0.7), Vector2(1, 0.68)]
 const ROLES: Dictionary = {"ARCHER": "Tir rapide", "MAGE": "Rayon continu", "CATAPULT": "Dégâts de zone",
 	"BALLISTA": "Longue portée", "WALL": "Barrage"}
-
-
-func _actualiser_son(bouton: Button) -> void:
-	bouton.text = "Muet" if Sound.muted else "Son"
-
-
-func _commande(parent: Control, texte: String) -> Button:
-	var bouton: Button = Button.new()
-	bouton.theme_type_variation = &"CommandeBataille"
-	bouton.custom_minimum_size = Vector2(44, 36)
-	bouton.text = texte
-	parent.add_child(bouton)
-	return bouton
 
 
 func _texte(parent: Control, texte: String, style: StringName = &"TitreBataille") -> Label:
@@ -101,31 +102,12 @@ func _texte(parent: Control, texte: String, style: StringName = &"TitreBataille"
 	nom.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nom.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	if parent is VBoxContainer and style == &"DetailsBataille":
-		nom.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(nom)
 	return nom
 
 
 func phase(texte: String) -> void:
 	_phase.text = texte
-
-
-func presenter_carte(decor: DecorSet) -> void:
-	_presentation = decor.presentation if decor != null else {}
-	%MapTitle.text = _presentation.get("nom", MapNames.label(_carte))
-	%Description.text = _presentation.get("description", "")
-	%Role.possibles = PackedStringArray(ROLES.values())
-	%Conseil.possibles = PackedStringArray(_presentation.get("tours", {}).values())
-
-
-func presenter_tour(spec: TowerSpecDto) -> void:
-	if spec == null:
-		%Role.text = ""
-		%Conseil.text = ""
-		return
-	%Role.text = ROLES.get(spec.type, "")
-	%Conseil.text = _presentation.get("tours", {}).get(spec.type, "")
 
 
 func _texture(nom: String) -> Texture2D:
@@ -174,3 +156,101 @@ func _spacer() -> Control:
 	var spacer: Control = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return spacer
+
+
+func _construire_chateau(ligne: BoxContainer, mode: String, symbole: int) -> void:
+	_blason = _icone(null, Vector2.ZERO)
+	ligne.add_child(_blason)
+	_vie = VBoxContainer.new()
+	_vie.theme_type_variation = &"HudVie"
+	_vie.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ligne.add_child(_vie)
+	var mesures_vie: HBoxContainer = HBoxContainer.new()
+	_vie.add_child(mesures_vie)
+	_texte(mesures_vie, "Château", &"HudTitre")
+	mesures_vie.add_child(_spacer())
+	_hp = _texte(mesures_vie, "", &"HudPv")
+	_bar = CastleBar.new()
+	_vie.add_child(_bar)
+	_mode = _pictogramme(ligne, symbole, mode, &"HudMode", 31)
+
+
+func _blasonner() -> void:
+	_blason.texture = _region("crests", maxi(0, _catalog.duches.find(_carte)), _catalog.duches.size())
+
+
+func _construire_banniere(cadre: Control) -> void:
+	_banniere = _icone(_texture("banner"), Vector2.ZERO)
+	_banniere.stretch_mode = TextureRect.STRETCH_SCALE
+	_banniere.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cadre.add_child(_banniere)
+	_banniere.set_anchors_preset(Control.PRESET_CENTER)
+	var titres: VBoxContainer = VBoxContainer.new()
+	titres.theme_type_variation = &"HudSerre"
+	titres.alignment = BoxContainer.ALIGNMENT_CENTER
+	_banniere.add_child(titres)
+	titres.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	titres.offset_bottom = -5
+	_wave = _texte(titres, "", &"HudVague")
+	_phase = _texte(titres, "PRÉPARATION", &"HudPhase")
+
+
+func _construire_tresor(cadre: Control) -> void:
+	_tresor = HBoxContainer.new()
+	_tresor.theme_type_variation = &"HudSerre"
+	_tresor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cadre.add_child(_tresor)
+	_tresor.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_tresor.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_piece = _icone(_texture("coin"), Vector2(46, 40))
+	_tresor.add_child(_piece)
+	_gold = _texte(_tresor, "", &"HudOr")
+
+
+## Volume général et touche qui coupe le son.
+func _construire_audio(parent: Control) -> void:
+	_volume = HSlider.new()
+	_volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_volume.tooltip_text = "Volume général"
+	_volume.accessibility_name = _volume.tooltip_text
+	_volume.value = Sound.volume * 100
+	_volume.value_changed.connect(func(valeur: float) -> void: Sound.set_volume(valeur / 100))
+	var audio: HBoxContainer = HBoxContainer.new()
+	audio.theme_type_variation = &"HudRangeeSerree"
+	parent.add_child(audio)
+	audio.add_child(_volume)
+	_son = _touche(audio, SON, "Couper le son")
+	_son.pressed.connect(func() -> void: Sound.set_muted(not Sound.muted))
+	Sound.changed.connect(_presenter_son)
+	_presenter_son()
+
+
+func _presenter_son() -> void:
+	_son.icon = SON_COUPE if Sound.muted else SON
+	_son.tooltip_text = "Réactiver le son" if Sound.muted else "Couper le son"
+	_son.accessibility_name = _son.tooltip_text
+
+
+func _touche(parent: Control, symbole: Texture2D, role: String) -> Button:
+	var touche: Button = Button.new()
+	touche.theme_type_variation = &"HudTouche"
+	touche.icon = symbole
+	touche.tooltip_text = role
+	touche.accessibility_name = role
+	touche.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	touche.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	parent.add_child(touche)
+	return touche
+
+
+func _pictogramme(parent: Control, indice: int, texte: String, style: StringName, cote: float) -> HBoxContainer:
+	var groupe: HBoxContainer = HBoxContainer.new()
+	groupe.theme_type_variation = &"HudRangeeSerree"
+	parent.add_child(groupe)
+	groupe.add_child(_icone(_region("../accueil/icons", indice, 12), Vector2.ONE * cote))
+	_texte(groupe, texte, style)
+	return groupe
+
+
+func _region(planche: String, indice: int, colonnes: int) -> AtlasTexture:
+	return extrait(_texture(planche), indice, colonnes)

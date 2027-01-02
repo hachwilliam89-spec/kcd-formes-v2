@@ -39,7 +39,7 @@ func _verifier_multi(mode: String, decor: DecorSet) -> void:
 	root.add_child(partie)
 	var barre: TowerBar = partie.get_node("%TowerBar")
 	barre.tower_selected.connect(partie._presenter_tour)
-	partie.get_node("%Entete").terrain("desert", decor)
+	partie.get_node("%Defenses").presenter(partie._battle.catalog, decor)
 	partie._preparer_defenses(_catalogue())
 	barre.gold = 500
 	barre.refresh()
@@ -62,7 +62,7 @@ func _verifier_ouverture(mode: String, decor: DecorSet) -> void:
 	var barre: TowerBar = partie.get_node("%TowerBar")
 	barre.tower_selected.connect(partie._presenter_tour)
 	partie._preparer_defenses(_catalogue())
-	partie.get_node("%Entete").terrain("desert", decor)
+	partie.get_node("%Defenses").presenter(partie._battle.catalog, decor)
 	var visuels: VisualCatalog = partie._battle.catalog
 	var atlas: Fortifications = Fortifications.new()
 	atlas.charger(visuels.fortifications, "desert")
@@ -88,7 +88,7 @@ func _verifier_les_cases(contexte: String, barre: TowerBar) -> void:
 		var bouton: Button = barre.get_child(indice)
 		var type: String = barre.catalog[indice].type
 		_exiger(bouton.size.y >= HAUTEUR_LISIBLE, "%s : la case %s ne fait que %d px de haut" % [contexte, type, bouton.size.y])
-		var nom: Rect2 = (bouton.get_node("Libelle") as Control).get_global_rect()
+		var nom: Rect2 = (bouton.get("_titre") as Control).get_global_rect()
 		_exiger(not nom.intersects(nom_precedent), "%s : le nom de %s chevauche le précédent" % [contexte, type])
 		nom_precedent = nom
 	for indice: int in barre.get_child_count():

@@ -18,11 +18,15 @@ func _verifier() -> void:
 			{"type":"NOUVEAU", "label":"Secours"},
 		])
 		partie._actualiser_bonus(2, options)
+		# Sur grand écran, le choix tient dans le pied ; en haut du plateau, il couvrait des cases.
+		partie._grille.adapter_format(Vector2(1440, 810))
+		assert(partie.get_node("%Pied").is_ancestor_of(bandeau), "Le choix se range dans le pied")
+		partie._grille.adapter_format(Vector2(854, 480))
 		await process_frame
 		await process_frame
-		var cadre: Control = partie.get_node("%CadreCarte")
+		var cadre: Control = partie.get_node("%Surface")
 		var origine: Vector2 = cadre.get_global_transform().affine_inverse() * bandeau.global_position
-		assert(is_equal_approx(origine.y, 8), "Le bandeau suit le haut du cadre du plateau")
+		assert(absf(origine.y) <= 4, "Le bandeau suit le haut du plateau")
 		assert(absf(origine.x + bandeau.size.x / 2 - cadre.size.x / 2) <= 1)
 		assert(bandeau.size.y <= 78)
 		var boutons: Array[Node] = bandeau.find_children("*", "Button", true, false)

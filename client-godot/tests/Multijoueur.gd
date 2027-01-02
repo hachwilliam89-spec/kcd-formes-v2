@@ -36,8 +36,8 @@ func _verifier() -> void:
 	for i: int in range(4):
 		chat.suivant.pressed.emit()
 	assert(cibles == ["plateau", "tours", "plateau", "chat", ""])
-	assert(chat._log.get_parsed_text().contains("[b]Salut"))
-	assert(not chat._log.get_parsed_text().contains("Héraut"))
+	assert(chat.transcription().contains("[b]Salut"))
+	assert(not chat.transcription().contains("Héraut"))
 	cibles.clear()
 	chat.commencer("VERSUS")
 	chat.set_enabled(false)

@@ -9,6 +9,7 @@ const INVITATION: String = "Choisis une défense à poser ou une tour à inspect
 
 var _conseils: Dictionary
 var _mesures: MesuresSolo
+var _choisie: TowerSpecDto
 
 
 func presenter(catalogue: VisualCatalog, decor: DecorSet) -> void:
@@ -21,11 +22,22 @@ func presenter(catalogue: VisualCatalog, decor: DecorSet) -> void:
 func adapter(mesures: MesuresSolo) -> void:
 	_mesures = mesures
 	%RuneDefenses.custom_minimum_size.y = mesures.rune_defenses
-	%TowerBar.adapter(mesures)
+	var petit: MesuresMulti = mesures as MesuresMulti
+	var compact: bool = petit != null and not petit.large
+	if compact:
+		%TowerBar.adapter_compact(mesures, petit.portrait)
+	else:
+		%TowerBar.adapter(mesures)
+	%FicheDefense.visible = not compact
+	# Un libellé garde la hauteur de son ancien corps : refaire les chiffres maintenant évite
+	# que le prochain choix ne déplace les boutons.
+	if %Chiffres.get_child_count() > 0:
+		choisir(_choisie)
 	_montrer()
 
 
 func choisir(spec: TowerSpecDto) -> void:
+	_choisie = spec
 	for ancien: Node in %Chiffres.get_children():
 		%Chiffres.remove_child(ancien)
 		ancien.queue_free()
