@@ -14,8 +14,12 @@ const TOURS: Array[Vector3i] = [Vector3i(56, 81, 0), Vector3i(89, 119, 1), Vecto
 const PORTAIL: Vector2 = Vector2(3, 5)
 const CHATEAU: Vector2 = Vector2(8.6, 15.4)
 const GARDIEN: Vector2 = Vector2(8.4, 6.6)
-const ARBRES: Dictionary[String, int] = {"spring": 44, "desert": 24, "autumn": 46, "fourche": 52}
-const ESSAIS_ARBRES: int = 600
+const ARBRES: Dictionary[String, int] = {"spring": 46, "desert": 24, "autumn": 48, "fourche": 56}
+const ROCHERS: int = 14
+const ESSAIS: int = 900
+## Essences peintes de la plus haute à la plus basse, puis trois rochers.
+const ESSENCES: int = 6
+const FORMES_DE_ROCHER: int = 3
 const LUMIERES: Array[String] = ["brazier", "fire", "beacon"]
 ## Motif, colonne et rangée, en cases.
 const DECOR: Dictionary[String, Array] = {
@@ -64,6 +68,8 @@ class Lot:
 
 
 var lots: Array[Lot] = []
+## Pied de chaque arbre, en cases.
+var arbres: Array[Vector2] = []
 ## Place et taille des feux, pour leur halo.
 var feux: Array[Vector4] = []
 
@@ -109,40 +115,57 @@ func _ajouter_motif(nom: String) -> Lot:
 
 
 func _boiser() -> void:
-	var essences: Array[Lot] = []
-	for index: int in 6:
-		var essence: Lot = _ajouter(TextureCache.get_texture(MOTIFS % _saison + "arbre-%d.png" % index), Vector2i.ZERO, 1, 0.0)
-		if essence != null:
-			essences.append(essence)
-	if essences.is_empty():
-		return
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
 	hasard.seed = 71 + _duche * 131
-	var plantes: int = 0
-	for essai: int in ESSAIS_ARBRES:
-		if plantes == ARBRES[_saison]:
+	arbres = _semer(hasard, "essence-%d.png", ESSENCES, ARBRES[_saison])
+	_semer(hasard, "rocher-%d.png", FORMES_DE_ROCHER, ROCHERS)
+
+
+## Disperse les dessins d’une famille et rend la place de chacun.
+func _semer(hasard: RandomNumberGenerator, nom: String, formes: int, nombre: int) -> Array[Vector2]:
+	var places: Array[Vector2] = []
+	var lots_semes: Array[Lot] = []
+	for index: int in formes:
+		var lot: Lot = _ajouter(TextureCache.get_texture(MOTIFS % _saison + nom % index), Vector2i.ZERO, 1, 0.0)
+		if lot != null:
+			lots_semes.append(lot)
+	if lots_semes.is_empty():
+		return places
+	for essai: int in ESSAIS:
+		if places.size() == nombre:
 			break
-		var case: Vector2 = Vector2(hasard.randf_range(0.4, 13.6), hasard.randf_range(0.6, 17.8))
-		if not _peut_boiser(case):
+		var case: Vector2 = Vector2(hasard.randf_range(0.6, 13.4), hasard.randf_range(0.8, 17.2))
+		var lot: Lot = lots_semes[hasard.randi() % lots_semes.size()]
+		var taille: Vector2 = Vector2(lot.image.get_size()) / PIXELS_PAR_CASE * hasard.randf_range(0.62, 0.8)
+		if not _peut_pousser(case, taille):
 			continue
 		_occupes.append(case)
-		plantes += 1
-		var largeur: float = hasard.randf_range(1.6, 2.3)
-		essences[hasard.randi() % essences.size()].dresser(
-			TerrainDuches.vers_monde(_duche, case) - Vector3(0, 0.05, 0), Vector2(largeur, largeur * 1.25))
+		places.append(case)
+		lot.dresser(TerrainDuches.vers_monde(_duche, case) - Vector3(0, 0.05, 0), taille, Vector2i.ZERO, hasard.randf() < 0.5)
+	return places
 
 
 ## Rien devant la route, le portail ni le château : on doit voir les troupes avancer.
-func _peut_boiser(case: Vector2) -> bool:
-	if TerrainDuches.est_rive(_duche, floori(case.x)):
+func _peut_pousser(case: Vector2, taille: Vector2) -> bool:
+	var relief: ReliefDuche = TerrainDuches.relief(_duche)
+	if relief.distance_a_la_riviere(case) < ReliefDuche.DEMI_RIVIERE + 0.35 + taille.x * 0.15:
 		return false
-	for troncon: Rect2i in TerrainDuches.ROUTE:
-		if Rect2(troncon).grow_individual(0.55, 0.1, 0.55, 1.1).has_point(case):
+	# Un pied au bord d’une falaise pendrait dans le vide.
+	var sol: float = relief.hauteur_en(case)
+	if sol <= 0.0:
+		return false
+	for ecart: Vector2 in [Vector2(-0.3, 0), Vector2(0.3, 0), Vector2(0, 0.3)]:
+		if not is_equal_approx(relief.hauteur_en(case + ecart), sol):
 			return false
-	for zone: Rect2 in [Rect2(4.2, 12.2, 8.6, 6), Rect2(0, 4.8, 5.4, 3.4), Rect2(2, 10.6, 12, 1.4)]:
+	var emprise: Rect2 = Rect2(case.x - taille.x * 0.42, case.y - taille.y * 0.8, taille.x * 0.84, taille.y * 0.8 + 0.1)
+	for troncon: Rect2 in TerrainDuches.ROUTE:
+		if troncon.intersects(emprise):
+			return false
+	for zone: Rect2 in [Rect2(4.2, 12.2, 8.6, 6), Rect2(0, 4.8, 5.4, 3.4)]:
 		if zone.has_point(case):
 			return false
-	return not _occupes.any(func(autre: Vector2) -> bool: return ((autre - case) * Vector2(1, 0.8)).length() < 1.0)
+	var ecart_mini: float = clampf(taille.x * 0.42, 0.75, 1.25)
+	return not _occupes.any(func(autre: Vector2) -> bool: return ((autre - case) * Vector2(1, 0.8)).length() < ecart_mini)
 
 
 func _dresser_tours() -> void:
@@ -181,7 +204,7 @@ func _dresser_seul(lot: Lot, case: Vector2, enfonce: float, taille: Vector2) -> 
 	if lot == null:
 		return
 	lot.recoit_ombre = false
-	lot.dresser(TerrainDuches.vers_monde(_duche, case) * Vector3(1, 0, 1) - Vector3(0, enfonce, 0), taille)
+	lot.dresser(TerrainDuches.vers_monde(_duche, case) - Vector3(0, enfonce, 0), taille)
 
 
 ## Un cadre nul prend l’image entière.

@@ -37,9 +37,27 @@ func _verifier_plateau() -> void:
 	plateau._alleger()
 	_exiger(plateau.scaling_3d_scale < 1.0, "Le relief est dessiné moins fin")
 	_exiger(plateau.case_sous(point) == visee, "La case visée reste la même")
+	for _seconde: int in 12:
+		plateau._finesse.relever(5.0)
+	plateau._alleger()
+	_exiger(plateau.scaling_3d_scale >= PlateauHd.FINESSE_LISIBLE, "Le plateau le plus léger reste lisible")
+	_verifier_affichage(plateau, point, visee)
 	plateau.queue_free()
 	lecteur.queue_free()
 	await process_frame
+
+
+## Le plateau se calcule à la taille où il s’affiche, sans que les cases ni les repères bougent.
+func _verifier_affichage(plateau: PlateauHd, point: Vector2, visee: Vector2i) -> void:
+	var entiere: Vector2i = plateau.size
+	var repere: Transform2D = plateau.repere(Vector2i(4, 6))
+	plateau.ajuster(Vector2(entiere) * 0.4)
+	_exiger(plateau.size.y < entiere.y * 0.6, "Une petite fenêtre ne calcule pas le plateau entier")
+	_exiger(plateau.size.y >= entiere.y * 0.4, "Le plateau garde au moins les pixels affichés")
+	_exiger(plateau.case_sous(point) == visee, "La case visée ne dépend pas de la taille calculée")
+	_exiger(plateau.repere(Vector2i(4, 6)).origin.distance_to(repere.origin) < 1.0, "Le repère reste sur sa case")
+	plateau.ajuster(Vector2(entiere) * 3.0)
+	_exiger(plateau.size == entiere, "Un très grand écran ne dépasse pas la taille prévue")
 
 
 func _exiger(condition: bool, message: String) -> void:

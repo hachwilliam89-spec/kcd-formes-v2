@@ -251,6 +251,7 @@ static func fabriquer_poussieres(reglages: Dictionary, volume: AABB, graine: int
 	materiau.set_shader_parameter(&"chute", reglages["chute"])
 	materiau.set_shader_parameter(&"houle", reglages["houle"])
 	materiau.set_shader_parameter(&"grosseur", reglages["taille"])
+	materiau.set_shader_parameter(&"forme", reglages.get("forme", 0))
 	materiau.set_shader_parameter(&"eclat", reglages.get("eclat", 1.0))
 	var points: MeshInstance3D = MeshInstance3D.new()
 	points.mesh = nuage

@@ -38,6 +38,16 @@ func installer(carte: String) -> void:
 	_lever_grains(SaisonHd.fiche(carte)["grains"])
 
 
+## Le halo relit toute l’image plusieurs fois : un appareil lent s’en passe.
+func garder_halo(actif: bool) -> void:
+	_milieu.environment.glow_enabled = actif
+
+
+## Sans ombre portée, chaque volume n’est dessiné qu’une fois. Les ombres au pied restent.
+func garder_ombres(actives: bool) -> void:
+	_soleil.shadow_enabled = actives
+
+
 ## Les distances de brume suivent le recul de la caméra : elle ne voile que le fond.
 func regler(carte: String, heure: String, recul: float) -> void:
 	var fiche: Dictionary = SaisonHd.lumiere(carte, heure)
