@@ -13,8 +13,6 @@ const FORMAT_LARGE: float = 16.0 / 9.0
 const POSE_ENSEMBLE: Dictionary = {"vise": Vector3(-7, 5.4, 1), "distance": 60.0, "angle": 0.27}
 const POSE_DUCHE: Dictionary = {"vise": Vector3(3.1, 2.7, 3), "distance": 31.0, "angle": 0.37}
 const PORTAILS: Dictionary[String, String] = {"spring": "a8ff5a", "desert": "ff6a4a", "autumn": "e07bff", "fourche": "a07bff"}
-## Ce que dessine matiere.gdshader : un sprite, le sol ou une falaise.
-enum { DEBOUT, REPLAT, PAROI }
 const COULEUR_COUR: String = "ffb25a"
 const COULEUR_FEU: String = "ff9d3c"
 const NIVEAU_EAU: float = -0.42
@@ -22,11 +20,14 @@ const LARGEUR_NAPPE: float = 3.4
 ## De la cascade du fond au bord du vide, dans le monde.
 const DEBUT_RIVIERE: float = -7.85
 const FIN_RIVIERE: float = 7.5
+## Formes de poussieres.gdshaderinc.
+const PETALE: int = 1
+const FLOCON: int = 2
 const PARTICULES: Dictionary[String, Dictionary] = {
-	"spring": {"nombre": 120, "couleurs": ["ffc6da", "f58fb4", "fff0f5"], "chute": Vector3(0.5, -0.5, 0.1), "houle": 0.6, "taille": 0.27},
-	"desert": {"nombre": 90, "couleurs": ["ffe29a", "fff6cf"], "chute": Vector3(1.3, 0.1, 0), "houle": 0.3, "taille": 0.13},
-	"autumn": {"nombre": 110, "couleurs": ["ff7a2c", "ffc04a", "c9341f"], "chute": Vector3(-0.5, -0.7, 0.1), "houle": 0.9, "taille": 0.3},
-	"fourche": {"nombre": 260, "couleurs": ["ffffff", "cfe6ff"], "chute": Vector3(-0.3, -0.9, 0), "houle": 0.35, "taille": 0.18},
+	"spring": {"nombre": 120, "couleurs": ["ffc6da", "f58fb4", "fff0f5"], "chute": Vector3(0.5, -0.5, 0.1), "houle": 0.6, "taille": 0.42, "forme": PETALE},
+	"desert": {"nombre": 90, "couleurs": ["ffe29a", "fff6cf"], "chute": Vector3(1.3, 0.1, 0), "houle": 0.3, "taille": 0.2, "forme": FLOCON},
+	"autumn": {"nombre": 110, "couleurs": ["ff7a2c", "ffc04a", "c9341f"], "chute": Vector3(-0.5, -0.7, 0.1), "houle": 0.9, "taille": 0.5, "forme": PETALE},
+	"fourche": {"nombre": 260, "couleurs": ["ffffff", "cfe6ff"], "chute": Vector3(-0.3, -0.9, 0), "houle": 0.35, "taille": 0.28, "forme": FLOCON},
 }
 const NUAGES: Array[Dictionary] = [
 	{"taille": Vector2(170, 22), "place": Vector3(0, -4, -46), "vitesse": 0.012, "densite": 0.66, "force": 0.9},
@@ -53,6 +54,7 @@ var _depart: Dictionary = POSE_ENSEMBLE
 var _pose: Dictionary = POSE_ENSEMBLE
 var _avance: float = 1.0
 var _recul_format: float = 1.0
+var _finesse: FinesseImage = FinesseImage.new()
 
 @onready var _camera: Camera3D = %Camera
 @onready var _soleil: DirectionalLight3D = %Soleil
@@ -104,12 +106,20 @@ func aller(lieu: String, glisser: bool) -> void:
 
 func animer(temps: float, delta: float, pointeur: Vector2, ambiance: AmbianceDuches) -> void:
 	_avance = minf(1.0, _avance + delta / DUREE)
+	if _finesse.suivre(delta):
+		alleger()
 	for materiau: ShaderMaterial in _animees:
 		materiau.set_shader_parameter(&"temps", temps)
 	for troupe: TroupesDuches in _troupes:
 		troupe.avancer(temps)
 	_cadrer(pointeur, temps)
 	_eclairer(ambiance, temps)
+
+
+## DecorAccueil réduit déjà la finesse de l’image. Ici, l’ombre du soleil coûte davantage :
+## elle redessine tout le relief.
+func alleger() -> void:
+	_soleil.shadow_enabled = false
 
 
 func camera() -> Camera3D:
@@ -168,12 +178,13 @@ func _lever_duche(duche: int) -> void:
 	var coin: Vector3 = TerrainDuches.coin(duche)
 	var sol: Texture2D = load(DOSSIER + "sol-%s.png" % saison)
 	var falaise: Texture2D = TextureCache.get_texture(PeuplementDuches.MOTIFS % saison + "falaise.png")
-	for usage: int in [REPLAT, PAROI]:
-		var materiau: ShaderMaterial = _matiere(duche, sol if usage == REPLAT or falaise == null else falaise)
-		materiau.set_shader_parameter(&"usage", usage)
+	var volumes: Array = _reliefs[duche]
+	for index: int in volumes.size():
+		var materiau: ShaderMaterial = _matiere(duche, sol if falaise == null else falaise, "terrain")
+		materiau.set_shader_parameter(&"paroi", index == 1)
 		materiau.set_shader_parameter(&"terrain", sol)
 		materiau.set_shader_parameter(&"coin", Vector2(coin.x, coin.z))
-		_ajouter_volume(_reliefs[duche][usage - REPLAT], materiau).position = coin
+		_ajouter_volume(volumes[index], materiau).position = coin
 	var peuplement: PeuplementDuches = PeuplementDuches.new(duche)
 	for lot: PeuplementDuches.Lot in peuplement.lots:
 		_ajouter_volume(lot.surface.livrer(), _matiere_debout(duche, lot))
@@ -199,8 +210,8 @@ func _lancer_troupes(duche: int, peuplement: PeuplementDuches) -> void:
 		_troupes.append(troupe)
 
 
-func _matiere(duche: int, image: Texture2D) -> ShaderMaterial:
-	var materiau: ShaderMaterial = _materiau(DOSSIER + "matiere", 0, false)
+func _matiere(duche: int, image: Texture2D, nuanceur: String = "matiere") -> ShaderMaterial:
+	var materiau: ShaderMaterial = _materiau(DOSSIER + nuanceur, 0, false)
 	materiau.set_shader_parameter(&"dessin", image)
 	var portail: Vector3 = TerrainDuches.vers_monde(duche, PeuplementDuches.PORTAIL)
 	var cour: Vector3 = TerrainDuches.vers_monde(duche, PeuplementDuches.CHATEAU)
@@ -212,7 +223,6 @@ func _matiere(duche: int, image: Texture2D) -> ShaderMaterial:
 
 func _matiere_debout(duche: int, lot: PeuplementDuches.Lot) -> ShaderMaterial:
 	var materiau: ShaderMaterial = _matiere(duche, lot.image)
-	materiau.set_shader_parameter(&"usage", DEBOUT)
 	materiau.set_shader_parameter(&"recoit_ombre", lot.recoit_ombre)
 	materiau.set_shader_parameter(&"grille", Vector2(lot.grille))
 	materiau.set_shader_parameter(&"images", float(lot.images))

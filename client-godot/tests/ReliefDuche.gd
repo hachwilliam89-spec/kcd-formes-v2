@@ -2,6 +2,9 @@ extends SceneTree
 ## Relief de l’écran de choix : la route reste plane, les duchés voisins se rejoignent sous
 ## les rivières et tout ce qui se dresse a les pieds au sec.
 
+## Au-delà, l’écran de choix ralentit les cartes graphiques modestes.
+const TRIANGLES_MAX: int = 9000
+
 var _erreurs: int = 0
 
 
@@ -39,6 +42,8 @@ func _verifier_volumes(duche: int) -> void:
 			break
 	var volumes: Array[Mesh] = TerrainDuches.construire(duche)
 	_attendre(volumes.size() == 2, "Un duché a des replats et des parois")
+	var triangles: int = (volumes[0].surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	_attendre(triangles < TRIANGLES_MAX, "Les replats du duché %d restent légers : %d triangles" % [duche, triangles])
 	var boite: AABB = volumes[0].get_aabb()
 	_attendre(boite.end.y > 3.0, "Le fond du duché %d s’élève" % duche)
 	_attendre(boite.end.x <= TerrainDuches.LARGEUR and boite.end.z <= TerrainDuches.LONGUEUR, "Le duché %d reste chez lui" % duche)

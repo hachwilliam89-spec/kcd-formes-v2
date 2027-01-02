@@ -376,6 +376,12 @@ func _allumer(lieu: Vector3, couleur: Color, portee: float, force: float) -> voi
 	_flammes.append(lumiere)
 
 
+## Chaque lampe pèse sur tous les pixels qu’elle touche. Les flammes restent dessinées.
+func garder_lampes(actives: bool) -> void:
+	for lampe: OmniLight3D in _flammes:
+		lampe.visible = actives
+
+
 func _process(delta: float) -> void:
 	_temps += delta
 	for anime: Dictionary in _animes:
