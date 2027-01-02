@@ -30,6 +30,7 @@ func installer(visuel: EnemyVisual, pied: float) -> void:
 	add_child(_toile)
 	planche = PlancheHd.creer(get_texture(), Vector2.ONE * cote, visuel.display_cells * cote / visuel.frame_size.x,
 		(pied * visuel.frame_size.y + MARGE) / cote)
+	planche.cerner()
 	planche.visible = false
 
 

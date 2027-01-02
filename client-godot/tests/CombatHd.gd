@@ -25,6 +25,7 @@ func _executer() -> void:
 	var milieu: Rect2 = JaugesHd.cadre_jauge(Vector2(100, 40), 50)
 	_verifier(milieu == Rect2(75, 36, 50, 4), "La jauge doit suivre la tête au centre du plateau")
 	_verifier_premier_tick()
+	_verifier_contours()
 	_verifier_passages()
 	_verifier_marche()
 	_verifier_dragon()
@@ -213,3 +214,19 @@ func _vortex_ouvert() -> bool:
 
 func _taille_a() -> float:
 	return (combat._ennemis["a"]["planche"] as Node3D).scale.y / CadreHd.REDRESSEMENT
+
+
+## Le trait garde la même épaisseur à l'écran pour un petit ennemi dessiné finement et pour une
+## tour. Le décor, lui, n'en reçoit pas.
+func _verifier_contours() -> void:
+	var image: PlaceholderTexture2D = PlaceholderTexture2D.new()
+	image.size = Vector2(480, 1536)
+	for cas: Array in [[Vector2(40, 64), 1.0, 1.0], [Vector2(96, 96), 1.1, 2.0]]:
+		var planche: PlancheHd = PlancheHd.creer(image, cas[0], cas[1])
+		var decor: ShaderMaterial = planche.material_override
+		planche.cerner()
+		var cernee: ShaderMaterial = planche.material_override
+		_verifier(cernee.get_shader_parameter("contour") == cas[2], "Épaisseur du contour pour %s" % cas[0])
+		_verifier(cernee.get_shader_parameter("cadre") == cas[0], "Le contour reste dans son image")
+		_verifier(decor.get_shader_parameter("contour") == null, "Le décor de la même planche reste sans contour")
+		planche.free()
