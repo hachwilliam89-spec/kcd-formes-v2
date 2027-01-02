@@ -1,6 +1,28 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/boot/Boot.gd" id="1_boot"]
+[ext_resource type="Script" path="res://ui/home/TitreJeu.gd" id="2_titre"]
+[ext_resource type="Texture2D" path="res://ui/home/panorama/chateau.webp" id="3_chateau"]
+[ext_resource type="Texture2D" path="res://ui/home/panorama/rochers.webp" id="4_rochers"]
+
+[sub_resource type="Gradient" id="Degrade"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0.063, 0.161, 0.329, 1, 0.153, 0.141, 0.318, 1, 0.031, 0.039, 0.098, 1)
+
+[sub_resource type="GradientTexture2D" id="Nuit"]
+gradient = SubResource("Degrade")
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="DegradeLueur"]
+colors = PackedColorArray(1, 0.702, 0.353, 0.3, 1, 0.702, 0.353, 0)
+
+[sub_resource type="GradientTexture2D" id="Lueur"]
+gradient = SubResource("DegradeLueur")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [sub_resource type="StyleBoxFlat" id="FondJauge"]
 bg_color = Color(0.039, 0.047, 0.118, 1)
@@ -8,7 +30,7 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.545, 0.42, 0.235, 1)
+border_color = Color(0.725, 0.541, 0.235, 1)
 
 [sub_resource type="StyleBoxFlat" id="RemplissageJauge"]
 bg_color = Color(0.929, 0.765, 0.447, 1)
@@ -18,43 +40,84 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.545, 0.42, 0.235, 1)
 
-[node name="Boot" type="Panel"]
+[node name="Boot" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"Screen"
 script = ExtResource("1_boot")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Ciel" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("Nuit")
+expand_mode = 1
+
+[node name="Lueur" type="TextureRect" parent="."]
+texture_filter = 2
+layout_mode = 1
+anchor_left = 0.1
+anchor_top = 0.05
+anchor_right = 0.9
+anchor_bottom = 0.95
+mouse_filter = 2
+texture = SubResource("Lueur")
+expand_mode = 1
+
+[node name="Chateau" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 2
+layout_mode = 1
+anchor_left = 0.1
+anchor_top = 0.2
+anchor_right = 0.9
+anchor_bottom = 0.74
+mouse_filter = 2
+texture = ExtResource("3_chateau")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Rochers" type="TextureRect" parent="."]
+texture_filter = 2
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 0.84
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("4_rochers")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Titre" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+script = ExtResource("2_titre")
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.79
+anchor_right = 0.5
+anchor_bottom = 0.79
 grow_horizontal = 2
-grow_vertical = 2
 
-[node name="Box" type="VBoxContainer" parent="Center"]
-layout_mode = 2
-
-[node name="Title" type="Label" parent="Center/Box"]
-layout_mode = 2
-theme_type_variation = &"TitleLabel"
-text = "War Seasons"
-horizontal_alignment = 1
-
-[node name="Status" type="Label" parent="Center/Box"]
+[node name="Status" type="Label" parent="Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TexteBilan"
-text = "Chargement…"
+theme_override_font_sizes/font_size = 9
+text = "Les bannières se lèvent…"
 horizontal_alignment = 1
 
-[node name="Jauge" type="ProgressBar" parent="Center/Box"]
+[node name="Jauge" type="ProgressBar" parent="Box"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 8)
+custom_minimum_size = Vector2(190, 6)
 layout_mode = 2
 theme_override_styles/background = SubResource("FondJauge")
 theme_override_styles/fill = SubResource("RemplissageJauge")
@@ -62,9 +125,10 @@ max_value = 1.0
 step = 0.001
 show_percentage = false
 
-[node name="Retry" type="Button" parent="Center/Box"]
+[node name="Retry" type="Button" parent="Box"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_horizontal = 4
 theme_type_variation = &"LancementBataille"
 text = "Réessayer"

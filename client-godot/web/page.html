@@ -10,18 +10,26 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1420; }
 body { color: #f2e4c0; font: 600 16px/1.5 Georgia, serif; touch-action: none; }
 #canvas { display: block; outline: none; }
-#accueil { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 24px; padding: 24px; text-align: center; background: radial-gradient(circle at 50% 40%, #24344c, #0d1420 70%); }
+#accueil { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2vh; padding: 6vh 24px 0; text-align: center; background: radial-gradient(ellipse at 50% 48%, rgb(255 179 90 / 0.26), transparent 52%), linear-gradient(#102954, #272451 55%, #080a19); }
 #accueil[hidden] { display: none; }
-#accueil img { width: min(420px, 70vw); max-height: 45vh; object-fit: contain; }
+#accueil img { image-rendering: pixelated; }
+#titre { position: relative; width: min(84vw, 72vh); }
+#titre img { display: block; width: 100%; }
+#titre #ecu { position: absolute; top: 0; left: 32.36%; width: 12.08%; image-rendering: auto; }
+#chateau { flex: 1 1 0; min-height: 0; max-width: 90vw; object-fit: contain; animation: flotter 6s ease-in-out infinite alternate; }
+@keyframes flotter { from { transform: translateY(0.8vh); } to { transform: translateY(-0.8vh); } }
+@media (prefers-reduced-motion: reduce) { #chateau { animation: none; } }
+#etat { display: grid; justify-items: center; gap: 10px; }
+#rochers { width: 100vw; height: 15vh; object-fit: cover; object-position: top; }
 #accueil p { margin: 0; max-width: 32em; }
 #detail { font-size: 14px; font-weight: 400; opacity: 0.75; }
-#jauge { width: min(320px, 70vw); height: 12px; appearance: none; border: 2px solid #b98a3c; border-radius: 6px; overflow: hidden; background: #0d1420; }
+#jauge { width: min(320px, 70vw); height: 12px; appearance: none; border: 2px solid #b98a3c; overflow: hidden; background: #0d1420; }
 #jauge::-webkit-progress-bar { background: #0d1420; }
 #jauge::-webkit-progress-value { background: #e0b04f; }
 #jauge::-moz-progress-bar { background: #e0b04f; }
 #secours { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 #secours[hidden] { display: none; }
-#secours a { padding: 10px 18px; border: 2px solid #b98a3c; border-radius: 6px; color: inherit; text-decoration: none; background: #24344c; }
+#secours a { padding: 10px 18px; border: 2px solid #b98a3c; color: inherit; text-decoration: none; background: #24344c; }
 #secours a:hover, #secours a:focus-visible { background: #35507a; outline: none; }
 </style>
 <script>
@@ -41,14 +49,21 @@ $GODOT_HEAD_INCLUDE
 <body>
 <canvas id="canvas" tabindex="0">War Seasons a besoin d'un navigateur récent.</canvas>
 <div id="accueil">
-  <img src="logo.webp" alt="War Seasons" onerror="this.remove()">
-  <p id="message" role="status">Chargement du royaume…</p>
-  <progress id="jauge" aria-label="Chargement"></progress>
-  <p id="detail">La première visite télécharge le jeu. Les suivantes sont plus rapides.</p>
-  <div id="secours" hidden>
-    <a href="">Réessayer</a>
-    <a href="/?version=phaser">Jouer à la version classique</a>
+  <div id="titre">
+    <img src="war-seasons.png" alt="War Seasons">
+    <img id="ecu" src="logo.webp" alt="">
   </div>
+  <img id="chateau" src="chateau.webp" alt="" onerror="this.remove()">
+  <div id="etat">
+    <p id="message" role="status">Chargement du royaume…</p>
+    <progress id="jauge" aria-label="Chargement"></progress>
+    <p id="detail">La première visite télécharge le jeu. Les suivantes sont plus rapides.</p>
+    <div id="secours" hidden>
+      <a href="">Réessayer</a>
+      <a href="/?version=phaser">Jouer à la version classique</a>
+    </div>
+  </div>
+  <img id="rochers" src="rochers.webp" alt="" onerror="this.remove()">
 </div>
 <script src="$GODOT_URL"></script>
 <script>

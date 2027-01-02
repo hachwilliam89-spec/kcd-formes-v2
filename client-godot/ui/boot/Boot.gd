@@ -8,6 +8,8 @@ extends Control
 @onready var _status: Label = %Status
 @onready var _retry: Button = %Retry
 @onready var _jauge: ProgressBar = %Jauge
+@onready var _titre: TitreJeu = %Titre
+@onready var _chateau: TextureRect = %Chateau
 
 ## Absent hors du web.
 var _attente_page: JavaScriptObject
@@ -16,6 +18,9 @@ var _attente_page: JavaScriptObject
 func _ready() -> void:
 	HabillageBataille.charger()
 	_retry.pressed.connect(_check_session)
+	ThemeAccueil.adoucir_textes(self)
+	resized.connect(_disposer)
+	_disposer()
 	if OS.has_feature("web"):
 		_attente_page = JavaScriptBridge.get_interface("attente")
 	if Router.bench_requested():
@@ -23,6 +28,16 @@ func _ready() -> void:
 		return
 	await _preparer_accueil()
 	_check_session()
+
+
+func _disposer() -> void:
+	_titre.poser(size.x * 0.5, size.y * 0.06, minf(size.x * 0.84, size.y * 0.72))
+
+
+## Le château flotte déjà, comme à l’accueil.
+func _process(_delta: float) -> void:
+	if not AnimationAccueil.mouvement_reduit():
+		_chateau.position.y = size.y * (0.2 + 0.008 * sin(Time.get_ticks_msec() * 0.0011))
 
 
 func _preparer_accueil() -> void:

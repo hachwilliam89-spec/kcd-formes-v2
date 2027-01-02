@@ -4,11 +4,6 @@ extends VBoxContainer
 ## serveur, les illustrations et les noms de l’arsenal du web.
 
 const VISUELS: VisualCatalog = preload("res://visuals/visual_catalog.tres")
-const ECLAIRAGES: Dictionary[String, Color] = {
-	"spring": Color("#f783a950"), "desert": Color("#edac3d59"),
-	"autumn": Color("#ef6c336b"), "fourche": Color("#81d8ff55"),
-}
-
 ## Mesure de la maquette : un centième de la largeur de l’image.
 var unite: float = 4.0
 
@@ -30,6 +25,7 @@ func _ready() -> void:
 	_etat = _libelle(self, "", &"DetailsBataille")
 	_reessayer = Button.new()
 	_reessayer.text = "Recharger l’arsenal"
+	_reessayer.theme_type_variation = &"BoutonDiscret"
 	_reessayer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_reessayer.pressed.connect(charger)
 	_reessayer.hide()
@@ -148,10 +144,11 @@ func _ajouter_niveau(niveau: TowerSpecDto.Level, prix: int, mur: bool) -> void:
 	panneau.add_child(fiche)
 	_ligne(fiche, "%d murs maximum" % _defense.max_count if mur else "Niveau %d" % niveau.level, "%d or" % prix, &"Rubrique")
 
-	var illustration: TextureRect = TextureRect.new()
-	illustration.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	illustration.custom_minimum_size.y = 7.8 * unite
-	illustration.texture = _halo(ECLAIRAGES.get(_saison, Color("#f783a950")))
+	var illustration: VignetteDuche = VignetteDuche.new()
+	illustration.carte = _saison
+	illustration.ombre = 0.4
+	illustration.custom_minimum_size.y = 8.0 * unite
+	illustration.adapter(unite)
 	fiche.add_child(illustration)
 	var portrait: PortraitTour = PortraitTour.new()
 	portrait.atlas = _atlas
@@ -166,11 +163,35 @@ func _ajouter_niveau(niveau: TowerSpecDto.Level, prix: int, mur: bool) -> void:
 	var titre: Label = _libelle(fiche, TowerNames.niveau(_defense.type, niveau.level), &"TitreBataille")
 	titre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	titre.custom_minimum_size.y = 2.4 * unite
-	fiche.add_child(HSeparator.new())
+	var sommet: TowerSpecDto.Level = _defense.levels.back()
 	if not mur:
-		_ligne(fiche, "Dégâts", str(niveau.damage), &"DetailsBataille")
-		_ligne(fiche, "Portée", Nombres.francais(niveau.range_cells), &"DetailsBataille")
-	_ligne(fiche, "PV", str(niveau.max_hp), &"DetailsBataille")
+		_mesure(fiche, "Dégâts", str(niveau.damage), float(niveau.damage) / maxf(sommet.damage, 1.0))
+		_mesure(fiche, "Portée", Nombres.francais(niveau.range_cells), niveau.range_cells / maxf(sommet.range_cells, 1.0))
+	_mesure(fiche, "PV", str(niveau.max_hp), float(niveau.max_hp) / maxf(sommet.max_hp, 1.0))
+
+
+## La barre compare le niveau au dernier de la même défense.
+func _mesure(parent: Control, nom: String, valeur: String, part: float) -> void:
+	var ligne: HBoxContainer = HBoxContainer.new()
+	ligne.add_theme_constant_override("separation", roundi(0.9 * unite))
+	parent.add_child(ligne)
+	var titre: Label = _libelle(ligne, nom, &"DetailsBataille")
+	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	titre.custom_minimum_size.x = 5.0 * unite
+	var barre: ProgressBar = ProgressBar.new()
+	barre.theme_type_variation = &"MesureArsenal"
+	barre.show_percentage = false
+	barre.max_value = 1.0
+	barre.step = 0.01
+	barre.value = part
+	barre.custom_minimum_size.y = 0.5 * unite
+	barre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	barre.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	barre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ligne.add_child(barre)
+	var chiffre: Label = _libelle(ligne, valeur, &"DetailsBataille")
+	chiffre.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	chiffre.custom_minimum_size.x = 3.4 * unite
 
 
 func _signaler(message: String) -> void:
@@ -217,15 +238,3 @@ func _ligne(parent: Control, nom: String, valeur: String, style: StringName) -> 
 	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_libelle(ligne, valeur, style)
-
-
-static func _halo(teinte: Color) -> GradientTexture2D:
-	var texture: GradientTexture2D = GradientTexture2D.new()
-	texture.gradient = Gradient.new()
-	texture.gradient.colors = PackedColorArray([teinte, Color(teinte, 0.0)])
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.6)
-	texture.fill_to = Vector2(1.0, 0.6)
-	texture.width = 96
-	texture.height = 96
-	return texture

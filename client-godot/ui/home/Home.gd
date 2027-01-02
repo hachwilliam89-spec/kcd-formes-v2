@@ -123,6 +123,7 @@ func _ouvrir_menu() -> void:
 	_basculer_titre(false)
 	_decor.afficher_menu()
 	_decor.aider(AIDE_MENU)
+	AnimationAccueil.cascade(_menu.get_children() + _cour.get_children())
 	_accueil.grab_focus()
 
 
@@ -181,7 +182,9 @@ func _charger_cartes() -> void:
 	_duches.attendre()
 	var resultat: ApiResult = await Api.list_maps()
 	_chargement_cartes = false
-	var cartes: Array[String] = _ordonner(DtoParse.strings(resultat.data)) if resultat.ok else []
+	var cartes: Array[String] = []
+	if resultat.ok:
+		cartes = _ordonner(DtoParse.strings(resultat.data))
 	if cartes.is_empty():
 		_duches.signaler(resultat.error if not resultat.ok else "Aucun terrain disponible.")
 		return
@@ -224,7 +227,6 @@ func _retour_menu() -> void:
 
 func _ouvrir_livre(bouton: Button) -> void:
 	_bouton_livre = bouton
-	_masquer_commandes(true)
 	_decor.aider(AIDE_LIVRE)
 	if bouton == _bestiaire:
 		_livres.ouvrir_bestiaire(Router.current_map_id)
@@ -232,6 +234,7 @@ func _ouvrir_livre(bouton: Button) -> void:
 		_livres.ouvrir_arsenal()
 	else:
 		_livres.ouvrir_classement(Router.current_map_id)
+	_masquer_commandes(true)
 
 
 func _retour_livre() -> void:
@@ -246,6 +249,7 @@ func _masquer_commandes(masquer: bool) -> void:
 	_cour.visible = not masquer
 	_compte.visible = not masquer
 	_decor.reduire_titre(masquer)
+	_decor.estomper(masquer and _livres.visible)
 
 
 func _lancer_partie(carte: String) -> void:

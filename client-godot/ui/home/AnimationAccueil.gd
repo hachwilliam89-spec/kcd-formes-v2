@@ -33,6 +33,20 @@ static func mouvement_reduit() -> bool:
 		"window.matchMedia('(prefers-reduced-motion: reduce)').matches", true))
 
 
+## Les commandes se montrent l’une après l’autre, sans retarder un clic.
+static func cascade(commandes: Array[Node]) -> void:
+	if mouvement_reduit():
+		return
+	var rang: int = 0
+	for commande: Node in commandes:
+		var vue: Control = commande as Control
+		if vue == null or not vue.visible:
+			continue
+		vue.modulate.a = 0.0
+		vue.create_tween().tween_property(vue, "modulate:a", 1.0, 0.25).set_delay(0.05 * rang)
+		rang += 1
+
+
 func _draw() -> void:
 	_tracer_les_oiseaux()
 	for index: int in _duches.size():
@@ -46,6 +60,8 @@ func _animer_assaut(duche: Dictionary, index: int) -> void:
 	var porte: Vector2 = duche["porte"]
 	var forteresse: Vector2 = duche["position"]
 	var base: float = duche["base"]
+	# La lueur du portail baigne le terrain autour de lui.
+	_halo(_halo_rose, porte + Vector2(0, 12), Vector2(150, 105), 0.15 + 0.05 * sin(_temps * 1.3 + index * 2.0))
 	_halo(_halo_rose, porte, Vector2(53, 65), 0.25 + 0.16 * sin(_temps * 2.0 + index * 4.0))
 	for grain: int in 36:
 		var angle: float = grain * 2.4 + _temps * (1.7 if grain % 2 != 0 else -1.1)

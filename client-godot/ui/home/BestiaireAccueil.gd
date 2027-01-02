@@ -21,8 +21,6 @@ func presenter(carte: String) -> void:
 	VISUELS.charger_planches()
 
 	_presenter_la_fiche()
-	add_child(HSeparator.new())
-
 	var liste: HFlowContainer = HFlowContainer.new()
 	liste.alignment = FlowContainer.ALIGNMENT_CENTER
 	add_child(liste)
@@ -55,9 +53,16 @@ func _presenter_la_fiche() -> void:
 	fiche.add_theme_constant_override("separation", roundi(2.0 * unite))
 	add_child(fiche)
 	_portrait = Hud.EnemyIcon.new()
-	_portrait.custom_minimum_size = Vector2.ONE * 15.0 * unite
 	_portrait.anime = not AnimationAccueil.mouvement_reduit()
-	fiche.add_child(_portrait)
+	var vignette: VignetteDuche = VignetteDuche.new()
+	vignette.carte = _carte
+	vignette.ombre = 0.5
+	vignette.custom_minimum_size = Vector2(23.0, 17.0) * unite
+	vignette.adapter(unite)
+	fiche.add_child(vignette)
+	_portrait.size = Vector2.ONE * 15.0 * unite
+	_portrait.position = (vignette.custom_minimum_size - _portrait.size) * Vector2(0.5, 0.75)
+	vignette.add_child(_portrait)
 
 	var textes: VBoxContainer = VBoxContainer.new()
 	textes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
