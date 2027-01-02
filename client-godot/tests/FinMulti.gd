@@ -37,11 +37,11 @@ func _verifier() -> void:
 		assert(not jeu._bonus_box.visible and not jeu._grille.combat)
 		assert(not jeu._chat._input.editable)
 		if mode == "Coop":
-			assert(jeu._invitation.is_visible_in_tree() and jeu._quitter_salon.is_visible_in_tree())
-			assert(not jeu._end_panel.visible and jeu._ready_button.disabled)
-			assert("7" in jeu._status.text)
-			jeu._grille.adapter_format(Vector2(1440, 720))
-			assert(jeu.get_node("%Salon").size.x == 580, "Largeur du salon avec code")
+			assert(jeu._end_panel.visible and jeu._ready_button.disabled)
+			assert(not jeu.get_node("%Salon").visible, "Le bilan remplace le salon, dont les commandes ne servent plus")
+			assert(jeu.get_node("%EndTitle").text == "Le château est tombé")
+			assert("7" in jeu.get_node("%Explication").text)
+			assert(jeu._home.is_visible_in_tree() and jeu._replay.is_visible_in_tree())
 			jeu._on_ready_toggled(false)
 			jeu._on_start()
 		else:
@@ -52,8 +52,8 @@ func _verifier() -> void:
 				"board":{"tick":70, "wave":6, "status":"FINISHED"},
 				"opponent":{"username":"Ada", "wave":7, "score":32}})
 			assert(jeu.get_node("%EndTitle").text == "Défaite" and jeu._home.has_focus())
-			assert("Toi : vague 6, 24 tués" in jeu.get_node("%EndSummary").text)
-			assert("Ada : vague 7, 32 tués" in jeu.get_node("%EndSummary").text)
+			var score: Array = jeu.get_node("%Tableau").get_children().map(func(cellule: Label) -> String: return cellule.text)
+			assert(score.slice(0, 9) == ["Toi", "", "Ada", "6", "Vague", "7", "24", "Ennemis tués", "32"], str(score))
 			jeu._on_message(source, {"status":"RUNNING", "board":{"tick":69, "status":"RUNNING"}})
 			assert(not jeu._ticks.playing and jeu._end_panel.visible)
 		jeu._on_chat_submitted("Trop tard")

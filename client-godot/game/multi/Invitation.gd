@@ -1,8 +1,8 @@
 class_name Invitation
 extends VBoxContainer
-## Vignette et code du salon, comme RoomCode.tsx.
+## Duché de la partie et code à donner à l'autre joueur, comme RoomCode.tsx.
 
-@onready var _apercu: TextureRect = TextureRect.new()
+@onready var vue: VueDuche = VueDuche.new()
 @onready var duche: Label = Label.new()
 @onready var code: LineEdit = LineEdit.new()
 @onready var copier: Button = Button.new()
@@ -10,37 +10,32 @@ extends VBoxContainer
 
 
 func _ready() -> void:
-	_apercu.custom_minimum_size.y = 114
-	_apercu.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_apercu.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	add_child(_apercu)
-	duche.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	duche.theme_type_variation = &"TitreBataille"
-	duche.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(duche)
+	theme_type_variation = &"SalonSerre"
+	vue.hide()
+	add_child(vue)
+	_libelle(duche, &"SalonDuche")
 	var titre: Label = Label.new()
-	titre.theme_type_variation = &"DetailsBataille"
-	titre.text = "Code d’invitation"
-	add_child(titre)
+	titre.text = "CODE D’INVITATION"
+	_libelle(titre, &"SalonRubrique")
 	var ligne: HBoxContainer = HBoxContainer.new()
 	add_child(ligne)
 	code.editable = false
-	code.theme_type_variation = &"CodeInvitation"
+	code.theme_type_variation = &"SalonCode"
+	code.texture_filter = TEXTURE_FILTER_LINEAR
 	code.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	code.size_flags_horizontal = SIZE_EXPAND_FILL
 	ligne.add_child(code)
-	copier.theme_type_variation = &"CommandeBataille"
+	copier.theme_type_variation = &"SalonCommande"
+	copier.texture_filter = TEXTURE_FILTER_LINEAR
+	copier.custom_minimum_size.x = 92
 	copier.pressed.connect(_copier)
 	ligne.add_child(copier)
 	aide.text = "Sélectionne le code et copie-le pour inviter un ami."
-	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	aide.theme_type_variation = &"DetailsBataille"
-	add_child(aide)
+	_libelle(aide, &"SalonAttente")
 
 
-func presenter(valeur: String, carte: String, image: Texture2D = null) -> void:
-	_apercu.texture = image
-	_apercu.visible = image != null
+func presenter(valeur: String, carte: String, fresque: Texture2D = null) -> void:
+	vue.presenter(fresque, carte)
 	var saison: String = MapNames.SAISONS.get(carte, "")
 	duche.text = MapNames.label(carte)
 	if not saison.is_empty():
@@ -49,6 +44,14 @@ func presenter(valeur: String, carte: String, image: Texture2D = null) -> void:
 		code.text = valeur
 		copier.text = "Copier"
 		aide.hide()
+
+
+func _libelle(libelle: Label, style: StringName) -> void:
+	libelle.theme_type_variation = style
+	libelle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	libelle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	libelle.texture_filter = TEXTURE_FILTER_LINEAR
+	add_child(libelle)
 
 
 func _copier() -> void:

@@ -8,7 +8,7 @@
 [ext_resource type="Script" path="res://game/battle/BattleView.gd" id="4_battle"]
 [ext_resource type="Resource" path="res://visuals/visual_catalog.tres" id="5_catalog"]
 [ext_resource type="Script" path="res://game/TickPlayer.gd" id="6_ticks"]
-[ext_resource type="Script" path="res://game/TowerBar.gd" id="7_towerbar"]
+[ext_resource type="Script" path="res://game/hud/solo/CasesDefense.gd" id="7_towerbar"]
 [ext_resource type="Script" path="res://game/multi/ChatBox.gd" id="8_chat"]
 [ext_resource type="Script" path="res://game/battle/SeasonView.gd" id="20_season"]
 [ext_resource type="Script" path="res://ui/AudioMenu.gd" id="30_audio"]
@@ -22,8 +22,16 @@
 [ext_resource type="Script" path="res://game/hud/AideCommandes.gd" id="aide"]
 [ext_resource type="Script" path="res://game/hud/solo/AvisPlateau.gd" id="avis"]
 
-[ext_resource type="Script" path="res://game/multi/BilanDuel.gd" id="bilan"]
+[ext_resource type="Script" path="res://game/multi/BilanMulti.gd" id="bilan"]
 [ext_resource type="Script" path="res://game/hud/TexteReserve.gd" id="texte_reserve"]
+[ext_resource type="Script" path="res://game/hud/solo/CadrePlateau.gd" id="cadre_plateau"]
+[ext_resource type="Script" path="res://game/hud/solo/PanneauDefenses.gd" id="defenses"]
+[ext_resource type="Script" path="res://game/hud/solo/PanneauDuche.gd" id="duche"]
+[ext_resource type="Script" path="res://game/hud/solo/Panorama.gd" id="panorama"]
+[ext_resource type="Script" path="res://game/hud/solo/GardienSolo.gd" id="gardien"]
+[ext_resource type="Script" path="res://game/multi/PiedMulti.gd" id="pied"]
+[ext_resource type="Script" path="res://game/multi/PlacesSalon.gd" id="places"]
+[ext_resource type="Script" path="res://game/multi/LogoSalon.gd" id="logo"]
 
 [node name="Match" type="Panel"]
 layout_mode = 3
@@ -43,85 +51,105 @@ script = ExtResource("6_ticks")
 script = ExtResource("grille")
 layout_mode = 0
 
+[node name="Decor" type="TextureRect" parent="Layout"]
+unique_name_in_owner = true
+self_modulate = Color(0.5, 0.52, 0.66, 1)
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
 [node name="MapArea" type="Control" parent="Layout"]
 unique_name_in_owner = true
 clip_contents = true
-layout_mode = 2
-size_flags_horizontal = 3
+layout_mode = 0
+script = ExtResource("cadre_plateau")
 
-[node name="MapView" type="Node2D" parent="Layout/MapArea"]
+[node name="Toile" type="Control" parent="Layout/MapArea"]
+unique_name_in_owner = true
+clip_contents = true
+mouse_filter = 2
+
+[node name="MapView" type="Node2D" parent="Layout/MapArea/Toile"]
 unique_name_in_owner = true
 script = ExtResource("2_mapview")
 en_relief = true
 palette = ExtResource("3_palette")
 
-[node name="SeasonView" type="Node2D" parent="Layout/MapArea/MapView"]
+[node name="SeasonView" type="Node2D" parent="Layout/MapArea/Toile/MapView"]
 unique_name_in_owner = true
 script = ExtResource("20_season")
 
-[node name="BattleView" type="Node2D" parent="Layout/MapArea/MapView"]
+[node name="BattleView" type="Node2D" parent="Layout/MapArea/Toile/MapView"]
 unique_name_in_owner = true
 script = ExtResource("4_battle")
 catalog = ExtResource("5_catalog")
 
-[node name="CadreCarte" type="NinePatchRect" parent="Layout/MapArea" groups=["plateau"]]
+[node name="CadreCarte" type="PanelContainer" parent="Layout/MapArea"]
 unique_name_in_owner = true
 mouse_filter = 2
-draw_center = false
-patch_margin_left = 18
-patch_margin_top = 18
-patch_margin_right = 18
-patch_margin_bottom = 18
+theme_type_variation = &"HudCadrePlateau"
 
-[node name="CentrageBonus" type="CenterContainer" parent="Layout/MapArea/CadreCarte"]
+[node name="Gemmes" type="Control" parent="Layout/MapArea"]
+unique_name_in_owner = true
+mouse_filter = 2
+
+[node name="Surface" type="Control" parent="Layout/MapArea" groups=["plateau"]]
+unique_name_in_owner = true
+z_index = 3
+mouse_filter = 2
+
+[node name="CentrageBonus" type="CenterContainer" parent="Layout/MapArea/Surface"]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 1.0
-offset_top = 8.0
-offset_bottom = 8.0
+offset_top = 2.0
+offset_bottom = 2.0
 mouse_filter = 2
-z_index = 2
 
-[node name="BonusBox" type="PanelContainer" parent="Layout/MapArea/CadreCarte/CentrageBonus"]
+[node name="BonusBox" type="PanelContainer" parent="Layout/MapArea/Surface/CentrageBonus"]
 unique_name_in_owner = true
 visible = false
 theme_type_variation = &"BandeauBonus"
 script = ExtResource("bonus")
 reliques = ExtResource("reliques")
 
-[node name="Ligne" type="HBoxContainer" parent="Layout/MapArea/CadreCarte/CentrageBonus/BonusBox"]
+[node name="Ligne" type="HBoxContainer" parent="Layout/MapArea/Surface/CentrageBonus/BonusBox"]
 theme_type_variation = &"LigneBonus"
 mouse_filter = 2
 
-[node name="Titre" type="Label" parent="Layout/MapArea/CadreCarte/CentrageBonus/BonusBox/Ligne"]
+[node name="Titre" type="Label" parent="Layout/MapArea/Surface/CentrageBonus/BonusBox/Ligne"]
 theme_type_variation = &"TitreBonus"
 
-[node name="Info" type="PanelContainer" parent="Layout/MapArea/CadreCarte"]
+[node name="Info" type="PanelContainer" parent="Layout/MapArea/Surface"]
 unique_name_in_owner = true
 visible = false
-z_index = 2
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -14.0
-offset_bottom = -14.0
+offset_top = -8.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_type_variation = &"BandeauBonus"
+theme_type_variation = &"HudPanneauAvis"
 script = ExtResource("avis")
 duree = 3.0
 
-[node name="Message" type="Label" parent="Layout/MapArea/CadreCarte/Info"]
+[node name="Message" type="Label" parent="Layout/MapArea/Surface/Info"]
 texture_filter = 2
-theme_type_variation = &"DetailsBataille"
+theme_type_variation = &"HudAvis"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Fps" type="Label" parent="Layout/MapArea"]
+[node name="Fps" type="Label" parent="Layout/MapArea/Surface"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 4.0
@@ -131,37 +159,44 @@ theme_type_variation = &"FpsLabel"
 [node name="AccueilSalon" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 0
-theme_type_variation = &"EnteteBataille"
+theme_type_variation = &"HudPanneauPied"
 
 [node name="Navigation" type="HBoxContainer" parent="Layout/AccueilSalon"]
 unique_name_in_owner = true
 layout_mode = 2
-
-[node name="Marque" type="Label" parent="Layout/AccueilSalon/Navigation"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"TitreBataille"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-size_flags_horizontal = 3
-
-[node name="Audio" type="Button" parent="Layout/AccueilSalon/Navigation"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"CommandeBataille"
-text = "Son"
-script = ExtResource("30_audio")
+theme_type_variation = &"SalonRangee"
 
 [node name="Back" type="Button" parent="Layout/AccueilSalon/Navigation"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"CommandeBataille"
+theme_type_variation = &"SalonCommande"
 text = "‹ Retour"
+
+[node name="Logo" type="Control" parent="Layout/AccueilSalon/Navigation"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("logo")
+
+[node name="Marque" type="Label" parent="Layout/AccueilSalon/Navigation"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudJoueur"
+
+[node name="Audio" type="Button" parent="Layout/AccueilSalon/Navigation"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(42, 0)
+theme_type_variation = &"HudTouche"
+script = ExtResource("30_audio")
+icone_accueil = true
 
 [node name="Salon" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 0
-theme_type_variation = &"PanneauBataille"
+theme_type_variation = &"SalonPanneau"
 
 [node name="Scroll" type="ScrollContainer" parent="Layout/Salon"]
 unique_name_in_owner = true
@@ -172,188 +207,236 @@ follow_focus = true
 [node name="Box" type="VBoxContainer" parent="Layout/Salon/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"ColonneBataille"
+theme_type_variation = &"SalonColonne"
 size_flags_horizontal = 3
 
 [node name="Title" type="Label" parent="Layout/Salon/Scroll/Box"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"VagueBataille"
+theme_type_variation = &"SalonTitre"
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Status" type="Label" parent="Layout/Salon/Scroll/Box"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"DetailsBataille"
+theme_type_variation = &"SalonTexte"
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Lobby" type="VBoxContainer" parent="Layout/Salon/Scroll/Box"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"ColonneBataille"
+theme_type_variation = &"SalonColonne"
+
+[node name="TitreCartes" type="Label" parent="Layout/Salon/Scroll/Box/Lobby"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SalonRubrique"
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "CHOISIS LE DUCHÉ À DÉFENDRE"
 
 [node name="Cartes" type="GridContainer" parent="Layout/Salon/Scroll/Box/Lobby"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"SalonGrille"
 columns = 4
 
-[node name="Create" type="Button" parent="Layout/Salon/Scroll/Box/Lobby"]
+[node name="Entree" type="BoxContainer" parent="Layout/Salon/Scroll/Box/Lobby"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-theme_type_variation = &"LancementBataille"
+theme_type_variation = &"SalonFlux"
+
+[node name="Create" type="Button" parent="Layout/Salon/Scroll/Box/Lobby/Entree"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 52)
+size_flags_horizontal = 3
+theme_type_variation = &"SalonAction"
 text = "Créer une partie"
 
-[node name="Ou" type="Label" parent="Layout/Salon/Scroll/Box/Lobby"]
+[node name="Ou" type="Label" parent="Layout/Salon/Scroll/Box/Lobby/Entree"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"DetailsBataille"
+theme_type_variation = &"SalonOu"
 text = "ou"
 horizontal_alignment = 1
-autowrap_mode = 3
+vertical_alignment = 1
 
-[node name="JoinRow" type="HBoxContainer" parent="Layout/Salon/Scroll/Box/Lobby"]
+[node name="JoinRow" type="HBoxContainer" parent="Layout/Salon/Scroll/Box/Lobby/Entree"]
 unique_name_in_owner = true
-layout_mode = 2
-
-[node name="Code" type="LineEdit" parent="Layout/Salon/Scroll/Box/Lobby/JoinRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"CodeInvitation"
+
+[node name="Code" type="LineEdit" parent="Layout/Salon/Scroll/Box/Lobby/Entree/JoinRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 52)
+size_flags_horizontal = 3
+theme_type_variation = &"SalonCode"
 placeholder_text = "CODE"
 max_length = 6
 alignment = 1
 
-[node name="Join" type="Button" parent="Layout/Salon/Scroll/Box/Lobby/JoinRow"]
+[node name="Join" type="Button" parent="Layout/Salon/Scroll/Box/Lobby/Entree/JoinRow"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"CommandeBataille"
+custom_minimum_size = Vector2(128, 0)
+theme_type_variation = &"SalonCommande"
 text = "Rejoindre"
 
-[node name="Invitation" type="VBoxContainer" parent="Layout/Salon/Scroll/Box/Lobby"]
+[node name="Salle" type="BoxContainer" parent="Layout/Salon/Scroll/Box/Lobby"]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
+visible = false
+theme_type_variation = &"SalonFlux"
+
+[node name="Invitation" type="VBoxContainer" parent="Layout/Salon/Scroll/Box/Lobby/Salle"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 script = ExtResource("9_invitation")
 
-[node name="Players" type="Label" parent="Layout/Salon/Scroll/Box/Lobby"]
+[node name="Equipage" type="VBoxContainer" parent="Layout/Salon/Scroll/Box/Lobby/Salle"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"DetailsBataille"
-horizontal_alignment = 1
-autowrap_mode = 3
+size_flags_horizontal = 3
+theme_type_variation = &"SalonColonne"
 
-[node name="Ready" type="Button" parent="Layout/Salon/Scroll/Box/Lobby"]
+[node name="Players" type="VBoxContainer" parent="Layout/Salon/Scroll/Box/Lobby/Salle/Equipage"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"CommandeBataille"
-text = "Je suis prêt"
-custom_minimum_size = Vector2(0, 36)
+theme_type_variation = &"SalonSerre"
+script = ExtResource("places")
+
+[node name="Ready" type="Button" parent="Layout/Salon/Scroll/Box/Lobby/Salle/Equipage"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+theme_type_variation = &"SalonCommande"
 toggle_mode = true
+text = "Je suis prêt"
 
-[node name="Start" type="Button" parent="Layout/Salon/Scroll/Box/Lobby"]
+[node name="Start" type="Button" parent="Layout/Salon/Scroll/Box/Lobby/Salle/Equipage"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-theme_type_variation = &"LancementBataille"
+custom_minimum_size = Vector2(0, 52)
+theme_type_variation = &"SalonAction"
 text = "Démarrer"
 
-[node name="QuitterSalon" type="Button" parent="Layout/Salon/Scroll/Box/Lobby"]
+[node name="QuitterSalon" type="Button" parent="Layout/Salon/Scroll/Box/Lobby/Salle/Equipage"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"CommandeBataille"
+size_flags_horizontal = 4
+theme_type_variation = &"SalonLien"
 text = "Quitter le salon"
-custom_minimum_size = Vector2(0, 36)
 
 [node name="ErreurSalon" type="Label" parent="Layout/Salon/Scroll/Box"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Rubrique"
+theme_type_variation = &"SalonErreur"
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Entete" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 0
-theme_type_variation = &"EnteteBataille"
+theme_type_variation = &"HudPanneauEntete"
 script = ExtResource("bandeau")
 
 [node name="Defenses" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 0
-theme_type_variation = &"PanneauBataille"
+theme_type_variation = &"HudPanneau"
+script = ExtResource("defenses")
 
-[node name="Liste" type="VBoxContainer" parent="Layout/Defenses"]
-unique_name_in_owner = true
+[node name="Defilement" type="ScrollContainer" parent="Layout/Defenses"]
 layout_mode = 2
-theme_type_variation = &"ColonneBataille"
+horizontal_scroll_mode = 0
+follow_focus = true
 
-[node name="TitreTours" type="Label" parent="Layout/Defenses/Liste"]
+[node name="Contenu" type="VBoxContainer" parent="Layout/Defenses/Defilement"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"HudPanneauColonne"
+
+[node name="TitreDefenses" type="Label" parent="Layout/Defenses/Defilement/Contenu"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Rubrique"
+texture_filter = 2
+theme_type_variation = &"HudRubriqueDefenses"
 text = "DÉFENSES"
 horizontal_alignment = 1
-autowrap_mode = 3
 
-[node name="TowerBar" type="GridContainer" parent="Layout/Defenses/Liste"]
+[node name="TowerBar" type="GridContainer" parent="Layout/Defenses/Defilement/Contenu"]
 unique_name_in_owner = true
-layout_mode = 2
 size_flags_vertical = 3
+theme_type_variation = &"HudGrille"
 columns = 1
 script = ExtResource("7_towerbar")
 
-[node name="Role" type="Label" parent="Layout/Defenses/Liste"]
+[node name="RuneDefenses" type="TextureRect" parent="Layout/Defenses/Defilement/Contenu"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"TitreBataille"
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FicheDefense" type="VBoxContainer" parent="Layout/Defenses/Defilement/Contenu"]
+unique_name_in_owner = true
+theme_type_variation = &"HudTitres"
+
+[node name="Role" type="Label" parent="Layout/Defenses/Defilement/Contenu/FicheDefense"]
+unique_name_in_owner = true
+texture_filter = 2
+theme_type_variation = &"HudTitreOr"
 horizontal_alignment = 1
 autowrap_mode = 3
 script = ExtResource("texte_reserve")
 
-[node name="Conseil" type="Label" parent="Layout/Defenses/Liste"]
+[node name="Conseil" type="Label" parent="Layout/Defenses/Defilement/Contenu/FicheDefense"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"DetailsBataille"
+texture_filter = 2
+theme_type_variation = &"HudRole"
 horizontal_alignment = 1
 autowrap_mode = 3
 script = ExtResource("texte_reserve")
 
-[node name="Chiffres" type="Label" parent="Layout/Defenses/Liste"]
+[node name="MargeChiffres" type="MarginContainer" parent="Layout/Defenses/Defilement/Contenu/FicheDefense"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"DetailsBataille"
-horizontal_alignment = 1
-autowrap_mode = 3
-script = ExtResource("texte_reserve")
+theme_type_variation = &"HudMargeChiffres"
+
+[node name="Chiffres" type="GridContainer" parent="Layout/Defenses/Defilement/Contenu/FicheDefense/MargeChiffres"]
+unique_name_in_owner = true
+theme_type_variation = &"HudGrille"
+columns = 2
 
 [node name="Pied" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 0
-theme_type_variation = &"EnteteBataille"
+theme_type_variation = &"HudPanneauPied"
+script = ExtResource("pied")
 
-[node name="Equipe" type="HBoxContainer" parent="Layout/Pied"]
+[node name="Place" type="HBoxContainer" parent="Layout/Pied"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"DuelRangeeLarge"
 
-[node name="Stats" type="Label" parent="Layout/Pied/Equipe"]
+[node name="MargeGardien" type="MarginContainer" parent="Layout/Pied/Place"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
-theme_type_variation = &"DetailsBataille"
-horizontal_alignment = 1
-autowrap_mode = 3
 size_flags_horizontal = 3
-vertical_alignment = 1
+size_flags_vertical = 4
+
+[node name="Gardien" type="VBoxContainer" parent="Layout/Pied/Place/MargeGardien"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("gardien")
 
 [node name="Plus" type="Button" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 0
 theme_type_variation = &"CommandeBataille"
-text = "Chat"
+text = "Discussion"
 
 [node name="Voile" type="ColorRect" parent="Layout"]
 unique_name_in_owner = true
@@ -364,57 +447,55 @@ color = Color(0.01, 0.02, 0.06, 0.78)
 [node name="Gauche" type="VBoxContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 0
-theme_type_variation = &"ColonneBataille"
+theme_type_variation = &"HudColonne"
 
 [node name="Fermer" type="Button" parent="Layout/Gauche"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"CommandeBataille"
+theme_type_variation = &"SalonCommande"
 text = "Fermer ×"
 custom_minimum_size = Vector2(0, 34)
 
 [node name="Domaine" type="PanelContainer" parent="Layout/Gauche"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"PanneauBataille"
+theme_type_variation = &"HudPanneauDuche"
+script = ExtResource("duche")
 
-[node name="Terre" type="VBoxContainer" parent="Layout/Gauche/Domaine"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"ColonneBataille"
+[node name="Paysage" type="VBoxContainer" parent="Layout/Gauche/Domaine"]
+theme_type_variation = &"HudSerre"
 
-[node name="Panorama" type="TextureRect" parent="Layout/Gauche/Domaine/Terre"]
+[node name="Panorama" type="Control" parent="Layout/Gauche/Domaine/Paysage"]
 unique_name_in_owner = true
-layout_mode = 2
-expand_mode = 1
-custom_minimum_size = Vector2(0, 48)
-stretch_mode = 6
+script = ExtResource("panorama")
 
-[node name="Saison" type="Label" parent="Layout/Gauche/Domaine/Terre"]
+[node name="Titres" type="VBoxContainer" parent="Layout/Gauche/Domaine/Paysage"]
+theme_type_variation = &"HudTitres"
+
+[node name="Saison" type="Label" parent="Layout/Gauche/Domaine/Paysage/Titres"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Rubrique"
+texture_filter = 2
+theme_type_variation = &"HudRubrique"
+horizontal_alignment = 1
+uppercase = true
+
+[node name="MapTitle" type="Label" parent="Layout/Gauche/Domaine/Paysage/Titres"]
+unique_name_in_owner = true
+texture_filter = 2
+theme_type_variation = &"HudTitre"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="MapTitle" type="Label" parent="Layout/Gauche/Domaine/Terre"]
+[node name="Description" type="Label" parent="Layout/Gauche/Domaine/Paysage/Titres"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"TitreBataille"
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="Description" type="Label" parent="Layout/Gauche/Domaine/Terre"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"DetailsBataille"
+texture_filter = 2
+theme_type_variation = &"HudTexte"
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Discussion" type="PanelContainer" parent="Layout/Gauche"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"PanneauBataille"
+theme_type_variation = &"HudPanneau"
 size_flags_vertical = 3
 
 [node name="Chat" type="VBoxContainer" parent="Layout/Gauche/Discussion"]
@@ -425,32 +506,35 @@ script = ExtResource("8_chat")
 [node name="Menu" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 0
-theme_type_variation = &"PanneauBataille"
+theme_type_variation = &"HudPanneau"
 
 [node name="Options" type="VBoxContainer" parent="Layout/Menu"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"ColonneBataille"
+theme_type_variation = &"MenuPartie"
 
 [node name="Commandes" type="Button" parent="Layout/Menu/Options"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-theme_type_variation = &"CommandeBataille"
+theme_type_variation = &"SalonCommande"
 text = "Commandes"
 
 [node name="Quitter" type="Button" parent="Layout/Menu/Options"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-theme_type_variation = &"CommandeBataille"
+theme_type_variation = &"SalonCommande"
 text = "Quitter la partie"
 
 [node name="Retour" type="Button" parent="Layout/Menu/Options"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-theme_type_variation = &"CommandeBataille"
+theme_type_variation = &"SalonCommande"
 text = "Retour au combat"
 
-[node name="EndPanel" type="ColorRect" parent="Layout" groups=["voile"]]
+[node name="EndPanel" type="Control" parent="Layout" groups=["voile"]]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -459,7 +543,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.75)
 script = ExtResource("bilan")
 icone_trophee = "res://assets/accueil/icons.png"
 icone_defaite = "res://assets/bilan_solo/fort.png"
@@ -474,55 +557,66 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Panneau" type="PanelContainer" parent="Layout/EndPanel/Centre"]
-theme_type_variation = &"PanneauBilan"
+theme_type_variation = &"FinPanneau"
 
 [node name="DefilementDuel" type="ScrollContainer" parent="Layout/EndPanel/Centre/Panneau"]
 unique_name_in_owner = true
 follow_focus = true
 horizontal_scroll_mode = 0
 
-[node name="MargesDuel" type="MarginContainer" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel"]
+[node name="MargesDuel" type="VBoxContainer" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel"]
 unique_name_in_owner = true
-theme_type_variation = &"MargesBilan"
+theme_type_variation = &"SalonColonne"
 size_flags_horizontal = 3
 
-[node name="Contenu" type="VBoxContainer" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel"]
-theme_type_variation = &"ColonneBilan"
-
-[node name="Illustration" type="TextureRect" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
+[node name="Illustration" type="TextureRect" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+custom_minimum_size = Vector2(96, 96)
+texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
 
-[node name="EndTitle" type="Label" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
+[node name="EndTitle" type="Label" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel"]
 unique_name_in_owner = true
-theme_type_variation = &"TitreConseil"
+layout_mode = 2
+theme_type_variation = &"FinNeutre"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Explication" type="Label" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
+[node name="Explication" type="Label" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel"]
 unique_name_in_owner = true
-theme_type_variation = &"TexteBilan"
+layout_mode = 2
+theme_type_variation = &"SalonTexte"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="EndSummary" type="Label" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
+[node name="Tableau" type="GridContainer" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel"]
 unique_name_in_owner = true
-theme_type_variation = &"DescriptionRenfort"
-horizontal_alignment = 1
-autowrap_mode = 3
+layout_mode = 2
+theme_type_variation = &"FinTableau"
+columns = 3
 
-[node name="Replay" type="Button" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
+[node name="ChoixFin" type="BoxContainer" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel"]
 unique_name_in_owner = true
-theme_type_variation = &"ActionRoyale"
-custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_type_variation = &"SalonFlux"
+vertical = true
+
+[node name="Replay" type="Button" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/ChoixFin"]
+size_flags_horizontal = 3
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 52)
+theme_type_variation = &"SalonAction"
 text = "Rejouer"
 
-[node name="Home" type="Button" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/Contenu"]
+[node name="Home" type="Button" parent="Layout/EndPanel/Centre/Panneau/DefilementDuel/MargesDuel/ChoixFin"]
+size_flags_horizontal = 3
 unique_name_in_owner = true
-theme_type_variation = &"CommandeBilan"
-custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
+theme_type_variation = &"SalonCommande"
 text = "Retour au menu"
 
 [node name="Aide" type="ColorRect" parent="Layout" groups=["voile"]]
@@ -539,4 +633,4 @@ script = ExtResource("aide")
 [node name="NavigationMulti" type="Node" parent="Layout"]
 script = ExtResource("commandes")
 
-[connection signal="choisi" from="Layout/MapArea/CadreCarte/CentrageBonus/BonusBox" to="." method="_on_bonus"]
+[connection signal="choisi" from="Layout/MapArea/Surface/CentrageBonus/BonusBox" to="." method="_on_bonus"]

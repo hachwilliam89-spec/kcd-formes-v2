@@ -36,6 +36,7 @@ func presenter(nombre: int, options: Array[BonusOptionDto]) -> void:
 ## Dans le pied, l'icône passe à gauche du texte pour tenir sur une ligne.
 func adapter(en_ligne: bool) -> void:
 	_en_ligne = en_ligne
+	theme_type_variation = &"BonusEnLigne" if en_ligne else &"BandeauBonus"
 	for indice: int in _types.size():
 		_disposer(_ligne.get_child(indice + 1))
 

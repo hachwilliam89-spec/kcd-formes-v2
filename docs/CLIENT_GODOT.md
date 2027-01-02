@@ -35,14 +35,17 @@ client-godot/
     TowerBar.gd           barre de construction depuis le catalogue serveur, partagée solo / coop / versus
     multi/Match.tscn      scène commune des écrans multijoueur (Coop.tscn et Versus.tscn en héritent)
     multi/MatchScreen.gd  socle : lobby (créer, rejoindre par code, prêt, démarrer), plateau live, pose, bonus, chat, écran de fin, reconnexion, chien de garde, reprise
-    multi/BilanDuel.gd    résultat illustré et statistiques du versus
+    multi/GrilleMulti.gd  place les panneaux du salon et du combat ; MesuresMulti et ThemeMulti prolongent ceux du solo, avec les petits formats
+    multi/BandeauMulti.gd, PiedMulti.gd, PanneauAdversaire.gd  bandeau, face-à-face ou équipe ou gardien, puis château adverse
+    multi/CarteDuche.gd, VueDuche.gd, PlacesSalon.gd, Invitation.gd  salon : duché à choisir, places des joueurs, code à donner
+    multi/BilanMulti.gd   fin de partie des deux modes : résultat, vague et tableau de score du duel
     multi/BonusMulti.gd   bandeau des choix reçus, reliques communes avec le bilan solo
     multi/Coop.gd         coop : plateau et château partagés (comportement par défaut du socle)
     multi/Versus.gd       versus : son plateau, envois chez l'adversaire, aperçu de sa grille, victoire / défaite
     multi/SendBar.gd      barre d'envoi depuis `GET /api/v1/versus/sends` (coût, revenu)
     multi/MiniBoard.gd    aperçu de la grille adverse (route, château selon ses PV, tours, ennemis), comme `MiniBoard.tsx`
     multi/SnapshotFeed.gd snapshots live → ticks rejouables par TickPlayer / BattleView (même rendu qu'en solo) ; détecte les trous du flux
-    multi/ChatBox.gd      chat de match (fil + saisie) ; texte des joueurs jamais interprété en BBCode
+    multi/ChatBox.gd      discussion de la partie, en bulles ; le texte des joueurs est un simple libellé, jamais du BBCode
     map/MapView.gd        sol exporté ou cases colorées, conversion du pointeur via Grid, survol et clic
     battle/ApercuPose.gd  silhouette, indication de pose, sélection et portées en solo, coop et versus
     battle/BattleView.gd  vue du combat, reproduction de GameScene.ts : décor, tours, ennemis, tirs, impacts, triés par profondeur
@@ -80,7 +83,7 @@ client-godot/
 
 1. **La logique ne dessine pas.** `TickPlayer`, `Api`, `Stomp` n'accèdent jamais aux nœuds visuels. Ils émettent des signaux (`enemy_spawned`, `enemy_moved`, `tower_fired`, `castle_hit`, `wave_ended`…) auxquels les scènes visuelles s'abonnent. C'est la séparation modèle / vue, le pendant côté client de l'hexagonal du backend.
 2. **Le visuel est une donnée.** Aucun chemin d'asset en dur dans les scripts. Un type d'unité est rendu via sa ressource `UnitVisual`, trouvée dans `visuals/catalog.tres`. Une refonte graphique = de nouveaux `.tres` et de nouveaux assets, pas de code.
-3. **Un seul Theme.** Toute l'UI hérite de `ui/theme.tres`. Le HUD solo le complète avec `ThemeSolo`, construit au chargement : ses tailles suivent la fenêtre comme les `clamp()` du web et ne peuvent pas être figées dans un fichier. Aucune surcharge de style locale dans les scènes (`theme_override_*` interdit sauf exception justifiée en commentaire).
+3. **Un seul Theme.** Toute l'UI hérite de `ui/theme.tres`. Le HUD le complète avec `ThemeSolo`, et `ThemeMulti` pour la coop et le versus, construits au chargement : ses tailles suivent la fenêtre comme les `clamp()` du web et ne peuvent pas être figées dans un fichier. Aucune surcharge de style locale dans les scènes (`theme_override_*` interdit sauf exception justifiée en commentaire).
 4. **Une seule conversion case ↔ écran** : `Grid.gd`. La taille de case est une constante unique.
 5. **Mises en page en ancres et conteneurs**, jamais en positions absolues.
 6. **GDScript typé partout** (paramètres, retours, variables). Les avertissements de typage sont des erreurs.
@@ -115,8 +118,8 @@ client-godot/
 
 **Salons et conseils multijoueurs**
 
-- Le salon centré propose les cartes de l’API avant la création. Après la jonction, il affiche la vignette, la saison et le nom du duché reçu avec le match. « Copier » vérifie le contenu du presse-papiers et propose une sélection manuelle en cas d’échec. « Quitter le salon » revient au choix de création ou de jonction du même mode.
-- Au démarrage, le chat présente les quatre conseils coop ou les cinq conseils versus. « Suivant » avance au rythme du joueur et encadre le plateau ou la commande concernée. Le cadre s’éteint après 6 secondes ou à la première pose du joueur. Le conseil de bonus désigne le plateau, comme sur le web. Le chat partage le panneau du duché en coop et celui de l’adversaire en versus. Sur les formats compacts, « Chat » ou « Chat · Duel » ouvre ce panneau.
+- Le salon propose les duchés de l’API en cartes illustrées avant la création, une image étant plus parlante qu’une liste déroulante. Après la jonction, il affiche les places des deux joueurs, la vignette, la saison et le nom du duché reçu avec le match. « Copier » vérifie le contenu du presse-papiers et propose une sélection manuelle en cas d’échec. « Quitter le salon » revient au choix de création ou de jonction du même mode.
+- Au démarrage, le chat présente les quatre conseils coop ou les cinq conseils versus. « Suivant » avance au rythme du joueur et encadre le plateau ou la commande concernée. Le cadre s’éteint après 6 secondes ou à la première pose du joueur. Le conseil de bonus désigne le plateau, comme sur le web. Le chat partage le panneau du duché en coop et celui de l’adversaire en versus. Sur les formats compacts, « Discussion » ouvre ce panneau. Le fil ne montre qu’un conseil à la fois : le suivant remplace le précédent.
 - Après l’envoi d’un message, le champ du chat rend les touches au jeu. Pendant une coupure, « Connexion perdue. Nouvel essai… » reste en bas du plateau jusqu’au premier état reçu, et une pose tentée explique pourquoi elle n’a pas lieu, sans que l’essai de connexion suivant efface cette explication (`tests/AvisMulti.gd`).
 - Une reconnexion conserve l’étape. « Compris » retire les conseils pour la partie. « Passer le tuto » crée le marqueur local `user://heraut_desactive`, commun aux deux modes. Les messages des joueurs restent dans le fil.
 - Le test isolé `tests/Multijoueur.gd` couvre les scènes, la copie manuelle, le changement de salon et les deux parcours du Héraut.
@@ -126,15 +129,13 @@ client-godot/
 - Sur grand écran, le choix de bonus se range dans le pied, sur une ligne : en haut du plateau, il couvrait des cases de pose, notamment à La Fourche. Sur les formats compacts, le bandeau suit le haut du cadre de la carte. Le compteur vient de `pendingBonuses`. Seules les entrées de `bonusOptions` apparaissent, dans l’ordre du serveur. « Or », « Château » et « Tours » reprennent les textes courts des deux pages web. Chaque bouton conserve le nom accessible et la description du serveur. Un type inconnu affiche son libellé et la relique par défaut de `visuals/reliques.tres`, partagée avec le solo.
 - Le bandeau ne prend pas le focus à son apparition. Tab ou la croix permettent de parcourir les commandes. Un clic, Entrée ou A transmet un seul choix. Les boutons attendent une baisse du compteur ou un refus. Après reconnexion, ils attendent le premier état de jeu sans renvoyer le choix. Le canal d’erreurs STOMP ne précise pas quelle commande a été refusée.
 - `tests/BonusMulti.gd` couvre les deux scènes avec un transport en mémoire. Sur la boucle locale, deux clients Godot ont joué chaque mode avec deux bonus initiaux dans une copie de test du serveur. Refus, double validation, chat, coupure, reprise et dernier choix à la souris ont été vérifiés. Le gain naturel du palier et les appareils mobiles restent à vérifier.
-- Comparaison locale du bandeau « Bonus x2 ! » sur le plateau Godot avec un extrait HTML des deux pages et les CSS compilées dans Chrome. En 854 × 480, 844 × 390 et 1440 × 720, le bandeau mesure environ 258 × 76 px contre 260 × 76 px dans Chrome. En 390 × 844, la mise à l’échelle de la grille le réduit à environ 240 × 71 px. Les libellés sont plus fins et le fond acier est uni. Les captures web isolent le composant, sans reproduire la partie Phaser entière.
 
 **Fin de partie multijoueur**
 
-- En coop, la fin ramène au salon avec la carte, le code et les joueurs comme dans `app/coop/page.tsx`. Godot précise la vague atteinte et désactive « Prêt » et « Démarrer » une fois la partie terminée. « Quitter le salon » rend les choix de création et de jonction.
-- En versus, le bilan reprend `.royal-end`, avec le trophée ou la croix, « Rejouer » et « Retour au menu ». Seul `winnerId` indique le vainqueur. Sans verdict, le titre reste neutre. La vue privée finale apporte les vagues et les ennemis tués des deux joueurs. Si elle arrive après le message du salon, elle complète le bilan sans déplacer le focus.
+- En coop, la fin ouvre le même bilan que le versus, avec la vague atteinte, « Rejouer » et « Retour au menu ». C’est un écart voulu avec `app/coop/page.tsx`, qui ramène au salon : ses commandes « Prêt » et « Démarrer » n’y servent plus.
+- En versus, le bilan reprend `.royal-end`, avec le trophée ou la croix, un tableau de score à deux colonnes, « Rejouer » et « Retour au menu ». Seul `winnerId` indique le vainqueur. Sans verdict, le titre reste neutre. La vue privée finale apporte les vagues et les ennemis tués des deux joueurs. Si elle arrive après le message du salon, elle complète le bilan sans déplacer le focus.
 - À la reconnexion, le client rejoint à nouveau le match par son code pour relire son état. Si la vue privée finale a été manquée, le salon fournit seulement la vague maximale et le vainqueur du duel. Un ancien tick ne peut plus réouvrir le plateau. Le chat, les conseils et les bonus se ferment dès la fin.
 - `tests/FinMulti.gd` vérifie la reprise, les messages tardifs et la sortie unique. Deux clients Godot sur boucle locale ont échangé des messages dans chaque mode. Une copie de test du serveur donnait deux bonus et terminait la partie au tick 60, après coupure de l’invité au tick 48. Les essais couvrent le retour au menu au clavier et la sortie à la souris. Fin naturelle, manette physique et appareils mobiles non vérifiés.
-- Captures locales comparées aux extraits HTML des deux pages avec les CSS compilées, en 390 × 844, 854 × 480, 844 × 390 et 1440 × 720. Le bilan de victoire mesure environ 359 × 283 en portrait et 400 × 313 en paysage, contre 358 × 320 et 400 × 336 dans Chrome. Les textes et les espacements sont plus compacts. Le salon avec code atteint 580 px de large en paysage. Godot empile la vignette et le code ainsi que les boutons, avec défilement sur écran court. Le fond et les ornements diffèrent. Les extraits web isolent les panneaux, sans scène Phaser complète.
 
 **Atelier des tours en survie solo**
 
@@ -187,6 +188,14 @@ Sans curseur, la première validation affiche la visée. La suivante passe par l
 **Formats du multijoueur**
 
 Les pages `frontend-web/app/coop/page.tsx` et `frontend-web/app/versus/page.tsx` définissent le contenu. `BattleHud.tsx` et la cascade complète de `frontend-web/app/battle.css` définissent les panneaux. Dans Godot, `GrilleMulti.gd` affecte leurs emplacements et `BandeauMulti.gd` présente les données des snapshots sans commande de pause.
+
+Sur grand écran, le style de référence est le HUD du solo, et non plus celui du web : mêmes cases, mêmes corps de texte, même bandeau. `MesuresMulti` part des emplacements du web, puis rend aux colonnes la largeur que le plateau laisse vide et agrandit les envois et le pied avec la hauteur de la fenêtre.
+
+- **Le pied dit une chose à la fois** : le score du duel ou l’équipe de la coop, remplacés par la jauge du gardien quand il arrive. Quand le choix de bonus s’y ajoute, `PiedMulti` retire du détail (PV, puis longueur des noms) jusqu’à ce que la rangée tienne.
+- **Un envoi trop cher se lit au prix**, en rouge, comme une défense. Le revenu gagné est écrit en vert à côté.
+- Un pseudo peut compter 50 caractères : il se coupe partout plutôt que de pousser un panneau.
+- L’or compte jusqu’à sa nouvelle valeur, la bannière rebondit à chaque vague et la jauge bat quand le château menace de tomber. `MouvementReduit` coupe ces trois animations.
+- `tests/HudMulti.gd` remplit les deux écrans au pire cas et vérifie sur neuf formats, du téléphone au 3440 × 1440, qu’aucun panneau ne déborde ni ne se chevauche.
 
 | Format | Disposition | Envois du duel |
 |---|---|---|

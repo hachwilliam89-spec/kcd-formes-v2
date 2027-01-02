@@ -1,12 +1,15 @@
 class_name SendBar
 extends GridContainer
-## Barre d'envoi du versus : un bouton par ennemi du catalogue serveur
-## (GET /api/v1/versus/sends) — coût en or et revenu passif gagné.
+## Barre d'envoi du versus : une case par ennemi du catalogue serveur
+## (GET /api/v1/versus/sends), avec son coût en or et le revenu gagné à chaque vague.
 ##
 ## L'écran renseigne l'or et l'état (busy) puis appelle refresh(). Affichage
 ## seulement : le serveur revalide l'or à l'envoi (MatchService.sendCreep).
 
 signal send_requested(type: String)
+
+const TERNI: Color = Color(0.5, 0.52, 0.6)
+const ECLAT: Color = Color(1.7, 1.55, 1.2)
 
 var catalog: Array[SendSpecDto] = []
 var gold: int = 0
@@ -19,43 +22,26 @@ func setup(specs: Array[SendSpecDto], visuels: VisualCatalog) -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
+	var piece: Texture2D = Hud.extrait(TextureCache.get_texture(visuels.habillage.path_join("../accueil/icons.png")), 10, 12)
 	for spec: SendSpecDto in catalog:
-		var button: Button = Button.new()
-		button.theme_type_variation = &"CommandeBataille"
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var ligne: HBoxContainer = HBoxContainer.new()
-		ligne.mouse_filter = MOUSE_FILTER_IGNORE
-		button.add_child(ligne)
-		ligne.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-		ligne.alignment = BoxContainer.ALIGNMENT_CENTER
-		var portrait: Hud.EnemyIcon = Hud.EnemyIcon.new()
-		portrait.visual = visuels.enemy(spec.type)
-		portrait.mouse_filter = MOUSE_FILTER_IGNORE
-		portrait.size_flags_vertical = SIZE_SHRINK_CENTER
-		portrait.custom_minimum_size = Vector2(30, 30)
-		ligne.add_child(portrait)
-		var texte: Label = Label.new()
-		texte.theme_type_variation = &"Rubrique"
-		texte.mouse_filter = MOUSE_FILTER_IGNORE
-		texte.text = "%s\n%d  +%d" % [EnemyNames.short(spec.type), spec.cost, spec.income]
-		ligne.add_child(texte)
-		button.accessibility_name = EnemyNames.label(spec.type)
-		button.set_meta("send_type", spec.type)
-		button.pressed.connect(func() -> void: send_requested.emit(spec.type))
-		add_child(button)
+		add_child(_creer_case(spec, visuels, piece))
 	refresh()
 
 
 func refresh() -> void:
 	for child: Node in get_children():
-		var button: Button = child as Button
-		var spec: SendSpecDto = spec_of(str(button.get_meta("send_type", "")))
-		if spec != null:
-			button.disabled = busy or gold < spec.cost
-			button.tooltip_text = "Revenu +%d par vague" % spec.income
-			if gold < spec.cost:
-				button.tooltip_text = "Il te manque %d or" % (spec.cost - gold)
-			button.modulate = Color(0.65, 0.65, 0.65) if button.disabled else Color.WHITE
+		var case_envoi: CaseHud = child as CaseHud
+		var spec: SendSpecDto = spec_of(str(case_envoi.get_meta("send_type", "")))
+		if spec == null:
+			continue
+		var manque: int = spec.cost - gold
+		case_envoi.disabled = busy or manque > 0
+		case_envoi.tooltip_text = "Revenu +%d par vague" % spec.income
+		if manque > 0:
+			case_envoi.tooltip_text = "Il te manque %d or" % manque
+		case_envoi.illustration.modulate = TERNI if case_envoi.disabled else Color.WHITE
+		var montant: Label = case_envoi.find_child("Montant", true, false)
+		montant.modulate = CasesDefense.OR_MANQUANT / CasesDefense.OR if manque > 0 else Color.WHITE
 
 
 func spec_of(type: String) -> SendSpecDto:
@@ -65,9 +51,60 @@ func spec_of(type: String) -> SendSpecDto:
 	return null
 
 
-func disposer(vertical: bool) -> void:
+func disposer(mesures: MesuresMulti) -> void:
+	var vertical: bool = not mesures.large and not mesures.portrait
 	columns = 1 if vertical else maxi(1, catalog.size())
-	for enfant: Node in get_children():
-		var bouton: Button = enfant as Button
-		bouton.custom_minimum_size = Vector2(0, 42) if vertical else Vector2(124, 42)
-		bouton.size_flags_vertical = SIZE_EXPAND_FILL
+	var cote: float = 54 * mesures.unite if mesures.large else 36.0
+	for case_envoi: CaseHud in get_children():
+		case_envoi.custom_minimum_size = Vector2(0, 42)
+		if mesures.portrait:
+			case_envoi.custom_minimum_size.x = 118
+		case_envoi.illustration.custom_minimum_size = Vector2.ONE * cote
+		case_envoi.espacer(0.0 if mesures.large else -3.0, 6.0 if mesures.large else 2.0)
+		(case_envoi.find_child("Piece", true, false) as Control).custom_minimum_size = Vector2.ONE * (20 * mesures.unite if mesures.large else 15.0)
+		case_envoi.ajuster_titre()
+
+
+func _creer_case(spec: SendSpecDto, visuels: VisualCatalog, image_piece: Texture2D) -> CaseHud:
+	var case_envoi: CaseHud = CaseHud.new()
+	case_envoi.toggle_mode = false
+	case_envoi.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	case_envoi.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	case_envoi.intituler(EnemyNames.short(spec.type), &"EnvoiNom")
+	case_envoi.accessibility_name = EnemyNames.label(spec.type)
+	case_envoi.set_meta("send_type", spec.type)
+	var portrait: Hud.EnemyIcon = Hud.EnemyIcon.new()
+	portrait.visual = visuels.enemy(spec.type)
+	case_envoi.illustrer(portrait)
+	var prix: HBoxContainer = HBoxContainer.new()
+	prix.theme_type_variation = &"HudRangeeSerree"
+	var piece: TextureRect = TextureRect.new()
+	piece.name = "Piece"
+	piece.texture = image_piece
+	piece.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	piece.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	prix.add_child(piece)
+	_etiquette(prix, "Montant", str(spec.cost), &"EnvoiPrix")
+	_etiquette(prix, "Revenu", "+%d" % spec.income, &"EnvoiRevenu")
+	case_envoi.ajouter_detail(prix)
+	case_envoi.resized.connect(case_envoi.ajuster_titre)
+	case_envoi.pressed.connect(_envoyer.bind(case_envoi, spec.type))
+	return case_envoi
+
+
+func _etiquette(parent: Control, nom: String, texte: String, style: StringName) -> void:
+	var etiquette: Label = Label.new()
+	etiquette.name = nom
+	etiquette.text = texte
+	etiquette.theme_type_variation = style
+	etiquette.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	etiquette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	etiquette.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	parent.add_child(etiquette)
+
+
+func _envoyer(case_envoi: CaseHud, type: String) -> void:
+	if not MouvementReduit.actif:
+		case_envoi.modulate = ECLAT
+		case_envoi.create_tween().tween_property(case_envoi, "modulate", Color.WHITE, 0.28)
+	send_requested.emit(type)

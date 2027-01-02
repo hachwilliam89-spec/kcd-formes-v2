@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://game/multi/Versus.gd" id="2_versus"]
 [ext_resource type="Script" path="res://game/multi/SendBar.gd" id="3_sendbar"]
 [ext_resource type="Script" path="res://game/multi/MiniBoard.gd" id="4_mini"]
+[ext_resource type="Script" path="res://game/multi/PanneauAdversaire.gd" id="5_adversaire"]
 
 [node name="Versus" instance=ExtResource("1_match")]
 script = ExtResource("2_versus")
@@ -11,37 +12,81 @@ script = ExtResource("2_versus")
 [node name="SendBox" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 0
-theme_type_variation = &"EnteteBataille"
+theme_type_variation = &"HudPanneauPied"
 
-[node name="DefilementEnvois" type="ScrollContainer" parent="Layout/SendBox"]
+[node name="RangeeEnvois" type="HBoxContainer" parent="Layout/SendBox"]
+layout_mode = 2
+theme_type_variation = &"HudRangee"
+
+[node name="TitreEnvois" type="Label" parent="Layout/SendBox/RangeeEnvois"]
 unique_name_in_owner = true
 layout_mode = 2
+texture_filter = 2
+theme_type_variation = &"DuelTitreEnvois"
+text = "Envoyer
+chez l’autre"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DefilementEnvois" type="ScrollContainer" parent="Layout/SendBox/RangeeEnvois"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 follow_focus = true
 
-[node name="SendBar" type="GridContainer" parent="Layout/SendBox/DefilementEnvois"]
+[node name="SendBar" type="GridContainer" parent="Layout/SendBox/RangeeEnvois/DefilementEnvois"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
+theme_type_variation = &"HudGrille"
 script = ExtResource("3_sendbar")
 
 [node name="Adversaire" type="PanelContainer" parent="Layout/Gauche"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"PanneauBataille"
 size_flags_vertical = 3
+size_flags_stretch_ratio = 1.35
+theme_type_variation = &"HudPanneau"
+script = ExtResource("5_adversaire")
 
 [node name="OppBox" type="VBoxContainer" parent="Layout/Gauche/Adversaire"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"ColonneBataille"
+theme_type_variation = &"HudPanneauColonne"
+
+[node name="Identite" type="HBoxContainer" parent="Layout/Gauche/Adversaire/OppBox"]
+layout_mode = 2
+theme_type_variation = &"HudRangeeSerree"
+
+[node name="NomAdverse" type="Label" parent="Layout/Gauche/Adversaire/OppBox/Identite"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+texture_filter = 2
+theme_type_variation = &"DuelNomAdverse"
+text_overrun_behavior = 3
+
+[node name="Vaincu" type="Label" parent="Layout/Gauche/Adversaire/OppBox/Identite"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+texture_filter = 2
+theme_type_variation = &"AllieAbsent"
+text = "VAINCU"
+
+[node name="PvAdverse" type="Label" parent="Layout/Gauche/Adversaire/OppBox/Identite"]
+unique_name_in_owner = true
+layout_mode = 2
+texture_filter = 2
+theme_type_variation = &"HudPv"
 
 [node name="OppInfo" type="Label" parent="Layout/Gauche/Adversaire/OppBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"DetailsBataille"
+texture_filter = 2
+theme_type_variation = &"DuelScore"
 horizontal_alignment = 1
-autowrap_mode = 3
 
 [node name="MiniBoard" type="Control" parent="Layout/Gauche/Adversaire/OppBox"]
 unique_name_in_owner = true
@@ -51,9 +96,8 @@ mouse_filter = 2
 clip_contents = true
 script = ExtResource("4_mini")
 
-[node name="Legende" type="Label" parent="Layout/Gauche/Adversaire/OppBox"]
+[node name="Legende" type="HFlowContainer" parent="Layout/Gauche/Adversaire/OppBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"SmallLabel"
-horizontal_alignment = 1
-autowrap_mode = 3
+alignment = 1
+

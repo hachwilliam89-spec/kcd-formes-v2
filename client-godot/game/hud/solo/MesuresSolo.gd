@@ -81,15 +81,20 @@ static func surface(fenetre: Vector2) -> Vector2:
 
 static func calculer(dimensions: Vector2) -> MesuresSolo:
 	var mesures: MesuresSolo = MesuresSolo.new()
-	mesures.taille = dimensions
-	mesures.zones = ZonesBataille.bureau(dimensions, false)
-	mesures.grand = dimensions.x >= 1800 and dimensions.y >= 900
-	mesures.court = dimensions.y <= 820
-	mesures.tres_court = dimensions.y <= 700
-	mesures._polices(dimensions.x / 100, dimensions.y / 100)
-	mesures._dimensions(dimensions.x / 100, dimensions.y / 100)
-	mesures._atelier()
+	mesures._calculer(dimensions, ZonesBataille.bureau(dimensions, false), dimensions.y)
 	return mesures
+
+
+## `hauteur` : celle qui reste aux panneaux, pour choisir entre les présentations serrées.
+func _calculer(dimensions: Vector2, emplacements: Dictionary, hauteur: float) -> void:
+	taille = dimensions
+	zones = emplacements
+	grand = dimensions.x >= 1800 and dimensions.y >= 900
+	court = hauteur <= 820
+	tres_court = hauteur <= 700
+	_polices(dimensions.x / 100, dimensions.y / 100)
+	_dimensions(dimensions.x / 100, dimensions.y / 100)
+	_atelier()
 
 
 func _polices(vw: float, vh: float) -> void:

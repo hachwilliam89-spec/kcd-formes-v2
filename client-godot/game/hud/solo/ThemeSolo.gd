@@ -14,17 +14,20 @@ var _mesures: MesuresSolo
 
 
 static func construire(mesures: MesuresSolo, dossier: String) -> Theme:
-	var fabrique: ThemeSolo = ThemeSolo.new()
-	fabrique._dossier = dossier
-	fabrique._mesures = mesures
-	fabrique._textes()
-	fabrique._cadres()
-	fabrique._commandes()
-	fabrique._espacements()
-	fabrique._menu()
-	fabrique._atelier()
-	fabrique._aide()
-	return fabrique._theme
+	return ThemeSolo.new()._composer(mesures, dossier)
+
+
+func _composer(mesures: MesuresSolo, dossier: String) -> Theme:
+	_dossier = dossier
+	_mesures = mesures
+	_textes()
+	_cadres()
+	_commandes()
+	_espacements()
+	_menu()
+	_atelier()
+	_aide()
+	return _theme
 
 
 func _textes() -> void:

@@ -1,40 +1,45 @@
 class_name MiniBoard
 extends Control
-## Aperçu de la grille adverse en versus : route, entrées, château (coloré selon
-## ses PV), tours et ennemis par type. Reproduit frontend-web MiniBoard.tsx
-## (mêmes couleurs et tailles) ; redessiné à chaque état reçu.
+## Aperçu du plateau adverse : son sol assombri, la route éclaircie, le château coloré
+## selon ses PV, les tours et les ennemis par type. Redessiné à chaque état reçu.
 
-const GROUND: Color = Color("#2b3a22")
-const ROAD: Color = Color(0.55, 0.42, 0.26)
-const SPAWN: Color = Color("#3a7a12")
-const OUTLINE: Color = Color("#1a1109")
+const SOL: Color = Color("#2b3a22")
+const ROUTE: Color = Color("#8c6b42")
+## Le décor recule : les points doivent rester plus vifs que lui.
+const SOL_ASSOMBRI: Color = Color(0.42, 0.44, 0.54)
+const ROUTE_ECLAIRCIE: Color = Color(1, 0.9, 0.7, 0.3)
+const PORTAIL: Color = Color("#c25bff")
+const CERNE: Color = Color("#0b0f1a")
+const FILET: Color = Color("#a8793f")
 
 ## Couleurs des tours par type (légende du jeu web).
 const TOWER_COLOR: Dictionary = {
-	"ARCHER": Color("#5bbd3a"),
-	"MAGE": Color("#9a6ce0"),
-	"CATAPULT": Color("#e08a3a"),
-	"BALLISTA": Color("#c7cdd4"),
-	"WALL": Color("#9a8560"),
+	"ARCHER": Color("#6fe04a"),
+	"MAGE": Color("#7db8ff"),
+	"CATAPULT": Color("#ffa04a"),
+	"BALLISTA": Color("#f0f4f8"),
+	"WALL": Color("#c9ad78"),
 }
 ## Ennemis : couleur et rayon (en cases) ; les grosses menaces ressortent.
 const ENEMY_STYLE: Dictionary = {
-	"GOBLIN": [Color("#84cc16"), 0.26],
-	"ORC": [Color("#c2792e"), 0.32],
-	"SAPEUR": [Color("#e0483f"), 0.30],
-	"TROLL": [Color("#9aa3b0"), 0.42],
-	"DARK_KNIGHT": [Color("#6b5bd8"), 0.40],
-	"CHARIOT": [Color("#3bb0e0"), 0.44],
-	"BOSS_WARLORD": [Color("#eab308"), 0.60],
+	"GOBLIN": [Color("#ff6a5a"), 0.30],
+	"ORC": [Color("#ff6a5a"), 0.38],
+	"SAPEUR": [Color("#ff9a3c"), 0.36],
+	"TROLL": [Color("#ff5577"), 0.46],
+	"DARK_KNIGHT": [Color("#b18cff"), 0.46],
+	"CHARIOT": [Color("#5fd0ff"), 0.48],
+	"BOSS_WARLORD": [Color("#ffd23f"), 0.75],
 }
-const ENEMY_DEFAULT: Array = [Color("#d64545"), 0.30]
+const ENEMY_DEFAULT: Array = [Color("#ff6a5a"), 0.34]
 
 var _layout: MapLayoutDto
+var _sol: Texture2D
 var _opponent: VersusViewDto.Opponent
 
 
-func setup(layout: MapLayoutDto) -> void:
+func setup(layout: MapLayoutDto, sol: Texture2D = null) -> void:
 	_layout = layout
+	_sol = sol
 	queue_redraw()
 
 
@@ -46,25 +51,63 @@ func show_opponent(opponent: VersusViewDto.Opponent) -> void:
 func _draw() -> void:
 	if _layout == null or _layout.width <= 0 or _layout.height <= 0:
 		return
-	var cell: float = minf(size.x / _layout.width, size.y / _layout.height)
-	var origin: Vector2 = ((size - Vector2(_layout.width, _layout.height) * cell) * 0.5).floor()
-	draw_rect(Rect2(origin, Vector2(_layout.width, _layout.height) * cell), GROUND)
-	for c: Vector2i in _layout.corridor_cells:
-		draw_rect(Rect2(origin + Vector2(c) * cell, Vector2(cell, cell)), ROAD)
-	for s: Vector2i in _layout.spawns:
-		draw_circle(origin + (Vector2(s) + Vector2(0.5, 0.5)) * cell, cell * 0.5, SPAWN)
+	var plan: Vector2 = Vector2(_layout.width, _layout.height)
+	var cote: float = minf((size.x - 2) / plan.x, (size.y - 2) / plan.y)
+	if cote <= 0:
+		return
+	var cadre: Rect2 = Rect2(((size - plan * cote) * 0.5).floor(), plan * cote)
+	_dessiner_terrain(cadre, cote)
+	_dessiner_chateau(cadre.position, cote)
+	if _opponent != null:
+		_dessiner_forces(cadre.position, cote)
+	draw_rect(cadre, FILET, false, 1)
+
+
+func _dessiner_terrain(cadre: Rect2, cote: float) -> void:
+	if _sol != null:
+		draw_texture_rect(_sol, cadre, false, SOL_ASSOMBRI)
+	else:
+		draw_rect(cadre, SOL)
+	for cellule: Vector2i in _layout.corridor_cells:
+		draw_rect(Rect2(cadre.position + Vector2(cellule) * cote, Vector2.ONE * cote), ROUTE_ECLAIRCIE if _sol != null else ROUTE)
+	for entree: Vector2i in _layout.spawns:
+		var centre: Vector2 = cadre.position + (Vector2(entree) + Vector2(0.5, 0.5)) * cote
+		_pastille(centre, cote * 0.7, PORTAIL)
+
+
+func _dessiner_chateau(origine: Vector2, cote: float) -> void:
 	var ratio: float = 1.0
 	if _opponent != null and _opponent.castle_max_hp > 0:
 		ratio = clampf(float(_opponent.castle_hp) / _opponent.castle_max_hp, 0.0, 1.0)
-	var castle_color: Color = Color("#5bbd3a") if ratio > 0.5 else (Color("#eab308") if ratio > 0.25 else Color("#d64545"))
-	var castle_rect: Rect2 = Rect2(origin + (Vector2(_layout.castle) - Vector2(0.5, 0.5)) * cell, Vector2(2, 2) * cell)
-	draw_rect(castle_rect, castle_color)
-	draw_rect(castle_rect, OUTLINE, false, maxf(1.0, cell * 0.15))
-	if _opponent == null:
-		return
-	for tower: VersusViewDto.Blip in _opponent.towers:
-		var rect: Rect2 = Rect2(origin + (tower.pos + Vector2(0.12, 0.12)) * cell, Vector2(0.76, 0.76) * cell)
-		draw_rect(rect, TOWER_COLOR.get(tower.type, Color("#cccccc")))
-	for enemy: VersusViewDto.Blip in _opponent.enemies:
-		var style: Array = ENEMY_STYLE.get(enemy.type, ENEMY_DEFAULT)
-		draw_circle(origin + (enemy.pos + Vector2(0.5, 0.5)) * cell, float(style[1]) * cell, style[0])
+	var couleur: Color = Color("#4fd69e")
+	if ratio <= 0.25:
+		couleur = Color("#eb493b")
+	elif ratio <= 0.5:
+		couleur = Color("#ffc53d")
+	# Une tour crénelée se reconnaît même sans la couleur.
+	var bas: Vector2 = origine + (Vector2(_layout.castle) + Vector2(0.5, 1.3)) * cote
+	var largeur: float = cote * 2.2
+	bas.x = clampf(bas.x, origine.x + largeur * 0.5 + 2, origine.x + _layout.width * cote - largeur * 0.5 - 2)
+	bas.y = minf(bas.y, origine.y + _layout.height * cote - 2)
+	var formes: Array[Rect2] = [Rect2(bas.x - largeur * 0.5, bas.y - cote * 1.5, largeur, cote * 1.5)]
+	for creneau: int in 3:
+		formes.append(Rect2(bas.x - largeur * 0.5 + creneau * largeur * 0.38, bas.y - cote * 2.1, largeur * 0.24, cote * 0.7))
+	for forme: Rect2 in formes:
+		draw_rect(forme.grow(1.5), CERNE)
+	for forme: Rect2 in formes:
+		draw_rect(forme, couleur)
+
+
+func _dessiner_forces(origine: Vector2, cote: float) -> void:
+	for tour: VersusViewDto.Blip in _opponent.towers:
+		var cadre: Rect2 = Rect2(origine + (tour.pos + Vector2(0.08, 0.08)) * cote, Vector2(0.84, 0.84) * cote)
+		draw_rect(cadre.grow(1), CERNE)
+		draw_rect(cadre, TOWER_COLOR.get(tour.type, Color("#cccccc")))
+	for ennemi: VersusViewDto.Blip in _opponent.enemies:
+		var style: Array = ENEMY_STYLE.get(ennemi.type, ENEMY_DEFAULT)
+		_pastille(origine + (ennemi.pos + Vector2(0.5, 0.5)) * cote, maxf(2.0, float(style[1]) * cote), style[0])
+
+
+func _pastille(centre: Vector2, rayon: float, couleur: Color) -> void:
+	draw_circle(centre, rayon + 1, CERNE)
+	draw_circle(centre, rayon, couleur)
