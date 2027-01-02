@@ -12,6 +12,7 @@ const FORMATS: Array[Vector2i] = [
 ]
 ## À partir de cette hauteur, aucun livre ne défile.
 const GRAND_ECRAN: int = 760
+const REGLAGE_API: String = "war_seasons/network/api_base_url"
 
 var _erreurs: int = 0
 
@@ -237,11 +238,14 @@ func _touche(action: StringName) -> InputEventAction:
 
 
 func _verifier_serveur_injoignable() -> void:
+	# Port fermé : un serveur de développement ou de la CI répondrait sur l’adresse habituelle.
+	var adresse: String = ProjectSettings.get_setting(REGLAGE_API)
+	ProjectSettings.set_setting(REGLAGE_API, "http://127.0.0.1:1")
 	var ecran: Control = await _ouvrir_accueil()
 	var duches: Control = ecran.get_node("%ChoixDuche")
 	(ecran.get_node("%Solo") as Button).pressed.emit()
 	var bouton: Button = duches.get_node("%Defendre")
-	# Aucun serveur ne répond pendant les tests : c’est l’accueil qui doit annoncer la panne.
+	# L’accueil doit annoncer la panne lui-même, une fois la demande échouée.
 	var limite: int = Time.get_ticks_msec() + 10000
 	while bouton.text != "Réessayer" and Time.get_ticks_msec() < limite:
 		await process_frame
@@ -252,3 +256,4 @@ func _verifier_serveur_injoignable() -> void:
 	bouton.pressed.emit()
 	_attendre(demandes.size() == 1, "Le bouton relance la demande")
 	await _fermer(ecran)
+	ProjectSettings.set_setting(REGLAGE_API, adresse)
