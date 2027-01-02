@@ -123,9 +123,40 @@ func _mailler_case(dessus: SurfaceTool, parois: SurfaceTool, etage: int, coin: V
 		_polygone(dessus, [Vector2(coin), Vector2(coin + Vector2i(FINESSE, 0)),
 			Vector2(coin + Vector2i(FINESSE, FINESSE)), Vector2(coin + Vector2i(0, FINESSE))], etages[etage])
 		return
+	_mailler_bord(dessus, parois, etage, coin)
+
+
+## Une case que le contour traverse. Ses mailles pleines sont réunies en rectangles : seules
+## celles du contour gardent leurs petits triangles.
+func _mailler_bord(dessus: SurfaceTool, parois: SurfaceTool, etage: int, coin: Vector2i) -> void:
+	var ouverts: Dictionary[Vector2i, int] = {}
 	for dz: int in FINESSE:
-		for dx: int in FINESSE:
-			_mailler_maille(dessus, parois, etage, coin + Vector2i(dx, dz))
+		var bandes: Dictionary[Vector2i, int] = {}
+		var debut: int = -1
+		for dx: int in FINESSE + 1:
+			var pleine: bool = false
+			if dx < FINESSE:
+				var maille: Vector2i = coin + Vector2i(dx, dz)
+				var couverte: bool = etage + 1 < etages.size() and _coins_presents(etage + 1, maille) == 4
+				pleine = _coins_presents(etage, maille) == 4 and not couverte
+				if not pleine and not couverte:
+					_mailler_maille(dessus, parois, etage, maille)
+			if pleine and debut < 0:
+				debut = dx
+			elif not pleine and debut >= 0:
+				bandes[Vector2i(debut, dx)] = ouverts.get(Vector2i(debut, dx), dz)
+				debut = -1
+		for bande: Vector2i in ouverts:
+			if not bandes.has(bande):
+				_rectangle(dessus, etage, coin, bande, ouverts[bande], dz)
+		ouverts = bandes
+	for bande: Vector2i in ouverts:
+		_rectangle(dessus, etage, coin, bande, ouverts[bande], FINESSE)
+
+
+func _rectangle(dessus: SurfaceTool, etage: int, coin: Vector2i, colonnes: Vector2i, haut: int, bas: int) -> void:
+	_polygone(dessus, [Vector2(coin + Vector2i(colonnes.x, haut)), Vector2(coin + Vector2i(colonnes.y, haut)),
+		Vector2(coin + Vector2i(colonnes.y, bas)), Vector2(coin + Vector2i(colonnes.x, bas))], etages[etage])
 
 
 ## Une maille coupée par le contour : le replat s'arrête dessus, la paroi en descend.
@@ -191,11 +222,16 @@ func _paroi(parois: SurfaceTool, etage: int, maille: Vector2i, a: Vector2, b: Ve
 
 ## Vrai si le contour de cet étage traverse la maille.
 func _coupe(etage: int, maille: Vector2i) -> bool:
-	var dedans: int = 0
+	var dedans: int = _coins_presents(etage, maille)
+	return dedans > 0 and dedans < 4
+
+
+func _coins_presents(etage: int, maille: Vector2i) -> int:
+	var presents: int = 0
 	for coin: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
 		if _valeur(etage, maille + coin) > 0.0:
-			dedans += 1
-	return dedans > 0 and dedans < 4
+			presents += 1
+	return presents
 
 
 func _dehors(etage: int, point: Vector2) -> Vector2:
