@@ -40,24 +40,24 @@ func _textes() -> void:
 	_royal(&"HudOr", m.or_, OR)
 	_royal(&"HudCaseBestiaire", m.case_bestiaire, IVOIRE)
 	_royal(&"HudCaseDefense", m.case_defense, IVOIRE)
-	_geist(&"HudPv", m.pv, IVOIRE, 700, 1.35)
-	_geist(&"HudPhase", m.phase, OR, 800, 1.2, 1.6)
-	_geist(&"HudRubrique", 13, OR, 800, 1.2, 1.6)
+	_lecture(&"HudPv", m.pv, IVOIRE, 700, 1.35)
+	_lecture(&"HudPhase", m.phase, OR, 800, 1.2, 1.6)
+	_lecture(&"HudRubrique", 13, OR, 800, 1.2, 1.6)
 	# Le moteur n'a que des corps entiers. Arrondis vers le bas, les paragraphes
 	# passent à la ligne aux mêmes endroits que sur le web.
-	_geist(&"HudTexte", floorf(m.texte), ARDOISE, 500, 1.35)
-	_geist(&"HudFiche", floorf(m.fiche), ARDOISE, 500, 1.24 if m.court else 1.35)
-	_geist(&"HudRole", floorf(m.role), ARDOISE, 500, 1.35)
-	_geist(&"HudApercu", clampf(1.4 * m.taille.y / 100, 15, 26) if m.grand else 14.0, IVOIRE, 500, 1.35)
-	_geist(&"HudIndication", clampf(1.4 * m.taille.y / 100, 15, 26) if m.grand else 14.0, ARDOISE, 500, 1.35)
-	_geist(&"HudNouveau", 10, OR, 600, 1.2)
-	_geist(&"HudPrix", m.prix, OR, 800, 1.2)
-	_geist(&"HudVerrou", m.verrou, OR, 800, 1.2)
-	_geist(&"HudRaccourci", 11, Color("c7d7e6"), 700, 1.2)
-	_geist(&"HudChiffre", m.chiffres, Color("b9c9de"), 500, 1.35)
-	_geist(&"HudValeur", m.chiffres, IVOIRE, 720, 1.35)
-	_geist(&"HudAvis", 12, IVOIRE, 500, 1.35)
-	_geist(&"HudGardien", 11, Color("ffb982"), 800, 1.2, 1.6)
+	_lecture(&"HudTexte", floorf(m.texte), ARDOISE, 500, 1.35)
+	_lecture(&"HudFiche", floorf(m.fiche), ARDOISE, 500, 1.24 if m.court else 1.35)
+	_lecture(&"HudRole", floorf(m.role), ARDOISE, 500, 1.35)
+	_lecture(&"HudApercu", clampf(1.4 * m.taille.y / 100, 15, 26) if m.grand else 14.0, IVOIRE, 500, 1.35)
+	_lecture(&"HudIndication", clampf(1.4 * m.taille.y / 100, 15, 26) if m.grand else 14.0, ARDOISE, 500, 1.35)
+	_lecture(&"HudNouveau", 10, OR, 600, 1.2)
+	_lecture(&"HudPrix", m.prix, OR, 800, 1.2)
+	_lecture(&"HudVerrou", m.verrou, OR, 800, 1.2)
+	_lecture(&"HudRaccourci", 11, Color("c7d7e6"), 700, 1.2)
+	_lecture(&"HudChiffre", m.chiffres, Color("b9c9de"), 500, 1.35)
+	_lecture(&"HudValeur", m.chiffres, IVOIRE, 720, 1.35)
+	_lecture(&"HudAvis", 12, IVOIRE, 500, 1.35)
+	_lecture(&"HudGardien", 11, Color("ffb982"), 800, 1.2, 1.6)
 	var filet: StyleBoxFlat = StyleBoxFlat.new()
 	filet.draw_center = false
 	filet.border_width_bottom = 1
@@ -188,14 +188,14 @@ func _atelier() -> void:
 	_panneau(&"AtelierFilet", filet)
 	# Sans l'espacement du web : le niveau y passe sous le bouton de fermeture, et
 	# les colonnes du tableau débordent du panneau étroit.
-	_geist(&"AtelierSurtitre", 10, Color("e6c997"), 700, 1.25)
-	_geist(&"AtelierRubrique", 9 if serre else 10, Color("e6c997"), 700, 1.25)
-	_geist(&"AtelierTexte", 13, IVOIRE, 500, 1.4)
-	_geist(&"AtelierValeur", 13, IVOIRE, 700, 1.4)
-	_geist(&"AtelierVie", 12, Color("dfd6c5"), 500, 1.4)
-	_geist(&"AtelierVieValeur", 12, Color("dfd6c5"), 700, 1.4)
-	_geist(&"AtelierNote", 12, Color("c9d4d7"), 500, 1.4)
-	_geist(&"AtelierManque", 12, Color("ffb8a0"), 500, 1.4)
+	_lecture(&"AtelierSurtitre", 10, Color("e6c997"), 700, 1.25)
+	_lecture(&"AtelierRubrique", 9 if serre else 10, Color("e6c997"), 700, 1.25)
+	_lecture(&"AtelierTexte", 13, IVOIRE, 500, 1.4)
+	_lecture(&"AtelierValeur", 13, IVOIRE, 700, 1.4)
+	_lecture(&"AtelierVie", 12, Color("dfd6c5"), 500, 1.4)
+	_lecture(&"AtelierVieValeur", 12, Color("dfd6c5"), 700, 1.4)
+	_lecture(&"AtelierNote", 12, Color("c9d4d7"), 500, 1.4)
+	_lecture(&"AtelierManque", 12, Color("ffb8a0"), 500, 1.4)
 	_royal(&"AtelierNom", _mesures.atelier_titre, IVOIRE, 0.98)
 	_royal(&"AtelierValeurSuivante", _mesures.titre, Color("95ecbe"))
 	_royal(&"AtelierLegende", 21, IVOIRE, 1.1)
@@ -211,7 +211,7 @@ func _atelier() -> void:
 	rang.set_border_width_all(1)
 	rang.content_margin_left = 4
 	rang.content_margin_right = 4
-	_geist(&"AtelierRang", 10, OR, 800, 1.3)
+	_lecture(&"AtelierRang", 10, OR, 800, 1.3)
 	_theme.set_stylebox(&"normal", &"AtelierRang", rang)
 	_atelier_boutons()
 
@@ -224,7 +224,7 @@ func _atelier_boutons() -> void:
 	_atelier_choix(&"AtelierPrioriteChoisie", OR, Vector2(1, 4), 0)
 	_theme.set_stylebox(&"disabled", &"AtelierPrioriteChoisie", _theme.get_stylebox(&"pressed", &"AtelierPrioriteChoisie"))
 	for variante: StringName in [&"AtelierPriorite", &"AtelierPrioriteChoisie"]:
-		_police_bouton(variante, _police("Geist", 11, 650, 1.3), 11, 18, 4)
+		_police_bouton(variante, _police("Alegreya", 11, 650, 1.3), 11, 18, 4)
 		_couleurs_bouton(variante, Color("c4cbd0"), Color("ffdf97"))
 	_theme.set_color(&"font_disabled_color", &"AtelierPrioriteChoisie", Color("ffdf97b3"))
 	_theme.set_color(&"icon_disabled_color", &"AtelierPrioriteChoisie", Color("ffdf97b3"))
@@ -251,7 +251,7 @@ func _atelier_boutons() -> void:
 		cadre.border_color = Color("ddaf62")
 		cadre.set_border_width_all(2)
 		_theme.set_stylebox(etat, &"AtelierFermer", cadre)
-	_police_bouton(&"AtelierFermer", _police("Geist", 12, 700, 1), 12, 17, 0)
+	_police_bouton(&"AtelierFermer", _police("Alegreya", 12, 700, 1), 12, 17, 0)
 	_couleurs_bouton(&"AtelierFermer", OR, OR)
 
 
@@ -311,13 +311,13 @@ func _aide() -> void:
 	var largeur: float = _mesures.taille.x / 100
 	var corps: float = clampf(1.5 * largeur, 12, 16)
 	_royal(&"HudAideTitre", 32, OR, 1.47)
-	_geist(&"HudAideNote", corps, OR, 600, 1.35)
+	_lecture(&"HudAideNote", corps, OR, 600, 1.35)
 	var cellule: StyleBoxEmpty = StyleBoxEmpty.new()
 	cellule.set_content_margin_all(4)
 	cellule.content_margin_top = 7
 	cellule.content_margin_bottom = 8
-	_geist(&"HudAideEntete", corps, OR, 700, 1.35)
-	_geist(&"HudAideCase", corps, IVOIRE, 600, 1.35)
+	_lecture(&"HudAideEntete", corps, OR, 700, 1.35)
+	_lecture(&"HudAideCase", corps, IVOIRE, 600, 1.35)
 	for variante: StringName in [&"HudAideEntete", &"HudAideCase"]:
 		_theme.set_stylebox(&"normal", variante, cellule)
 	_panneau(&"HudPanneauAide", CadreCss.creer(_image("panel"), 30, 24, 10 + clampf(2 * largeur, 8, 24)))
@@ -326,7 +326,7 @@ func _aide() -> void:
 	_theme.set_constant(&"v_separation", &"HudAideTableau", 0)
 	_pile(&"HudAideColonne", 12)
 	_variante(&"HudAideFermer", &"CommandeBataille")
-	_theme.set_font(&"font", &"HudAideFermer", _police("Geist", 17, 700, 1))
+	_theme.set_font(&"font", &"HudAideFermer", _police("Alegreya", 17, 700, 1))
 	_theme.set_font_size(&"font_size", &"HudAideFermer", 17)
 	_theme.set_color(&"font_color", &"HudAideFermer", OR)
 
@@ -338,9 +338,9 @@ func _royal(nom: StringName, corps: float, couleur: Color, interligne: float = 1
 	_theme.set_constant(&"shadow_offset_y", nom, 2)
 
 
-func _geist(nom: StringName, corps: float, couleur: Color, graisse: int, interligne: float,
+func _lecture(nom: StringName, corps: float, couleur: Color, graisse: int, interligne: float,
 		espacement: float = 0.0) -> void:
-	_label(nom, "Geist", corps, couleur, graisse, interligne, espacement)
+	_label(nom, "Alegreya", corps, couleur, graisse, interligne, espacement)
 
 
 func _label(nom: StringName, famille: String, corps: float, couleur: Color, graisse: int,

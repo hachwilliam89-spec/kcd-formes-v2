@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const client = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../client-godot')
 
-// Étendue du jeu latin des polices Geist et Grenze. Le navigateur ne prête aucune police
+// Étendue du jeu latin des polices Alegreya et Grenze. Le navigateur ne prête aucune police
 // du système au jeu : tout autre symbole s'affiche comme un petit carré.
 const ABSENT = /[^\u0000-\u00FF\u0131\u0152\u0153\u02BB-\u02DC\u2000-\u206F\u20AC\u2122\u2191\u2193\u2212\u2215]/u
 
