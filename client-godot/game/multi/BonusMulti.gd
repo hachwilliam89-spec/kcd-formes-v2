@@ -44,7 +44,7 @@ func adapter(en_ligne: bool) -> void:
 func _disposer(bouton: Button) -> void:
 	bouton.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if _en_ligne else HORIZONTAL_ALIGNMENT_CENTER
 	bouton.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if _en_ligne else VERTICAL_ALIGNMENT_TOP
-	bouton.custom_minimum_size = Vector2(94, 26) if _en_ligne else Vector2(46, 56)
+	bouton.custom_minimum_size = Vector2(104, 26) if _en_ligne else Vector2(46, 56)
 
 
 func _ajouter() -> void:

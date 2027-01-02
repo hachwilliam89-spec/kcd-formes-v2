@@ -127,6 +127,11 @@ func _salon() -> void:
 	_variante(&"SalonAction", &"HudLancement")
 	_theme.set_font(&"font", &"SalonAction", _police("Grenze", 24 * u, 800, 1.04))
 	_theme.set_font_size(&"font_size", &"SalonAction", roundi(24 * u))
+	# « Démarrer » attend les deux joueurs : éteint, il ne se confond pas avec un bouton prêt à servir.
+	var eteint: CadreCss = CadreCss.creer(_image("btn-crimson"), 8, 14, 14)
+	eteint.teinte = Color(0.5, 0.5, 0.58)
+	_theme.set_stylebox(&"disabled", &"SalonAction", eteint)
+	_theme.set_color(&"font_disabled_color", &"SalonAction", Color(IVOIRE, 0.5))
 	_variante(&"SalonCommande", &"CommandeBataille")
 	_theme.set_font_size(&"font_size", &"SalonCommande", roundi(16 * u))
 	_couleurs_bouton(&"SalonCommande", IVOIRE, OR)
