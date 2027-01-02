@@ -727,3 +727,53 @@ button:not(:disabled) { cursor: pointer; }
     transform:var(--keep);
   }
 }
+
+/* Invitation à découvrir la version ordinateur : écrans tactiles seulement. */
+.invitation-ordinateur {display:none}
+@media (pointer:coarse) {
+  .invitation-ordinateur {
+    position:absolute;left:max(3.5vw,24px);bottom:max(3.5vw,24px);z-index:3;
+    display:flex;align-items:center;gap:12px;width:min(27vw,330px);padding:7px;text-align:left;
+    color:var(--ivory);background:#0e1728e6;border:2px solid #ddaf62;box-shadow:0 3px 8px #080b1b;
+  }
+  .sky-home:has(.ws-standard.is-open) .invitation-ordinateur {display:none}
+}
+.invitation-ordinateur img {flex:none;width:42%;height:auto;image-rendering:auto}
+.invitation-ordinateur strong {display:block;font:700 clamp(13px,1.3vw,16px)/1.25 var(--ui)}
+.invitation-ordinateur em {display:block;margin-top:4px;font:700 13px/1.2 var(--ui);color:#ffdc76;text-decoration:underline;text-underline-offset:3px}
+.sky-home .invitation-fenetre {width:min(94vw,640px,120dvh);padding:6px}
+.sky-home .invitation-fenetre .kcd-title {font-size:26px}
+.invitation-fenetre img {width:100%;height:auto;margin-top:12px;border:2px solid #876646;image-rendering:auto}
+.invitation-fenetre p {margin-top:10px;font:500 15px/1.45 var(--ui)}
+.invitation-fenetre [role=status] {color:#ffdc76}
+.invitation-fenetre [role=status]:empty {display:none}
+.invitation-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px}
+.invitation-actions .kcd-btn {min-height:46px;padding-inline:12px;font-size:16px}
+@media (orientation:portrait) {
+  .invitation-ordinateur {left:50%;translate:-50% 0;bottom:max(2.6dvh,20px);width:min(86vw,440px)}
+  .invitation-ordinateur img {width:34%}
+  .invitation-ordinateur strong {font-size:clamp(14px,2.1vw,18px)}
+  .sky-home .sky-entry:has(.ws-standard:not(.is-open)):has(+ .invitation-ordinateur) {bottom:max(17dvh,118px)}
+}
+@media (orientation:landscape) and (max-height:590px) {
+  .invitation-ordinateur {bottom:20px;gap:8px;padding:5px}
+  .invitation-ordinateur img {width:38%}
+  /* L'image passe à gauche : tout tient sans défiler. */
+  .sky-home .invitation-fenetre {
+    display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr auto auto auto auto 1fr;
+    column-gap:16px;align-items:center;width:min(94vw,700px);
+  }
+  .invitation-fenetre > * {grid-column:2}
+  .invitation-fenetre img {grid-column:1;grid-row:1 / -1;margin:0}
+  .invitation-fenetre .kcd-title {grid-row:2}
+  .invitation-fenetre p {grid-row:3}
+  .invitation-fenetre .invitation-actions {grid-row:4}
+  .invitation-fenetre [role=status] {grid-row:5}
+}
+@media (orientation:landscape) and (max-height:590px) and (max-width:740px) {
+  .invitation-ordinateur {width:132px}
+  .invitation-ordinateur img {display:none}
+  .sky-home .invitation-fenetre .kcd-title {font-size:19px}
+  .invitation-fenetre p {font-size:13px}
+  .invitation-actions .kcd-btn {min-height:40px;padding-inline:6px;font-size:13px}
+}
