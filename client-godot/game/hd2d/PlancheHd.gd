@@ -22,19 +22,25 @@ static func creer(image: Texture2D, cadre: Vector2, largeur: float, pied: float 
 	return planche
 
 
+## Pour les unités : voir `avance` dans le nuanceur.
+func passer_devant_les_rebords(avance: float) -> void:
+	material_override = matiere(texture, 0.0, 0.0, avance)
+
+
 func montrer(cadre: Rect2) -> void:
 	region_rect = cadre
 
 
 ## Une matière par image : les unités du même type partagent leur appel de rendu.
 ## `vent` : balancement de la cime, en cases, pour les arbres et les herbes.
-static func matiere(image: Texture2D, lueur: float, vent: float = 0.0) -> ShaderMaterial:
-	var cle: String = "%d/%.2f/%.2f/%s" % [image.get_rid().get_id(), lueur, vent, MouvementReduit.actif]
+static func matiere(image: Texture2D, lueur: float, vent: float = 0.0, avance: float = 0.0) -> ShaderMaterial:
+	var cle: String = "%d/%.2f/%.2f/%.2f/%s" % [image.get_rid().get_id(), lueur, vent, avance, MouvementReduit.actif]
 	if not _matieres.has(cle):
 		var nouvelle: ShaderMaterial = ShaderMaterial.new()
 		nouvelle.shader = NUANCEUR
 		nouvelle.set_shader_parameter("planche", image)
 		nouvelle.set_shader_parameter("eclat", lueur)
+		nouvelle.set_shader_parameter("avance", avance)
 		nouvelle.set_shader_parameter("vent", 0.0 if MouvementReduit.actif else vent)
 		_matieres[cle] = nouvelle
 	return _matieres[cle]

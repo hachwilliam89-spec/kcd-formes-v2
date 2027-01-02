@@ -10,6 +10,10 @@ uniform float souplesse = 0.45;
 /** Balancement au vent, en cases. Nul pour les unités et les bâtiments. */
 uniform float vent = 0.0;
 
+/** Avance vers la caméra, en cases, pour la seule profondeur : le dessin ne bouge pas.
+ *  Une unité qui longe une terrasse n'a ainsi jamais les jambes coupées par son rebord. */
+uniform float avance = 0.0;
+
 void vertex() {
 	if (vent > 0.0) {
 		// Le pied ne bouge pas. Une rafale traverse le plateau de gauche à droite.
@@ -20,6 +24,11 @@ void vertex() {
 	}
 	// Une planche n'a pas de volume. Sa normale vise le ciel et la caméra.
 	NORMAL = normalize(vec3(0.0, 0.55, 0.85));
+	POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	if (avance > 0.0 && !IN_SHADOW_PASS) {
+		vec4 devant = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0) + vec4(0.0, 0.0, avance, 0.0));
+		POSITION.z = devant.z / devant.w * POSITION.w;
+	}
 }
 
 void fragment() {

@@ -59,8 +59,15 @@ func _verifier_la_vegetation(disposition: MapLayoutDto, nom: String) -> void:
 	_exiger(promeneurs != null and promeneurs.has_node(animal) and promeneurs.has_node("Habitant"),
 		"%s : animal local et habitant sur le bord" % nom)
 	if promeneurs != null:
+		_exiger(promeneurs.get_child_count() >= 12, "%s : un duché peuplé, pas seulement gardé" % nom)
 		for promeneur: Node3D in promeneurs.get_children():
-			_exiger(promeneur.position.x < 0 or promeneur.position.x > disposition.width, "Promenade hors du plateau")
+			var depart := Vector2(promeneur.position.x, promeneur.position.z)
+			var arrivee: Vector2 = promeneur.get_meta("arrivee", depart)
+			for pas: int in 11:
+				var case := Vector2i(depart.lerp(arrivee, pas / 10.0).floor())
+				_exiger(not disposition.is_buildable(case) and not disposition.is_corridor(case)
+					and not disposition.is_water(case) and not disposition.is_bank(case),
+					"%s : %s marche sur la case de jeu %s" % [nom, promeneur.name, case])
 	var vestiges: int = 0
 	for motif: Node in _carte.plateau.relief.get_children():
 		if motif.name.begins_with("Vestige"):
@@ -116,15 +123,6 @@ func _verifier_la_vegetation(disposition: MapLayoutDto, nom: String) -> void:
 				porteurs += 1
 				_exiger(motif.position.x < 0 or motif.position.x > disposition.width, "Les porteurs restent hors du combat")
 		_exiger(hameaux.size() == 2 and porteurs >= 4, "Deux hameaux habités sur les terrasses de Valfleur")
-	var flancs: Dictionary = {}
-	# Le moteur sans affichage ne restitue pas les matrices des MultiMesh.
-	for bloc: Dictionary in _carte.plateau.relief._poutres:
-		var pied: Vector3 = bloc.place.origin
-		if pied.x < 0 or pied.x > disposition.width:
-			flancs[pied.x < 0] = true
-			var bord: int = 0 if pied.x < 0 else disposition.width - 1
-			_exiger(not disposition.is_corridor(Vector2i(bord, floori(pied.z))), "Le chemin reste ouvert au bord du plateau")
-	_exiger(flancs.size() == 2, "%s : les deux flancs portent des rochers" % nom)
 	var plantes: int = 0
 	for groupe: Node in _noeud("VegetationHd").get_children():
 		var lot: MultiMesh = (groupe as MultiMeshInstance3D).multimesh

@@ -3,7 +3,17 @@ extends Node3D
 ## Pendant 2D HD de BattleView : affiche les tours reçues et les ticks rejoués par
 ## TickPlayer. Les positions, les cibles et les dégâts viennent du serveur.
 
+## Un ennemi sorti d’un portail grandit depuis le gouffre, sans quitter sa position réelle.
+const DUREE_EMERGENCE: float = 0.38
+## Teintes relevées sur la spirale de chaque portail.
+const LUEURS_PORTAIL: Dictionary = {
+	"spring": Color("ffdf52"), "autumn": Color("e57cff"),
+	"desert": Color("ff7452"), "fourche": Color("c286ff"),
+}
 const PIED_UNITE: float = 0.2
+## Assez pour passer devant le rebord d'une terrasse, trop peu pour passer devant la tour
+## de la rangée suivante.
+const AVANCE_UNITE: float = 0.62
 const PIED_TOUR: float = 0.38
 const PIED_HEROS: float = 0.25
 const CADRE_HEROS: Vector2 = Vector2(80, 76)
@@ -33,6 +43,7 @@ var _ennemis: Dictionary = {}
 var _partants: Array[Dictionary] = []
 var _heros: Dictionary = {}
 var _flux_actif: bool = false
+var _vortex: Dictionary[Vector2i, VortexHd] = {}
 var _temps: float = 0.0
 
 
@@ -137,6 +148,7 @@ func _suivre_heros(etat: TickHerosDto, precedent: TickHerosDto) -> void:
 		if poses == null:
 			return
 		var planche: PlancheHd = PlancheHd.creer(poses.get_frame_texture(&"repos", 0).atlas, CADRE_HEROS, 2.0, ANCRE_HEROS)
+		planche.passer_devant_les_rebords(AVANCE_UNITE)
 		add_child(planche)
 		_heros[etat.id] = {"planche": planche, "animation": AnimationHeros.new(), "jauge": true}
 	var fiche: Dictionary = _heros[etat.id]
@@ -170,6 +182,8 @@ func _rejouer(tick: TickDto) -> void:
 
 ## Les identifiants peuvent être réutilisés après une coupure ou une nouvelle vague.
 func _oublier_unites() -> void:
+	for vortex: VortexHd in _vortex.values():
+		vortex.refermer()
 	for fiche: Dictionary in _ennemis.values():
 		(fiche["planche"] as Node).queue_free()
 	_ennemis.clear()
@@ -191,15 +205,40 @@ func _suivre_ennemi(ennemi: EnemyStateDto, tick: TickDto) -> void:
 		if visuel.texture() == null:
 			return
 		_accueillir(ennemi, visuel)
+		_signaler_passage(ennemi, tick)
 	var fiche: Dictionary = _ennemis[ennemi.id]
 	fiche["etat"] = ennemi
 	(fiche["geste"] as GesteEnnemi).suivre(tick.visees.get(ennemi.id), tick.attackers.has(ennemi.id), _temps,
 		GesteEnnemi.duree(ennemi.type, _disposition.id, fiche["visuel"]))
 
 
+func _signaler_passage(ennemi: EnemyStateDto, tick: TickDto) -> void:
+	# La première image après une reprise peut déjà contenir une armée.
+	if MouvementReduit.actif or (_lecteur.previous == null and tick.tick > 1):
+		return
+	for entree: Vector2i in _disposition.spawns:
+		if Vector2(entree).distance_squared_to(ennemi.pos) > 1.0:
+			continue
+		if not _vortex.has(entree):
+			var arche: Vector3 = ReliefHd.pied_portail(entree, _disposition.width) + Vector3(0, 1.4, 0.12)
+			# Le gouffre couvre les rangées voisines : il reste sur l’entrée, d’où que sorte l’ennemi.
+			var sortie: Vector3 = CadreHd.vers_monde(Vector2(entree)) + Vector3.BACK * PIED_UNITE
+			_vortex[entree] = VortexHd.new(arche, sortie, LUEURS_PORTAIL.get(_disposition.id, EclatsHd.OR))
+			add_child(_vortex[entree])
+		_vortex[entree].eveiller(_eclats)
+		_ennemis[ennemi.id]["emergence"] = _temps
+		return
+
+
+func _animer_vortex(delta: float) -> void:
+	for vortex: VortexHd in _vortex.values():
+		vortex.animer(delta, _eclats)
+
+
 func _accueillir(ennemi: EnemyStateDto, visuel: EnemyVisual) -> void:
 	var pied: float = (PIED_UNITE - visuel.offset_cells + visuel.display_cells * 0.5) / visuel.display_cells
 	var planche: PlancheHd = PlancheHd.creer(visuel.texture(), Vector2(visuel.frame_size), visuel.display_cells, pied)
+	planche.passer_devant_les_rebords(AVANCE_UNITE)
 	# Un tir peut arriver dans le même tick que la première apparition.
 	var sol: float = CadreHd.hauteur_de(Vector2i(ennemi.pos.round()), _disposition)
 	planche.position = CadreHd.vers_monde(ennemi.pos, sol) + Vector3.BACK * PIED_UNITE
@@ -314,6 +353,7 @@ func _process(delta: float) -> void:
 	_animer_ennemis(delta)
 	_animer_partants()
 	_animer_heros()
+	_animer_vortex(delta)
 	_eclats.avancer(delta)
 	_frappes.afficher()
 
@@ -375,8 +415,17 @@ func _placer_ennemi(fiche: Dictionary, lieu: Vector2) -> void:
 	var vol: float = GesteEnnemi.hauteur_vol(etat.type, etat.id, carte, _temps) / Grid.CELL_SIZE
 	var planche: PlancheHd = fiche["planche"]
 	planche.position = pied + Vector3.UP * vol * CadreHd.REDRESSEMENT
-	planche.scale.x = allure.largeur
+	var taille: float = _emergence(fiche)
+	planche.scale = Vector3(allure.largeur * taille, CadreHd.REDRESSEMENT * taille, 1)
 	planche.flip_h = allure.a_gauche
+
+
+## De 0,15 à 1, avec un léger dépassement qui donne du poids à la sortie.
+func _emergence(fiche: Dictionary) -> float:
+	var phase: float = (_temps - float(fiche.get("emergence", -INF))) / DUREE_EMERGENCE
+	if phase >= 1.0 or MouvementReduit.actif:
+		return 1.0
+	return lerpf(0.15, 1.0, phase * (2.0 - phase)) + 0.12 * sin(PI * phase * phase)
 
 
 func _montrer_ennemi(fiche: Dictionary) -> void:

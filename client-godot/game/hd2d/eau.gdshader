@@ -1,9 +1,8 @@
 shader_type spatial;
 #include "res://game/hd2d/nature.gdshaderinc"
-// Eau du lac : le fond peint par le web, des rides en gros pixels, une frange
+// Eau du lac : un fond clair près des berges, des rides en gros pixels, une frange
 // d'écume qui respire le long des rives et les ronds de la pluie.
 
-uniform sampler2D motif : source_color, filter_nearest, repeat_enable;
 uniform sampler2D lac : filter_linear, repeat_disable;
 uniform vec2 taille;
 uniform sampler2D berges : hint_default_black, filter_linear, repeat_disable;
@@ -23,7 +22,8 @@ void fragment() {
 	float clapot = bruit(pixel * 1.7 + vec2(temps * 0.12, -temps * 0.09));
 	float vague = bruit(pixel * vec2(0.9, 2.6) + vec2(temps * 0.16, temps * 0.05)) * 0.6
 		+ bruit(pixel * vec2(1.9, 4.4) - vec2(temps * 0.11, temps * 0.07)) * 0.4;
-	vec3 eau = texture(motif, UV).rgb;
+	float large = texture(lac, pixel / taille).r - 0.5;
+	vec3 eau = mix(vec3(0.15, 0.45, 0.53), vec3(0.045, 0.19, 0.38), step(0.3, large + (clapot - 0.5) * 0.25));
 	eau *= 1.0 - 0.2 * step(vague, 0.43);
 	eau = mix(eau, vec3(0.16, 0.48, 0.58), step(0.56, vague) * 0.6);
 	float jonction = texture(berges, pixel / taille).r * hauteur_relative;

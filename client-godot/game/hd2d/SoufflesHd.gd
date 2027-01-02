@@ -25,7 +25,7 @@ func installer(relief: ReliefHd, motifs: Array, teinte_fumee: Color) -> void:
 
 
 func _fumer(points: PackedVector3Array, teinte: Color) -> void:
-	var fumee: CPUParticles3D = _lot(points, 16, 3.4, MotifsVie.ROND, {"a": Color.WHITE}, 0.3)
+	var fumee: CPUParticles3D = _lot(points, 9, 3.6, MotifsVie.BOUFFEE, {"a": Color.WHITE, "b": Color(0.78, 0.78, 0.84)}, 0.3)
 	if fumee == null:
 		return
 	fumee.direction = Vector3(0.22, 1, 0)
@@ -34,7 +34,7 @@ func _fumer(points: PackedVector3Array, teinte: Color) -> void:
 	fumee.initial_velocity_max = 0.46
 	fumee.gravity = Vector3(0.1, 0, 0)
 	fumee.scale_amount_curve = _courbe(0.4, 1.0, 1.7)
-	fumee.color_ramp = _fondu([Color(teinte, 0.75), Color(teinte, 0.55), Color(teinte, 0.24), Color(teinte, 0.0)])
+	fumee.color_ramp = _fondu([Color(teinte, 0.6), Color(teinte, 0.42), Color(teinte, 0.18), Color(teinte, 0.0)])
 
 
 func _couver(points: PackedVector3Array) -> void:

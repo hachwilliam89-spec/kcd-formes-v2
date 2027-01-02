@@ -1,21 +1,17 @@
 class_name ReliefHd
 extends Node3D
 ## Relief d'une carte : route en contrebas, terrasses constructibles, falaises autour.
-## Le sol peint par le web est posé sur le dessus. Les hauteurs sont une présentation,
-## la nature des cases vient toujours du serveur.
+## TerrainHd en donne la forme, les peintures de `peindre-terrain.mjs` l'habillent.
+## Les hauteurs sont une présentation, la nature des cases vient toujours du serveur.
 
 const NUANCEUR: Shader = preload("res://game/hd2d/relief.gdshader")
-const STRATE: Shader = preload("res://game/hd2d/strate.gdshader")
+const HALO: Shader = preload("res://game/hd2d/halo.gdshader")
+const CONTACT: Shader = preload("res://game/hd2d/contact.gdshader")
+const FALAISE: Shader = preload("res://game/hd2d/falaise.gdshader")
 const NUANCEUR_EAU: Shader = preload("res://game/hd2d/eau.gdshader")
 const DOSSIER: String = "res://visuals/hd2d/%s/"
-## Cases de paysage ajoutées autour du plateau : gauche, fond, droite, devant.
-const MARGES: Vector4i = Vector4i(16, 15, 16, 8)
-const FOND: float = -4.0
-const PAROI_CASES: float = 4.0
-## Les arbres du web sont dessinés deux fois plus petits que les autres motifs.
-const ECHELLE_ARBRE: float = 1.7
 ## Longueur de route visible sous un portail ou derrière un palais, en cases.
-const PROLONGEMENT: int = 4
+const PROLONGEMENT: int = TerrainHd.PROFONDEUR_ALCOVE
 const RECUL_PORTAIL: float = 1.58
 const PIED_MOTIF: float = 0.97
 const ESSENCES: Array[String] = ["tree", "fir", "blossom"]
@@ -25,13 +21,21 @@ const BOIS_CLAIR: Color = Color("dc9e61")
 const DUREE_FLAQUES: float = 3.0
 ## Le sol sèche plus lentement qu'il ne se mouille.
 const DUREE_SECHAGE: float = 6.0
+## Halo au sol par genre : teinte et rayon en cases.
+const HALOS: Dictionary = {
+	"brazier": [Color("ff9a3c"), 1.5], "fire": [Color("ff8a34"), 1.5], "beacon": [Color("ffb850"), 1.25],
+	"crystal": [Color("3fa8ff"), 1.2], "shrine": [Color("35c8e8"), 1.5], "wellIce": [Color("5fc4ea"), 1.0],
+}
 const FEUX: Array[String] = ["brazier", "fire", "beacon"]
 
 var _disposition: MapLayoutDto
-var _bruit: FastNoiseLite = FastNoiseLite.new()
+var terrain: TerrainHd
 var _animes: Array[Dictionary] = []
 ## Motifs immobiles réunis par image, puis dessinés en un seul appel chacun.
 var _lots: Dictionary = {}
+var _contacts: Array[Transform3D] = []
+var _halos: Array[Transform3D] = []
+var _lueurs: Array[Color] = []
 var _poutres: Array[Dictionary] = []
 var _flammes: Array[OmniLight3D] = []
 var _temps: float = 0.0
@@ -39,20 +43,13 @@ var _temps: float = 0.0
 var _sols: Array[ShaderMaterial] = []
 var _averse: Tween
 var _lac: MeshInstance3D
-var _haltes: Dictionary = {}
 
 
 func construire(carte: String, disposition: MapLayoutDto, motifs: Array) -> void:
 	_disposition = disposition
-	_bruit.seed = 7
-	_bruit.frequency = 0.16
 	var dossier: String = DOSSIER % carte
-	for motif: Dictionary in motifs:
-		if motif.get("halte", false):
-			var case := Vector2i(floori(motif.x), floori(motif.y - 0.1))
-			for z: int in range(case.y - 1, case.y + 2):
-				_haltes[Vector2i(signi(case.x), z)] = true
-	_lever_terrain(load(dossier + "sol.png"), load(dossier + "paroi.png"))
+	terrain = terrain_de(disposition, motifs)
+	_lever_terrain(load(dossier + "terrain.png"), load(dossier + "falaise.png"))
 	_tracer_emplacements()
 	for motif: Dictionary in motifs:
 		_planter(dossier, motif)
@@ -62,31 +59,26 @@ func construire(carte: String, disposition: MapLayoutDto, motifs: Array) -> void
 	promeneurs.name = "Promeneurs"
 	add_child(promeneurs)
 	promeneurs.installer(self, disposition)
-	_boiser(dossier, motifs, SaisonHd.fiche(carte)["arbres_au_loin"])
+	BoisHd.planter(self, disposition, motifs)
+	EauxHd.couler(self, disposition)
 	_dresser_ponts()
 	if carte == "desert":
 		_puits_du_temple()
 	elif carte == "spring" and _lac != null:
 		_amarrage()
-		_escaliers_des_domaines()
 	_livrer_lots()
 	_livrer_poutres()
-	_poutres.clear()
-	_sculpter_flancs(carte)
-	_livrer_poutres(NatureHd.matiere(STRATE))
 	var image: Texture2D = load(dossier + "portail.png")
 	for entree: Vector2i in disposition.spawns:
 		var portail: PlancheHd = _ajouter_anime(image, Vector2(144, 176), 2.3, 32, 16, 0.89, 0.6)
-		var x: float = entree.x + 0.5
-		if entree.x == 0:
-			x = -RECUL_PORTAIL
-		elif entree.x == disposition.width - 1:
-			x = disposition.width + RECUL_PORTAIL
-		portail.position = Vector3(x, 0, entree.y + 0.67)
+		portail.position = pied_portail(entree, disposition.width)
 		var sens: float = -1.0 if entree.x == disposition.width - 1 else 1.0
 		portail.rotation.y = sens * deg_to_rad(32.0)
+		luire(portail.position + portail.basis.z * 0.9, CombatHd.LUEURS_PORTAIL.get(carte, Color("ff6a48")), 1.9)
 		_donner_epaisseur(portail)
 		_allumer(portail.position + portail.basis.z * 0.9 + Vector3.UP * 1.2, Color("ff6a48"), 4.5, 1.3)
+	_livrer_contacts()
+	_livrer_halos()
 
 
 ## Les assises suivent le profil de l’arche dans le repère local de la planche.
@@ -107,62 +99,38 @@ func _donner_epaisseur(portail: PlancheHd) -> void:
 	_livrer_lot(_bloc(), places, couleurs).reparent(portail, false)
 
 
+## Forme du terrain d'une carte. Le peintre des sols s'en sert aussi, hors du jeu.
+static func terrain_de(disposition: MapLayoutDto, motifs: Array) -> TerrainHd:
+	var haltes: Dictionary = {}
+	for motif: Dictionary in motifs:
+		if motif.get("halte", false):
+			var case := Vector2i(floori(motif.x), floori(motif.y - 0.1))
+			for z: int in range(case.y - 1, case.y + 2):
+				haltes[Vector2i(-1 if case.x < 0 else 1, z)] = true
+	return TerrainHd.new(disposition, haltes, SaisonHd.fiche(disposition.id).get("chute", Vector2.INF))
+
+
 func hauteur(x: int, z: int) -> float:
-	var case: Vector2i = Vector2i(x, z)
-	if _disposition.contains(case):
-		return CadreHd.hauteur_de(case, _disposition)
-	var largeur: int = _disposition.width
-	var profondeur: int = _disposition.height
-	# La route se prolonge sous le portail et derrière le palais.
-	if _route_prolongee(x, z):
-		return 0.0
-	if (x < 0 or x >= largeur) and x >= -4 and x < largeur + 4:
-		for entree: Vector2i in _disposition.spawns:
-			if (x < 0) == (entree.x == 0) and z == entree.y + 2:
-				return 0.18
-		if _haltes.has(Vector2i(signi(x), z)) and z < profondeur:
-			if _disposition.id == "spring":
-				var rang: int = -x - 1 if x < 0 else x - largeur
-				return CadreHd.HAUTEUR_TERRASSE + 0.34 * mini(2, rang)
-			return CadreHd.HAUTEUR_TERRASSE + 0.32
-	var accident: float = _bruit.get_noise_2d(x, z)
-	if z >= profondeur:
-		return -0.6 * (z - profondeur + 1) + snappedf(accident, 0.3)
-	var ecart: int = maxi(maxi(-x, x - largeur + 1), -z)
-	if ecart <= 1:
-		return CadreHd.HAUTEUR_TERRASSE
-	var pente: float = 0.3 if z >= 0 else 0.42
-	return CadreHd.HAUTEUR_TERRASSE + snappedf(maxf(0, ecart * pente + accident * 3.2), 0.45)
-
-
-func _route_prolongee(x: int, z: int) -> bool:
-	var bord: int = 0 if x < 0 else _disposition.width - 1
-	if absi(x - bord) >= PROLONGEMENT:
-		return false
-	for issue: Vector2i in _disposition.spawns:
-		if issue.x == bord and absi(issue.y - z) <= 1:
-			return true
-	return _disposition.castle.x == bord and absi(_disposition.castle.y - z) <= 2 and _disposition.is_corridor(Vector2i(bord, z))
+	return terrain.hauteur_en(Vector2(x + 0.5, z + 0.5))
 
 
 func _lever_terrain(sol: Texture2D, paroi: Texture2D) -> void:
-	var dessus: SurfaceTool = _nouvelle_surface()
-	var cotes: SurfaceTool = _nouvelle_surface()
-	var eau: SurfaceTool = _nouvelle_surface()
-	for z: int in range(-MARGES.y, _disposition.height + MARGES.w):
-		for x: int in range(-MARGES.x, _disposition.width + MARGES.z):
-			var haut: float = hauteur(x, z)
-			_poser_dessus(eau if _disposition.is_water(Vector2i(x, z)) else dessus, x, z, haut)
-			for cote: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				var bas: float = hauteur(x + cote.x, z + cote.y)
-				if bas < haut - 0.01:
-					_poser_cote(cotes, x, z, cote, haut, bas)
-	_sols.append(_livrer(dessus, sol, NUANCEUR))
-	_livrer(cotes, paroi, NUANCEUR)
+	var maillages: Array[Mesh] = terrain.mailler()
+	var replats: ShaderMaterial = _livrer(maillages[0], sol, NUANCEUR).material_override
+	var parois: ShaderMaterial = _livrer(maillages[1], paroi, FALAISE).material_override
+	parois.set_shader_parameter("sol", sol)
+	for matiere: ShaderMaterial in [replats, parois]:
+		matiere.set_shader_parameter("origine", Vector2(terrain.origine))
+	_sols.append(replats)
 	if not _disposition.water_cells.is_empty():
-		var lac: ShaderMaterial = _livrer(eau, sol, NUANCEUR_EAU)
-		var masque: Image = IntemperiesHd.masque_de_cases(_disposition.size(), _disposition.water_cells)
-		lac.set_shader_parameter("lac", ImageTexture.create_from_image(masque))
+		var eau: SurfaceTool = SurfaceTool.new()
+		eau.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for case: Vector2i in _disposition.water_cells:
+			_poser_dessus(eau, case.x, case.y, CadreHd.HAUTEUR_EAU)
+		_lac = _livrer(eau.commit(), sol, NUANCEUR_EAU)
+		_lac.name = "Lac"
+		var lac: ShaderMaterial = _lac.material_override
+		lac.set_shader_parameter("lac", terrain.masque_du_lac())
 		lac.set_shader_parameter("taille", Vector2(_disposition.size()))
 		_sols.append(lac)
 
@@ -185,24 +153,14 @@ func mouiller(force: float) -> void:
 			float(depart) if depart != null else 0.0, force, DUREE_FLAQUES if force > 0 else DUREE_SECHAGE)
 
 
-func _nouvelle_surface() -> SurfaceTool:
-	var surface: SurfaceTool = SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	return surface
-
-
-func _livrer(surface: SurfaceTool, image: Texture2D, nuanceur: Shader) -> ShaderMaterial:
-	surface.generate_tangents()
+func _livrer(maillage: Mesh, image: Texture2D, nuanceur: Shader) -> MeshInstance3D:
 	var matiere: ShaderMaterial = NatureHd.matiere(nuanceur)
 	matiere.set_shader_parameter("motif", image)
 	var volume: MeshInstance3D = MeshInstance3D.new()
-	volume.mesh = surface.commit()
+	volume.mesh = maillage
 	volume.material_override = matiere
 	add_child(volume)
-	if nuanceur == NUANCEUR_EAU:
-		_lac = volume
-		_lac.name = "Lac"
-	return matiere
+	return volume
 
 
 func soulever_lac(hauteur_relative: float, berges: Texture2D) -> void:
@@ -215,82 +173,26 @@ func soulever_lac(hauteur_relative: float, berges: Texture2D) -> void:
 	matiere.set_shader_parameter("berges", berges)
 
 
+## Une case du plateau, à plat, repérée de 0 à 1 sur toute la grille.
 func _poser_dessus(surface: SurfaceTool, x: int, z: int, haut: float) -> void:
-	var source: Vector2 = Vector2(x, z)
-	if not _disposition.contains(Vector2i(x, z)):
-		source = _case_de_reprise(x, z)
 	var taille: Vector2 = Vector2(_disposition.size())
-	var coins: Array[Vector3] = []
-	for coin: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-		coins.append(Vector3(x + coin.x, haut, z + coin.y))
-	var repere: Array[Vector2] = []
-	var teintes: Array[Color] = []
-	for coin: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-		repere.append((source + Vector2(coin)) / taille)
-		teintes.append(_ombre_de_coin(x + coin.x, z + coin.y, haut))
-	_quadrilatere(surface, coins, repere, Vector3.UP, teintes)
-
-
-## Hors du plateau, le sable et la route reprennent une case voisine du même genre.
-func _case_de_reprise(x: int, z: int) -> Vector2:
-	var largeur: int = _disposition.width
-	if _route_prolongee(x, z):
-		var source: int = -x - 1 if x < 0 else 2 * largeur - x - 1
-		# La Fourche n’a qu’une case de large. Sur son parvis, prolonger le
-		# sol de la voie, sans recopier la neige des cellules adjacentes.
-		for entree: Vector2i in _disposition.spawns:
-			if (entree.x == 0) == (x < 0) and absi(entree.y - z) <= 1:
-				return Vector2(source, entree.y)
-		return Vector2(source, z)
-	return Vector2(posmod(x * 7 + z * 3, largeur - 9) + 1, 0)
-
-
-## Assombrit le pied des parois, là où la lumière du ciel arrive mal.
-func _ombre_de_coin(x: int, z: int, haut: float) -> Color:
-	var masque: float = 0.0
-	for dz: int in [-1, 0]:
-		for dx: int in [-1, 0]:
-			masque += clampf((hauteur(x + dx, z + dz) - haut) * 0.8, 0, 1)
-	return Color.WHITE.darkened(minf(0.45, masque * 0.16))
-
-
-func _poser_cote(surface: SurfaceTool, x: int, z: int, cote: Vector2i, haut: float, bas: float) -> void:
-	var centre: Vector2 = Vector2(x + 0.5, z + 0.5) + Vector2(cote) * 0.5
-	var travers: Vector2 = Vector2(-cote.y, cote.x) * 0.5
-	var a: Vector2 = centre + travers
-	var b: Vector2 = centre - travers
-	var longueur: float = (a.x + a.y) / PAROI_CASES
-	var fin: float = (b.x + b.y) / PAROI_CASES
-	_quadrilatere(surface,
-		[Vector3(a.x, haut, a.y), Vector3(b.x, haut, b.y), Vector3(b.x, bas, b.y), Vector3(a.x, bas, a.y)],
-		[Vector2(longueur, -haut / PAROI_CASES), Vector2(fin, -haut / PAROI_CASES),
-			Vector2(fin, -bas / PAROI_CASES), Vector2(longueur, -bas / PAROI_CASES)],
-		Vector3(cote.x, 0, cote.y), [Color.WHITE, Color.WHITE, Color(0.62, 0.6, 0.66), Color(0.62, 0.6, 0.66)])
-
-
-func _quadrilatere(surface: SurfaceTool, coins: Array[Vector3], repere: Array[Vector2], normale: Vector3,
-		teintes: Array[Color]) -> void:
-	var ordre: Array[int] = [0, 1, 2, 0, 2, 3]
-	var sens: Vector3 = (coins[1] - coins[0]).cross(coins[2] - coins[0])
-	# Godot affiche les faces dont les sommets tournent dans le sens horaire.
-	if sens.dot(normale) > 0:
-		ordre = [0, 2, 1, 0, 3, 2]
-	for i: int in ordre:
-		surface.set_normal(normale)
-		surface.set_uv(repere[i])
-		surface.set_color(teintes[i])
-		surface.add_vertex(coins[i])
+	for coin: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+		surface.set_normal(Vector3.UP)
+		surface.set_uv(Vector2(x + coin.x, z + coin.y) / taille)
+		surface.add_vertex(Vector3(x + coin.x, haut, z + coin.y))
 
 
 func _tracer_emplacements() -> void:
 	var image: Image = Image.create_empty(40, 40, false, Image.FORMAT_RGBA8)
-	image.fill_rect(Rect2i(3, 3, 34, 34), Color("1d192326"))
-	for x: int in [3, 32]:
-		for y: int in [3, 35]:
-			image.fill_rect(Rect2i(x, y, 5, 2), Color("ffedbdb0"))
-	for x: int in [3, 35]:
-		for y: int in [3, 32]:
-			image.fill_rect(Rect2i(x, y, 2, 5), Color("ffedbdb0"))
+	# Quatre équerres fines sur leur ombre : lisibles sur la neige comme sur les feuilles.
+	for teinte: Array in [[Color("1d1923a0"), 1], [Color("fff3cfe0"), 0]]:
+		var ecart: int = teinte[1]
+		for x: int in [3, 29]:
+			for y: int in [3, 34]:
+				image.fill_rect(Rect2i(x + ecart, y + ecart, 7, 2), teinte[0])
+		for x: int in [3, 34]:
+			for y: int in [3, 29]:
+				image.fill_rect(Rect2i(x + ecart, y + ecart, 2, 7), teinte[0])
 	var matiere: StandardMaterial3D = StandardMaterial3D.new()
 	matiere.albedo_texture = ImageTexture.create_from_image(image)
 	matiere.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -313,6 +215,9 @@ func _tracer_emplacements() -> void:
 
 func _planter(dossier: String, motif: Dictionary) -> void:
 	var genre: String = motif["kind"]
+	if genre == "tree":
+		# BoisHd choisit l'essence et l'âge selon la place disponible.
+		return
 	if motif.has("halte") and LARGEURS.has(genre):
 		_ajouter_ornement(motif)
 		return
@@ -320,17 +225,19 @@ func _planter(dossier: String, motif: Dictionary) -> void:
 	var images: int = int(motif["frames"])
 	var cadre: Vector2 = Vector2(float(image.get_width()) / images, image.get_height())
 	var largeur: float = cadre.x / PlancheHd.PIXELS_PAR_CASE
-	if genre == "tree":
-		largeur *= ECHELLE_ARBRE
 	var pied: Vector3 = pied_de(motif)
+	if HALOS.has(genre):
+		luire(pied, HALOS[genre][0], HALOS[genre][1])
 	if images == 1 and genre not in ["boat", "ducks"]:
-		_ranger(image, largeur, motif["flip"], pied, VENT_ARBRES if genre in ESSENCES else 0.0)
+		ranger(image, largeur, motif["flip"], pied, VENT_ARBRES if genre in ESSENCES else 0.0)
 		return
 	var planche: PlancheHd = _ajouter_anime(image, cadre, largeur, images, 8, PIED_MOTIF, 0.5 if genre in FEUX else 0.0)
 	if _lac != null and genre in ["boat", "ducks"]:
 		planche.reparent(_lac, false)
 	planche.flip_h = motif["flip"]
 	planche.position = pied
+	if planche.get_parent() == self:
+		assombrir(pied, largeur)
 	if motif.get("halte", false) and genre in ["hen", "sheep"] and not MouvementReduit.actif:
 		var trajet: Tween = planche.create_tween().set_loops()
 		var pas: float = 0.38 if genre == "hen" else 0.22
@@ -345,14 +252,44 @@ func _planter(dossier: String, motif: Dictionary) -> void:
 func pied_de(motif: Dictionary) -> Vector3:
 	var x: float = motif["x"]
 	var y: float = motif["y"]
-	return Vector3(x, hauteur(floori(x), floori(y - 0.1)), y - 0.06)
+	return Vector3(x, terrain.hauteur_en(Vector2(x, y - 0.1)), y - 0.06)
 
 
-func _ranger(image: Texture2D, largeur: float, miroir: bool, pied: Vector3, vent: float) -> void:
+## Un dessin immobile, réuni avec ses semblables en un seul appel de rendu.
+func ranger(image: Texture2D, largeur: float, miroir: bool, pied: Vector3, vent: float) -> void:
 	if not _lots.has(image):
 		_lots[image] = {"largeur": largeur, "vent": vent, "places": [] as Array[Transform3D]}
 	var base: Basis = Basis.from_scale(Vector3(-1.0 if miroir else 1.0, CadreHd.REDRESSEMENT, 1))
 	(_lots[image]["places"] as Array[Transform3D]).append(Transform3D(base, pied))
+	assombrir(pied, largeur)
+
+
+## Ombre de contact : sans elle, un dessin debout semble posé sur une vitre.
+func assombrir(pied: Vector3, largeur: float) -> void:
+	_contacts.append(Transform3D(Basis.from_scale(Vector3(largeur * 0.92, 1, minf(largeur * 0.42, 0.7))), pied + Vector3(0.03, 0.02, 0.0)))
+
+
+## Halo posé au sol autour d'une lanterne, d'un feu ou d'un cristal. Le moteur compte les
+## vraies lampes par surface ; ces nappes n'en consomment aucune.
+func luire(pied: Vector3, couleur: Color, rayon: float) -> void:
+	_halos.append(Transform3D(Basis.from_scale(Vector3(rayon * 2, 1, rayon * 2)), pied + Vector3(0, 0.03, 0.1)))
+	_lueurs.append(couleur)
+
+
+func _livrer_halos() -> void:
+	if _halos.is_empty():
+		return
+	var nappe: PlaneMesh = PlaneMesh.new()
+	nappe.size = Vector2.ONE
+	nappe.material = NatureHd.matiere(HALO)
+	_livrer_lot(nappe, _halos, _lueurs).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _livrer_contacts() -> void:
+	var tache: PlaneMesh = PlaneMesh.new()
+	tache.size = Vector2.ONE
+	tache.material = NatureHd.matiere(CONTACT)
+	_livrer_lot(tache, _contacts).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _livrer_lots() -> void:
@@ -381,30 +318,9 @@ func _livrer_lot(volume: Mesh, places: Array[Transform3D], couleurs: Array[Color
 	return groupe
 
 
-## Prolonge la forêt de la carte sur les hauteurs, hors du plateau et loin des portails.
-func _boiser(dossier: String, motifs: Array, densite: float) -> void:
-	var essences: Array = motifs.filter(func(motif: Dictionary) -> bool: return motif["kind"] == "tree")
-	if essences.is_empty() or is_zero_approx(densite):
-		return
-	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
-	hasard.seed = 11
-	for z: int in range(-7, _disposition.height):
-		for x: int in range(-8, _disposition.width + 8):
-			var ecart: int = maxi(maxi(-x, x - _disposition.width + 1), -z)
-			var tirage: float = hasard.randf()
-			if ecart <= 4 and _haltes.has(Vector2i(signi(x), z)):
-				continue
-			if ecart < 2 or tirage > densite or _borde_une_issue(x, z):
-				continue
-			var motif: Dictionary = (essences[hasard.randi() % essences.size()] as Dictionary).duplicate()
-			motif["x"] = x + hasard.randf_range(0.3, 0.7)
-			motif["y"] = z + hasard.randf_range(0.6, 0.95)
-			_planter(dossier, motif)
-
-
-func _borde_une_issue(x: int, z: int) -> bool:
+func borde_une_issue(x: int, z: int) -> bool:
 	for decalage: int in [-1, 0, 1, 2]:
-		if _route_prolongee(x, z - decalage):
+		if terrain.alcove(x, z - decalage):
 			return true
 	return false
 
@@ -429,18 +345,15 @@ func _ajouter_poutre(lieu: Vector3, taille: Vector3, couleur: Color) -> void:
 	_poutres.append({"place": Transform3D(Basis.from_scale(taille), lieu), "couleur": couleur})
 
 
-func _livrer_poutres(matiere: Material = null) -> void:
+func _livrer_poutres() -> void:
 	if _poutres.is_empty():
 		return
-	var volume: BoxMesh = _bloc()
-	if matiere != null:
-		volume.material = matiere
 	var places: Array[Transform3D] = []
 	var couleurs: Array[Color] = []
 	for poutre: Dictionary in _poutres:
 		places.append(poutre["place"])
 		couleurs.append(poutre["couleur"])
-	_livrer_lot(volume, places, couleurs)
+	_livrer_lot(_bloc(), places, couleurs)
 
 
 func _ajouter_anime(image: Texture2D, cadre: Vector2, largeur: float, images: int, vitesse: float,
@@ -463,6 +376,12 @@ func _allumer(lieu: Vector3, couleur: Color, portee: float, force: float) -> voi
 	_flammes.append(lumiere)
 
 
+## Chaque lampe pèse sur tous les pixels qu’elle touche. Les flammes restent dessinées.
+func garder_lampes(actives: bool) -> void:
+	for lampe: OmniLight3D in _flammes:
+		lampe.visible = actives
+
+
 func _process(delta: float) -> void:
 	_temps += delta
 	for anime: Dictionary in _animes:
@@ -480,7 +399,8 @@ func _process(delta: float) -> void:
 ## Le calque 2D de SeasonView épouse chaque relief. La pluie reste devant les
 ## combattants ; les berges annoncées et les rebonds de grêle restent sous leurs pieds.
 func couvrir_sol(image: Texture2D) -> void:
-	var surface: SurfaceTool = _nouvelle_surface()
+	var surface: SurfaceTool = SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for z: int in _disposition.height:
 		for x: int in _disposition.width:
 			_poser_dessus(surface, x, z, hauteur(x, z) + 0.025)
@@ -496,36 +416,6 @@ func couvrir_sol(image: Texture2D) -> void:
 	couche.material_override = matiere
 	couche.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(couche)
-
-
-## Les strates partagent un lot de volumes texturés. Les deux rangs extérieurs
-## laissent libres les routes prolongées et les replats habités.
-func _sculpter_flancs(carte: String) -> void:
-	var couleurs: Dictionary = {
-		"desert": [Color("ad6038"), Color("f6be67")],
-		"autumn": [Color("704152"), Color("ce7041")],
-		"spring": [Color("635368"), Color("80be50")],
-		"fourche": [Color("49609a"), Color("d9f3ff")],
-	}
-	var roche: Color = couleurs[carte][0]
-	var sommet: Color = couleurs[carte][1]
-	for sens: int in [-1, 1]:
-		var bord: int = 0 if sens < 0 else _disposition.width - 1
-		for z: int in _disposition.height:
-			if _disposition.is_corridor(Vector2i(bord, z)):
-				continue
-			for rang: int in range(2, 6):
-				var x: int = bord + rang * sens
-				if _borde_une_issue(x, z) or (rang <= 4 and _haltes.has(Vector2i(sens, z))):
-					continue
-				var relief: float = _bruit.get_noise_2d(x * 3, z * 2)
-				if relief < 0.02 and z > 0:
-					continue
-				var h: float = 0.19 + snappedf(absf(relief) * 1.25, 0.18)
-				var pied := Vector3(x + 0.5, hauteur(x, z), z + 0.5)
-				_ajouter_poutre(pied + Vector3.UP * h * 0.5, Vector3(0.82, h, 0.78), roche)
-				_ajouter_poutre(pied + Vector3.UP * h, Vector3(0.9, 0.12, 0.85), sommet)
-				_ajouter_poutre(pied + Vector3(-0.3, h * 0.19, 0.29), Vector3(0.39, h * 0.4, 0.44), roche.lightened(0.14))
 
 
 ## La margelle du puits de la halte du Dragon, entre l’arche et les jarres.
@@ -585,6 +475,7 @@ func _ajouter_ornement(motif: Dictionary) -> void:
 	var planche := PlancheHd.creer(dessin, dessin.get_size(), LARGEURS[genre], 0.98, 0.16)
 	planche.name = genre
 	planche.position = pied_de(motif)
+	assombrir(planche.position, LARGEURS[genre])
 	add_child(planche, true)
 	if genre == "Ble":
 		planche.material_override = PlancheHd.matiere(dessin, 0.0, 0.07)
@@ -606,16 +497,10 @@ func _livrer_grain(porteur: PlancheHd) -> void:
 		trajet.tween_interval(0.9)
 
 
-## Deux volées par domaine relient la ferme aux parcelles, entièrement hors grille.
-func _escaliers_des_domaines() -> void:
-	for sens: int in [-1, 1]:
-		var bord: int = 0 if sens < 0 else _disposition.width
-		var z: float = 3.28 if sens < 0 else 13.95
-		for rang: int in [1, 2]:
-			var x: int = bord + rang * sens
-			var bas: float = hauteur(x - maxi(0, sens), floori(z))
-			var haut: float = hauteur(x + mini(0, sens), floori(z))
-			for marche: int in 4:
-				var y: float = lerpf(bas, haut, (marche + 1) / 4.0)
-				var place := Vector3(x - sens * (3.5 - marche) * 0.116, y - 0.045, z)
-				_ajouter_poutre(place, Vector3(0.116, 0.095, 0.47), Color("dcc2a1"))
+static func pied_portail(entree: Vector2i, largeur: int) -> Vector3:
+	var x: float = entree.x + 0.5
+	if entree.x == 0:
+		x = -RECUL_PORTAIL
+	elif entree.x == largeur - 1:
+		x = largeur + RECUL_PORTAIL
+	return Vector3(x, 0, entree.y + 0.67)

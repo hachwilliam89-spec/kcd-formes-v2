@@ -19,6 +19,8 @@ const MAGIE: Array[Color] = [Color("8feaff"), Color("52afff"), Color("e7a6ff")]
 const DUREE_RAYON: float = 0.16
 const DUREE_ONDE: float = 0.55
 const COTES_ONDE: int = 60
+const MAILLES_JET: int = 24
+const ECLATS_VORTEX: int = 18
 
 var _lot: MultiMesh = MultiMesh.new()
 var _cubes: Array[Dictionary] = []
@@ -270,3 +272,30 @@ func _poser(place: Transform3D, couleur: Color) -> void:
 	_lot.set_instance_transform(_nombre, place)
 	_lot.set_instance_color(_nombre, couleur)
 	_nombre += 1
+
+
+## Trois filets torsadés partent de l’arche, gonflent en route et plongent dans le gouffre.
+func jaillir(origine: Vector3, sortie: Vector3, teinte: Color, phase: float) -> void:
+	var queue: float = smoothstep(0.3, 1.0, phase)
+	var tete: float = smoothstep(0.0, 0.45, phase)
+	var clair: Color = teinte.lerp(Color.WHITE, 0.7)
+	for brin: int in 3:
+		for i: int in MAILLES_JET:
+			var portion: float = float(i) / (MAILLES_JET - 1)
+			var t: float = lerpf(queue, tete, portion)
+			var angle: float = TAU * (phase * 1.8 - t * 1.3 + brin / 3.0)
+			var point: Vector3 = origine.lerp(sortie, t) + Vector3.UP * sin(PI * t) * 0.55
+			point += Vector3(0, cos(angle), sin(angle)) * (0.12 + 0.3 * sin(PI * t))
+			# La tête est dense et claire, la queue se défait en étincelles.
+			var taille: float = lerpf(0.035, 0.125, portion) * (1.0 - queue * 0.5)
+			_cube(point, taille, clair if portion > 0.72 or (i + brin) % 5 == 0 else teinte)
+
+
+## Éclats aspirés vers le haut autour du gouffre.
+func tourbillonner(lieu: Vector3, teinte: Color, rayon: float, tour: float) -> void:
+	var clair: Color = teinte.lerp(Color.WHITE, 0.7)
+	for i: int in ECLATS_VORTEX:
+		var montee: float = fposmod(tour / TAU + i * 0.381, 1.0)
+		var angle: float = i * TAU / ECLATS_VORTEX + tour * 0.8
+		var bord: Vector3 = Vector3(cos(angle), 0, sin(angle)) * rayon * (1.0 - montee * 0.35)
+		_cube(lieu + bord + Vector3.UP * montee * 1.15, 0.1 * (1.0 - montee * 0.8), clair if i % 3 == 0 else teinte)

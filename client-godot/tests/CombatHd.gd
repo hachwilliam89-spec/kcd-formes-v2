@@ -25,6 +25,7 @@ func _executer() -> void:
 	var milieu: Rect2 = JaugesHd.cadre_jauge(Vector2(100, 40), 50)
 	_verifier(milieu == Rect2(75, 36, 50, 4), "La jauge doit suivre la tête au centre du plateau")
 	_verifier_premier_tick()
+	_verifier_passages()
 	_verifier_marche()
 	_verifier_dragon()
 	_verifier_assaut()
@@ -160,3 +161,55 @@ func _verifier_premier_tick() -> void:
 	var cible: Vector3 = combat._cible("a")
 	_verifier(is_equal_approx(cible.x, 6.5), "Le premier tir vise le gobelin avant même le premier rendu")
 	combat.free()
+
+
+func _verifier_passages() -> void:
+	for x: float in [0.2, 18.8]:
+		var ticks: Array[TickDto] = []
+		for i: int in 12:
+			ticks.append(_tick(i, "GOBLIN", Vector2(x, 8), false))
+		_installer("spring", ticks)
+		_avancer()
+		var pied: Vector3 = combat.jauges()[0].pied
+		var naissance: float = _taille_a()
+		_verifier(is_equal_approx(pied.x, x + 0.5), "Le passage ne déplace ni la cible ni sa jauge")
+		_verifier(_vortex_ouvert(), "Le portail de Valfleur ouvre un vortex à l’arrivée du gobelin")
+		for entree: Vector2i in combat._vortex:
+			_verifier(is_equal_approx(combat._vortex[entree].position.x, entree.x + 0.5), "Le vortex reste centré sur l’entrée")
+		_verifier(naissance < 0.5, "Le gobelin sort du vortex au lieu de surgir d’un coup")
+		lecteur.pause()
+		combat._process(2.0)
+		_verifier(_vortex_ouvert() and is_equal_approx(_taille_a(), naissance), "Le passage reste figé en pause")
+		lecteur.reprendre()
+		for i: int in 16:
+			_avancer()
+		_verifier(is_equal_approx(_taille_a(), 1.0), "Le gobelin a sa taille normale une fois sorti")
+		for i: int in 20:
+			_avancer()
+		_verifier(not _vortex_ouvert(), "Un ennemi déjà présent ne relance pas le vortex")
+		combat.free()
+	for position: Vector2 in [Vector2(7, 3), Vector2(0, 3)]:
+		var vide := TickDto.from_variant({"tick": 81, "castleHp": 100, "enemies": []})
+		_installer("autumn", [vide, _tick(82, "GOBLIN", position, false)])
+		for i: int in 4:
+			_avancer()
+		_verifier(_vortex_ouvert() == (position.x == 0), "En cours de vague, seule une arrivée près de l’arche la réveille")
+		combat.free()
+		_installer("autumn", [_tick(82, "GOBLIN", position, false)])
+		_avancer()
+		_verifier(not _vortex_ouvert() and is_equal_approx(_taille_a(), 1.0), "Une reprise ne rejoue pas le passage")
+		combat.free()
+	MouvementReduit.actif = true
+	_installer("desert", [_tick(0, "GOBLIN", Vector2(0, 3), false)])
+	_avancer()
+	_verifier(not _vortex_ouvert() and is_equal_approx(_taille_a(), 1.0), "Pas de vortex en mouvement réduit")
+	combat.free()
+	MouvementReduit.actif = false
+
+
+func _vortex_ouvert() -> bool:
+	return combat._vortex.values().any(func(vortex: VortexHd) -> bool: return vortex.visible)
+
+
+func _taille_a() -> float:
+	return (combat._ennemis["a"]["planche"] as Node3D).scale.y / CadreHd.REDRESSEMENT

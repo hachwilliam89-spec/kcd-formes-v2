@@ -5,6 +5,17 @@ extends SubViewport
 
 const DECOR: String = "res://visuals/hd2d/%s/decor.json"
 const PALAIS: String = "res://assets/duchies/%s.png"
+## Pixels calculés au plus, par point de la carte. Au-delà, un très grand écran coûterait
+## trop cher à remplir : l’image est alors agrandie.
+const DENSITE_MAXIMUM: float = 2.0
+const DENSITE_MINIMUM: float = 0.5
+## Densité pour laquelle l’épaisseur des barres de vie a été dessinée.
+const DENSITE_DES_JAUGES: float = 1.5
+## Le relief ne descend pas plus bas : les ennemis deviendraient illisibles.
+const FINESSE_LISIBLE: float = 0.6
+## Un appareil lent se passe des lampes au deuxième allègement et des ombres portées au troisième.
+const FINESSE_SANS_LAMPES: float = 0.7
+const FINESSE_SANS_OMBRES: float = 0.5
 const FOCALE: Shader = preload("res://game/hd2d/focale.gdshader")
 
 var camera: CadreHd = CadreHd.new()
@@ -14,6 +25,7 @@ var intemperies: IntemperiesHd = IntemperiesHd.new()
 var _disposition: MapLayoutDto
 var _taille: Vector2
 var _finesse: FinesseImage = FinesseImage.new()
+var _ambiance: AmbianceHd = AmbianceHd.new()
 
 
 func _init() -> void:
@@ -23,19 +35,38 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
+	var carte: CanvasItem = get_parent() as CanvasItem
+	if carte != null:
+		ajuster(echelle_affichee(carte).y)
 	if _finesse.suivre(delta):
 		_alleger()
 
 
-## La taille de la vue ne change pas : les cases visées et les repères restent en place.
+## Pixels d’écran par point de la carte. `get_screen_transform` s’arrête à la toile du jeu :
+## il manque l’étirement de cette toile à la fenêtre, quatre fois sur un écran Retina.
+static func echelle_affichee(carte: CanvasItem) -> Vector2:
+	return carte.get_screen_transform().get_scale() * carte.get_viewport().get_final_transform().get_scale()
+
+
+## Calcule le plateau au pixel près de son affichage. Plus petit, il serait flou ; plus
+## grand, des rangées de pixels disparaîtraient et le travail serait perdu.
+func ajuster(echelle: float) -> void:
+	var voulue: Vector2i = Vector2i((_taille * clampf(echelle, DENSITE_MINIMUM, DENSITE_MAXIMUM)).round())
+	if size != voulue:
+		size = voulue
+
+
+## Seul le relief perd en finesse : les barres de vie et les cases visées ne bougent pas.
 func _alleger() -> void:
-	scaling_3d_scale = _finesse.valeur
+	scaling_3d_scale = maxf(FINESSE_LISIBLE, _finesse.valeur)
+	relief.garder_lampes(_finesse.valeur > FINESSE_SANS_LAMPES)
+	_ambiance.garder_ombres(_finesse.valeur > FINESSE_SANS_OMBRES)
 
 
 func installer(disposition: MapLayoutDto, catalogue: VisualCatalog, lecteur: TickPlayer, histoire: bool) -> void:
 	_disposition = disposition
 	_taille = Grid.map_size(disposition.size())
-	size = Vector2i(_taille * 1.5)
+	size = Vector2i(_taille)
 	var carte: String = disposition.id
 	var decor: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DECOR % carte))
 	# Seuls les motifs viennent de l’export. La grille est celle de cette partie.
@@ -52,11 +83,10 @@ func installer(disposition: MapLayoutDto, catalogue: VisualCatalog, lecteur: Tic
 	intemperies.niveau_du_lac.connect(relief.soulever_lac)
 	intemperies.installer(disposition)
 	_animer_le_decor(carte, decor["motifs"])
-	var ambiance: AmbianceHd = AmbianceHd.new()
-	add_child(ambiance)
+	add_child(_ambiance)
 	var heure: String = "crepuscule" if histoire else "jour"
-	ambiance.installer(carte)
-	ambiance.regler(carte, heure, camera.recul())
+	_ambiance.installer(carte)
+	_ambiance.regler(carte, heure, camera.recul())
 	combat.name = "Combat"
 	add_child(combat)
 	combat.catalogue = catalogue
@@ -93,6 +123,7 @@ func _finir_image(lumiere: Dictionary) -> void:
 	var jauges: JaugesHd = JaugesHd.new()
 	jauges.camera = camera
 	jauges.combat = combat
+	jauges.hauteur_entiere = _taille.y * DENSITE_DES_JAUGES
 	add_child(jauges)
 
 
