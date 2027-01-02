@@ -4,7 +4,8 @@
 
 ## 1. Rôle et périmètre
 
-- `client-godot/` est **le** client de jeu de War Seasons : Android, iOS, web (servi sous `/jouer/`, sur ordinateur pendant la transition, voir l'[ADR 0004](adr/0004-godot-ordinateur-phaser-telephone.md)), desktop.
+- La V3 (`client-godot/`) sert le solo, la coopération et le versus sur ordinateur dans le navigateur, sous `/jouer/`. La V2 (Phaser) reste active sur téléphone, tablette et navigateur sans WebGL 2. Voir l’[ADR 0004](adr/0004-godot-ordinateur-phaser-telephone.md).
+- Sur ordinateur compatible, `/?version=phaser` mémorise le choix classique et `/?version=godot` l’efface quand Godot est activé. Le choix du client ne change ni les règles ni la simulation.
 - Il **affiche** l'état fourni par le serveur et **envoie des intentions** (poser / améliorer une tour, lancer une vague, choisir un bonus…). Il ne calcule **aucune** règle de jeu.
 - Next.js garde : accueil, SEO / Open Graph, classement, compte. Il ne contient plus de code de jeu une fois la bascule faite.
 
@@ -367,15 +368,15 @@ Codex et Claude Code utilisent le même éditeur War Seasons via le serveur `god
 
 L’extension [rackrot/godot-mcp v0.1.1](https://github.com/rackrot/godot-mcp/tree/v0.1.1) est installée localement dans `client-godot/addons/godot_mcp/`. Son activation dans `project.godot` et le port sont propres au poste. Vérifier le diff avant tout commit. Le relais local `.codex/godot-local.mjs` communique en stdio et lit à chaque requête le jeton renouvelé par l’éditeur dans `.godot/godot_mcp/headers.json`. Il contacte exclusivement `http://127.0.0.1:6581/mcp`. Ne pas partager le jeton. Garder les configurations machine hors Git. Pour désactiver le service, fermer l’éditeur ou désactiver le plugin dans les paramètres du projet. Les tests fonctionnent sans MCP.
 
-### Distribution visée
+### Distribution web et cibles mobiles
 
 - Exports Godot en mode headless (`godot --headless --export-release <preset> <sortie>`).
   - Export web → fichiers statiques servis sous `/jouer/` par le conteneur `jeu`. `./scripts/exporter-jeu-web.sh` le prépare dans `docker/jeu/export` après `sync-godot-assets.sh`, et `node scripts/visual-export/essai-jeu-web.mjs <adresse>` vérifie qu'il démarre et qu'un bruitage arrive réellement à la sortie audio. Les bus sont déclarés dans `default_bus_layout.tres` : créés par `AudioServer.add_bus`, ils rendent l'export web muet (Godot 4.7).
     - `web/page.html` est la page du jeu : chargement, message en cas d'échec, renvoi vers Phaser des téléphones, des iPad et des navigateurs sans WebGL 2. Ajouter `?essai` à l'adresse garde Godot, pour l'essayer sur un téléphone.
     - Les musiques privées ne sont pas dans l'export : `Sound.gd` les lit sous `/sounds/`. À la première ouverture, `Session.gd` reprend la session de la version Phaser.
     - `HTTPRequest.accept_gzip` doit rester faux sur le web : le navigateur a déjà décompressé la réponse, et Godot la perdrait en recommençant. Ce défaut n'apparaît que derrière Traefik, qui compresse l'API.
-  - Export Android → APK signé (keystore en secret CI), servi en téléchargement comme celui d'Equilibre.
-  - iOS : Xcode sur le Mac, compte Apple Developer seulement au moment de publier.
+  - Cible Android → APK signé (keystore en secret CI), servi en téléchargement comme celui d'Equilibre.
+  - Cible iOS : Xcode sur le Mac, compte Apple Developer seulement au moment de publier.
 - **Visuels réels** : `./scripts/sync-godot-assets.sh` (prérequis une fois : `cd frontend-web && npm ci`, `cd scripts/visual-export && npm install`, Google Chrome ; à chaque fois : backend lancé, `docker compose up -d`, qui sert la disposition des cartes — autre adresse : `API_URL=…`) puis l'import ci-dessous. Sans ça : formes colorées.
 - **Après un clone (ou si `.godot/` a été supprimé)** : `godot --headless --path client-godot --import` une fois, sinon les `class_name` (ApiResult, DTO…) ne sont pas encore enregistrés et les autoloads échouent au parsing. Ouvrir le projet dans l'éditeur a le même effet.
 - Lancer en local (backend sur `localhost:8080`) : `godot --path client-godot` (ou ouvrir `client-godot/project.godot` dans l'éditeur, F5).
