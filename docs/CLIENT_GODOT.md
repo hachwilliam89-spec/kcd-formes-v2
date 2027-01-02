@@ -4,7 +4,8 @@
 
 ## 1. Rôle et périmètre
 
-- `client-godot/` est **le** client de jeu de War Seasons : Android, iOS, web (servi sous `/jouer/`, sur ordinateur pendant la transition, voir l'[ADR 0004](adr/0004-godot-ordinateur-phaser-telephone.md)), desktop.
+- La V3 (`client-godot/`) sert le solo, la coopération et le versus sur ordinateur dans le navigateur, sous `/jouer/`. La V2 (Phaser) reste active sur téléphone, tablette et navigateur sans WebGL 2. Voir l’[ADR 0004](adr/0004-godot-ordinateur-phaser-telephone.md).
+- Sur ordinateur compatible, `/?version=phaser` mémorise le choix classique et `/?version=godot` l’efface quand Godot est activé. Le choix du client ne change ni les règles ni la simulation.
 - Il **affiche** l'état fourni par le serveur et **envoie des intentions** (poser / améliorer une tour, lancer une vague, choisir un bonus…). Il ne calcule **aucune** règle de jeu.
 - Next.js garde : accueil, SEO / Open Graph, classement, compte. Il ne contient plus de code de jeu une fois la bascule faite.
 
@@ -52,7 +53,7 @@ client-godot/
     battle/EffetsTir.gd   trajectoires, rayons, impacts et échafaudage des améliorations
     battle/AmbianceSaison.gd  grains de saison, halo du soleil et ondes de chaleur, créés par BattleView
     battle/EffetsSiege.gd  ondes, impacts et aiguillage des coups vers FrappesTroupes et FrappesGardiens (PinceauSiege)
-    battle/GesteEnnemi.gd  geste en cours (marche, attaque) et image à montrer, communs à la 2D et à la 2D HD
+    battle/GesteEnnemi.gd  geste en cours (marche, attaque) et image à montrer, communs à la vue 2D et au rendu pixel art en 2.5D
     battle/AllureEnnemi.gd orientation, appui et foulée d’un ennemi affiché
     battle/LevitationChevalier.gd  ombre, anneau et particules du Chevalier noir, et sa hauteur de vol
     battle/CalquePlateau.gd  calque coupé au bord du plateau, sous le cadre doré (pas de z_index) : météo au-dessus des unités, brume au sol
@@ -248,7 +249,7 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
   - `EffetsSiege` aiguille les coups vers `FrappesTroupes` (`strikes.ts`, `knightHit`) et `FrappesGardiens` (`boss.ts`), tracés au pixel près. `tests/Attaques.gd` les compare à `tests/frappes-web.json`, relevé du web par `node scripts/visual-export/releve-frappes.mjs --ecrire`. Écart voulu : la lance de la Veilleuse et le croissant du Seigneur gardent la forme du web, mais leurs couleurs claires ne sont plus recouvertes par l’ombre. `DragonSolaire` articule le cou et la tête à partir de la planche de Solkar ; ses écailles sont simplifiées. La jauge additionne les PV des gardiens présents. Le replay solo affiche aussi les tours étourdies et les flèches du château, dont les événements sont propres au solo.
   - **Écart voulu avec le web, la marche suit la distance parcourue** (`AllureEnnemi`, `EnemyVisual.image_marche`), pas le temps. `foulees` donne dans le catalogue la distance d’un cycle par variante, à recalculer avec toute nouvelle planche. `marche_inversee` corrige les planches du troll, du Troll des glaces et du sapeur, dont le pied posé avançait. La Veilleuse et le Chevalier noir volent, leur cycle suit le temps. Les quatre gardiens ont 24 images de marche différentes, tirées de leurs poses par `scripts/gardiens/marche.mjs` ; `marche-gardiens.test.mjs` vérifie que leur foulée correspond au recul du pied posé. Leur attaque et leur mort ont douze images chacune (`scripts/gardiens/combat.mjs`) ; à l’arrêt, l’aile et la queue du dragon bougent pendant le jet, ce que le web ne fait pas. `tests/Marche.gd` mesure le sens des pieds sur les planches.
   - Un ennemi frappe les pieds plantés, avec 16 pixels de retard au plus sur la position du serveur, puis la rattrape en marchant. Le dragon souffle sans s’arrêter : corps du cycle de pas, cou et tête articulés. Son jet dure 0,4 seconde de plus que sur le web et un feu lèche le pied de la tour. L’agonie se joue là où l’ennemi était affiché, en vol compris.
-  - Le HUD solo reprend les dispositions de bureau de `frontend-web/app/battle.css`, y compris les seuils de hauteur (700 et 820 px) et le grand écran (1800 × 900). Il travaille en pixels CSS, puis se met à l’échelle de la fenêtre. Il ne connaît pas le rendu du plateau : `CadrePlateau` annonce la surface libre par `surface_changee` et l’écran y place sa vue. Un autre plateau, en 2D HD par exemple, se branche sur ce signal.
+  - Le HUD solo reprend les dispositions de bureau de `frontend-web/app/battle.css`, y compris les seuils de hauteur (700 et 820 px) et le grand écran (1800 × 900). Il travaille en pixels CSS, puis se met à l’échelle de la fenêtre. Il ne connaît pas le rendu du plateau : `CadrePlateau` annonce la surface libre par `surface_changee` et l’écran y place sa vue. Le plateau utilise ce signal pour son rendu pixel art en 2.5D.
   - Portrait et paysage compact ne sont pas encore portés en solo. Sous 1001 × 571, la disposition de bureau est réduite en entier : tout reste accessible, mais trop petit pour un téléphone. Les emplacements de ces formats existent déjà dans `ZonesBataille`.
   - Écarts assumés avec le web : bords des panneaux au pixel entier (1,5 px au plus), corps de texte entiers, raccourci de la tour choisie dégagé de l’ornement du coin, la jauge du château reprend aussi les bandes du web en coop et versus. Comparé au web en 1280 × 720, 1440 × 720, 1440 × 900, 1680 × 1050, 1920 × 1080 et 2560 × 1440. Non vérifié sur un vrai écran Retina ni sur un appareil mobile.
   - Toute fenêtre ouverte par-dessus une partie utilise `PanneauBilan` et `MargesBilan`, avec `ActionRoyale` pour l’action principale. `HabillageBataille` charge les images et les polices dans le thème du projet. Sans elles, les couleurs de repli de `theme.tres` restent bleu nuit et or. Une telle fenêtre rejoint le groupe `voile`.
@@ -301,7 +302,7 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
 - En bataille solo, les touches physiques de la rangée numérique et du pavé numérique sélectionnent les défenses dans l’ordre du catalogue. Échap ferme d’abord la boîte de classement, annule la confirmation de redémarrage ou ferme la fiche de la tour, puis efface la sélection de défense.
 - Les effets et les morceaux sont copiés depuis `frontend-web/public/sounds/`. La musique du conseil et les transitions en combat reprennent les pistes du web. Les bus conservent leurs volumes séparés et les réglages sont persistés dans `user://`.
 
-### Plateau jouable en 2D HD
+### Plateau jouable — pixel art en 2.5D
 
 Depuis l’accueil, lancer une survie, une coopération ou un versus. Les quatre duchés utilisent automatiquement le relief dans `Game.tscn` et `multi/Match.tscn`. En versus, la miniature adverse reste schématique. La scène de combat utilise la lumière du jour en survie et le crépuscule en campagne à Solkar.
 
@@ -329,13 +330,13 @@ Depuis l’accueil, lancer une survie, une coopération ou un versus. Les quatre
 - `PalaisHd` fond le pied du château dans le terrain : ombre de contact, puis herbe et fleurs au printemps, sable en été, feuilles en automne, neige à La Fourche (`pied_palais`). Pas de socle visible. Il reste plein : un ennemi qui arrive aux portes passe derrière lui 1 à 3,4 secondes selon sa vitesse, puis disparaît, et sa barre de vie reste au premier plan. À La Fourche, `recul_palais` décale son dessin de 1,6 case vers la droite, au bord de la voie, pour dégager le croisement. La case du château, les voies et les emplacements restent ceux du serveur, et le cadre s’élargit d’autant. Le château du printemps est le seul dessiné de face, parce qu’il est au centre. `tests/PalaisHd.gd` couvre la place et le pied.
 - `SeasonView` garde le rendu du web pour un plateau sans relief. `tests/Rives.gd` et `tests/DecorVivant.gd` vérifient les contours, la montée et le retrait de l’eau, le changement de boue, la place de la végétation et le mouvement réduit.
 
-### Scène témoin 2D HD
+### Scène témoin — pixel art en 2.5D
 
 `game/bench/TemoinHd.tscn` montre la direction retenue par l'[ADR 0003](adr/0003-rendu-2d-hd.md). Elle n'est reliée à aucun écran du jeu et n'utilise aucun serveur. Elle rejoue sur chacune des quatre cartes une vague 10 calculée par le moteur du backend et enregistrée dans `game/bench/temoin_hd/`.
 
 - Lancement : `./scripts/essayer-2d-hd.command`. Le script copie les sprites du web puis ouvre la scène. « Autre saison » change de carte, `-- --carte spring` en ouvre une directement (`desert`, `spring`, `autumn`, `fourche`).
 - `game/hd2d/` sépare le cadrage et le pointeur (`CadreHd`), le terrain (`ReliefHd`), les sprites éclairés (`PlancheHd`), le combat (`CombatHd`), les tirs (`EclatsHd`), la lumière et les grains portés par le vent (`AmbianceHd`), les réglages de chaque saison (`SaisonHd`) et les barres de vie (`JaugesHd`).
-- Les ennemis jouent les mêmes gestes qu'en 2D. `GesteEnnemi` et `AllureEnnemi` choisissent l'image et le pas. `FrappesHd` trace les coups d'`EffetsSiege` sur une toile face à la caméra (`ToileHd`), avec un pixel de la même taille que sur le plateau. `DragonHd` assemble le dragon au cou dressé. Ne pas écrire d'effet d'attaque propre à la 2D HD. `tests/CombatHd.gd` vérifie la couleur du coup de chaque ennemi et le lien entre les pas et la distance.
+- Les ennemis jouent les mêmes gestes qu'en 2D. `GesteEnnemi` et `AllureEnnemi` choisissent l'image et le pas. `FrappesHd` trace les coups d'`EffetsSiege` sur une toile face à la caméra (`ToileHd`), avec un pixel de la même taille que sur le plateau. `DragonHd` assemble le dragon au cou dressé. Ne pas écrire d'effet d'attaque propre au rendu pixel art en 2.5D. `tests/CombatHd.gd` vérifie la couleur du coup de chaque ennemi et le lien entre les pas et la distance.
 - Les décors originaux de `visuals/hd2d/<carte>/` viennent du code du web, découpés par `node scripts/visual-export/hd2d.mjs --map <carte>`. Le sol et la falaise (`terrain.png`, `falaise.png`) sont peints par `node scripts/visual-export/peindre-terrain.mjs <carte>` à partir du relief calculé par `TerrainHd`, les arbres et les rochers par `node scripts/visual-export/peindre-arbres.mjs`. Palettes, pavages et semis sont dans `duches-peinture.mjs`. Relancer `peindre-terrain.mjs` après un changement de carte ou de relief.
 - `tests/CadreHd.gd` vérifie sur les quatre cartes que le pointeur désigne la case affichée en 1920 × 1080, 2560 × 1080 et 1280 × 1024.
 - Mesure : `godot --path client-godot res://game/bench/TemoinHd.tscn -- --mesure` affiche la durée des images et le nombre d'appels de rendu. Dans un export web dont cette scène est la scène principale, ajouter `?mesure` à l'adresse : le résultat s'affiche à l'écran. Chiffres dans l'ADR 0003.
@@ -367,15 +368,15 @@ Codex et Claude Code utilisent le même éditeur War Seasons via le serveur `god
 
 L’extension [rackrot/godot-mcp v0.1.1](https://github.com/rackrot/godot-mcp/tree/v0.1.1) est installée localement dans `client-godot/addons/godot_mcp/`. Son activation dans `project.godot` et le port sont propres au poste. Vérifier le diff avant tout commit. Le relais local `.codex/godot-local.mjs` communique en stdio et lit à chaque requête le jeton renouvelé par l’éditeur dans `.godot/godot_mcp/headers.json`. Il contacte exclusivement `http://127.0.0.1:6581/mcp`. Ne pas partager le jeton. Garder les configurations machine hors Git. Pour désactiver le service, fermer l’éditeur ou désactiver le plugin dans les paramètres du projet. Les tests fonctionnent sans MCP.
 
-### Distribution visée
+### Distribution web et cibles mobiles
 
 - Exports Godot en mode headless (`godot --headless --export-release <preset> <sortie>`).
   - Export web → fichiers statiques servis sous `/jouer/` par le conteneur `jeu`. `./scripts/exporter-jeu-web.sh` le prépare dans `docker/jeu/export` après `sync-godot-assets.sh`, et `node scripts/visual-export/essai-jeu-web.mjs <adresse>` vérifie qu'il démarre et qu'un bruitage arrive réellement à la sortie audio. Les bus sont déclarés dans `default_bus_layout.tres` : créés par `AudioServer.add_bus`, ils rendent l'export web muet (Godot 4.7).
     - `web/page.html` est la page du jeu : chargement, message en cas d'échec, renvoi vers Phaser des téléphones, des iPad et des navigateurs sans WebGL 2. Ajouter `?essai` à l'adresse garde Godot, pour l'essayer sur un téléphone.
     - Les musiques privées ne sont pas dans l'export : `Sound.gd` les lit sous `/sounds/`. À la première ouverture, `Session.gd` reprend la session de la version Phaser.
     - `HTTPRequest.accept_gzip` doit rester faux sur le web : le navigateur a déjà décompressé la réponse, et Godot la perdrait en recommençant. Ce défaut n'apparaît que derrière Traefik, qui compresse l'API.
-  - Export Android → APK signé (keystore en secret CI), servi en téléchargement comme celui d'Equilibre.
-  - iOS : Xcode sur le Mac, compte Apple Developer seulement au moment de publier.
+  - Cible Android → APK signé (keystore en secret CI), servi en téléchargement comme celui d'Equilibre.
+  - Cible iOS : Xcode sur le Mac, compte Apple Developer seulement au moment de publier.
 - **Visuels réels** : `./scripts/sync-godot-assets.sh` (prérequis une fois : `cd frontend-web && npm ci`, `cd scripts/visual-export && npm install`, Google Chrome ; à chaque fois : backend lancé, `docker compose up -d`, qui sert la disposition des cartes — autre adresse : `API_URL=…`) puis l'import ci-dessous. Sans ça : formes colorées.
 - **Après un clone (ou si `.godot/` a été supprimé)** : `godot --headless --path client-godot --import` une fois, sinon les `class_name` (ApiResult, DTO…) ne sont pas encore enregistrés et les autoloads échouent au parsing. Ouvrir le projet dans l'éditeur a le même effet.
 - Lancer en local (backend sur `localhost:8080`) : `godot --path client-godot` (ou ouvrir `client-godot/project.godot` dans l'éditeur, F5).

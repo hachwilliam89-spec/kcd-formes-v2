@@ -1,4 +1,4 @@
-# ADR 0003 : combat en 2D HD, sprites pixel art dans un décor en relief
+# ADR 0003 — Pixel art en 2.5D pour les combats
 
 - **Statut** : Accepté, sous réserve de la fluidité en export web
 - **Date** : 2027-01-01
@@ -6,9 +6,9 @@
 
 ## Contexte
 
-- Kim fixe la refonte graphique en 2D HD comme priorité, avant le mode histoire, et vise d'abord le grand écran.
+- Kim fixe le passage au pixel art en 2.5D comme priorité, avant le mode histoire, et vise d'abord le grand écran.
 - Le combat Godot est aujourd'hui une vue 2D de dessus, reprise du client web. Elle n'a ni relief, ni ombres portées, ni lumière.
-- La 2D HD change la projection et la chaîne de rendu. `AGENTS.md` demande un ADR validé pour ce cas.
+- Le passage au pixel art en 2.5D change la projection et la chaîne de rendu. `AGENTS.md` demande un ADR validé pour ce cas.
 - L'export web de Godot impose le rendu Compatibility. Ce rendu n'a [ni flou de profondeur, ni brouillard volumétrique](https://docs.godotengine.org/en/4.7/tutorials/rendering/renderers.html).
 
 ## Options étudiées
@@ -23,10 +23,10 @@
 
 1. Option B. Le plateau devient un relief 3D, vu par une caméra fixe inclinée à 50°. Les tours, ennemis, héros et châteaux restent des sprites pixel art, posés debout.
 2. Le flou de maquette, les rais de lumière et l'étalonnage viennent d'un nuanceur d'écran. Il ne floute que les bords hors du plateau.
-3. Le serveur reste seul juge. La vue lit les mêmes ticks et les mêmes DTO que la vue actuelle. `CadreHd` est la seule conversion entre case, relief et pointeur en 2D HD.
+3. Le serveur reste seul juge. La vue lit les mêmes ticks et les mêmes DTO que la vue actuelle. `CadreHd` est la seule conversion entre case, relief et pointeur pour le rendu pixel art en 2.5D.
 4. Le décor part des motifs originaux exportés du client web. Les sprites peuvent être retravaillés si l'ensemble reste cohérent.
 5. À Solkar, la survie se joue en plein jour. Le crépuscule est réservé aux scènes du mode histoire (choix de Kim sur la scène témoin).
-6. La vue actuelle reste en service jusqu'à ce que la 2D HD couvre un mode entier, puis elle est retirée pour ce mode.
+6. La vue actuelle reste en service jusqu'à ce que le rendu pixel art en 2.5D couvre un mode entier, puis elle est retirée pour ce mode.
 
 ## Conséquences
 

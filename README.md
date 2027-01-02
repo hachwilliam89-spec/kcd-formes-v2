@@ -1,12 +1,14 @@
 # War Seasons
 
-![War Seasons : quatre saisons, un château à défendre](frontend-web/app/opengraph-image.jpg)
+![Accueil de War Seasons sous Godot, un château flottant au-dessus des quatre duchés](docs/images/accueil-godot.webp)
 
 [![Tests et déploiement](https://github.com/hachwilliam89-spec/kcd-formes-v2/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/hachwilliam89-spec/kcd-formes-v2/actions/workflows/deploy.yml)
 
 Tower defense en ligne, médiéval-fantasy : seul face à des vagues sans fin, à deux en coopération, ou l'un contre l'autre en temps réel.
 
-**Jouer : [kcd-formes.fr](https://kcd-formes.fr)**, en 2D HD sur ordinateur, dans sa version 2D sur téléphone.
+[**Jouer à War Seasons**](https://kcd-formes.fr) · [V3 sous Godot sur ordinateur](https://kcd-formes.fr/?version=godot) · [V2 classique sous Phaser](https://kcd-formes.fr/?version=phaser)
+
+Le site ouvre Godot sur ordinateur et conserve Phaser sur téléphone, tablette ou navigateur sans WebGL 2. Les deux clients partagent les mêmes règles et le même serveur.
 
 ## Le jeu
 
@@ -14,11 +16,20 @@ Tower defense en ligne, médiéval-fantasy : seul face à des vagues sans fin, �
 - **Trois modes** : survie solo avec classement, coop sur un château commun, versus où l'on envoie des ennemis chez l'adversaire.
 - **Cinq constructions et sept ennemis**, dont un sapeur qui quitte la route pour détruire les tours et un chevalier que seule la magie blesse.
 
-![Partie solo sur la carte d'automne : gobelins, orcs, trolls et un chevalier noir avancent entre les tours vers le château](docs/images/partie-solo.webp)
-*Solo, en automne : la boue ralentit les petites unités, la brume protège les tours mais réduit leur portée.*
+![Choix du duché de l’Automne sur le plateau en 3D, avec le palais, les cascades et le Seigneur écarlate](docs/images/choix-duches.webp)
+*Avant la bataille, le choix du duché révèle le terrain, la difficulté et le gardien de la région.*
+
+![Début de la première vague dans les Terres désolées, avec les gobelins qui sortent du vortex](docs/images/partie-solo.webp)
+*Survie solo à Solkar. Les premières tours défendent le coude de la route.*
 
 ![Partie versus sur la carte d'hiver : le plateau du joueur, celui de l'adversaire en miniature et le chat](docs/images/partie-versus.webp)
 *Versus, en hiver : l'adversaire est suivi en direct à gauche, et la barre du bas sert à lui envoyer des ennemis.*
+
+## Pourquoi une V3 ?
+
+La V1, KCD Formes, utilisait la géométrie pour définir les caractéristiques des unités. Avec la V2, les règles de War Seasons ont rejoint un domaine Java indépendant du rendu. La V3 exploite cette séparation pour donner du relief aux duchés et animer les combats sous Godot sans réécrire la simulation.
+
+La coopération en donne un exemple concret. Quand un joueur pose une tour, le serveur valide la case et le coût. Son allié voit la même tour et le même solde d’or, même si l’un utilise Godot et l’autre Phaser. [L’essai croisé](docs/adr/0001-client-de-jeu-godot.md#résultat-du-spike) a vérifié la création et la connexion dans les deux sens.
 
 ## Comment ça marche
 
@@ -27,7 +38,7 @@ Le serveur calcule toute la partie. Les clients affichent l'état reçu et envoi
 ```mermaid
 flowchart LR
     godot["Jeu sur ordinateur<br/>Godot, export web"]
-    web["Site et jeu sur téléphone<br/>Next.js, Phaser"]
+    web["Site et jeu sur téléphone et tablette<br/>Next.js, Phaser"]
     subgraph serveur["Backend Spring Boot"]
         infra["Infrastructure<br/>REST, STOMP, JPA"]
         app["Application<br/>cas d'usage"]
@@ -44,7 +55,7 @@ flowchart LR
 |---|---|
 | Backend | Java 21, Spring Boot 4, PostgreSQL 16, Flyway, STOMP sur WebSocket, JWT |
 | Jeu sur ordinateur | Godot 4, GDScript typé, exporté pour le navigateur |
-| Site et jeu sur téléphone | Next.js 16, React 19, Phaser 4, TypeScript, Zustand, Tailwind |
+| Site et jeu sur téléphone et tablette | Next.js 16, React 19, Phaser 4, TypeScript, Zustand, Tailwind |
 | Production | Docker Compose, Traefik, GitHub Actions, VPS |
 
 ## Ce qui vaut le détour dans le code
@@ -53,8 +64,8 @@ flowchart LR
 - **Deux façons de simuler.** En solo, une vague est [calculée d'un coup](backend/src/main/java/com/kcdformes/domain/service/WaveSimulationService.java), puis rejouée par le client. En multijoueur, [un moteur](backend/src/main/java/com/kcdformes/domain/service/MatchEngine.java) avance chaque match toutes les 120 ms et diffuse l'état à chaque tick.
 - **Des vagues variées mais reproductibles.** Chaque partie a sa graine aléatoire. Les vagues sont [assemblées par composition](backend/src/main/java/com/kcdformes/domain/service/WaveFactory.java) (pattern Composite).
 - **Un équilibrage mesuré.** [Un bot joue des parties complètes](backend/src/test/java/com/kcdformes/balance/BalanceHarnessTest.java) avec plusieurs stratégies et compare les résultats, au lieu de régler les valeurs au ressenti.
-- **Un moteur de jeu changé, un serveur gardé.** Le jeu sur ordinateur est passé de Phaser à Godot sans réécrire les règles de combat : le domaine expose les cartes, les coûts et les règles de pose par l'API, au lieu de les laisser recopier dans chaque client. Phaser reste sur téléphone le temps d'y adapter Godot ([ADR 0001](docs/adr/0001-client-de-jeu-godot.md), [ADR 0004](docs/adr/0004-godot-ordinateur-phaser-telephone.md)).
-- **De la 2D HD dans le navigateur.** Des sprites en pixel art sont posés debout sur un [relief en 3D](client-godot/game/hd2d/ReliefHd.gd), avec ombres et météo ([ADR 0003](docs/adr/0003-rendu-2d-hd.md)).
+- **Un moteur de jeu changé, un serveur gardé.** Le jeu sur ordinateur est passé de Phaser à Godot sans réécrire les règles de combat : le domaine expose les cartes, les coûts et les règles de pose par l'API, au lieu de les laisser recopier dans chaque client. Phaser reste sur téléphone et tablette le temps d'y adapter Godot ([ADR 0001](docs/adr/0001-client-de-jeu-godot.md), [ADR 0004](docs/adr/0004-godot-ordinateur-phaser-telephone.md)).
+- **Du pixel art en 2.5D dans le navigateur.** Les personnages se dressent sur un [relief en 3D](client-godot/game/hd2d/ReliefHd.gd), avec ombres et météo ([ADR 0003](docs/adr/0003-rendu-2d-hd.md)).
 
 ## Tests et qualité
 
