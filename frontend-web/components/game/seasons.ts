@@ -29,9 +29,15 @@ export interface TerrainForecast {
 /** Difficulté affichée au choix de la carte : 1 abordable, 2 rude, 3 redoutable. */
 export type MapDifficulty = 1 | 2 | 3
 
-export const MAP_THEMES: Record<string, { season: string; ground: string; road: string; accent: string; challenge: string; difficulty: MapDifficulty }> = {
-    desert: { season: 'Été', ground: '#8b734c', road: '#dbbd7d', accent: '#f1d484', difficulty: 1, challenge: 'Un long serpentin, parfait pour apprendre à défendre.' },
-    fourche: { season: 'Hiver', ground: '#667f87', road: '#e0edf0', accent: '#bedfe9', difficulty: 2, challenge: 'Trois chemins se rejoignent devant ton château.' },
-    spring: { season: 'Printemps', ground: '#405c3c', road: '#c9b68b', accent: '#bce5c0', difficulty: 3, challenge: 'Ton château au milieu du lac, assiégé par deux ponts.' },
-    autumn: { season: 'Automne', ground: '#715039', road: '#c89c68', accent: '#f3bd75', difficulty: 2, challenge: 'Un raccourci, de la boue et de la brume qui changent à chaque vague.' },
+export const MAP_THEMES: Record<string, { season: string; title: string; ground: string; road: string; accent: string; challenge: string; difficulty: MapDifficulty }> = {
+    desert: { season: 'Été', title: 'Été ardent', ground: '#8b734c', road: '#dbbd7d', accent: '#f1d484', difficulty: 1, challenge: 'Un long serpentin, parfait pour apprendre à défendre.' },
+    fourche: { season: 'Hiver', title: 'Hiver éternel', ground: '#667f87', road: '#e0edf0', accent: '#bedfe9', difficulty: 2, challenge: 'Trois chemins se rejoignent devant ton château.' },
+    spring: { season: 'Printemps', title: 'Printemps béni', ground: '#405c3c', road: '#c9b68b', accent: '#bce5c0', difficulty: 3, challenge: 'Ton château au milieu du lac, assiégé par deux ponts.' },
+    autumn: { season: 'Automne', title: 'Automne écarlate', ground: '#715039', road: '#c89c68', accent: '#f3bd75', difficulty: 2, challenge: 'Un raccourci, de la boue et de la brume qui changent à chaque vague.' },
+}
+
+/** « Solkar · Été » : nom du duché et sa saison, là où le titre complet ne tient pas. */
+export function duchyLabel(map: { id: string; name: string }): string {
+    const season = MAP_THEMES[map.id]?.season
+    return season ? `${map.name} · ${season}` : map.name
 }

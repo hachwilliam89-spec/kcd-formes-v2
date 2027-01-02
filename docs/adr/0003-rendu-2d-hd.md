@@ -57,8 +57,8 @@ Seconde série le même jour, en plein écran sur un Mac M4, avant l'ajout des a
 | Carte | Application, sans limite | Pire image | Chrome, limité à 60 | Pire image |
 |---|---|---|---|---|
 | Solkar | 85 à 95 images/s | 16,5 ms | 60 images/s | 117 ms, une seule fois |
-| Printemps | 87 images/s | 19 ms | 60 images/s | 19 ms |
-| La Fourche | 80 images/s | 21 ms | 60 images/s | 19 ms |
+| Valfleur | 87 images/s | 19 ms | 60 images/s | 19 ms |
+| Nordheim | 80 images/s | 21 ms | 60 images/s | 19 ms |
 
 - Chaque mesure est courte et n'a été faite qu'une fois. L'automne et le téléphone n'ont pas été mesurés.
 - L'objectif est donc tenu dans le navigateur sur cet ordinateur. La saccade de 117 ms à Solkar reste à expliquer.
@@ -74,7 +74,7 @@ Ajout de la météo en relief et de la vie du décor, mesuré le 1er janvier 202
 
 | Scène | Appels de rendu avant | Après | Durée d’une image avant | Après |
 |---|---|---|---|---|
-| Printemps, crue | 896 | 337 | 99 ms | 111 ms |
-| Automne, boue et brume | 1721 | 167 | 103 ms | 117 ms |
+| Valfleur, crue | 896 | 337 | 99 ms | 111 ms |
+| Akagane, boue et brume | 1721 | 167 | 103 ms | 117 ms |
 | Solkar, calme | 156 | 164 | 99 ms | 100 ms |
-| La Fourche, calme | 186 | 194 | 99 ms | 107 ms |
+| Nordheim, calme | 186 | 194 | 99 ms | 107 ms |

@@ -89,7 +89,6 @@ var _son: Button
 const SON: Texture2D = preload("res://game/hud/solo/icones/son.svg")
 const SON_COUPE: Texture2D = preload("res://game/hud/solo/icones/son-coupe.svg")
 const MENU: Texture2D = preload("res://game/hud/solo/icones/menu.svg")
-const DUCHES: Array[String] = ["DUCHÉ DU PRINTEMPS", "DUCHÉ DE L’ÉTÉ", "DUCHÉ DE L’AUTOMNE", "DUCHÉ DE L’HIVER"]
 const CADRAGES: Array[Vector2] = [Vector2(0.1, 0.7), Vector2(0.42, 0.7), Vector2(0.78, 0.7), Vector2(1, 0.68)]
 const ROLES: Dictionary = {"ARCHER": "Tir rapide", "MAGE": "Rayon continu", "CATAPULT": "Dégâts de zone",
 	"BALLISTA": "Longue portée", "WALL": "Barrage"}

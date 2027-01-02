@@ -109,7 +109,7 @@ export function BossBar({mapId,bosses}:{mapId:string;bosses:BossHealth[]}) {
 export function LandPanel({mapId,name,children}:{mapId:string;name:string;children?:ReactNode}) {
     return <section className="hud-land hud-panel" data-map={mapId}>
         <div className="hud-panorama"/>
-        <h3>Duché {['du Printemps','de l’Été','de l’Automne','de l’Hiver'][bossVariant(mapId)]}</h3>
+        <h3>{MAP_THEMES[mapId]?.title}</h3>
         <strong>{name}</strong>
         {children ?? <small>{MAP_THEMES[mapId]?.challenge}</small>}
     </section>

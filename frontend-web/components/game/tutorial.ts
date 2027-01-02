@@ -111,7 +111,7 @@ export const FEATURE_TUTORIAL: Record<string, TutorialEntry> = {
   // Cartes saisonnières : à l'arrivée sur la carte, puis à la 1re annonce de chaque
   // phénomène. Pas de bandeau permanent : le joueur attentif lit le plateau.
   spring: {
-    title: 'Les Jardins éveillés',
+    title: 'Valfleur · Printemps',
     get body() { return `Le château est au cœur du lac : tous les ennemis finissent sur ses deux ponts. Terre fertile : chaque ennemi tué rapporte +${fertile()} % d’or. Les berges (roseaux, vaguelette) se construisent mais sont inondables : aux vagues ${floodWavesLabel()}, la crue en noie une partie : leurs tours ne tirent plus pendant la vague, mais aucun ennemi ne peut les atteindre. Le côté noyé change à chaque crue.` },
   },
   flood: {
@@ -133,7 +133,7 @@ export const FEATURE_TUTORIAL: Record<string, TutorialEntry> = {
     get body() { return `Une de tes tours sera dans la brume à la prochaine vague : elle perd ${fogRange()} case de portée, mais l’ennemi la voit mal. Sapeurs, rayons et ondes du boss lui feront ${fogShield()} % de dégâts en moins (pas aux murs). Bonne place pour une tour exposée.` },
   },
   autumn: {
-    title: 'Le Val des feuilles',
+    title: 'Akagane · Automne',
     get body() { return `Un raccourci coupe le serpentin. La boue brune ralentit les ennemis (pas les Trolls ni les boss) : couvre-la bien. La brume blanche coûte ${fogRange()} case de portée aux tours qu’elle recouvre, mais les cache : elles encaissent ${fogShield()} % de dégâts en moins (Sapeurs, rayons, boss). Les deux changent de place à chaque vague — une averse annonce le changement : regarde le plateau avant de lancer la vague.` },
   },
   // À la fin de la 1re vague.

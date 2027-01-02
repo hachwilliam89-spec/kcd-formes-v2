@@ -36,10 +36,7 @@ func _ready() -> void:
 
 func presenter(valeur: String, carte: String, fresque: Texture2D = null) -> void:
 	vue.presenter(fresque, carte)
-	var saison: String = MapNames.SAISONS.get(carte, "")
-	duche.text = MapNames.label(carte)
-	if not saison.is_empty():
-		duche.text = saison + " · " + duche.text
+	duche.text = MapNames.avec_saison(carte)
 	if code.text != valeur:
 		code.text = valeur
 		copier.text = "Copier"

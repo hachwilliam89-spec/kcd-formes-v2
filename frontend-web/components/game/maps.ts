@@ -15,10 +15,10 @@ type MapPresentation = {
 }
 
 const PRESENTATION: Record<string, MapPresentation> = {
-  desert: { name: 'Terres désolées', biome: 'desert', proceduralRoad: false },
-  fourche: { name: 'La Fourche', biome: 'snow', proceduralRoad: false },
-  spring: { name: 'Les Jardins éveillés', biome: 'spring', proceduralRoad: false },
-  autumn: { name: 'Le Val des feuilles', biome: 'autumn', proceduralRoad: false },
+  desert: { name: 'Solkar', biome: 'desert', proceduralRoad: false },
+  fourche: { name: 'Nordheim', biome: 'snow', proceduralRoad: false },
+  spring: { name: 'Valfleur', biome: 'spring', proceduralRoad: false },
+  autumn: { name: 'Akagane', biome: 'autumn', proceduralRoad: false },
 }
 
 /** Carte inconnue du web (ajoutée côté serveur) : jouable, terrain peint au runtime. */

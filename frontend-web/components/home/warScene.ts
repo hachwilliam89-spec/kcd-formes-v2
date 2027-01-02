@@ -4,10 +4,10 @@ import { createAwakening } from './awakening'
 export const IW = 1672
 export const IH = 941
 export const lands = [
-    { id: 'spring', title: 'Duché du Printemps', x: 323, base: 731, top: 580, width: 213, gate: [144, 568] },
-    { id: 'desert', title: 'Duché de l’Été', x: 728, base: 722, top: 612, width: 213, gate: [547, 578] },
-    { id: 'autumn', title: 'Duché de l’Automne', x: 1183, base: 723, top: 608, width: 182, gate: [990, 579] },
-    { id: 'fourche', title: 'Duché de l’Hiver', x: 1566, base: 698, top: 546, width: 179, gate: [1394, 570] },
+    { id: 'spring', title: 'Valfleur, duché du Printemps béni', x: 323, base: 731, top: 580, width: 213, gate: [144, 568] },
+    { id: 'desert', title: 'Solkar, duché de l’Été ardent', x: 728, base: 722, top: 612, width: 213, gate: [547, 578] },
+    { id: 'autumn', title: 'Akagane, duché de l’Automne écarlate', x: 1183, base: 723, top: 608, width: 182, gate: [990, 579] },
+    { id: 'fourche', title: 'Nordheim, duché de l’Hiver éternel', x: 1566, base: 698, top: 546, width: 179, gate: [1394, 570] },
 ]
 const { sin, cos, round } = Math
 const lanterns = [[544,303],[636,239],[1085,251],[1153,320],[572,376],[781,302],[910,341]]

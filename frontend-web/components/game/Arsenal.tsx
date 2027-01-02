@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useCatalog, type TowerType } from '@/store/catalogStore'
-import { MAP_THEMES } from './seasons'
+import { duchyLabel } from './seasons'
 import TowerPortrait from './TowerPortrait'
 import { TowerIcon } from './UnitIcon'
 import { towerLabel, towerNames, TOWER_ROLE } from './towerNames'
@@ -54,7 +54,7 @@ export default function Arsenal() {
             </div>
             {!wall && <div role="group" aria-label="Saison">
                 {maps.map(m => <button key={m.id} aria-pressed={terrain.id === m.id} onClick={() => selectSeason(m.id)}>
-                    {MAP_THEMES[m.id]?.season ?? m.name}
+                    {duchyLabel(m)}
                 </button>)}
             </div>}
         </div>
