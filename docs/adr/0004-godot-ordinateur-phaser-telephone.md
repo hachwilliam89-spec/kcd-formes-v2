@@ -6,7 +6,7 @@
 
 ## Contexte
 
-- Le client Godot couvre le solo, la coop et le versus, en 2D HD. L'[ADR 0001](0001-client-de-jeu-godot.md) prévoyait de remplacer Phaser partout en une fois.
+- Le client Godot utilise le pixel art en 2.5D pour le solo, la coop et le versus. L'[ADR 0001](0001-client-de-jeu-godot.md) prévoyait de remplacer Phaser partout en une fois.
 - Sur téléphone, rien ne permet encore de le faire : le critère Android de l'ADR 0001 n'est pas mesuré, et le HUD solo n'est pas adapté aux petits écrans.
 - La priorité de Kim est l'ordinateur.
 - L'export web a besoin des décors peints par Phaser, donc d'un navigateur et du backend. Les musiques, sous licence, n'existent que sur le serveur.

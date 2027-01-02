@@ -65,7 +65,7 @@ flowchart LR
 - **Des vagues variées mais reproductibles.** Chaque partie a sa graine aléatoire. Les vagues sont [assemblées par composition](backend/src/main/java/com/kcdformes/domain/service/WaveFactory.java) (pattern Composite).
 - **Un équilibrage mesuré.** [Un bot joue des parties complètes](backend/src/test/java/com/kcdformes/balance/BalanceHarnessTest.java) avec plusieurs stratégies et compare les résultats, au lieu de régler les valeurs au ressenti.
 - **Un moteur de jeu changé, un serveur gardé.** Le jeu sur ordinateur est passé de Phaser à Godot sans réécrire les règles de combat : le domaine expose les cartes, les coûts et les règles de pose par l'API, au lieu de les laisser recopier dans chaque client. Phaser reste sur téléphone et tablette le temps d'y adapter Godot ([ADR 0001](docs/adr/0001-client-de-jeu-godot.md), [ADR 0004](docs/adr/0004-godot-ordinateur-phaser-telephone.md)).
-- **De la 2D HD dans le navigateur.** Des sprites en pixel art sont posés debout sur un [relief en 3D](client-godot/game/hd2d/ReliefHd.gd), avec ombres et météo ([ADR 0003](docs/adr/0003-rendu-2d-hd.md)).
+- **Du pixel art en 2.5D dans le navigateur.** Les personnages se dressent sur un [relief en 3D](client-godot/game/hd2d/ReliefHd.gd), avec ombres et météo ([ADR 0003](docs/adr/0003-rendu-2d-hd.md)).
 
 ## Tests et qualité
 

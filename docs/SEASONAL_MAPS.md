@@ -58,7 +58,7 @@ scintillent, ronds de pluie) et les tours suspendues ont les pieds dans l’eau.
 sous la bruine, franches sous l’averse, ronds de pluie dessus), puis sèchent
 lentement. Tout s’estompe à la décrue.
 
-Dans le client Godot en 2D HD, l’eau quitte le lac et gagne les berges noyées case après
+Avec le rendu pixel art en 2.5D de Godot, l’eau quitte le lac et gagne les berges noyées case après
 case, bordée d’écume, puis se retire vers le lac. Les flaques ne se forment que sur la route.
 
 ## Automne : Le Val des feuilles
