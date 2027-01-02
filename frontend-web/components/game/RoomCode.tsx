@@ -22,7 +22,7 @@ export default function RoomCode({ code, mapId }: { code: string; mapId?: string
         <div className="room-code">
             {map && <div className="room-terrain">
                 <MapThumb map={map} />
-                <small>{MAP_THEMES[map.id]?.season}</small>
+                <small>{MAP_THEMES[map.id]?.title}</small>
                 <h3>{map.name}</h3>
             </div>}
             <div>

@@ -8,7 +8,7 @@ Dernière mise à jour : 2026-10-09 (portage mobile : client de jeu unique Godot
 
 - **Parties courtes** : pas de grind, une session se joue en quelques minutes.
 - **Survie** : la difficulté monte sans fin, pas de "victoire" figée — l'objectif est d'aller le plus loin possible.
-- **Campagne de Solkar**. Le prototype commence au conseil, puis demande de tenir une vague sur les Terres désolées. Le joueur choisit Zahir, Nayla ou Idriss, puis peut déployer sa recrue ou la garder au palais et défendre avec ses tours. Idriss reprend provisoirement le profil de référence de Zahir et sa frappe simple.
+- **Campagne de Solkar**. Le prototype commence au conseil, puis demande de tenir une vague à Solkar. Le joueur choisit Zahir, Nayla ou Idriss, puis peut déployer sa recrue ou la garder au palais et défendre avec ses tours. Idriss reprend provisoirement le profil de référence de Zahir et sa frappe simple.
 - **Compétitif** : comparer ses performances aux autres joueurs (classement, défi, puis duel direct).
 
 Toute décision de gameplay ci-dessous doit rester cohérente avec ces trois piliers. En cas de doute sur une future fonctionnalité, se demander si elle raccourcit/allonge une partie, renforce/casse la survie infinie, ou ajoute/retire de la comparaison entre joueurs.
@@ -48,10 +48,10 @@ Chaque troupe ordinaire a huit variantes visuelles. Quatre armes se combinent av
 
 - **Cadence** : apparaît toutes les 10 vagues (`WaveFactory.BOSS_MILESTONE_INTERVAL`), avec l'escorte d'ennemis classiques générée normalement pour cette vague (Goblins + mix Orc/Troll/Sapeur) — jamais dans une vague dédiée au boss seul. Il **ouvre la vague** (premier spawn) : entrée immédiate, et l'escorte spawnée derrière le rattrape et traverse son aura de soin. Le Chevalier noir n'apparaît pas sur ces vagues-là (pas d'empilement de deux mini-boss).
 - **Quatre apparences saisonnières (règles identiques)** :
-  - **Printemps (`spring`)** — *Titan des Racines* : poing écrasant le sol, racines remontant vers la tour cible.
-  - **Été / Désert (`desert`)** — *Dragon solaire* : souffle incandescent en cône depuis la gueule.
-  - **Automne (`autumn`)** — *Seigneur écarlate* : hache projetant un croissant de feuilles.
-  - **Hiver (`fourche`)** — *Veilleuse des glaces* : en lévitation, flocon de visée sur la tour puis chute d'une lance de glace.
+  - **Valfleur, printemps (`spring`)** — *Titan des Racines* : poing écrasant le sol, racines remontant vers la tour cible.
+  - **Solkar, été (`desert`)** — *Dragon solaire* : souffle incandescent en cône depuis la gueule.
+  - **Akagane, automne (`autumn`)** — *Seigneur écarlate* : hache projetant un croissant de feuilles.
+  - **Nordheim, hiver (`fourche`)** — *Veilleuse des glaces* : en lévitation, flocon de visée sur la tour puis chute d'une lance de glace.
 - **PV** : très supérieurs aux autres types (900 de base), encore amplifiés par le scaling multiplicatif par vague déjà en place — à la vague 10, il dépasse largement les PV d'un Troll de la même vague.
 - **Mécanique unique** : ne dévie jamais du chemin (contrairement au Sapeur) et avance toujours **pile au centre du couloir** (jamais en file décalée, contrairement aux autres ennemis) — sa zone de menace reste symétrique et prévisible. À la place, toutes les `abilityIntervalTicks` (40 ticks), il déclenche une pulsation sur place qui (1) soigne chaque ennemi proche dans `auraRadius` (3 cases) d'une fraction de ses PV max (`auraHealRatio`, 6 %), et (2) inflige `aoeDamage` (15) à chaque tour dans `aoeRadius` (3 cases — aligné sur l'aura : avec le couloir strict, les tours légales sont à 2 cases du chemin, un rayon de 2 ne touchait en pratique jamais rien depuis le centre) — potentiellement plusieurs tours en une seule pulsation — et l'**étourdit** `stunDurationTicks` (25 ticks) : la tour cesse de tirer (voile gris à l'écran). Entre les pulses, il canalise en marchant un **rayon continu** (`rayDamage`, 2/tick) sur la tour la plus proche dans le même rayon de menace — pression constante qui achève les tours déjà entamées. Vitesse 0.07 → 0.08 pour raccourcir d'autant la fenêtre où on peut le focaliser. Le boss est ainsi une **zone morte mobile** qui neutralise la défense sur son passage, pas un sac de PV : on le gère en l'encadrant à distance, pas en empilant du DPS au contact. L'étourdissement est un état de combat éphémère (simulation uniquement, jamais persisté sur la tour) ; deux boss qui pulsent la même tour rafraîchissent l'effet sans l'empiler.
 - **Montée en puissance entre récurrences** : le nombre de boss augmente légèrement à chaque réapparition (1 puis 2 à partir de la 3ᵉ occurrence, vague 30) ; ses PV grimpent surtout via le scaling par vague déjà existant.

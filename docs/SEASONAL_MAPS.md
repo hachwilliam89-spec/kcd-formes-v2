@@ -4,7 +4,21 @@ Deux cartes supplémentaires sont proposées en solo, coop et versus. Les ancien
 tracés restent inchangés. Les règles sont autoritaires côté Java ; Phaser affiche
 les états `terrain` envoyés avec les ticks solo et les snapshots multijoueurs.
 
-## Printemps : Les Jardins éveillés
+## Noms des duchés
+
+Chaque carte est un duché et n’a qu’un nom affiché, celui du scénario. Les identifiants techniques ne changent pas.
+
+| Identifiant | Nom | Titre | Forme courte |
+|---|---|---|---|
+| `spring` | Valfleur | Duché du Printemps béni | Valfleur · Printemps |
+| `desert` | Solkar | Duché de l’Été ardent | Solkar · Été |
+| `autumn` | Akagane | Duché de l’Automne écarlate | Akagane · Automne |
+| `fourche` | Nordheim | Duché de l’Hiver éternel | Nordheim · Hiver |
+
+Anciens noms à ne plus employer : Les Jardins éveillés, Terres désolées, Le Val des feuilles, La Fourche.
+Les libellés sont dans `client-godot/visuals/MapNames.gd` et, côté web, dans `maps.ts`, `seasons.ts` et `warScene.ts`.
+
+## Valfleur, duché du Printemps béni
 
 Le château (10,8) est sur une île, au centre d’un lac ; un fort ennemi de chaque
 côté, (0,8) et (19,8). Chaque route se divise en deux (nord / sud, couloir large
@@ -61,7 +75,7 @@ lentement. Tout s’estompe à la décrue.
 Avec le rendu pixel art en 2.5D de Godot, l’eau quitte le lac et gagne les berges noyées case après
 case, bordée d’écume, puis se retire vers le lac. Les flaques ne se forment que sur la route.
 
-## Automne : Le Val des feuilles
+## Akagane, duché de l’Automne écarlate
 
 Une entrée (0,3), deux voies en couloir large : le grand serpentin (59 cases) et
 un raccourci par le milieu x=9 (31 cases), emprunté par une moitié de la vague.

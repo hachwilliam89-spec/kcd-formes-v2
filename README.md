@@ -16,14 +16,14 @@ Le site ouvre Godot sur ordinateur et conserve Phaser sur téléphone, tablette 
 - **Trois modes** : survie solo avec classement, coop sur un château commun, versus où l'on envoie des ennemis chez l'adversaire.
 - **Cinq constructions et sept ennemis**, dont un sapeur qui quitte la route pour détruire les tours et un chevalier que seule la magie blesse.
 
-![Choix du duché de l’Automne sur le plateau en 3D, avec le palais, les cascades et le Seigneur écarlate](docs/images/choix-duches.webp)
+![Choix d’Akagane, duché de l’Automne écarlate, sur le plateau en 3D, avec le palais, les cascades et le Seigneur écarlate](docs/images/choix-duches.webp)
 *Avant la bataille, le choix du duché révèle le terrain, la difficulté et le gardien de la région.*
 
-![Début de la première vague dans les Terres désolées, avec les gobelins qui sortent du vortex](docs/images/partie-solo.webp)
-*Survie solo à Solkar. Les premières tours défendent le coude de la route.*
+![Début de la première vague à Solkar, avec les gobelins qui sortent du vortex](docs/images/partie-solo.webp)
+*Survie solo à Solkar, duché de l’Été ardent. Les premières tours défendent le coude de la route.*
 
-![Partie versus sur la carte d'hiver : le plateau du joueur, celui de l'adversaire en miniature et le chat](docs/images/partie-versus.webp)
-*Versus, en hiver : l'adversaire est suivi en direct à gauche, et la barre du bas sert à lui envoyer des ennemis.*
+![Partie versus à Nordheim : le plateau du joueur, celui de l'adversaire en miniature et le chat](docs/images/partie-versus.webp)
+*Versus à Nordheim, duché de l’Hiver éternel : l'adversaire est suivi en direct à gauche, et la barre du bas sert à lui envoyer des ennemis.*
 
 ## Pourquoi une V3 ?
 

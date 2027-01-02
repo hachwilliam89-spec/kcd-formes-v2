@@ -199,6 +199,7 @@ func _verifier_panneau() -> void:
 	for carte: String in CARTES:
 		duches.viser(carte)
 		_attendre((duches.get_node("%NomDuche") as Label).text == MapNames.label(carte), "%s porte son nom" % carte)
+		_attendre((duches.get_node("%Surtitre") as Label).text == MapNames.titre(carte), "%s annonce son titre" % carte)
 		textes[(duches.get_node("%Description") as Label).text] = true
 		_attendre((duches.get_node("%MissionSolkar") as Control).visible == (carte == "desert"),
 			"La mission de Solkar n’est proposée qu’en été (%s)" % carte)

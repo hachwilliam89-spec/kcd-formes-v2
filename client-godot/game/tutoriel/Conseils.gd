@@ -66,7 +66,7 @@ const ASTUCES: Dictionary = {
 		"Chaque niveau augmente dégâts, portée et solidité. La priorité de tir choisit l’ennemi visé : le plus proche, le plus avancé ou le plus solide.",
 	],
 	"spring": [
-		"Les Jardins éveillés",
+		"Valfleur · Printemps",
 		"Défends les deux ponts du lac. Les berges se construisent, mais la crue en noie une partie aux vagues %s : leurs tours ne tirent plus, et ne risquent rien. Terre fertile : chaque ennemi tué rapporte +%s %% d’or.",
 	],
 	"flood": [
@@ -86,7 +86,7 @@ const ASTUCES: Dictionary = {
 		"Une de tes tours sera dans la brume à la prochaine vague : elle perd %s case de portée, mais l’ennemi la voit mal. Sapeurs, rayons et ondes du boss lui feront %s %% de dégâts en moins (pas aux murs). Bonne place pour une tour exposée.",
 	],
 	"autumn": [
-		"Le Val des feuilles",
+		"Akagane · Automne",
 		"La boue brune ralentit les ennemis, sauf les Trolls et les boss : couvre-la bien. La brume blanche retire %s case de portée à tes tours, mais leur évite %s %% des dégâts. Les deux changent de place à chaque vague.",
 	],
 	"combat": [

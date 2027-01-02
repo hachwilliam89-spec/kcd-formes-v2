@@ -1,6 +1,6 @@
 class_name BlasonDuche
 extends Button
-## Blason d’une saison dans la barre du choix du duché. Le duché visé se soulève et s’éclaire.
+## Blason et nom d’un duché dans la barre du choix du duché. Le duché visé se soulève et s’éclaire.
 
 const HAUTEUR_LEVEE: float = 0.8
 
@@ -10,8 +10,8 @@ var _unite: float = 4.0
 
 
 func presenter(carte: String) -> void:
-	_nom = MapNames.SAISONS.get(carte, MapNames.label(carte))
-	accessibility_name = MapNames.label(carte)
+	_nom = MapNames.label(carte)
+	accessibility_name = MapNames.avec_saison(carte)
 	tooltip_text = accessibility_name
 	toggle_mode = true
 	# Les flèches changent déjà de duché : la surbrillance reste sur le bouton rouge.

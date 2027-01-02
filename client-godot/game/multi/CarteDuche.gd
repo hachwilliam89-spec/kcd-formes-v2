@@ -47,7 +47,7 @@ func presenter(catalogue: VisualCatalog, carte: String) -> void:
 	_blason.texture = Hud.extrait(blasons, maxi(0, catalogue.duches.find(carte)), catalogue.duches.size())
 	_saison.text = str(MapNames.SAISONS.get(carte, "")).to_upper()
 	_nom.text = MapNames.label(carte)
-	accessibility_name = "%s, %s" % [_nom.text, MapNames.SAISONS.get(carte, "")]
+	accessibility_name = MapNames.avec_saison(carte)
 
 
 func _eclairer() -> void:

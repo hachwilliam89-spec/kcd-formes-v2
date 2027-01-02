@@ -19,7 +19,7 @@ import Overlay from '@/components/game/Overlay'
 import TowerWorkshop from '@/components/game/TowerWorkshop'
 import KingdomMenu from '@/components/game/KingdomMenu'
 import RewardIcon from '@/components/game/RewardIcon'
-import { MAP_THEMES } from '@/components/game/seasons'
+import { MAP_THEMES, duchyLabel } from '@/components/game/seasons'
 import { LogOut, Lightbulb, ShieldHalf, Swords, RotateCcw } from 'lucide-react'
 import ConfirmDialog from '@/components/game/ConfirmDialog'
 import TutorialBubble from '@/components/game/TutorialBubble'
@@ -589,7 +589,7 @@ export default function GamePage() {
 
                 {/* Onglets : Global (toutes cartes) + un par carte. */}
                 <div className="royal-tabs">
-                    {[{ id: 'global', name: 'Global' }, ...catalogMaps.map((m) => ({ id: m.id, name: m.name }))].map((t) => (
+                    {[{ id: 'global', name: 'Global' }, ...catalogMaps.map((m) => ({ id: m.id, name: duchyLabel(m) }))].map((t) => (
                         <button
                             key={t.id}
                             aria-pressed={lbTab === t.id}
@@ -760,7 +760,7 @@ export default function GamePage() {
                 </>}
             </footer>
             <button className="hud-more hud-panel" aria-expanded={bookOpen} onClick={()=>setBookOpen(true)}>
-                <span className="hud-full">{season?.season} · {land?.name} · Bestiaire</span><span className="hud-short">Bestiaire</span>
+                <span className="hud-full">{land && duchyLabel(land)} · Bestiaire</span><span className="hud-short">Bestiaire</span>
             </button>
             {rankings}
 

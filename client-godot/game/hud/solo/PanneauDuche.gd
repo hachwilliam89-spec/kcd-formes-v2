@@ -8,8 +8,8 @@ var _defi: String = ""
 func presenter(catalogue: VisualCatalog, carte: String, decor: DecorSet) -> void:
 	var fiche: Dictionary = decor.presentation if decor != null else {}
 	var indice: int = maxi(0, catalogue.duches.find(carte))
-	%Saison.text = Hud.DUCHES[indice]
-	%MapTitle.text = fiche.get("nom", MapNames.label(carte))
+	%Saison.text = MapNames.saison_du_titre(carte)
+	%MapTitle.text = MapNames.label(carte)
 	_defi = fiche.get("description", "")
 	%Description.text = _defi
 	%Panorama.presenter(TextureCache.get_texture(catalogue.habillage.path_join("duches.png")), Hud.CADRAGES[indice])

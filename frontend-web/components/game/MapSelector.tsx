@@ -154,7 +154,7 @@ export default function MapSelector({
                         <section className="kcd-panel-titled royal-detail">
                             <button className="royal-close" disabled={disabled} onClick={dismiss} aria-label="Fermer">×</button>
                             <div>
-                                <small style={{ color: theme.accent }}>{theme.season}</small>
+                                <small style={{ color: theme.accent }}>{theme.title}</small>
                                 <h2>{map.name}</h2>
                             </div>
                             <div className="sky-castle" aria-hidden style={{ backgroundImage: 'url('+duchyTexture(map.id)+')' }} />

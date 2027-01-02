@@ -88,7 +88,7 @@ func presenter(defenses: Array[TowerSpecDto], cartes: Array) -> void:
 	var groupe_saisons: ButtonGroup = ButtonGroup.new()
 	for carte: Variant in cartes:
 		if carte is String:
-			var bouton: Button = _choix(_saisons, groupe_saisons, MapNames.SAISONS.get(carte, MapNames.label(carte)))
+			var bouton: Button = _choix(_saisons, groupe_saisons, MapNames.avec_saison(carte))
 			bouton.button_pressed = carte == _saison
 			bouton.pressed.connect(_selectionner_saison.bind(carte))
 	_selectionner_saison(_saison)

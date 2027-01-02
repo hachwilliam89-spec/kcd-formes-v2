@@ -64,7 +64,7 @@ func _ready() -> void:
 	_reprise = RepriseSolo.new(Config.api_base_url(), Session.player_id)
 	if not _reprise.partie.is_empty():
 		%ReprendreSolo.show()
-		%ReprendreSolo.tooltip_text = MapNames.label(_reprise.carte)
+		%ReprendreSolo.tooltip_text = MapNames.avec_saison(_reprise.carte)
 		%ReprendreSolo.pressed.connect(Router.reprendre_solo.bind(_reprise))
 	if Session.invite:
 		%Coop.pressed.connect(Router.goto_login)

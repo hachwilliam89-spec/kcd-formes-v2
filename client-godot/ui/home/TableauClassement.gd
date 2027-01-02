@@ -65,7 +65,7 @@ func _dresser_onglets() -> void:
 	onglets.append_array(_cartes)
 	for carte: String in onglets:
 		var bouton: Button = Button.new()
-		bouton.text = "Global" if carte.is_empty() else MapNames.label(carte)
+		bouton.text = "Global" if carte.is_empty() else MapNames.avec_saison(carte)
 		bouton.toggle_mode = true
 		bouton.button_group = _groupe
 		bouton.theme_type_variation = &"SmallButton"
@@ -90,7 +90,7 @@ func _choisir(carte: String) -> void:
 
 func _presenter(classement: LeaderboardDto) -> void:
 	if classement == null or classement.top.is_empty():
-		_annoncer("Aucun score sur cette carte pour l’instant.")
+		_annoncer("Aucun score dans ce duché pour l’instant.")
 		return
 	_vider(_lignes)
 	for joueur: LeaderboardDto.Entry in classement.top:

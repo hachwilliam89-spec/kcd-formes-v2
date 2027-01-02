@@ -159,7 +159,7 @@ func _annoncer(titre: String, texte: String) -> void:
 
 func _presenter() -> void:
 	var duche: Dictionary = DecorAccueil.duche_de(_carte)
-	_surtitre.text = str(duche.get("titre", "Terre inconnue"))
+	_surtitre.text = MapNames.titre(_carte)
 	_surtitre.add_theme_color_override("font_color", Color(str(duche.get("couleur", "fff1d2"))))
 	_nom.text = MapNames.label(_carte)
 	var niveau: int = duche.get("niveau", 0)

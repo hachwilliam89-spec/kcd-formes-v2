@@ -10,7 +10,7 @@ vi.mock('@/store/catalogStore', () => ({
             { level: 2, damage: 11, range: 3.6, maxHp: 150, upgradeCost: 0 },
         ]
         return {
-            maps: [{ id: 'spring', biome: 'spring' }, { id: 'fourche', biome: 'snow' }],
+            maps: [{ id: 'spring', name: 'Valfleur', biome: 'spring' }, { id: 'fourche', name: 'Nordheim', biome: 'snow' }],
             towers: [{ type: 'ARCHER', cost: 46, levels }, { type: 'WALL', cost: 29, levels, maxCount: 7 }],
             status: 'ready', load: vi.fn(),
         }
@@ -22,8 +22,8 @@ it('compare les coûts du catalogue et limite la palissade aux options du jeu', 
     render(<Arsenal />)
     expect(screen.getByText('46 or')).toBeTruthy()
     expect(screen.getByText('87 or')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Hiver' }))
-    expect(screen.getByRole('button', { name: 'Hiver', pressed: true })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Nordheim · Hiver' }))
+    expect(screen.getByRole('button', { name: 'Nordheim · Hiver', pressed: true })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Mur' }))
     expect(screen.getAllByRole('article')).toHaveLength(1)
     expect(screen.getByText('29 or')).toBeTruthy()

@@ -30,16 +30,16 @@ const FINITION_PANORAMA: Dictionary[StringName, float] = {&"bande_haute": 0.1, &
 const FINITION_PLATEAU: Dictionary[StringName, float] = {&"bande_haute": 0.2, &"bande_basse": 0.15, &"flou": 6.5, &"halo": 0.6}
 # Positions et ordre des châteaux de warScene.ts. Textes de MapSelector et de seasons.ts.
 const DUCHES: Array[Dictionary] = [
-	{"id": "spring", "titre": "Duché du Printemps", "position": Vector2(323, 580),
+	{"id": "spring", "position": Vector2(323, 580),
 		"porte": Vector2(144, 568), "base": 731, "couleur": "bce5c0", "niveau": 3,
 		"terrain": "Ton château au milieu du lac, assiégé par deux ponts."},
-	{"id": "desert", "titre": "Duché de l’Été", "position": Vector2(728, 612),
+	{"id": "desert", "position": Vector2(728, 612),
 		"porte": Vector2(547, 578), "base": 722, "couleur": "f1d484", "niveau": 1,
 		"terrain": "Un long serpentin, parfait pour apprendre à défendre."},
-	{"id": "autumn", "titre": "Duché de l’Automne", "position": Vector2(1183, 608),
+	{"id": "autumn", "position": Vector2(1183, 608),
 		"porte": Vector2(990, 579), "base": 723, "couleur": "f3bd75", "niveau": 2,
 		"terrain": "Un raccourci, de la boue et de la brume qui changent à chaque vague."},
-	{"id": "fourche", "titre": "Duché de l’Hiver", "position": Vector2(1566, 546),
+	{"id": "fourche", "position": Vector2(1566, 546),
 		"porte": Vector2(1394, 570), "base": 698, "couleur": "bedfe9", "niveau": 2,
 		"terrain": "Trois chemins se rejoignent devant ton château."},
 ]

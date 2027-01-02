@@ -16,7 +16,7 @@ func _verifier() -> void:
 	root.add_child(invitation)
 	invitation.presenter("ABCD", "spring")
 	assert(invitation.code.text == "ABCD" and not invitation.code.editable)
-	assert(invitation.duche.text.contains("Printemps"))
+	assert(invitation.duche.text == "Valfleur · Printemps")
 	invitation.resultat_copie(false)
 	assert(invitation.aide.visible)
 	invitation.resultat_copie(true)
@@ -24,7 +24,7 @@ func _verifier() -> void:
 	assert(invitation.copier.text == "Copié")
 	invitation.presenter("EFGH", "fourche")
 	assert(invitation.copier.text == "Copier" and not invitation.aide.visible)
-	assert(invitation.duche.text.contains("Hiver"))
+	assert(invitation.duche.text == "Nordheim · Hiver")
 
 	var chat: ChatBox = ChatBox.new()
 	chat.preference = "user://essai_heraut_%d" % Time.get_ticks_usec()

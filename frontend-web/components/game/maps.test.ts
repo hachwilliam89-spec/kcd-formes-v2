@@ -12,7 +12,7 @@ describe('buildMapDef', () => {
     })
 
     it('habille une carte connue et garde jouable une carte inconnue du web', () => {
-        expect(buildMapDef(mapLayout({ id: 'autumn' }))).toMatchObject({ name: 'Le Val des feuilles', biome: 'autumn' })
+        expect(buildMapDef(mapLayout({ id: 'autumn' }))).toMatchObject({ name: 'Akagane', biome: 'autumn' })
         expect(buildMapDef(mapLayout({ id: 'volcan' }))).toMatchObject({ name: 'volcan', proceduralRoad: true })
     })
 
