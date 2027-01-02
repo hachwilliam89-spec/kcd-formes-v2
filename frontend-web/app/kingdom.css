@@ -3,7 +3,7 @@
   --gold: #ffda90;
   --ivory: #fff1d2;
   --royal: var(--font-hero), Georgia, serif;
-  --ui: var(--font-geist-sans), sans-serif;
+  --ui: var(--font-lecture), sans-serif;
   --steel: linear-gradient(115deg,#27393c,#15272c 31%,#101e24 75%,#1b2c31);
   --tile: linear-gradient(#314b54,#243b47 49%,#1e303b 50%,#182433);
   --red: linear-gradient(#b34b42,#963135 48%,#892530 51%,#641b29);

@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # Sans ces fichiers, Godot exporte quand même le jeu, avec des formes colorées.
 node scripts/visual-export/verifier.mjs
-for police in Geist Grenze; do
+for police in Alegreya Grenze; do
   [ -f "client-godot/assets/hud/$police.woff2" ] || { echo "Police $police absente : compiler frontend-web, puis relancer la synchronisation." >&2; exit 1; }
 done
 

@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-lecture);
   --font-heading: var(--font-hero);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -128,23 +128,23 @@
   }
 }
 
-/* ── Polices : Grenze pour les titres, Geist pour les commandes et la lecture. Cadres et boutons : voir plus bas
+/* ── Polices : Grenze pour les titres, Alegreya pour les commandes et la lecture. Cadres et boutons : voir plus bas
    (pack Kenney « Pixel Adventure », public/ui/). */
 .pixel { image-rendering: pixelated; }
 .font-pixel { font-family: var(--font-pixel), ui-monospace, sans-serif; }
 .font-med { font-family: var(--font-med), serif; font-weight: 800; }
 /* Texte de lecture (stats, descriptions, coûts) : police simple et chiffres
    tabulaires (colonnes alignées) — la médiévale reste aux titres, la pixel à l'habillage. */
-.font-read { font-family: var(--font-geist-sans), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.font-read { font-family: var(--font-lecture), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 
 /* ── War Seasons : l'interface du jeu, en pixel art ─────────────────────
    Cadres, boutons et bannière du pack « UI Pack - Pixel Adventure » de Kenney
    (CC0, public/ui/), découpés en 9 morceaux et agrandis ×2 ou ×3 pour garder des
    pixels entiers ; police pixel partout. Les mêmes images serviront au mobile. */
 :root {
-  --font-pixel: var(--font-geist-sans);
+  --font-pixel: var(--font-lecture);
   --font-med: var(--font-hero);
-  --font-prose: var(--font-geist-sans);
+  --font-prose: var(--font-lecture);
   --ws-crimson: #883b35;
   --ws-crimson-dark: #642725;
   --ws-trim: #d8b574;
@@ -328,7 +328,7 @@
 
 /* Signature commune aux salons, dialogues et barres de jeu. */
 .kcd-btn { font-weight: 600; line-height: 1.3; }
-.kcd-btn.font-med { font-family: var(--font-geist-sans), sans-serif; font-weight: 600; }
+.kcd-btn.font-med { font-family: var(--font-lecture), sans-serif; font-weight: 600; }
 /* Parchemin : feuille opaque roulée en haut et en bas (bulles de conseil). */
 .ws-parchment {
   position: relative; padding: 20px 18px 18px;
@@ -381,7 +381,7 @@
 .ws-crest { position: relative; z-index: 1; display: block; flex: none; width: 46px; height: auto; margin-right: -22px; image-rendering: pixelated; filter: drop-shadow(0 2px 0 #24160f66); }
 .ws-brand .ws-wordmark { padding: 0 8px 0 6px; border-width: 8px 20px 8px; border-image-width: 8px 20px 8px; font-family: var(--font-hero), serif; font-weight: 800; font-size: 20px; line-height: 1.1; white-space: nowrap; }
 /* Mode de jeu : plaque dorée séparée, lisible d'un coup d'œil. */
-.ws-brand-mode { padding: 3px 9px; font-family: var(--font-geist-sans), sans-serif; font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--ws-ink); background: var(--ws-trim); border: 2px solid var(--ws-ink); box-shadow: inset 0 -2px 0 #9b733a, 0 2px 0 #24160f66; text-shadow: none; white-space: nowrap; }
+.ws-brand-mode { padding: 3px 9px; font-family: var(--font-lecture), sans-serif; font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--ws-ink); background: var(--ws-trim); border: 2px solid var(--ws-ink); box-shadow: inset 0 -2px 0 #9b733a, 0 2px 0 #24160f66; text-shadow: none; white-space: nowrap; }
 .ws-game-header { border-bottom-color: var(--ws-trim); }
 @media (max-width: 640px) {
   .ws-game-header { column-gap: 10px; }

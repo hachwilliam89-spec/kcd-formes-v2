@@ -12,7 +12,7 @@ static func charger(dossier: String = DOSSIER) -> void:
 	_police(theme, dossier, "Grenze", ["TitreBataille", "VagueBataille", "LancementBataille",
 		"ModeBataille", "OrBataille", "TitreConseil", "CommandeAtlas", "TitreAtlas", "NomFanion", "SortieAccueil", "TitreBonus",
 		"HeadingLabel", "TitleLabel"])
-	_police(theme, dossier, "Geist", ["DetailsBataille", "Rubrique", "CommandeBataille", "PhaseBataille",
+	_police(theme, dossier, "Alegreya", ["DetailsBataille", "Rubrique", "CommandeBataille", "PhaseBataille",
 		"RepliqueConseil", "TexteBilan", "ErreurBilan", "LegendeAtlas", "LienConseils",
 		"TexteInfobulle", "SmallButton", "SmallLabel", "LineEdit", "ChatLog"])
 	_curseur(theme)

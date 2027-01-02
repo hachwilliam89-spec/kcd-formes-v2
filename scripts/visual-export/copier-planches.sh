@@ -22,13 +22,12 @@ cp frontend-web/public/home/{war-seasons,pennant,sword}.png \
 mkdir -p client-godot/assets/bilan_solo
 cp frontend-web/public/home/{tresor,fort,atelier}.png client-godot/assets/bilan_solo/
 node scripts/visual-export/cinematique.mjs
-# Les polices latines de la compilation Next, vérifiées sur le site en production.
+cp frontend-web/app/fonts/Alegreya.woff2 client-godot/assets/hud/
+# Grenze vient de la compilation Next, vérifiée sur le site en production.
 for css in frontend-web/.next/static/chunks/*.css; do
   [[ -f "$css" ]] || continue
-  for famille in Geist Grenze; do
-    fichier=$(grep -oE "font-family:$famille;[^}]+woff2[^}]+unicode-range:U\+\?\?" "$css" | grep -oE '[a-zA-Z0-9.-]+\.woff2' | head -1 || true)
-    if [[ -n "$fichier" ]]; then
-      cp "frontend-web/.next/static/media/$fichier" "client-godot/assets/hud/$famille.woff2"
-    fi
-  done
+  fichier=$(grep -oE "font-family:Grenze;[^}]+woff2[^}]+unicode-range:U\+\?\?" "$css" | grep -oE '[a-zA-Z0-9.-]+\.woff2' | head -1 || true)
+  if [[ -n "$fichier" ]]; then
+    cp "frontend-web/.next/static/media/$fichier" client-godot/assets/hud/Grenze.woff2
+  fi
 done

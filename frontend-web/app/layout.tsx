@@ -1,13 +1,15 @@
 import GameControls from '@/components/game/GameControls'
 import type { Metadata } from "next";
-import { Geist, Grenze } from "next/font/google";
+import { Grenze } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import "./kingdom.css";
 import "./fortifications.css";
 import "./battle.css";
 
-// Deux familles : identité fantasy pour les titres, lecture nette pour l'interface.
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+// Deux familles : identité fantasy pour les titres, romaine calligraphiée pour la lecture.
+// Alegreya est préparée par scripts/polices/preparer-alegreya.py et partagée avec le client Godot.
+const alegreya = localFont({ src: "./fonts/Alegreya.woff2", variable: "--font-lecture", weight: "500 900" });
 const grenze = Grenze({ weight: "800", variable: "--font-hero", subsets: ["latin"] });
 
 const description = "Défends ton royaume en tout temps, en tout lieu. Tower defense médiéval-fantasy sur quatre cartes saisonnières, en solo, en coop ou en duel.";
@@ -38,7 +40,7 @@ export default function RootLayout({
     <html
       lang="fr"
       translate="no"
-      className={`notranslate ${geistSans.variable} ${grenze.variable} h-full antialiased`}
+      className={`notranslate ${alegreya.variable} ${grenze.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}<GameControls /></body>
     </html>
