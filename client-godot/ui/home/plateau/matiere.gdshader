@@ -11,7 +11,10 @@ uniform vec2 grille = vec2(1.0);
 uniform float images = 1.0;
 uniform float cadence = 0.0;
 uniform float temps;
-uniform bool debout = false;
+// 0 : sprite debout. 1 : sol du duché. 2 : falaise.
+uniform int usage = 0;
+uniform sampler2D terrain : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec2 coin;
 uniform bool recoit_ombre = true;
 
 uniform vec3 soleil;
@@ -24,6 +27,9 @@ uniform float eclat;
 uniform vec4 feux_place[2];
 uniform vec3 feux_couleur[2];
 
+const float PEINTURE = 24.0;
+// Les sols sont peints pour la lumière des cartes, plus forte que celle de cet écran.
+const float ECLAIRCIE = 1.3;
 const float BRUME_DEBUT = 60.0;
 const float BRUME_FIN = 150.0;
 varying vec3 normale;
@@ -53,10 +59,28 @@ vec3 eclairer_par_les_feux() {
 	return somme;
 }
 
+vec2 sur_le_sol(vec2 point) {
+	return (point - coin) * PEINTURE / vec2(textureSize(terrain, 0));
+}
+
+/** Roche du duché, herbe ou neige qui déborde du replat, et pied dans l'ombre. */
+vec3 falaise(float chute, float pied) {
+	float cote = abs(normale.z) > abs(normale.x) * 0.8 ? lieu.x : lieu.z + 0.37;
+	vec3 roche = pixel_net(dessin, vec2(cote, -lieu.y * 1.25) * PEINTURE / vec2(textureSize(dessin, 0))).rgb;
+	float fil = floor(cote * PEINTURE) / PEINTURE;
+	float palier = floor(chute * PEINTURE) / PEINTURE;
+	float frange = 0.06 + 0.36 * max(0.0, bruit(vec2(fil * 2.3, 0.37)) - 0.3) + 0.05 * hasard(vec2(floor(fil * 24.0), 3.0));
+	vec2 bord = (floor((lieu.xz - normale.xz * (0.1 + chute * 1.3) - coin) * PEINTURE) + 0.5) / PEINTURE + coin;
+	vec3 couverture = lineaire(textureLod(terrain, sur_le_sol(bord), 0.0).rgb);
+	roche *= mix(0.5, 1.0, step(frange + 0.07, palier)) * mix(0.55, 1.0, smoothstep(0.0, 0.5, pied));
+	return mix(roche, couverture * mix(0.75, 1.0, step(palier, frange * 0.55)), step(palier, frange));
+}
+
 void fragment() {
-	vec4 teinte = pixel_net(dessin, UV);
+	vec4 teinte = usage == 1 ? pixel_net(terrain, sur_le_sol(lieu.xz)) : pixel_net(dessin, UV);
+	vec3 peinture = teinte.rgb * COLOR.rgb;
 	ALBEDO = vec3(1.0);
-	if (debout) {
+	if (usage == 0) {
 		ALPHA = teinte.a;
 		ALPHA_SCISSOR_THRESHOLD = 0.5;
 		// Fenêtres et flammes : les pixels vifs et saturés s'allument quand la nuit tombe.
@@ -65,9 +89,14 @@ void fragment() {
 		eclairs = teinte.rgb * smoothstep(0.55, 0.95, vif) * smoothstep(0.35, 0.75, saturation) * eclat;
 	} else {
 		eclairs = vec3(0.0);
+		peinture = teinte.rgb * ECLAIRCIE;
+	}
+	if (usage == 2) {
+		float chute = (1.0 - COLOR.a) * 8.0;
+		peinture = falaise(chute, COLOR.r * 8.0 - chute) * ECLAIRCIE;
 	}
 	feux = eclairer_par_les_feux();
-	teinte_sol = teinte.rgb * COLOR.rgb;
+	teinte_sol = peinture;
 }
 
 void light() {

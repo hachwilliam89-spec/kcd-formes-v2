@@ -1,6 +1,6 @@
 class_name PlateauDuches
 extends Node3D
-## Les quatre duchés en maquette 2D HD : relief en blocs, sprites du jeu posés debout et
+## Les quatre duchés en maquette 2D HD : relief, sols et sprites des cartes de jeu, avec la
 ## vraie ombre du soleil. La caméra passe de l’un à l’autre selon le duché choisi.
 
 const DOSSIER: String = "res://ui/home/plateau/"
@@ -13,8 +13,15 @@ const FORMAT_LARGE: float = 16.0 / 9.0
 const POSE_ENSEMBLE: Dictionary = {"vise": Vector3(-7, 5.4, 1), "distance": 60.0, "angle": 0.27}
 const POSE_DUCHE: Dictionary = {"vise": Vector3(3.1, 2.7, 3), "distance": 31.0, "angle": 0.37}
 const PORTAILS: Dictionary[String, String] = {"spring": "a8ff5a", "desert": "ff6a4a", "autumn": "e07bff", "fourche": "a07bff"}
+## Ce que dessine matiere.gdshader : un sprite, le sol ou une falaise.
+enum { DEBOUT, REPLAT, PAROI }
 const COULEUR_COUR: String = "ffb25a"
 const COULEUR_FEU: String = "ff9d3c"
+const NIVEAU_EAU: float = -0.42
+const LARGEUR_NAPPE: float = 3.4
+## De la cascade du fond au bord du vide, dans le monde.
+const DEBUT_RIVIERE: float = -7.85
+const FIN_RIVIERE: float = 7.5
 const PARTICULES: Dictionary[String, Dictionary] = {
 	"spring": {"nombre": 120, "couleurs": ["ffc6da", "f58fb4", "fff0f5"], "chute": Vector3(0.5, -0.5, 0.1), "houle": 0.6, "taille": 0.27},
 	"desert": {"nombre": 90, "couleurs": ["ffe29a", "fff6cf"], "chute": Vector3(1.3, 0.1, 0), "houle": 0.3, "taille": 0.13},
@@ -72,7 +79,7 @@ func _ready() -> void:
 	for duche: int in TerrainDuches.SAISONS.size():
 		_lever_duche(duche)
 		if duche > 0:
-			_couler_riviere((duche - 2) * TerrainDuches.LARGEUR)
+			_couler_riviere(duche)
 	for nuage: Dictionary in NUAGES:
 		_ajouter_nuage(nuage)
 	_livrer_halos()
@@ -158,10 +165,15 @@ static func _couleur(couleur: Color) -> Vector3:
 func _lever_duche(duche: int) -> void:
 	var saison: String = TerrainDuches.SAISONS[duche]
 	lever_relief(duche)
-	var dessins: Array[String] = ["sol-", "roche-"]
-	for index: int in dessins.size():
-		var materiau: ShaderMaterial = _matiere(duche, load(DOSSIER + dessins[index] + saison + ".png"))
-		_ajouter_volume(_reliefs[duche][index], materiau)
+	var coin: Vector3 = TerrainDuches.coin(duche)
+	var sol: Texture2D = load(DOSSIER + "sol-%s.png" % saison)
+	var falaise: Texture2D = TextureCache.get_texture(PeuplementDuches.MOTIFS % saison + "falaise.png")
+	for usage: int in [REPLAT, PAROI]:
+		var materiau: ShaderMaterial = _matiere(duche, sol if usage == REPLAT or falaise == null else falaise)
+		materiau.set_shader_parameter(&"usage", usage)
+		materiau.set_shader_parameter(&"terrain", sol)
+		materiau.set_shader_parameter(&"coin", Vector2(coin.x, coin.z))
+		_ajouter_volume(_reliefs[duche][usage - REPLAT], materiau).position = coin
 	var peuplement: PeuplementDuches = PeuplementDuches.new(duche)
 	for lot: PeuplementDuches.Lot in peuplement.lots:
 		_ajouter_volume(lot.surface.livrer(), _matiere_debout(duche, lot))
@@ -200,7 +212,7 @@ func _matiere(duche: int, image: Texture2D) -> ShaderMaterial:
 
 func _matiere_debout(duche: int, lot: PeuplementDuches.Lot) -> ShaderMaterial:
 	var materiau: ShaderMaterial = _matiere(duche, lot.image)
-	materiau.set_shader_parameter(&"debout", true)
+	materiau.set_shader_parameter(&"usage", DEBOUT)
 	materiau.set_shader_parameter(&"recoit_ombre", lot.recoit_ombre)
 	materiau.set_shader_parameter(&"grille", Vector2(lot.grille))
 	materiau.set_shader_parameter(&"images", float(lot.images))
@@ -226,17 +238,33 @@ func _suivre(materiau: ShaderMaterial, anime: bool) -> void:
 		_animees.append(materiau)
 
 
-func _couler_riviere(milieu: float) -> void:
-	var nappe: MeshInstance3D = _ajouter_volume(_plan(Vector2(2, 15)), _materiau_eau(false))
+## La rivière entre ce duché et le précédent : elle tombe d’une crête, court entre les deux
+## berges et se jette dans les nuages.
+func _couler_riviere(duche: int) -> void:
+	var milieu: float = TerrainDuches.coin(duche).x
+	var nappe: MeshInstance3D = _ajouter_volume(_plan(Vector2(LARGEUR_NAPPE, FIN_RIVIERE - DEBUT_RIVIERE)), _materiau_eau(duche, false))
 	nappe.rotation.x = -PI * 0.5
-	nappe.position = Vector3(milieu, -0.28, 0.5)
-	for chute: Array in [[8.3, Vector3(milieu, -4.43, 8.04)], [1.9, Vector3(milieu, 0.6, -6.97)]]:
-		_ajouter_volume(_plan(Vector2(2, float(chute[0]))), _materiau_eau(true)).position = chute[1]
+	nappe.position = Vector3(milieu, NIVEAU_EAU, (FIN_RIVIERE + DEBUT_RIVIERE) * 0.5)
+	var source: float = ReliefDuche.ETAGES[ReliefDuche.CRETE + 1]
+	_dresser_chute(duche, Vector3(milieu, source, DEBUT_RIVIERE + 0.45), source - NIVEAU_EAU, 1.5)
+	_dresser_chute(duche, Vector3(milieu, NIVEAU_EAU, FIN_RIVIERE), 8.3, 1.9)
 
 
-func _materiau_eau(chute: bool) -> ShaderMaterial:
+func _dresser_chute(duche: int, sommet: Vector3, hauteur: float, largeur: float) -> void:
+	var chute: MeshInstance3D = _ajouter_volume(_plan(Vector2(largeur, hauteur)), _materiau_eau(duche, true))
+	sommet.x += ReliefDuche.meandre(duche, sommet.z + TerrainDuches.RANGEE_MILIEU)
+	chute.position = sommet - Vector3(0, hauteur * 0.5, 0)
+	(chute.material_override as ShaderMaterial).set_shader_parameter(&"milieu", sommet.x)
+
+
+func _materiau_eau(duche: int, chute: bool) -> ShaderMaterial:
 	var materiau: ShaderMaterial = _materiau(DOSSIER + "eau", 0, true)
 	materiau.set_shader_parameter(&"chute", chute)
+	materiau.set_shader_parameter(&"milieu", TerrainDuches.coin(duche).x)
+	materiau.set_shader_parameter(&"phase", duche * 2.1)
+	materiau.set_shader_parameter(&"rangee_milieu", TerrainDuches.RANGEE_MILIEU)
+	materiau.set_shader_parameter(&"pied_source", DEBUT_RIVIERE + 0.45)
+	materiau.set_shader_parameter(&"bord_du_vide", FIN_RIVIERE)
 	return materiau
 
 
