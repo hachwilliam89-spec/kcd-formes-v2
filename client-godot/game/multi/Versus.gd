@@ -52,6 +52,11 @@ func _load_mode_catalog() -> String:
 	return ""
 
 
+func _load_layout(map_id: String) -> void:
+	await super(map_id)
+	_send_bar.terrain(_layout_id)
+
+
 func _game_topic(match_id: String) -> String:
 	return "/topic/match/%s/player/%s" % [match_id, Session.player_id]
 

@@ -16,9 +16,13 @@ var gold: int = 0
 ## Partie absente, finie, ou château tombé : boutons grisés.
 var busy: bool = true
 
+var _visuels: VisualCatalog
+var _carte: String = ""
+
 
 func setup(specs: Array[SendSpecDto], visuels: VisualCatalog) -> void:
 	catalog = specs
+	_visuels = visuels
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -26,6 +30,15 @@ func setup(specs: Array[SendSpecDto], visuels: VisualCatalog) -> void:
 	for spec: SendSpecDto in catalog:
 		add_child(_creer_case(spec, visuels, piece))
 	refresh()
+
+
+## Le Seigneur prend l’apparence du gardien du duché joué, connu seulement avec la carte.
+func terrain(carte: String) -> void:
+	_carte = carte
+	for case_envoi: CaseHud in get_children():
+		var portrait: Hud.EnemyIcon = case_envoi.illustration as Hud.EnemyIcon
+		portrait.visual = _visuels.combattant(str(case_envoi.get_meta("send_type")), "", _carte)
+		portrait.queue_redraw()
 
 
 func refresh() -> void:
@@ -74,7 +87,7 @@ func _creer_case(spec: SendSpecDto, visuels: VisualCatalog, image_piece: Texture
 	case_envoi.accessibility_name = EnemyNames.label(spec.type)
 	case_envoi.set_meta("send_type", spec.type)
 	var portrait: Hud.EnemyIcon = Hud.EnemyIcon.new()
-	portrait.visual = visuels.enemy(spec.type)
+	portrait.visual = visuels.combattant(spec.type, "", _carte)
 	case_envoi.illustrer(portrait)
 	var prix: HBoxContainer = HBoxContainer.new()
 	prix.theme_type_variation = &"HudRangeeSerree"
