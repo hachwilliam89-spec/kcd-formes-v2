@@ -240,8 +240,11 @@ func _verifier_serveur_injoignable() -> void:
 	var ecran: Control = await _ouvrir_accueil()
 	var duches: Control = ecran.get_node("%ChoixDuche")
 	(ecran.get_node("%Solo") as Button).pressed.emit()
-	duches.signaler("Serveur injoignable.")
 	var bouton: Button = duches.get_node("%Defendre")
+	# Aucun serveur ne répond pendant les tests : c’est l’accueil qui doit annoncer la panne.
+	var limite: int = Time.get_ticks_msec() + 10000
+	while bouton.text != "Réessayer" and Time.get_ticks_msec() < limite:
+		await process_frame
 	_attendre(bouton.text == "Réessayer" and bouton.has_focus(), "Une panne propose de réessayer")
 	_attendre(not (duches.get_node("%BarreDuches") as Control).visible, "Sans carte, pas de blason")
 	var demandes: Array[bool] = []

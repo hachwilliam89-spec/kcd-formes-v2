@@ -182,7 +182,9 @@ func _charger_cartes() -> void:
 	_duches.attendre()
 	var resultat: ApiResult = await Api.list_maps()
 	_chargement_cartes = false
-	var cartes: Array[String] = _ordonner(DtoParse.strings(resultat.data)) if resultat.ok else []
+	var cartes: Array[String] = []
+	if resultat.ok:
+		cartes = _ordonner(DtoParse.strings(resultat.data))
 	if cartes.is_empty():
 		_duches.signaler(resultat.error if not resultat.ok else "Aucun terrain disponible.")
 		return
