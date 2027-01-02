@@ -265,8 +265,15 @@ Le contrôle hors ligne `node scripts/visual-export/verifier-hud.mjs` compare le
   - Les images `sol-*.png` et `roche-*.png` du plateau sont versionnées.
   - Toutes les mesures de ces écrans se comptent en `DecorAccueil.unite()`, un centième de la largeur de l’image, bornées par `ThemeAccueil` pour rester lisibles dans une petite fenêtre. `FeuilleAccueil` ne défile que si la fenêtre est trop petite. `tests/ChoixDuche.gd` le vérifie sur sept formats.
   - Les plans sont versionnés dans `client-godot/ui/home/panorama/`. Ils sont découpés dans `frontend-web/public/home/duches.png` : si cette illustration change, il faut les redécouper.
+  - Le polish du 2027-01-02, demandé par Kim, quitte la maquette sur quelques points :
+    - `CurseurMenu` fait glisser un ruban sombre et deux épées derrière la commande choisie, et pose une ombre entre le menu et le paysage.
+    - Le formulaire de compte laisse la gauche au château (`Cadrage.COMPTE`) dès que l’écran fait 1,45 fois sa hauteur. Sinon il reste au milieu. Deux onglets passent de l’inscription à la connexion, un œil montre le mot de passe, et un champ oublié reprend la main.
+    - Derrière un livre, le paysage devient flou et sombre (`DecorAccueil.estomper`).
+    - `VignetteDuche` découpe un coin du panorama derrière les ennemis du bestiaire et les défenses de l’arsenal. Aucune image n’est ajoutée.
+    - Pétales et feuilles tournoient, la neige est ronde : paramètre `forme` de `poussieres.gdshaderinc`. À 0, le nuanceur garde les pixels carrés.
+    - Ces mouvements s’arrêtent si le navigateur préfère les mouvements réduits.
   - `PreparationAccueil` évite une image figée à l’ouverture. L’écran de démarrage lit les scènes en arrière-plan, puis dessine le panorama et le plateau hors de l’écran, un nuanceur par image, pendant que sa jauge avance. Les nuanceurs restent ensuite en mémoire pour le retour d’une partie. Un nouveau plan est pris en compte sans rien déclarer.
-  - Sur le web, l’écran d’attente de `web/page.html` reste devant pendant cette préparation. Sa jauge couvre le téléchargement, puis les étapes que `Boot` lui transmet. Il se lève quand l’accueil est en place, ou si le serveur ne répond pas.
+  - Sur le web, l’écran d’attente de `web/page.html` reste devant pendant cette préparation. Sa jauge couvre le téléchargement, puis les étapes que `Boot` lui transmet. Elle montre les mêmes images que `Boot` : titre, château et rochers, copiés par `scripts/exporter-jeu-web.sh`. Il se lève quand l’accueil est en place, ou si le serveur ne répond pas.
   - Sous 700 px de haut, la fiche d’une tour resserre ses écarts et réduit la vitrine pour tenir sans défiler (`MesuresSolo.atelier_serrage`). Ses textes secondaires restent dans les infobulles.
   - `FinesseImage` réduit la finesse du relief, à l’accueil comme en combat, après trois secondes sous 42 images/s. Le HUD et les cases visées ne changent pas.
   - Les grandes illustrations peintes (`fond.webp`, `souverains.png`, `planche-souverains.png`, `duches.png`) sont importées avec une légère compression. Les sprites restent sans perte.

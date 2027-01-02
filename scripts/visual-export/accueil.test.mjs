@@ -13,9 +13,10 @@ test('Le reflet anime un paramètre déclaré du shader dès l’ouverture', () 
 })
 
 test('Les ancres ne redimensionnent pas le titre et le logo après leur mise en page', () => {
-    const blocs = lire('DecorAccueil.tscn').split('\n\n')
-    for (const nom of ['Titre', 'Logo']) {
-        const bloc = blocs.find(texte => texte.startsWith(`[node name="${nom}"`))
+    // L'écu est un enfant du titre, placé par TitreJeu.gd sans aucune ancre.
+    assert.doesNotMatch(lire('TitreJeu.gd'), /anchor|preset/)
+    for (const nom of ['DecorAccueil.tscn', '../boot/Boot.tscn']) {
+        const bloc = lire(nom).split('\n\n').find(texte => texte.startsWith('[node name="Titre"'))
         assert.ok(bloc, nom)
         const ancre = cote => Number(bloc.match(new RegExp(`anchor_${cote} = ([0-9.]+)`))?.[1] ?? 0)
         assert.equal(ancre('left'), ancre('right'), nom)

@@ -14,12 +14,20 @@ uniform float force_rais = 0.10;
 // 0 : ciel dégagé ; 1 : l'écran est couvert.
 uniform float nuages = 0.0;
 uniform vec3 brume = vec3(0.57, 0.32, 0.43);
+// 1 : une fenêtre est ouverte, le paysage s'estompe derrière elle.
+uniform float retrait = 0.0;
 const int PAS = 18;
 varying vec4 teinte;
 
 void vertex() {
 	// Dans fragment(), COLOR contient déjà l'image.
 	teinte = COLOR;
+}
+
+// Bruit à une dimension : les rais ne varient qu'en travers.
+float ondee(float x) {
+	float f = fract(x);
+	return mix(hasard(vec2(floor(x), 1.0)), hasard(vec2(floor(x) + 1.0, 1.0)), f * f * (3.0 - 2.0 * f));
 }
 
 // Les nuages se referment depuis les bords, en aplats de pixels.
@@ -36,7 +44,7 @@ vec3 couvrir(vec3 image, vec2 uv, vec2 pixel) {
 
 void fragment() {
 	float ecart = max(bande_haute - UV.y, 0.0) / bande_haute + max(UV.y - 1.0 + bande_basse, 0.0) / bande_basse;
-	float rayon = flou * smoothstep(0.0, 1.0, ecart) / TEXTURE_PIXEL_SIZE.y / 1080.0;
+	float rayon = max(flou * smoothstep(0.0, 1.0, ecart), 3.6 * retrait) / TEXTURE_PIXEL_SIZE.y / 1080.0;
 	vec3 image = lineaire(texture(TEXTURE, UV).rgb);
 	if (rayon > 0.4) {
 		float poids = 1.0;
@@ -68,13 +76,14 @@ void fragment() {
 		image += somme / total * halo;
 	}
 	float diagonale = UV.x * 1.5 + UV.y * 0.9;
-	float faisceau = sin(diagonale * 13.0 + temps * 0.10) * sin(diagonale * 29.0 - temps * 0.07);
-	image += rais * force_rais * smoothstep(0.05, 0.9, faisceau)
+	float faisceau = ondee(diagonale * 9.0 + temps * 0.12) * (0.55 + 0.45 * ondee(diagonale * 24.0 - temps * 0.16));
+	image += rais * force_rais * smoothstep(0.18, 0.8, faisceau) * 1.5
 		* smoothstep(1.0, 0.0, UV.y) * smoothstep(1.15, 0.1, UV.x);
 	float valeur = dot(image, vec3(0.299, 0.587, 0.114));
 	image *= mix(vec3(0.95, 0.95, 1.07), vec3(1.04, 1.0, 0.95), smoothstep(0.05, 0.5, valeur));
 	vec2 centre = (UV - 0.5) * vec2(1.0, 0.9);
 	image *= 1.0 - 0.5 * smoothstep(0.34, 0.8, length(centre));
+	image *= 1.0 - 0.5 * retrait;
 	if (nuages > 0.0) {
 		image = couvrir(image, UV, TEXTURE_PIXEL_SIZE);
 	}

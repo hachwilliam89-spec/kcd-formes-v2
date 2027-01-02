@@ -16,6 +16,7 @@ func _verifier() -> void:
 	for format: Vector2i in FORMATS:
 		await _verifier_cadrage(format)
 	await _verifier_connexion()
+	await _verifier_formulaire()
 	await _verifier_accueil()
 	_verifier_compte_connu()
 	await _couper_la_musique()
@@ -75,6 +76,41 @@ func _verifier_connexion() -> void:
 		ecran.queue_free()
 		await process_frame
 	session.compte_connu = false
+
+
+## Le formulaire laisse voir le château, tient sans défiler et guide vers le champ oublié.
+func _verifier_formulaire() -> void:
+	for format: Vector2i in [Vector2i(1100, 665), Vector2i(1920, 1080), Vector2i(1280, 960), Vector2i(390, 844)]:
+		root.size = format
+		var ecran: Control = (load("res://ui/login/Login.tscn") as PackedScene).instantiate()
+		root.add_child(ecran)
+		await process_frame
+		(ecran.get_node("%Commencer") as Button).pressed.emit()
+		await create_timer(0.5).timeout
+		var feuille: FeuilleAccueil = ecran.get_node("%Feuille")
+		var place: Rect2 = feuille.get_global_rect()
+		_attendre(Rect2(Vector2.ZERO, ecran.size).encloses(place), "Le formulaire reste à l’écran en %s" % format)
+		_attendre((place.position.x > ecran.size.x * 0.5) == (format.x > format.y * 1.45),
+			"Le formulaire laisse la gauche au château s’il en a la place, en %s" % format)
+		var champs: Control = ecran.get_node("%Submit").get_parent()
+		_attendre(feuille.defilement.size.y >= champs.get_combined_minimum_size().y, "Le formulaire ne défile pas en %s" % format)
+		_verifier_saisie(ecran)
+		ecran.queue_free()
+		await process_frame
+
+
+func _verifier_saisie(ecran: Control) -> void:
+	var secret: LineEdit = ecran.get_node("%Password")
+	(ecran.get_node("%Username") as LineEdit).text = "Essai"
+	(ecran.get_node("%Submit") as Button).pressed.emit()
+	_attendre((ecran.get_node("%Email") as LineEdit).has_focus(), "Le champ oublié reprend la main")
+	_attendre((ecran.get_node("%Error") as Label).visible, "Le message dit ce qui manque")
+	_attendre(not (ecran.get_node("%AideMotDePasse") as Control).visible, "L’erreur prend la place du conseil")
+	(ecran.get_node("%VoirMotDePasse") as Button).button_pressed = true
+	_attendre(not secret.secret, "Le mot de passe se montre à la demande")
+	(ecran.get_node("%OngletConnexion") as Button).pressed.emit()
+	_attendre(not (ecran.get_node("%Email") as Control).visible, "L’onglet mène à la connexion")
+	_attendre((ecran.get_node("%Username") as LineEdit).text == "Essai", "Changer d’onglet garde la saisie")
 
 
 func _verifier_compte_connu() -> void:

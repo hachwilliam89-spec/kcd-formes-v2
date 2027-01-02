@@ -94,7 +94,9 @@ func _presenter(classement: LeaderboardDto) -> void:
 		return
 	_vider(_lignes)
 	for joueur: LeaderboardDto.Entry in classement.top:
-		_ajouter_ligne(joueur, joueur.username == Session.username)
+		var ligne: LigneClassement = LigneClassement.new()
+		_lignes.add_child(ligne)
+		ligne.presenter(joueur, joueur.username == Session.username)
 	_place.text = _phrase_de_place(classement)
 	_place.show()
 	_liste.scroll_vertical = 0
@@ -133,26 +135,6 @@ func _defiler(evenement: InputEvent) -> void:
 	_liste.scroll_vertical += sens * ceili(_hauteur_de_ligne())
 	if _liste.scroll_vertical != avant:
 		_liste.accept_event()
-
-
-func _ajouter_ligne(joueur: LeaderboardDto.Entry, moi: bool) -> void:
-	var ligne: HBoxContainer = HBoxContainer.new()
-	_lignes.add_child(ligne)
-	_ecrire(ligne, "%d." % joueur.rank, moi).custom_minimum_size.x = 22
-	var nom: Label = _ecrire(ligne, joueur.username, moi)
-	nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nom.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_ecrire(ligne, "vague %d" % joueur.best_wave, moi)
-
-
-func _ecrire(ligne: HBoxContainer, texte: String, moi: bool) -> Label:
-	var etiquette: Label = Label.new()
-	etiquette.text = texte
-	etiquette.theme_type_variation = &"DetailsBataille"
-	if moi:
-		etiquette.add_theme_color_override("font_color", COULEUR_MOI)
-	ligne.add_child(etiquette)
-	return etiquette
 
 
 func _annoncer(message: String) -> void:

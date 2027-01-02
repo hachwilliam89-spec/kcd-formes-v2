@@ -147,7 +147,7 @@ text = "Déconnexion"
 
 [node name="Audio" type="Button" parent="Compte"]
 theme_type_variation = &"FlatButton"
-theme_override_constants/icon_max_width = 16
+theme_override_constants/icon_max_width = 20
 script = ExtResource("2_audio")
 icone_accueil = true
 

@@ -9,6 +9,8 @@ extends Button
 
 ## Marge entre le menu, le bouton et les bords de la fenêtre.
 const MARGIN: float = 4.0
+## À l’accueil, l’écran a un cadre d’or : le menu reste à l’intérieur, en part de la largeur.
+const CADRE_ACCUEIL: float = 0.026
 const SON: Texture2D = preload("res://ui/home/icones/son.svg")
 const SON_COUPE: Texture2D = preload("res://ui/home/icones/son-coupe.svg")
 
@@ -97,9 +99,10 @@ func _place() -> void:
 	var y: float = button.end.y + MARGIN
 	if y + menu.y > view.y - MARGIN:
 		y = button.position.y - MARGIN - menu.y
+	var marge: float = view.x * CADRE_ACCUEIL if icone_accueil else MARGIN
 	var x: float = button.position.x
 	_panel.position = Vector2(
-		clampf(x, MARGIN, maxf(MARGIN, view.x - menu.x - MARGIN)),
+		clampf(x, MARGIN, maxf(MARGIN, view.x - menu.x - marge)),
 		clampf(y, MARGIN, maxf(MARGIN, view.y - menu.y - MARGIN)))
 
 

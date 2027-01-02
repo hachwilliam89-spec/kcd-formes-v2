@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://ui/AudioMenu.gd" id="3_audio"]
 [ext_resource type="Script" path="res://ui/home/FeuilleAccueil.gd" id="4_feuille"]
 [ext_resource type="Script" path="res://ui/home/ManetteAccueil.gd" id="5_manette"]
+[ext_resource type="Script" path="res://ui/home/AtoutsCompte.gd" id="6_atouts"]
 
 [node name="Login" type="Control"]
 layout_mode = 3
@@ -19,14 +20,10 @@ script = ExtResource("1_login")
 unique_name_in_owner = true
 
 [node name="Audio" type="Button" parent="."]
-layout_mode = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -47.0
-offset_top = 18.0
-offset_right = -22.0
+unique_name_in_owner = true
+layout_mode = 0
 theme_type_variation = &"FlatButton"
-theme_override_constants/icon_max_width = 16
+theme_override_constants/icon_max_width = 20
 script = ExtResource("3_audio")
 icone_accueil = true
 
@@ -111,12 +108,18 @@ layout_mode = 0
 theme_type_variation = &"RetourAccueil"
 text = "Accueil"
 
-[node name="Feuille" type="PanelContainer" parent="Formulaire" node_paths=PackedStringArray("defilement")]
+[node name="Atouts" type="VBoxContainer" parent="Formulaire"]
+unique_name_in_owner = true
+mouse_filter = 2
+script = ExtResource("6_atouts")
+
+[node name="Feuille" type="PanelContainer" parent="Formulaire" node_paths=PackedStringArray("defilement", "ornement")]
 unique_name_in_owner = true
 layout_mode = 0
 theme_type_variation = &"FeuilleAccueil"
 script = ExtResource("4_feuille")
 defilement = NodePath("Colonne/Defilement")
+ornement = NodePath("Colonne/Ornement")
 
 [node name="Colonne" type="VBoxContainer" parent="Formulaire/Feuille"]
 unique_name_in_owner = true
@@ -126,11 +129,33 @@ unique_name_in_owner = true
 theme_type_variation = &"TitreFeuille"
 horizontal_alignment = 1
 
+[node name="Ornement" type="TextureRect" parent="Formulaire/Feuille/Colonne"]
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="PhraseCompte" type="Label" parent="Formulaire/Feuille/Colonne"]
 unique_name_in_owner = true
 theme_type_variation = &"PhraseFeuille"
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="Onglets" type="HBoxContainer" parent="Formulaire/Feuille/Colonne"]
+unique_name_in_owner = true
+
+[node name="OngletInscription" type="Button" parent="Formulaire/Feuille/Colonne/Onglets"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+toggle_mode = true
+text = "Créer un compte"
+
+[node name="OngletConnexion" type="Button" parent="Formulaire/Feuille/Colonne/Onglets"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+toggle_mode = true
+text = "Se connecter"
 
 [node name="Defilement" type="ScrollContainer" parent="Formulaire/Feuille/Colonne"]
 follow_focus = true
@@ -175,6 +200,19 @@ theme_type_variation = &"SaisieArdoise"
 virtual_keyboard_type = 6
 secret = true
 
+[node name="VoirMotDePasse" type="Button" parent="Formulaire/Feuille/Colonne/Defilement/Champs/Password"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+theme_type_variation = &"OeilSaisie"
+toggle_mode = true
+expand_icon = true
+icon_alignment = 1
+
 [node name="AideMotDePasse" type="Label" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
 unique_name_in_owner = true
 theme_type_variation = &"AideConnexion"
@@ -202,16 +240,6 @@ custom_minimum_size = Vector2(0, 2)
 unique_name_in_owner = true
 theme_type_variation = &"BoutonDiscret"
 text = "Essayer sans compte"
-
-[node name="EcartEssai" type="Control" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
-custom_minimum_size = Vector2(0, 2)
-
-[node name="Bascule" type="LinkButton" parent="Formulaire/Feuille/Colonne/Defilement/Champs"]
-unique_name_in_owner = true
-size_flags_horizontal = 4
-focus_mode = 2
-theme_type_variation = &"LienAccueil"
-text = "J’ai déjà un compte"
 
 [node name="Manette" type="Node" parent="."]
 unique_name_in_owner = true

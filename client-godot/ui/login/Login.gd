@@ -10,6 +10,19 @@ const AIDE_COMPTE: Array[Array] = [["Entrée", "Valider"], ["Échap", "Accueil"]
 
 const LEGENDE_TITRE: String = "Sans compte, ton score n’est pas classé."
 
+## Milieu du formulaire quand le château tient à sa gauche, et place gardée au-dessus.
+const CENTRE_FEUILLE: float = 0.728
+const MARGE_DE_COTE: float = 3.0
+const LARGEUR_DE_COTE: float = 37.0
+const LARGEUR_CENTREE: float = 31.0
+const OEIL: Texture2D = preload("res://ui/home/icones/oeil.svg")
+const OEIL_BARRE: Texture2D = preload("res://ui/home/icones/oeil-barre.svg")
+const MANQUES: Dictionary[StringName, String] = {
+	&"Username": "Choisis un nom d’utilisateur.",
+	&"Email": "Indique un email, même inventé.",
+	&"Password": "Indique un mot de passe.",
+}
+
 enum Mode { LOGIN, REGISTER }
 
 var _mode: Mode = Mode.LOGIN
@@ -29,7 +42,10 @@ var _busy: bool = false
 @onready var _feuille: FeuilleAccueil = %Feuille
 @onready var _titre: Label = %TitreCompte
 @onready var _phrase: Label = %PhraseCompte
-@onready var _bascule: LinkButton = %Bascule
+@onready var _onglet_inscription: Button = %OngletInscription
+@onready var _onglet_connexion: Button = %OngletConnexion
+@onready var _voir: Button = %VoirMotDePasse
+@onready var _atouts: AtoutsCompte = %Atouts
 @onready var _retour: Button = %RetourCompte
 
 
@@ -45,8 +61,12 @@ func _ready() -> void:
 	_commencer.pressed.connect(_choisir_mode.bind(Mode.LOGIN if Session.compte_connu else Mode.REGISTER))
 	_essayer.pressed.connect(_essayer_sans_compte)
 	_essayer_formulaire.pressed.connect(_essayer_sans_compte)
-	_bascule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_bascule.pressed.connect(_changer_de_mode)
+	_onglet_inscription.pressed.connect(_choisir_mode.bind(Mode.REGISTER))
+	_onglet_connexion.pressed.connect(_choisir_mode.bind(Mode.LOGIN))
+	for onglet: Button in [_onglet_inscription, _onglet_connexion]:
+		onglet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_voir.toggled.connect(_montrer_mot_de_passe)
+	_montrer_mot_de_passe(false)
 	_retour.icon = TextureCache.icone_cour(TextureCache.get_texture("res://assets/accueil/icons.png"), 6)
 	_retour.pressed.connect(_replier)
 	(%Manette as ManetteAccueil).retour.connect(_replier)
@@ -71,23 +91,41 @@ func _adapter() -> void:
 	ThemeAccueil.adoucir_textes(self)
 	_retour.size = Vector2.ZERO
 	_retour.position = Vector2(4.0, 3.0) * unite
-	%Colonne.add_theme_constant_override("separation", roundi(0.5 * unite))
+	%Colonne.add_theme_constant_override("separation", roundi(0.75 * unite))
+	var de_cote: bool = _decor.compte_de_cote()
+	# Même coin que sur le menu.
+	%Audio.size = Vector2.ZERO
+	%Audio.position = Vector2(size.x - 4.0 * unite - %Audio.size.x, 2.4 * unite)
+	%Onglets.add_theme_constant_override("separation", roundi(0.8 * unite))
+	_atouts.visible = de_cote
+	_atouts.adapter(unite, _decor.taille_texte(1.3, 14.0), DecorAccueil.CENTRE_DE_COTE)
+	_voir.custom_minimum_size.x = 4.0 * unite
+	_feuille.centre = CENTRE_FEUILLE if de_cote else 0.5
+	_feuille.largeur = LARGEUR_DE_COTE if de_cote else LARGEUR_CENTREE
+	_feuille.marge_haute = MARGE_DE_COTE if de_cote else FeuilleAccueil.MARGE_HAUTE
 	_feuille.adapter(unite, _decor.pixel())
+	if _formulaire.visible:
+		_decor.montrer_compte(true, false)
 
 
 func _choisir_mode(mode: Mode) -> void:
 	Sound.play("ui_click", 0.5)
 	_mode = mode
-	_accueil.hide()
-	_formulaire.show()
-	_decor.reduire_titre(true)
+	if not _formulaire.visible:
+		_accueil.hide()
+		_formulaire.show()
+		_decor.montrer_compte(true)
+		_feuille.apparaitre()
 	_decor.aider(AIDE_COMPTE)
 	_appliquer_mode()
 	_username.grab_focus()
 
 
-func _changer_de_mode() -> void:
-	_choisir_mode(Mode.LOGIN if _mode == Mode.REGISTER else Mode.REGISTER)
+func _montrer_mot_de_passe(visible_en_clair: bool) -> void:
+	_password.secret = not visible_en_clair
+	_voir.icon = OEIL if visible_en_clair else OEIL_BARRE
+	_voir.tooltip_text = "Masquer le mot de passe" if visible_en_clair else "Afficher le mot de passe"
+	_voir.accessibility_name = _voir.tooltip_text
 
 
 func _appliquer_mode() -> void:
@@ -95,11 +133,11 @@ func _appliquer_mode() -> void:
 	_email.visible = inscription
 	%LibelleCourriel.visible = inscription
 	%AideCourriel.visible = inscription
-	%AideMotDePasse.visible = inscription
 	_titre.text = "Rejoins le royaume" if inscription else "Bon retour"
 	_phrase.text = _phrase_du_mode()
 	_essayer_formulaire.visible = inscription and not Session.invite
-	_bascule.text = "J’ai déjà un compte" if inscription else "Je n’ai pas de compte"
+	_onglet_inscription.set_pressed_no_signal(inscription)
+	_onglet_connexion.set_pressed_no_signal(not inscription)
 	_apply_submit_label()
 	_show_error("")
 
@@ -120,9 +158,10 @@ func _replier() -> void:
 		return
 	_formulaire.hide()
 	_accueil.show()
-	_decor.reduire_titre(false)
+	_decor.montrer_compte(false)
 	_decor.aider(AIDE_TITRE)
 	_password.clear()
+	_voir.button_pressed = false
 	_show_error("")
 	_commencer.grab_focus()
 
@@ -141,9 +180,10 @@ func _on_submit() -> void:
 	if _busy:
 		return
 	Sound.play("ui_click", 0.5)
-	var missing: String = _missing_field()
-	if not missing.is_empty():
-		_show_error(missing)
+	var manquant: LineEdit = _champ_manquant()
+	if manquant != null:
+		_refuser(MANQUES[manquant.name])
+		manquant.grab_focus()
 		return
 
 	_set_busy(true)
@@ -175,30 +215,31 @@ func _essayer_sans_compte() -> void:
 
 func _ouvrir_session(result: ApiResult) -> bool:
 	if not result.ok:
-		_show_error(result.error)
+		_refuser(result.error)
 		return false
 	var auth: AuthResponseDto = AuthResponseDto.from_variant(result.data)
 	if auth == null:
-		_show_error("Réponse du serveur inattendue")
+		_refuser("Réponse du serveur inattendue")
 		return false
 	Session.open(auth)
 	return true
 
 
-func _missing_field() -> String:
+func _champ_manquant() -> LineEdit:
 	if _username.text.strip_edges().is_empty():
-		return "Pseudo requis"
+		return _username
 	if _mode == Mode.REGISTER and _email.text.strip_edges().is_empty():
-		return "Email requis"
+		return _email
 	if _password.text.is_empty():
-		return "Mot de passe requis"
-	return ""
+		return _password
+	return null
 
 
 func _set_busy(busy: bool) -> void:
 	_busy = busy
 	_submit.disabled = busy
-	_bascule.disabled = busy
+	_onglet_inscription.disabled = busy
+	_onglet_connexion.disabled = busy
 	_retour.disabled = busy
 	_commencer.disabled = busy
 	_essayer.disabled = busy
@@ -213,8 +254,17 @@ func _apply_submit_label() -> void:
 	_submit.text = "Créer mon compte et jouer" if _mode == Mode.REGISTER else "Entrer dans le royaume"
 
 
+func _refuser(message: String) -> void:
+	_show_error(message)
+	Sound.play("error", 0.6)
+	if _formulaire.visible:
+		_feuille.refuser()
+
+
 func _show_error(message: String) -> void:
 	_error.text = message
 	_error.visible = not message.is_empty()
+	# L’erreur prend la place du conseil : le formulaire garde sa hauteur.
+	%AideMotDePasse.visible = _mode == Mode.REGISTER and message.is_empty()
 	# Depuis le titre, le formulaire et son message d’erreur sont masqués.
 	%LegendeTitre.text = LEGENDE_TITRE if message.is_empty() else message

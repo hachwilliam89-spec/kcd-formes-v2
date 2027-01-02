@@ -24,7 +24,9 @@ for fichier in index.html index.js index.wasm index.pck; do
   [ -s "$sortie/$fichier" ] || { echo "Fichier absent de l'export : $fichier" >&2; exit 1; }
 done
 
-cp frontend-web/public/brand/logo.webp "$sortie/"
+# Images de l'écran d'attente (web/page.html), affichées avant le téléchargement du jeu.
+cp frontend-web/public/brand/logo.webp frontend-web/public/home/war-seasons.png \
+  client-godot/ui/home/panorama/{chateau,rochers}.webp "$sortie/"
 # Compressés une fois ici : le faire à chaque visite occuperait le processeur du serveur.
 gzip -9 --keep "$sortie"/index.{html,js,wasm,pck}
 rm -rf docker/jeu/export && mkdir -p docker/jeu/export

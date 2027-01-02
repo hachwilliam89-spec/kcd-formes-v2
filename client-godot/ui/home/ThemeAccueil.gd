@@ -67,9 +67,9 @@ func _composer() -> void:
 	_bouton(&"BoutonCramoisi", "hud/btn-crimson.png", "hud/btn-crimson-hover.png", _taille(1.9, 18), _unite)
 	_bouton(&"BoutonFeuille", "hud/btn-crimson.png", "hud/btn-crimson-hover.png", _taille(1.5, 17), _unite * 0.85)
 	_bouton(&"BoutonDiscret", "accueil/btn-slate.png", "accueil/btn-slate.png", _taille(1.5, 15), _unite * 0.7)
-	_lien()
 	_saisie()
 	_onglets()
+	_arsenal()
 	_retour(&"RetourAccueil", 1.7)
 	_retour(&"SortieAccueil", 1.6)
 	_retour(&"SaisonBlason", 1.5)
@@ -146,19 +146,18 @@ func _contour() -> StyleBoxFlat:
 	return contour
 
 
-func _lien() -> void:
-	_texte(&"LienAccueil", &"LinkButton", &"DetailsBataille", _taille(1.08, 14))
-	_theme.set_color(&"font_color", &"LienAccueil", Color("ffe3a6"))
-	_theme.set_color(&"font_hover_color", &"LienAccueil", Color.WHITE)
-	_theme.set_stylebox(&"focus", &"LienAccueil", _contour())
-
-
 func _saisie() -> void:
 	_texte(&"SaisieArdoise", &"LineEdit", &"DetailsBataille", _taille(1.15, 15))
 	var marges: Vector2 = Vector2(0.86, 0.7) * _unite
 	for etat: StringName in [&"normal", &"read_only"]:
 		_theme.set_stylebox(etat, &"SaisieArdoise", _aplat(NUIT, BOIS, marges))
 	_theme.set_stylebox(&"focus", &"SaisieArdoise", _contour())
+	_theme.set_color(&"caret_color", &"SaisieArdoise", OR)
+	_theme.set_type_variation(&"OeilSaisie", &"Button")
+	_theme.set_constant(&"icon_max_width", &"OeilSaisie", roundi(2.0 * _unite))
+	for etat: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		_theme.set_stylebox(etat, &"OeilSaisie", StyleBoxEmpty.new())
+	_theme.set_stylebox(&"focus", &"OeilSaisie", _contour())
 
 
 func _onglets() -> void:
@@ -167,11 +166,37 @@ func _onglets() -> void:
 		_theme.set_color(&"font_color", nom, IVOIRE)
 		_theme.set_color(&"font_pressed_color", nom, OR)
 		_theme.set_color(&"font_hover_color", nom, Color.WHITE)
-		_theme.set_stylebox(&"normal", nom, _aplat(NUIT, Color("4a4152"), Vector2(0.9, 0.5) * _unite))
-		_theme.set_stylebox(&"hover", nom, _aplat(Color("1a2740"), BOIS, Vector2(0.9, 0.5) * _unite))
+		_theme.set_stylebox(&"normal", nom, _onglet(Color("111c30"), Color("3b4560")))
+		_theme.set_stylebox(&"hover", nom, _onglet(Color("1d2b47"), BOIS))
 		for etat: StringName in [&"pressed", &"hover_pressed"]:
-			_theme.set_stylebox(etat, nom, _aplat(Color("2a2440"), OR, Vector2(0.9, 0.5) * _unite))
+			_theme.set_stylebox(etat, nom, _onglet(Color("54202e"), OR))
 		_theme.set_stylebox(&"focus", nom, _contour())
+
+
+## Onglet en relief : une arête claire en haut, une ombre dessous.
+func _onglet(fond: Color, bord: Color) -> StyleBoxFlat:
+	var onglet: StyleBoxFlat = _aplat(fond, bord, Vector2(1.1, 0.55) * _unite)
+	onglet.border_width_bottom *= 2
+	onglet.set_corner_radius_all(roundi(0.3 * _unite))
+	onglet.corner_detail = 1
+	onglet.anti_aliasing = false
+	onglet.shadow_color = Color(0.02, 0.02, 0.06, 0.55)
+	onglet.shadow_size = maxi(1, roundi(0.25 * _unite))
+	onglet.shadow_offset = Vector2(0, 0.2) * _unite
+	return onglet
+
+
+func _arsenal() -> void:
+	_theme.set_type_variation(&"PanneauArsenal", &"PanelContainer")
+	var carte: StyleBoxFlat = _onglet(Color("141f35"), Color("76583a"))
+	carte.content_margin_top = 1.1 * _unite
+	carte.content_margin_bottom = 1.3 * _unite
+	_theme.set_stylebox(&"panel", &"PanneauArsenal", carte)
+	_theme.set_type_variation(&"MesureArsenal", &"ProgressBar")
+	for partie: Array in [[&"background", Color("0a101d")], [&"fill", Color("e0b04f")]]:
+		var barre: StyleBoxFlat = StyleBoxFlat.new()
+		barre.bg_color = partie[1]
+		_theme.set_stylebox(partie[0], &"MesureArsenal", barre)
 
 
 func _aplat(fond: Color, bord: Color, marges: Vector2) -> StyleBoxFlat:

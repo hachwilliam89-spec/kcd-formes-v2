@@ -3,7 +3,7 @@ extends Node3D
 ## Panorama de l’accueil en relief. L’illustration est découpée en plans, et les terres
 ## sont posées sur une surface en profondeur. Les positions sont en pixels de l’illustration.
 
-enum Cadrage { TITRE, MENU, APPROCHE, PLONGEE }
+enum Cadrage { TITRE, MENU, APPROCHE, PLONGEE, COMPTE }
 
 const DOSSIER: String = "res://ui/home/panorama/"
 const PANORAMA: Vector2 = Vector2(1672, 941)
@@ -22,6 +22,8 @@ const POSES: Dictionary[Cadrage, Dictionary] = {
 	Cadrage.MENU: {"position": Vector3(0, -0.3, -1.2), "zoom": 1.0, "vise": CENTRE, "decalage": 0.0},
 	Cadrage.APPROCHE: {"position": Vector3(0, 1.2, -5), "zoom": 1.9, "vise": Vector2(836, 320), "decalage": -0.1},
 	Cadrage.PLONGEE: {"position": Vector3(0, -0.35, -2), "zoom": ZOOM_PLONGEE, "vise": CENTRE, "decalage": 0.0},
+	# Le château passe à gauche et laisse la droite au formulaire.
+	Cadrage.COMPTE: {"position": Vector3(0, -0.2, -1.5), "zoom": 1.42, "vise": Vector2(1060, 350), "decalage": 0.0},
 }
 ## Position, taille et profondeur des lanternes volantes.
 const LANTERNES: Array[Dictionary] = [
@@ -37,15 +39,15 @@ const BRUMES: Array[Dictionary] = [
 ## Chaque duché a ses poussières : pétales, sable, feuilles et neige. Des braises montent devant.
 const POUSSIERES: Array[Dictionary] = [
 	{"nombre": 130, "zone": Rect2(-40, 420, 510, 440), "recul": 22.0, "chute": Vector3(0.55, -0.5, 0),
-		"houle": 0.6, "taille": 0.1, "eclat": 1.0, "couleurs": ["ffc6da", "f58fb4", "fff0f5"]},
+		"houle": 0.6, "taille": 0.2, "forme": 1, "eclat": 1.0, "couleurs": ["ffc6da", "f58fb4", "fff0f5"]},
 	{"nombre": 110, "zone": Rect2(430, 430, 450, 420), "recul": 22.0, "chute": Vector3(1.5, 0.12, 0),
-		"houle": 0.25, "taille": 0.055, "eclat": 1.4, "couleurs": ["ffe29a", "fff6cf"]},
+		"houle": 0.25, "taille": 0.09, "forme": 2, "eclat": 1.4, "couleurs": ["ffe29a", "fff6cf"]},
 	{"nombre": 120, "zone": Rect2(880, 420, 520, 440), "recul": 22.0, "chute": Vector3(-0.5, -0.7, 0),
-		"houle": 0.9, "taille": 0.12, "eclat": 1.0, "couleurs": ["ff7a2c", "ffc04a", "c9341f"]},
+		"houle": 0.9, "taille": 0.23, "forme": 1, "eclat": 1.0, "couleurs": ["ff7a2c", "ffc04a", "c9341f"]},
 	{"nombre": 260, "zone": Rect2(1290, 380, 430, 480), "recul": 22.0, "chute": Vector3(-0.35, -0.8, 0),
-		"houle": 0.35, "taille": 0.075, "eclat": 1.0, "couleurs": ["ffffff", "cfe6ff"]},
+		"houle": 0.35, "taille": 0.12, "forme": 2, "eclat": 1.0, "couleurs": ["ffffff", "cfe6ff"]},
 	{"nombre": 60, "zone": Rect2(200, 760, 1280, 200), "recul": 11.0, "chute": Vector3(0.1, 0.35, 0),
-		"houle": 0.2, "taille": 0.035, "eclat": 1.6, "couleurs": ["ffb84a", "ff7a2c"]},
+		"houle": 0.2, "taille": 0.07, "forme": 2, "eclat": 1.6, "couleurs": ["ffb84a", "ff7a2c"]},
 ]
 
 ## Un nuanceur libéré serait compilé de nouveau au prochain passage par l’accueil.
@@ -251,6 +253,7 @@ static func fabriquer_poussieres(reglages: Dictionary, volume: AABB, graine: int
 	materiau.set_shader_parameter(&"chute", reglages["chute"])
 	materiau.set_shader_parameter(&"houle", reglages["houle"])
 	materiau.set_shader_parameter(&"grosseur", reglages["taille"])
+	materiau.set_shader_parameter(&"forme", reglages.get("forme", 0))
 	materiau.set_shader_parameter(&"eclat", reglages.get("eclat", 1.0))
 	var points: MeshInstance3D = MeshInstance3D.new()
 	points.mesh = nuage

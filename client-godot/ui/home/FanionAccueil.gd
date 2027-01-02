@@ -4,11 +4,18 @@ extends Button
 
 @export var nom: String = ""
 
+const BALANCEMENT: float = 0.035
+const BALANCEMENT_VIF: float = 0.075
+
 var _etiquette: Label = Label.new()
+var _vent: ShaderMaterial = ShaderMaterial.new()
 
 
 func _ready() -> void:
 	accessibility_name = nom
+	_vent.shader = preload("res://ui/home/fanion.gdshader")
+	_vent.set_shader_parameter(&"phase", get_index() * 1.9)
+	material = _vent
 	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	_etiquette.text = nom
 	_etiquette.theme_type_variation = &"NomFanion"
@@ -17,6 +24,11 @@ func _ready() -> void:
 	add_child(_etiquette)
 	for signal_actif: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
 		signal_actif.connect(_eclairer)
+	_balancer(BALANCEMENT)
+
+
+func _balancer(ampleur: float) -> void:
+	_vent.set_shader_parameter(&"ampleur", 0.0 if AnimationAccueil.mouvement_reduit() else ampleur)
 
 
 func adapter(taille_police: int) -> void:
@@ -36,5 +48,6 @@ func _has_point(point: Vector2) -> bool:
 
 func _eclairer() -> void:
 	var actif: bool = is_hovered() or has_focus()
+	_balancer(BALANCEMENT_VIF if actif else BALANCEMENT)
 	self_modulate = Color(1.3, 1.3, 1.3) if actif else Color.WHITE
 	_etiquette.modulate = Color(1.0, 0.87, 0.5) if actif else Color.WHITE

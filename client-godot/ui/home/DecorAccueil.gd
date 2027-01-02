@@ -18,6 +18,11 @@ const OUVRIR: float = 0.8
 const TITRE_GRAND: float = 40.0
 const TITRE_PETIT: float = 24.0
 const DUREE_TITRE: float = 0.9
+## À côté du formulaire de compte, le titre rejoint le château à gauche.
+const TITRE_DE_COTE: float = 31.0
+const CENTRE_DE_COTE: float = 0.3
+## Il faut cette largeur d’écran pour montrer le château et le formulaire côte à côte.
+const FORMAT_LARGE: float = 1.45
 ## Finition de l’image pour chaque plan : bandes floues, flou et halo des lumières.
 const FINITION_PANORAMA: Dictionary[StringName, float] = {&"bande_haute": 0.1, &"bande_basse": 0.1, &"flou": 5.0, &"halo": 0.0}
 const FINITION_PLATEAU: Dictionary[StringName, float] = {&"bande_haute": 0.2, &"bande_basse": 0.15, &"flou": 6.5, &"halo": 0.6}
@@ -51,6 +56,9 @@ var _avance_passage: float = 0.0
 var _plateau: PlateauDuches
 var _ambiance: AmbianceDuches = AmbianceDuches.new()
 var _petit_titre: float = 0.0
+var _titre_de_cote: bool = false
+var _retrait: float = 0.0
+var _mouvement_retrait: Tween
 var _mouvement_titre: Tween
 var _fixe: bool = false
 var _finesse: FinesseImage = FinesseImage.new()
@@ -63,9 +71,8 @@ var _commandes: VBoxContainer
 @onready var _relief: ReliefAccueil = %Relief
 @onready var _calque: SubViewport = %Calque
 @onready var _animation: AnimationAccueil = %AnimationAccueil
-@onready var _titre: TextureRect = %Titre
-@onready var _logo: TextureRect = %Logo
-@onready var _epee: TextureRect = %Epee
+@onready var _titre: TitreJeu = %Titre
+@onready var _curseur: CurseurMenu = %Curseur
 @onready var _cadre: NinePatchRect = %Cadre
 @onready var _aide: AideTouches = %Aide
 @onready var _finition: ShaderMaterial = _monde.material
@@ -87,11 +94,9 @@ func _ready() -> void:
 	_relief.installer(_calque.get_texture())
 	_animation.installer(DUCHES)
 	_cinematique = CinematiqueAccueil.charger(IMAGES)
-	_titre.texture = TextureCache.get_texture(IMAGES + "war-seasons.png")
 	%TitreSansImage.visible = _titre.texture == null
-	_logo.texture = TextureCache.get_texture(IMAGES + "logo.webp")
 	_cadre.texture = TextureCache.get_texture(IMAGES + "frame-screen.png")
-	_epee.texture = TextureCache.get_texture(IMAGES + "sword.png")
+	_curseur.fixe = _fixe
 	resized.connect(_disposer)
 	_disposer()
 	_animer(0.0)
@@ -153,19 +158,10 @@ func jouer_ouverture() -> void:
 
 func suivre_commandes(commandes: VBoxContainer) -> void:
 	_commandes = commandes
-	_commandes.visibility_changed.connect(_actualiser_epee)
+	_curseur.suivre(commandes)
 	for enfant: Node in _commandes.get_children():
 		# Le titre et le menu n’ont pas la même hauteur de départ.
 		(enfant as Control).visibility_changed.connect(func() -> void: _disposer_commandes.call_deferred())
-	_commandes.resized.connect(func() -> void: _actualiser_epee.call_deferred())
-	for enfant: Node in _commandes.get_children():
-		var bouton: Button = enfant as Button
-		if bouton == null or bouton.theme_type_variation != &"CommandeAtlas":
-			continue
-		bouton.focus_entered.connect(_actualiser_epee)
-		bouton.focus_exited.connect(func() -> void: _actualiser_epee.call_deferred())
-		bouton.mouse_entered.connect(_actualiser_epee)
-		bouton.mouse_exited.connect(func() -> void: _actualiser_epee.call_deferred())
 	_disposer_commandes()
 
 
@@ -291,6 +287,42 @@ func reduire_titre(petit: bool) -> void:
 	_mouvement_titre.tween_method(_placer_titre, _petit_titre, but, DUREE_TITRE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 
+## Le formulaire de compte prend la droite de l’écran, ou son milieu si la place manque.
+func montrer_compte(ouvert: bool, glisser: bool = true) -> void:
+	_titre_de_cote = compte_de_cote()
+	var cadrage: ReliefAccueil.Cadrage = ReliefAccueil.Cadrage.TITRE
+	if ouvert and _titre_de_cote:
+		cadrage = ReliefAccueil.Cadrage.COMPTE
+	_rejoindre_panorama(cadrage, glisser)
+	estomper(ouvert and not _titre_de_cote)
+	if glisser:
+		reduire_titre(ouvert)
+	else:
+		_placer_titre(1.0 if ouvert else 0.0)
+
+
+func compte_de_cote() -> bool:
+	return size.x >= size.y * FORMAT_LARGE
+
+
+## Le paysage devient flou et sombre derrière une fenêtre.
+func estomper(oui: bool) -> void:
+	var but: float = 1.0 if oui else 0.0
+	if _mouvement_retrait != null:
+		_mouvement_retrait.kill()
+	if _fixe:
+		_voiler(but)
+		_figer()
+		return
+	_mouvement_retrait = create_tween()
+	_mouvement_retrait.tween_method(_voiler, _retrait, but, 0.35).set_trans(Tween.TRANS_SINE)
+
+
+func _voiler(part: float) -> void:
+	_retrait = part
+	_finition.set_shader_parameter(&"retrait", part)
+
+
 func aider(commandes: Array[Array]) -> void:
 	_aide.montrer(commandes)
 
@@ -333,13 +365,14 @@ func _placer_titre(petit: float) -> void:
 	var portrait: bool = size.x < size.y
 	var largeur: float = lerpf(TITRE_GRAND, TITRE_PETIT, petit) * unite()
 	var haut: float = 2.8 * unite()
+	var centre: float = 0.5
+	if _titre_de_cote:
+		largeur = lerpf(TITRE_GRAND, TITRE_DE_COTE, petit) * unite()
+		centre = lerpf(0.5, CENTRE_DE_COTE, petit)
 	if portrait:
 		largeur = size.x * lerpf(0.84, 0.54, petit)
 		haut = lerpf(9.0, 8.0, petit) * unite()
-	_titre.position = Vector2((size.x - largeur) * 0.5, haut)
-	_titre.size = Vector2(largeur, largeur * 48.0 / 362.0)
-	_logo.position = _titre.position + Vector2(largeur * 0.3236, 0)
-	_logo.size = Vector2(largeur * 0.1208, largeur * 0.1208 * 397.0 / 360.0)
+	_titre.poser(size.x * centre, haut, largeur)
 
 
 func _disposer_aide() -> void:
@@ -387,7 +420,8 @@ func _disposer_commandes() -> void:
 	_commandes.offset_bottom = -(5.6 if seule else 3.6) * mesure
 	# La liste pousse vers le haut selon son contenu, même quand une phrase change de longueur.
 	_commandes.offset_top = _commandes.offset_bottom
-	_actualiser_epee.call_deferred()
+	_curseur.unite = mesure
+	_curseur.actualiser.call_deferred()
 
 
 ## Taille de police en unités, avec un minimum en pixels de l’écran.
@@ -399,32 +433,6 @@ func _hauteur_fenetre() -> float:
 	if OS.has_feature("web"):
 		return float(JavaScriptBridge.eval("window.innerHeight", true))
 	return float(get_window().size.y)
-
-
-func _actualiser_epee() -> void:
-	_epee.hide()
-	if _commandes == null or not _commandes.is_visible_in_tree() or _epee.texture == null:
-		return
-	var choix: Button
-	for enfant: Node in _commandes.get_children():
-		var bouton: Button = enfant as Button
-		if bouton == null or not bouton.visible or bouton.theme_type_variation != &"CommandeAtlas":
-			continue
-		if bouton.is_hovered():
-			choix = bouton
-			break
-		if choix == null or bouton.has_focus():
-			choix = bouton
-	if choix == null:
-		return
-	var police: Font = choix.get_theme_font("font")
-	var taille_police: int = choix.get_theme_font_size("font_size")
-	var largeur: float = police.get_string_size(choix.text, HORIZONTAL_ALIGNMENT_LEFT, -1, taille_police).x
-	var taille: Vector2 = Vector2(4.0, 1.52) * unite()
-	var centre: Vector2 = choix.get_global_rect().get_center() - global_position
-	_epee.size = taille
-	_epee.position = centre - Vector2(largeur * 0.5 + taille.x + 5.0, taille.y * 0.5)
-	_epee.show()
 
 
 func _habiller_theme() -> void:

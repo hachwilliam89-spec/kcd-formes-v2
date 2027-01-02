@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" path="res://ui/home/ReliefAccueil.tscn" id="6_relief"]
 [ext_resource type="Shader" path="res://ui/home/panorama/finition.gdshader" id="7_finition"]
 [ext_resource type="Script" path="res://ui/home/AideTouches.gd" id="8_aide"]
+[ext_resource type="Script" path="res://ui/home/CurseurMenu.gd" id="9_curseur"]
+[ext_resource type="Script" path="res://ui/home/TitreJeu.gd" id="10_titre"]
 
 [sub_resource type="ShaderMaterial" id="Finition"]
 resource_local_to_scene = true
@@ -86,16 +88,7 @@ expand_mode = 1
 [node name="Titre" type="TextureRect" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Logo" type="TextureRect" parent="."]
-unique_name_in_owner = true
-layout_mode = 0
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("10_titre")
 
 [node name="TitreSansImage" type="Label" parent="."]
 unique_name_in_owner = true
@@ -108,12 +101,15 @@ theme_type_variation = &"TitleLabel"
 text = "War Seasons"
 horizontal_alignment = 1
 
-[node name="Epee" type="TextureRect" parent="."]
+[node name="Curseur" type="Control" parent="."]
 unique_name_in_owner = true
 visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("9_curseur")
 
 [node name="Cadre" type="NinePatchRect" parent="."]
 unique_name_in_owner = true

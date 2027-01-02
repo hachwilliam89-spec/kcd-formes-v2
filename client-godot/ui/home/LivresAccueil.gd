@@ -24,6 +24,7 @@ func adapter(unite: float, pixel: float) -> void:
 	_unite = unite
 	_retour.size = Vector2.ZERO
 	_retour.position = Vector2(4.0, 3.0) * unite
+	%ColonneLivre.add_theme_constant_override("separation", roundi(0.5 * unite))
 	_feuille.adapter(unite, pixel)
 
 
@@ -59,10 +60,11 @@ func _ouvrir(titre: String, corps: VBoxContainer) -> void:
 	_titre.text = titre
 	_feuille.largeur = LARGEURS[titre]
 	corps.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	corps.add_theme_constant_override("separation", roundi(_unite * 0.8))
+	corps.add_theme_constant_override("separation", roundi(_unite * 0.9))
 	_defilement.scroll_vertical = 0
 	_defilement.add_child(corps)
 	show()
+	_feuille.apparaitre()
 	_retour.grab_focus()
 
 

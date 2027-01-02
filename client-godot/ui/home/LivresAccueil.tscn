@@ -19,20 +19,27 @@ layout_mode = 0
 theme_type_variation = &"RetourAccueil"
 text = "Menu"
 
-[node name="FeuilleLivre" type="PanelContainer" parent="." node_paths=PackedStringArray("defilement")]
+[node name="FeuilleLivre" type="PanelContainer" parent="." node_paths=PackedStringArray("defilement", "ornement")]
 unique_name_in_owner = true
 layout_mode = 0
 theme_type_variation = &"FeuilleAccueil"
 script = ExtResource("2_feuille")
-defilement = NodePath("Colonne/DefilementLivre")
+defilement = NodePath("ColonneLivre/DefilementLivre")
+ornement = NodePath("ColonneLivre/Ornement")
 
-[node name="Colonne" type="VBoxContainer" parent="FeuilleLivre"]
+[node name="ColonneLivre" type="VBoxContainer" parent="FeuilleLivre"]
+unique_name_in_owner = true
 
-[node name="TitreLivre" type="Label" parent="FeuilleLivre/Colonne"]
+[node name="TitreLivre" type="Label" parent="FeuilleLivre/ColonneLivre"]
 unique_name_in_owner = true
 theme_type_variation = &"TitreFeuille"
 horizontal_alignment = 1
 
-[node name="DefilementLivre" type="ScrollContainer" parent="FeuilleLivre/Colonne"]
+[node name="Ornement" type="TextureRect" parent="FeuilleLivre/ColonneLivre"]
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DefilementLivre" type="ScrollContainer" parent="FeuilleLivre/ColonneLivre"]
 unique_name_in_owner = true
 horizontal_scroll_mode = 0
