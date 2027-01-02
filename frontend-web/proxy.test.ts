@@ -70,3 +70,7 @@ describe('Version du jeu servie', () => {
         }
     })
 })
+
+it.each(['/game', '/coop', '/versus'])('exclut la partie %s des résultats de recherche', chemin => {
+    expect(visiter(IPHONE, chemin).headers.get('X-Robots-Tag')).toBe('noindex')
+})

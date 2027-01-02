@@ -6,7 +6,7 @@
 
 Tower defense en ligne, médiéval-fantasy : seul face à des vagues sans fin, à deux en coopération, ou l'un contre l'autre en temps réel.
 
-[**Jouer à War Seasons**](https://kcd-formes.fr) · [V3 sous Godot sur ordinateur](https://kcd-formes.fr/?version=godot) · [V2 classique sous Phaser](https://kcd-formes.fr/?version=phaser)
+[**Jouer à War Seasons**](https://kcd-formes.fr) · [Bande-annonce](https://kcd-formes.fr/bande-annonce) · [V3 sous Godot sur ordinateur](https://kcd-formes.fr/?version=godot) · [V2 classique sous Phaser](https://kcd-formes.fr/?version=phaser)
 
 Le site ouvre Godot sur ordinateur et conserve Phaser sur téléphone, tablette ou navigateur sans WebGL 2. Les deux clients partagent les mêmes règles et le même serveur.
 
