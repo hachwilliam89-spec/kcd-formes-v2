@@ -21,12 +21,6 @@ func _ready() -> void:
 	air.background_mode = Environment.BG_COLOR
 	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	air.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	air.glow_enabled = true
-	air.glow_intensity = 0.7
-	air.glow_strength = 1.0
-	air.glow_bloom = 0.0
-	air.glow_hdr_threshold = 0.95
-	air.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	air.fog_enabled = true
 	air.fog_mode = Environment.FOG_MODE_DEPTH
 	air.fog_sky_affect = 1.0
@@ -36,11 +30,6 @@ func _ready() -> void:
 
 func installer(carte: String) -> void:
 	_lever_grains(SaisonHd.fiche(carte)["grains"])
-
-
-## Le halo relit toute l’image plusieurs fois : un appareil lent s’en passe.
-func garder_halo(actif: bool) -> void:
-	_milieu.environment.glow_enabled = actif
 
 
 ## Sans ombre portée, chaque volume n’est dessiné qu’une fois. Les ombres au pied restent.
