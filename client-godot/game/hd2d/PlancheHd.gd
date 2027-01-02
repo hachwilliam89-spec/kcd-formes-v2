@@ -42,6 +42,11 @@ func cerner() -> void:
 	material_override = cernee
 
 
+## Un corps qui se dissout part en miettes : cernée, chacune deviendrait un point noir.
+func effacer_contour() -> void:
+	material_override = matiere(texture, _lueur, 0.0, _avance)
+
+
 func montrer(cadre: Rect2) -> void:
 	region_rect = cadre
 

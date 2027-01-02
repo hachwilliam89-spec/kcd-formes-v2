@@ -26,6 +26,7 @@ func _executer() -> void:
 	_verifier(milieu == Rect2(75, 36, 50, 4), "La jauge doit suivre la tête au centre du plateau")
 	_verifier_premier_tick()
 	_verifier_contours()
+	_verifier_dissolution()
 	_verifier_passages()
 	_verifier_marche()
 	_verifier_dragon()
@@ -230,3 +231,25 @@ func _verifier_contours() -> void:
 		_verifier(cernee.get_shader_parameter("cadre") == cas[0], "Le contour reste dans son image")
 		_verifier(decor.get_shader_parameter("contour") == null, "Le décor de la même planche reste sans contour")
 		planche.free()
+
+
+## Un ennemi vivant est cerné ; son corps qui part en miettes ne l’est plus.
+func _verifier_dissolution() -> void:
+	var mort: TickDto = _tick(2, "ORC", Vector2(6, 3), false, true)
+	mort.reached_castle.clear()
+	mort.deaths.append("a")
+	_installer("autumn", [_tick(0, "ORC", Vector2(6, 3), false), _tick(1, "ORC", Vector2(6, 3), false), mort])
+	_avancer()
+	_verifier(_contour(combat._ennemis["a"]) > 0.0, "Un ennemi vivant est cerné")
+	for i: int in 30:
+		if combat._partants.is_empty():
+			_avancer()
+	_verifier(combat._partants.size() == 1, "Un ennemi tué se dissout avant de disparaître")
+	if not combat._partants.is_empty():
+		_verifier(_contour(combat._partants[0]) == 0.0, "Un corps qui se dissout n’est plus cerné")
+	combat.free()
+
+
+func _contour(fiche: Dictionary) -> float:
+	var epaisseur: Variant = ((fiche["planche"] as PlancheHd).material_override as ShaderMaterial).get_shader_parameter("contour")
+	return 0.0 if epaisseur == null else epaisseur

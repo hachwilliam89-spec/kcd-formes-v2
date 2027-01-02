@@ -266,6 +266,7 @@ func _retirer_ennemi(id: String, tick: TickDto) -> void:
 	var visuel: EnemyVisual = fiche["visuel"]
 	fiche["depuis"] = _temps
 	if tick.deaths.has(id):
+		(fiche["planche"] as PlancheHd).effacer_contour()
 		fiche.merge({"images": visuel.die_frames, "cadence": visuel.die_fps, "duree": visuel.die_duration()})
 	elif tick.reached_castle.has(id):
 		fiche.merge({"images": visuel.attack_frames, "cadence": visuel.attack_fps, "duree": DUREE_ASSAUT})

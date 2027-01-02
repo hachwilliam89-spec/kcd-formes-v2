@@ -31,7 +31,16 @@ bool est_contour(vec2 point, vec2 debut, vec2 taille) {
 	float voisins = max(
 		max(silhouette(point + pas.xy, debut, taille), silhouette(point - pas.xy, debut, taille)),
 		max(silhouette(point + pas.yx, debut, taille), silhouette(point - pas.yx, debut, taille)));
-	return voisins >= 0.5;
+	if (voisins < 0.5) {
+		return false;
+	}
+	// Un pixel perdu hors du dessin n'a pas de voisin : cerné, il deviendrait une tache.
+	float appuis = 0.0;
+	for (int i = 0; i < 9; i++) {
+		vec2 ecart = vec2(float(i % 3 - 1), float(i / 3 - 1)) * contour;
+		appuis += step(0.5, silhouette(point + ecart, debut, taille));
+	}
+	return appuis > 1.5;
 }
 
 void vertex() {
