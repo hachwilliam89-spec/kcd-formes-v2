@@ -20,11 +20,14 @@ const LARGEUR_NAPPE: float = 3.4
 ## De la cascade du fond au bord du vide, dans le monde.
 const DEBUT_RIVIERE: float = -7.85
 const FIN_RIVIERE: float = 7.5
+## Formes de poussieres.gdshaderinc.
+const PETALE: int = 1
+const FLOCON: int = 2
 const PARTICULES: Dictionary[String, Dictionary] = {
-	"spring": {"nombre": 120, "couleurs": ["ffc6da", "f58fb4", "fff0f5"], "chute": Vector3(0.5, -0.5, 0.1), "houle": 0.6, "taille": 0.27},
-	"desert": {"nombre": 90, "couleurs": ["ffe29a", "fff6cf"], "chute": Vector3(1.3, 0.1, 0), "houle": 0.3, "taille": 0.13},
-	"autumn": {"nombre": 110, "couleurs": ["ff7a2c", "ffc04a", "c9341f"], "chute": Vector3(-0.5, -0.7, 0.1), "houle": 0.9, "taille": 0.3},
-	"fourche": {"nombre": 260, "couleurs": ["ffffff", "cfe6ff"], "chute": Vector3(-0.3, -0.9, 0), "houle": 0.35, "taille": 0.18},
+	"spring": {"nombre": 120, "couleurs": ["ffc6da", "f58fb4", "fff0f5"], "chute": Vector3(0.5, -0.5, 0.1), "houle": 0.6, "taille": 0.42, "forme": PETALE},
+	"desert": {"nombre": 90, "couleurs": ["ffe29a", "fff6cf"], "chute": Vector3(1.3, 0.1, 0), "houle": 0.3, "taille": 0.2, "forme": FLOCON},
+	"autumn": {"nombre": 110, "couleurs": ["ff7a2c", "ffc04a", "c9341f"], "chute": Vector3(-0.5, -0.7, 0.1), "houle": 0.9, "taille": 0.5, "forme": PETALE},
+	"fourche": {"nombre": 260, "couleurs": ["ffffff", "cfe6ff"], "chute": Vector3(-0.3, -0.9, 0), "houle": 0.35, "taille": 0.28, "forme": FLOCON},
 }
 const NUAGES: Array[Dictionary] = [
 	{"taille": Vector2(170, 22), "place": Vector3(0, -4, -46), "vitesse": 0.012, "densite": 0.66, "force": 0.9},
