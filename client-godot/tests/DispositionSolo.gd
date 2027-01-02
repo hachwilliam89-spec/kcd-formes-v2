@@ -23,6 +23,7 @@ func _verifier(condition: bool, message: String) -> void:
 func _lancer() -> void:
 	root.get_node("Sound").muted = true
 	_verifier_liberation()
+	root.get_node("Session").username = "Invité-189583"
 	_ecran = load("res://game/Game.tscn").instantiate()
 	# Retirer le contrôleur avant l'entrée dans l'arbre exclut tout démarrage réseau.
 	_ecran.set_script(null)
@@ -36,10 +37,12 @@ func _lancer() -> void:
 	await _verifier_bestiaire()
 	await _verifier_noms_longs()
 	await _verifier_raccourci()
+	await _verifier_pseudo()
 	_verifier_or_manquant()
 	_verifier_gardien()
 	await _verifier_avis()
 	_ecran.queue_free()
+	root.get_node("Session").username = ""
 	await process_frame
 	quit(1 if _erreurs else 0)
 
@@ -134,6 +137,24 @@ func _verifier_raccourci() -> void:
 	_verifier(choisie.size.x - chiffre.get_rect().end.x >= 18, "L'ornement cache le raccourci de la tour choisie")
 	_verifier(choisie.size.x - (barre.get_child(1).get_node("Raccourci") as Control).get_rect().end.x < 18,
 		"Les autres raccourcis gardent la place du web")
+
+
+## Pendant une vague, la touche pause pousse le pseudo vers l’or : il s’efface s’il n’a plus sa place.
+func _verifier_pseudo() -> void:
+	var bandeau: Control = _ecran.get_node("%Hud")
+	var tresor: Control = bandeau.get(&"_tresor")
+	var joueur: Control = bandeau.get(&"_joueur")
+	for fenetre: Vector2 in [Vector2(1600, 900), Vector2(1728, 900), Vector2(1920, 1080), Vector2(2560, 1080), Vector2(2560, 1440)]:
+		(_ecran.get_node("Layout") as Control).call(&"adapter_format", fenetre)
+		for en_vague: bool in [false, true]:
+			bandeau.call(&"presenter_pause", en_vague, false)
+			bandeau.call(&"show_state", 12500, 100, 100, 9)
+			for image: int in 3:
+				await process_frame
+			_verifier(not joueur.visible or not joueur.get_global_rect().intersects(tresor.get_global_rect()),
+				"Le pseudo recouvre l’or en %s (vague : %s)" % [fenetre, en_vague])
+	_verifier(joueur.visible, "Le pseudo reste affiché quand il a sa place")
+	bandeau.call(&"presenter_pause", false, false)
 
 
 ## Comme sur le web, une tour trop chère se consulte ; une tour verrouillée non.

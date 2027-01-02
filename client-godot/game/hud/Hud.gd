@@ -86,6 +86,8 @@ var _piece: TextureRect
 var _volume: HSlider
 var _son: Button
 
+## Or à cinq chiffres, atteint en fin de longue partie : sa place est gardée d'avance.
+const OR_RESERVE: String = "00000"
 const SON: Texture2D = preload("res://game/hud/solo/icones/son.svg")
 const SON_COUPE: Texture2D = preload("res://game/hud/solo/icones/son-coupe.svg")
 const MENU: Texture2D = preload("res://game/hud/solo/icones/menu.svg")
@@ -204,6 +206,12 @@ func _construire_tresor(cadre: Control) -> void:
 	_piece = _icone(_texture("coin"), Vector2(46, 40))
 	_tresor.add_child(_piece)
 	_gold = _texte(_tresor, "", &"HudOr")
+
+
+func _largeur_tresor() -> float:
+	var chiffres: float = _gold.get_theme_font(&"font").get_string_size(
+		OR_RESERVE, HORIZONTAL_ALIGNMENT_LEFT, -1, _gold.get_theme_font_size(&"font_size")).x
+	return _tresor.get_combined_minimum_size().x + maxf(chiffres - _gold.get_minimum_size().x, 0)
 
 
 ## Volume général et touche qui coupe le son.

@@ -8,8 +8,6 @@ signal menu_demande
 const DUREE_COMPTE: float = 0.35
 const TOUCHE_CHATEAU: Color = Color(1.9, 0.75, 0.7)
 const HAUTEUR_RUBAN: float = 84.0 / 416.0
-## Or à cinq chiffres, atteint en fin de longue partie.
-const OR_RESERVE: String = "00000"
 ## Bas des commandes superposées quand le bandeau est en colonne.
 ## Un pseudo plus long se coupe plutôt que de pousser le trésor.
 const LARGEUR_PSEUDO: float = 130.0
@@ -181,11 +179,8 @@ func _faire_place() -> void:
 
 
 func _tient_en_ligne() -> bool:
-	var chiffres: float = _gold.get_theme_font(&"font").get_string_size(
-		OR_RESERVE, HORIZONTAL_ALIGNMENT_LEFT, -1, _gold.get_theme_font_size(&"font_size")).x
-	var tresor: float = _tresor.get_combined_minimum_size().x + maxf(chiffres - _gold.get_minimum_size().x, 0)
 	var libre: float = _ligne.size.x * 0.5 - _tresor.offset_left
-	return tresor + _commandes.get_combined_minimum_size().x + 12 <= libre
+	return _largeur_tresor() + _commandes.get_combined_minimum_size().x + 12 <= libre
 
 
 func _compter(gold: int) -> void:
