@@ -62,6 +62,15 @@ func ajuster_titre() -> void:
 		_titre.add_theme_font_size_override(&"font_size", floori(corps * libre / naturelle))
 
 
+## Largeur laissée à l'illustration par les détails sous le nom, qui ne rétrécissent pas.
+func place_illustration() -> float:
+	var details: float = 0.0
+	for detail: Control in _details.get_children():
+		if detail != _titre:
+			details = maxf(details, detail.get_combined_minimum_size().x)
+	return size.x - _rangee.offset_left - BORD_DROIT - _rangee.get_theme_constant(&"separation") - details
+
+
 func retablir_titre() -> void:
 	_titre.remove_theme_font_size_override(&"font_size")
 

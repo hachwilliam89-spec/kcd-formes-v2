@@ -2,11 +2,13 @@ extends SceneTree
 ## HUD de la coop et du versus avec un état complet : rien ne déborde ni ne se chevauche du
 ## téléphone au très grand écran, et le score, les envois et la discussion disent vrai.
 
-const FENETRES: Array[Vector2] = [Vector2(1100, 665), Vector2(1280, 720), Vector2(1440, 810), Vector2(1920, 1080),
+const FENETRES: Array[Vector2] = [Vector2(1024, 640), Vector2(1100, 665), Vector2(1280, 720), Vector2(1440, 810), Vector2(1920, 1080),
 	Vector2(2560, 1440), Vector2(3440, 1440), Vector2(854, 480), Vector2(844, 390), Vector2(390, 844)]
 const PANNEAUX: Array[String] = ["%Entete", "%MapArea", "%Defenses", "%Pied", "%Gauche", "%SendBox", "%Plus"]
 const NOM_LONG: String = "SeigneurDesMontagnes"
 const CORPS_LISIBLE: int = 9
+## Bordure dorée d’une case d’envoi, que le revenu ne doit pas toucher.
+const BORD_ENVOI: float = 6
 
 var _echecs: int = 0
 
@@ -86,6 +88,11 @@ func _verifier_disposition(partie: Control, contexte: String) -> void:
 	for case_tour: Control in partie._tower_bar.get_children():
 		var titre: Label = case_tour.get("_titre")
 		_exiger(titre.get_theme_font_size(&"font_size") >= CORPS_LISIBLE, "%s : %s illisible" % [contexte, titre.text])
+	if partie.has_node("%SendBar"):
+		for case_envoi: Control in partie.get_node("%SendBar").get_children():
+			var revenu: Control = case_envoi.find_child("Revenu", true, false)
+			_exiger(revenu.get_global_rect().end.x <= case_envoi.get_global_rect().end.x - BORD_ENVOI * case_envoi.get_global_transform().get_scale().x,
+				"%s : le revenu de %s est coupé (fin %s, case %s)" % [contexte, case_envoi.accessibility_name, revenu.get_global_rect().end.x, case_envoi.get_global_rect().end.x])
 	_exiger(partie.get_node("%Entete")._tresor.get_global_rect().end.x <= partie.get_node("%Entete")._commandes.get_global_rect().position.x + 1
 		or partie.get_node("%Entete")._ligne.vertical, "%s : l'or touche les commandes" % contexte)
 

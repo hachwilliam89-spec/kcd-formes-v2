@@ -193,7 +193,7 @@ Les pages `frontend-web/app/coop/page.tsx` et `frontend-web/app/versus/page.tsx`
 Sur grand écran, le style de référence est le HUD du solo, et non plus celui du web : mêmes cases, mêmes corps de texte, même bandeau. `MesuresMulti` part des emplacements du web, puis rend aux colonnes la largeur que le plateau laisse vide et agrandit les envois et le pied avec la hauteur de la fenêtre.
 
 - **Le pied dit une chose à la fois** : le score du duel ou l’équipe de la coop, remplacés par la jauge du gardien quand il arrive. Quand le choix de bonus s’y ajoute, `PiedMulti` retire du détail (PV, puis longueur des noms) jusqu’à ce que la rangée tienne.
-- **Un envoi trop cher se lit au prix**, en rouge, comme une défense. Le revenu gagné est écrit en vert à côté.
+- **Un envoi trop cher se lit au prix**, en rouge, comme une défense. Le revenu gagné est écrit en vert à côté. Dans une fenêtre étroite, les portraits des envois rétrécissent ensemble pour que le prix et le revenu restent entiers (`tests/HudMulti.gd`).
 - Un pseudo peut compter 50 caractères : il se coupe partout plutôt que de pousser un panneau.
 - L’or compte jusqu’à sa nouvelle valeur, la bannière rebondit à chaque vague et la jauge bat quand le château menace de tomber. `MouvementReduit` coupe ces trois animations.
 - `tests/HudMulti.gd` remplit les deux écrans au pire cas et vérifie sur neuf formats, du téléphone au 3440 × 1440, qu’aucun panneau ne déborde ni ne se chevauche.
